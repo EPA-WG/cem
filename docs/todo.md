@@ -283,6 +283,17 @@ fixture where a case needs two editors. The following checks cover the rest of t
   Run `cargo test -p cem-ml --test resource_command`. The native coordinator reads the Save As
   manifest and retains native parameters through the endpoint call. The tests also cover
   terminal results delivered out of order and revocation during a guard.
+- [ ] **Verify untargeted Blink reaches both eligible handlers once.** Register red (one
+  second) and blue (two seconds) at one owner. Assert distinct delivery identities under
+  one invocation and a single terminal result after both settle. Address red by handler ID
+  and verify blue receives zero deliveries.
+- [ ] **Reject duplicate single-recipient Save As registrations before prompting.** Register
+  two handlers at one owner. Assert a duplicate-handler diagnostic, zero parameter forms,
+  zero picker calls and zero writes. A registration in a sibling editor remains valid.
+- [ ] **Save the clicked document in unfocused editor B.** Keep keyboard focus in A, open
+  the context menu on B's second document, and invoke Save As. Verify only B's clicked
+  revision reaches the file service. Repeat with reused app-local handler IDs in light DOM
+  and iframe hosts in Chromium and Firefox.
 - [ ] **Verify routing from a projected editor in light DOM and iframe hosts.** Give the layout
   its own Save As handler and invoke the editor through the host menu. Exercise a successful
   claim, an owner guard refusal and a disabled nearest provider. Assert the layout receives
@@ -290,7 +301,8 @@ fixture where a case needs two editors. The following checks cover the rest of t
   slices and the caller’s permitted status. Change the selection with the menu open, then
   change the target’s logical owner during parameter entry and verify the stale route cannot execute.
 - [ ] **Verify resource-bound controls and keyboard dispatch.** Exercise the action, icon button
-  and menu item declarations independently with `command-id`. Check native `command` and
+  and menu item declarations independently with `command="--file.save-as"` and the legacy
+  `command-id` alias. Declaring both must yield a diagnostic and zero executions. Check native `command` and
   `commandfor` coexistence, shortcut repeats, host calls that require user activation, menu-to-task
   focus transfer and focus return. Rerender, server-render and hydrate a bound control and
   verify that each produces zero invocations.

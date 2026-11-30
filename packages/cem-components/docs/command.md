@@ -35,12 +35,12 @@ assertion that DOM bubbling implements either toolkit automatically.
 
 | Layer | Fields and ownership |
 | --- | --- |
-| Semantic definition | Stable ID, schema version, operation kind, parameter schema, optional parameter-dialog resource reference, repeat/concurrency policy, result schema, declared effect/undo capabilities |
+| Semantic definition | Stable ID, schema version, operation kind, recipient policy, parameter schema, optional parameter-dialog resource reference, repeat/concurrency policy, result schema, declared effect/undo capabilities |
 | Localized resource | Name variants, description, accessible strings, category/search aliases, mnemonic candidates, parameter/help/error messages; see localization document |
 | Shortcut profile | Structured platform/layout/locale defaults, primary/alternative bindings and user overrides |
 | Handler registration | Component/context provider, supported ID, current eligibility and an admitted execution endpoint |
 | Contextual state | `enabled`, `visible`, `checked`/mixed or radio value, `busy`, disabled reason and state revision |
-| Invocation | Unique invocation ID, command revision, origin, selected handler/context, supplied/resolved parameters, lifecycle and result |
+| Invocation | Unique invocation ID, command revision, origin, pinned owner and recipient set, supplied/resolved parameters, lifecycle and result |
 
 An operation kind is `action`, `toggle`, or `radio`. Toggle/radio invocations
 request an explicit desired value where applicable; the handler confirms actual
@@ -58,7 +58,16 @@ registered custom commands at admitted receivers. Existing `host-command` and
 form submit bindings retain their contracts. [HTML button commands](https://html.spec.whatwg.org/multipage/form-elements.html#attr-button-command)
 
 A menu item can carry a child invocation as nonvisual metadata. A component
-with a single parameter can use the shorthand directly on the invoker.
+can bind its primary parameter directly on the invoker. Both examples below
+use the following browser image-editor profile of `file.save-as`.
+
+| Author attribute | Schema name | Type and resolution |
+| --- | --- | --- |
+| `content-type` | `contentType` | Required enum with values `image/png` and `image/svg+xml`. Collect it when omitted. |
+| `suggested-name` | `suggestedName` | Optional private string and primary parameter. Deliver through the invocation-private channel. |
+
+The literals are author-supplied example names. The [desktop text-editor fixture](examples/file-save-as.v1.cem)
+has its own schema for plain text, Markdown and a private file path.
 
 ```html
 <cem-menu-item label="Save as PNG">
@@ -93,6 +102,13 @@ Reject competing activation paths on the same control.
 | Omitted | Use the active app and retained logical content target. Focus establishes the ordinary content context. A shared MDI menu bound to the selected child uses the manager's active instance. Pin that context on menu entry, before menu focus moves. |
 | `commandfor="editor-b"` | Resolve the application element with that ID and start within its admitted command context. |
 | `commandfor="save-b"` | Resolve the handler element with that ID. Its registered name must match the requested operation. Deliver only to that handler. |
+
+A context menu pins the placement and document that opened it. If A has keyboard
+focus and the user opens a context menu over B's second document, the command
+acts on that document in B. For an explicit application target, pin that app's
+retained document context on menu entry (on activation for a standalone action).
+A document-scoped command is unavailable when the addressed app has no eligible
+document. [AppKit contextual menu validation](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/MenuList/Articles/EnablingMenuItems.html)
 
 Resolve IDs within the caller's admitted scope. An explicit reference to
 another app still requires its exported endpoint and an admitted bridge. A
@@ -137,8 +153,20 @@ command context, then walk its logical component owners toward the owning app.
 The nearest provider declaring the ID owns the decision. A wholly disabled or pending
 provider returns `unavailable` and ends the search.
 Providers that do not declare the ID are skipped. With no provider, the command
-is unhandled. At that nearest provider, distinct same-name handler declarations
-are co-recipients. Pin every eligible registration there. Do not search sibling
+is unhandled. Once the nearest declaring owner is known, apply the resource's
+recipient policy within that owner.
+
+| Policy | Admission rule |
+| --- | --- |
+| `all-eligible` (default, including `blink`) | Pin each eligible same-name registration, or just the eligible registration addressed by handler ID. |
+| `single` (required for `file.save-as`) | Require a unique registration for the command at this owner. Duplicates yield `unavailable` with a duplicate-handler diagnostic before any form, picker or effect, even when only one duplicate is enabled. |
+
+Each delivery has an internal identity scoped to the invocation and pinned
+registration. Correlate its callbacks by that identity. The owning app collects
+missing caller input once per invocation. Apply each recipient's permitted local
+defaults and freeze its authorized parameter map. Cancellation before dispatch
+releases all deliveries. After dispatch, suppress pending starts and request
+cancellation from running recipients that support it. Do not search sibling
 apps or continue to ancestor providers after finding the owning provider.
 A provider with no eligible recipient returns `unavailable`. A handler ID
 addresses one registration. Its `name` selects the resource, and its
@@ -164,10 +192,22 @@ Recheck admission before each start. Do not replace a withdrawn recipient or
 retry a completed one. The coordinator reports one terminal result after all
 recipient outcomes settle. Success requires every recipient to succeed. Report
 partial execution as failure if any recipient already started and another
-failed or became unavailable. Completed effects stand.
+failed or became unavailable. If all deliveries cancel before any effect
+commits, report `cancelled`. A mix of committed and cancelled deliveries
+reports partial execution as failure. Completed effects stand.
 
 The same resolver powers menu/toolbar enabled state, command-palette results,
-shortcut preflight and execution. Querying state cannot trigger side effects,
+shortcut preflight and execution. Supply the pinned context, command revision and
+already-supplied parameter map. Return **ready**, **needs input** for collectible
+missing values, or **unavailable** with a reason. The first two can be invoked.
+Export PNG and Export PDF can therefore share an ID and differ in availability.
+For radio commands compare each item's bound value with the current value.
+A stateful command with multiple recipients declares one state owner for
+checked or mixed state and its revision. Diagnose competing state owners at
+registration. [GTK actions](https://docs.gtk.org/gtk4/actions.html) ·
+[WPF commanding](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/commanding-overview)
+
+Querying state cannot trigger side effects,
 open dialogs or dispatch the execution event. Slow state computation publishes
 a pending/unavailable revision; keyboard dispatch never awaits it. Recheck state
 and document revision at commit, because a menu can remain open while selection,
@@ -293,7 +333,7 @@ and [WPF commanding](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanc
 | --- | --- |
 | Observe | Subscribed logical owners on the route receive read-only, capture-safe projections in their data islands. The invoker can track its own request. An external subscriber requires an explicit export. |
 | Veto | Only guards declared for this command on the logical route may refuse execution. Run them synchronously from the owning app toward the target. The first refusal ends the request with a stable reason. Container restrictions apply at admission and at explicit bridge crossings. |
-| Claim and execute | Search from target to app. The runtime pins the eligible registrations at the nearest declaring provider, or the single explicitly addressed handler. Each receives its own authorized execution request once. With a valid route and no declaration, return `unhandled`. |
+| Claim and execute | Search from target to app. Apply the resource’s recipient policy at the nearest declaring provider, validate cardinality and pin the selected registrations. Each receives its own authorized execution request once. With a valid route and no declaration, return `unhandled`. |
 | Receive the result | The coordinator settles the invocation once. The original caller receives its permitted result while its binding is live, through the originating bridge for a cross-app call. Observers receive only subscribed status. The admitting host retains the write outcome after the editor closes. |
 
 1. Use the same resolver for menu state, shortcut preflight and execution.
@@ -359,8 +399,20 @@ field into a `searchQuery` slice and declare the following child invocation.
    parameters. Emit the executable command only after these steps and admission.
    Capture or binding failure ends the request before any handler starts.
 
-Two submissions before one render produce two invocations with their respective
-values. Delivery does not wait for DOM rendering or depend on listener
+For one submit with several child commands, honor prior cancellation of native
+submission before admission. Capture once and bind and schema-check **all**
+supplied arguments against the same post-write revision before starting the
+first effect. A malformed Close binding in a Save-then-Close sequence produces
+zero writes. Collect missing input for each child when its turn arrives.
+Execute in declaration order, with a distinct invocation ID and terminal
+result for each started command. Start the next child only after success.
+Refusal, cancellation or failure stops the sequence. A failed Save leaves
+the document open. A later failure preserves earlier committed effects.
+Steps that consume an earlier step's output belong in one named procedure.
+Each child still uses its own recipient policy.
+
+Two submissions before one render capture their respective values and follow
+the ordinary concurrency policy. Delivery does not wait for DOM rendering or depend on listener
 registration order. Private fields use the protected parameter channel below.
 
 Use camelCase detail fields and hyphenated event/attribute names, following
@@ -453,7 +505,7 @@ rules without a declared typed control conversion.
 | `view.zoom-to` | Required `percent`, finite number within declared range | Use supplied value or one-field parameter dialog |
 | `file.save-as` | Required MIME `contentType`. Desktop requires a private `filePath`. The browser accepts an optional private `suggestedName`. | Pin the host profile before collecting parameters. The browser adapter obtains the destination handle. See [Save As across hosts](#save-as-across-hosts). |
 
-The app that owns the selected execution endpoint also owns parameter collection.
+The selected provider’s application owns one parameter collection session per invocation, including when several handlers receive it.
 For a host menu invoking an exported child command, this is the child. Resolve
 the form in that instance's effective, admitted resource view after applying
 supplied values and defaults. Use the following precedence when a form is needed.
@@ -649,6 +701,21 @@ map. If the locale resources move to separate files, native module-map resource 
 can resolve their specifiers. A map cannot express who may write a store or
 which child receives a field override. The grant and resource consumers enforce those checks. [Native scope and property inheritance](application.md#scope-syntax-and-property-inheritance)
 
+## Standard application commands
+
+A standard ID supplies common semantics and localized presentation defaults.
+Platform profiles supply shortcuts. The selected owner provides eligibility
+and the admitted implementation. [Windows standard commands](https://learn.microsoft.com/en-us/windows/uwp/design/controls-and-patterns/commanding)
+
+| Command | Normal owner and capability | Caller parameters | Successful completion |
+| --- | --- | --- | --- |
+| `editor.copy` | Selection owner, granted clipboard write | None | Clipboard service accepts the selected data. |
+| `editor.paste` | Editable target, admitted clipboard input | None | Target applies the accepted content. |
+| `editor.undo`, `editor.redo` | Document history owner, reversible transaction | None | The selected document's history operation completes. |
+| `file.save-as` | Pinned document, granted file service | [Host-profile parameters](#save-as-across-hosts) | File service confirms the write. |
+| `document.print` | Document supplies printable content, app supplies granted print service | None required | Service hands the prepared representation to print UI. Physical output is outside this result. |
+| `navigation.back`, `navigation.forward` | App's virtual history provider | None | Provider completes the traversal in this app's history. A missing entry makes it unavailable. |
+
 ## Lifecycle, concurrency and effects
 
 ```text
@@ -672,10 +739,17 @@ request to an endpoint that declares abort support; it must not report
 `cancelled` if the side effect already committed successfully. Report uncertain
 remote outcomes explicitly as a failure code, with safe recovery guidance; do
 not automatically retry Save, Delete or payment-like operations. Command state
-refreshes after outcomes, and only the handler confirms a toggle or checked state.
+refreshes after outcomes, and the designated state owner confirms a toggle or checked state.
 
-Undo/redo is an optional domain transaction capability. Resources can supply
-localized undo labels; labels alone cannot make an arbitrary command reversible.
+Undo and Redo are optional document capabilities. Each history owner publishes
+`canUndo`, `canRedo`, and localized descriptions of its next undo and redo
+operations. Shared Edit UI follows the active document and pins that owner on
+menu entry. A can show **Undo typing** while B shows **Undo crop**. Only domain
+operations that supply reversible transactions enter history. Ordinary search,
+navigation and command observation leave it untouched. Refresh availability
+and labels on history changes and active-document switches.
+[Qt document undo groups](https://doc.qt.io/qt-6/qundogroup.html)
+
 Permission checks, clipboard policy and user activation remain host-owned.
 Sensitive parameters/results are excluded from persisted event history,
 telemetry and SSR snapshots unless an explicit safe projection permits them.
@@ -791,5 +865,8 @@ revision, private destination capture, grant revocation during locale publicatio
 and host-owned receipt delivery after editor replacement.
 [Two-editor browser test](../../cem-elements/tests/two-editor-save-as.mjs)
 
+The current native coordinator selects a single endpoint. The existing desktop
+test uses the text-editor profile. Multi-recipient delivery, duplicate-handler
+rejection before prompting and unfocused context-menu routing remain open.
 The remaining native, browser, cross-application and accessibility checks are
 tracked in the [resource-backed command verification checklist](../../../docs/todo.md#resource-backed-command-verification).
