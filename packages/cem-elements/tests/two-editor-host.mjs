@@ -1,5 +1,5 @@
 // Browser fixture. CEM owns the UI and dispatch. The host supplies documents, grants and a file service.
-import { CemElementRuntime, mountCemView, getCemApplicationStorage, connectCemApplicationCommand, CemCheckpointPublicationCoordinator }
+import { CemElementRuntime, exportDataIslandSnapshotForEdge, mountCemView, getCemApplicationStorage, connectCemApplicationCommand, CemCheckpointPublicationCoordinator }
     from '/runtime/index.js';
 
 let runtime;
@@ -47,6 +47,9 @@ export async function editor(parent, id) {
                 },
             };
         },
+        exportSnapshot: () => exportDataIslandSnapshotForEdge(runtime.snapshotInstance(view.element), {
+            fields: { slices: 'allow', formData: 'allow', validationState: 'allow', eventPayloads: 'allow', payload: 'allow' },
+        }),
         inspect: () => ({ snapshot: runtime.readInstanceSnapshot(view.element), diagnostics: runtime.diagnosticsFor(view.element),
             errors: view.errors.map(error => error.message),
             island: view.element.querySelector('template[data-cem-island]').outerHTML }) };
@@ -65,6 +68,8 @@ export async function start(mode, xml, scenario) {
     const authority = { runtimeId: 'desktop', generation: 1, policyStamp: 'test-grants' };
     const journal = new CemCheckpointPublicationCoordinator({ ...authority, seal: text => text, allowOwner: () => true });
     const shell = document.querySelector('cem-application#shell');
+    const files = scenario.startsWith('destination-') && (await import('/file-host.mjs')).documentFileHost(
+        source.querySelector('manifest'), shell, scenario, journal, authority);
     const preferences = getCemApplicationStorage(shell);
     const menuButton = document.querySelector('#file'), menuItem = document.querySelector('#save');
     if (scenario === 'context-menu') menuItem.setAttribute('commandfor', 'document-save');
@@ -151,6 +156,7 @@ export async function start(mode, xml, scenario) {
             menuLabels: id === 'A' ? { fr: source.querySelector('message-override').textContent } : undefined,
             preference: { parameter: 'contentType', read: () => preferences.getItem('lastContentType'),
                 write: value => preferences.setItem('lastContentType', value) },
+            ...(files && await files.mount(id, boundary, view, write)),
             result(value) { results.push({ id, generation, ...value }); },
         });
         lease.grant(true);
@@ -159,6 +165,7 @@ export async function start(mode, xml, scenario) {
     }
     await mount('A'); await mount('B');
     return {
+        files,
         allowOwner(allowed) { projection.allowed = allowed; },
         transferProjection() {
             projection.release();
@@ -173,13 +180,14 @@ export async function start(mode, xml, scenario) {
             const snapshots = {};
             for (const [id, { view, checkpoint }] of editors) {
                 snapshots[id] = view.inspect();
+                if (files) snapshots[id].exported = view.exportSnapshot();
                 const { dataRevision, templateArtifactId } = snapshots[id].snapshot;
                 checkpoint.published({ instanceId: id, dataRevision, declarationIdentity: templateArtifactId });
             }
             await journal.capture();
             const checkpoint = JSON.parse(new TextDecoder().decode(journal.current().bytes));
             // The test inspects all physical entries to detect destination leaks.
-            return { snapshots, results, menuResults, writes, checkpoint, store: { ...localStorage },
+            return { snapshots, results, menuResults, writes, checkpoint, ...(files && await files.publicState()), store: { ...localStorage },
                 lastContentType: preferences.getItem('lastContentType'), applied };
         },
         beginFrench() {
@@ -190,7 +198,7 @@ export async function start(mode, xml, scenario) {
             } });
         },
         apply() { releasePreparation(); },
-        confirm() { releaseControls(); return localeDone; },
+        async confirm() { releaseControls(); await localeDone; if (files) await files.locale('fr'); },
         closeOwner(id) { editors.get(id).lease.close(); },
         grant(id, allowed) { editors.get(id).lease.grant(allowed); },
         holdReceipt() { receiptGate = new Promise(resolve => { releaseReceipt = resolve; }); },

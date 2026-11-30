@@ -329,13 +329,16 @@ fixture where a case needs two editors. The following checks cover the rest of t
   nothing, and closing A reports one unavailable result to the host. B keeps its focus
   and content. Verified in light DOM and same-origin iframes in Chromium and Firefox
   with `nx run cem-elements:test:two-editor-save-as`.
-- [ ] **Verify destination privacy and Save As outcomes across host profiles.** In both hosts,
-  enter a recognizable destination in custom and generated forms, trigger validation, switch
-  locale and cancel. Inspect event projections, snapshots, diagnostics, shared storage and
-  checkpoint output during editing and after teardown. On success verify that only the file
-  service receives the destination for execution. Cover picker denial, failed stream close,
-  download handoff and edits after dispatch. Assert the reported outcome, document destination
-  and saved revision for each case.
+- [x] **Verify destination privacy and Save As outcomes across host profiles.** The two-editor
+  suite enters a recognizable path or suggested name in both custom and generated forms.
+  It checks event projections, validation, snapshots, SSR exports, diagnostics, shared
+  preferences and checkpoints during editing, after locale changes and after teardown.
+  The desktop service writes the pinned bytes. Browser cases inject picker denial and
+  dismissal, reject a real staged stream close and verify the previous file contents.
+  Successful close adopts only the written revision. A later edit stays dirty. Explicit
+  download handoff reports **Download requested** and preserves the existing save binding.
+  Verified in Chromium and Firefox in light DOM and same-origin iframes with
+  `nx run cem-elements:test:two-editor-save-as`.
 - [ ] **Complete host receipt and reconciliation coverage.** Keep a host-menu caller admitted
   after the editor closes and check its permitted result. Exercise duplicate and contradictory
   receipts, confirmed failure, missing evidence, denied status lookup and loss of the host.

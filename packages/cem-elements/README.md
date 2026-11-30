@@ -1638,6 +1638,21 @@ outcome. A rejected or mismatched receipt leaves the journal outcome unknown.
 After an editor closes the host can still reconcile a receipt. UI delivery is
 bound to the original registration.
 
+For the browser Save As profile, register the `write` and `requiresUserActivation`
+members from `createCemBrowserSaveAs(pick)` on the document owner. Supply the
+picker granted to that editor. The service passes the optional private
+`suggestedName` to the picker and writes the pinned text using `contentType`.
+After the writable stream closes successfully, the trusted host can read
+`service.saved(documentId)` for the retained handle and revision. Compare that
+revision with the live editor revision to determine whether later edits are dirty.
+Picker denial yields `unavailable`, dismissal yields `cancelled`, and a rejected
+stream close yields `failed`.
+
+Register `createCemDownloadCopy(ownerDocument)` on a separate **Download a copy**
+action. Its `download-requested` receipt acknowledges the browser handoff.
+Expose that code in the action’s result projection to display **Download requested**.
+The Save As service retains the document’s previous destination and revision.
+
 Use `setLocale(locale, { ready, acknowledge })` when a host projection
 publishes asynchronously. Resolve `ready` when its resources are prepared
 and `acknowledge()` when its controls have adopted the generation. Typing and

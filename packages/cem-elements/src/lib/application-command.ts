@@ -8,11 +8,16 @@ export interface CemDocumentWrite {
     readonly document: CemCommandDocument;
     readonly parameters: Readonly<Record<string, string>>;
 }
-export interface CemWriteReceipt { readonly operationId: string; readonly outcome: 'acknowledged' | 'not-applied' }
+export interface CemWriteReceipt {
+    readonly operationId: string;
+    readonly outcome: 'acknowledged' | 'not-applied' | 'download-requested';
+    /** Terminal reason for a confirmed not-applied operation. Defaults to failed. */
+    readonly status?: 'failed' | 'unavailable' | 'cancelled';
+}
 export interface CemApplicationCommandResult {
     readonly invocationId: string;
     readonly status: 'succeeded' | 'failed' | 'cancelled' | 'unavailable';
-    readonly code?: 'duplicate-handler' | 'activation-unavailable' | ParameterFormError['code'];
+    readonly code?: 'duplicate-handler' | 'activation-unavailable' | 'download-requested' | ParameterFormError['code'];
 }
 type CommandIdentity = Readonly<{ commandId: string; invocationId: string }>;
 export type CemCommandObservation = CommandIdentity & (
@@ -203,12 +208,18 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 function receive(receipt: CemWriteReceipt) {
                     try {
                         if (receipt.operationId !== operationId) { finish('failed'); return; }
-                        journal.reconcileOperation(operationId, receipt.outcome, options.journalAuthority());
+                        const evidence = receipt.outcome === 'download-requested' ? 'acknowledged' : receipt.outcome;
+                        journal.reconcileOperation(operationId, evidence, options.journalAuthority());
                     } catch { finish('failed'); return; }
-                    if (receipt.outcome === 'acknowledged' && admitted() && preference) {
+                    if (receipt.outcome === 'not-applied') {
+                        finish(receipt.status === 'cancelled' || receipt.status === 'unavailable' ? receipt.status : 'failed');
+                        return;
+                    }
+                    if (receipt.outcome === 'download-requested') { finish('succeeded', 'download-requested'); return; }
+                    if (admitted() && preference) {
                         try { safePref?.write?.(preference); } catch { /* A committed write survives store denial. */ }
                     }
-                    finish(receipt.outcome === 'acknowledged' ? 'succeeded' : 'failed');
+                    finish('succeeded');
                 }
                 try {
                     if (!canExecute()) { journal.reconcileOperation(operationId, 'not-applied', options.journalAuthority()); finish('unavailable'); return; }

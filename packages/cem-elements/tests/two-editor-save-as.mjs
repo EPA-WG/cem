@@ -1,3 +1,4 @@
+import { verifyDestinationOutcomes } from './destination-outcomes.mjs';
 import { verifyNonmodalParameters } from './nonmodal-parameters.mjs';
 import { renderControlPage, verifyResourceControls } from './resource-bound-controls.mjs';
 import assert from 'node:assert/strict';
@@ -30,6 +31,7 @@ const server = createServer(async (req, res) => {
         }
         if (url === '/' || url === '/editor.html') { res.setHeader('Content-Type', 'text/html'); res.end(url === '/' ? shell : frame); return; }
         res.setHeader('Content-Type', url.endsWith('.wasm') ? 'application/wasm' : 'text/javascript');
+        if (url === '/file-host.mjs') { res.end(await readFile(new URL('./document-file-host.mjs', import.meta.url))); return; }
         if (url === '/fixture.mjs') { res.end(host); return; }
         assert.ok(url.startsWith('/runtime/'));
         const file = path.resolve(dist, url.slice('/runtime/'.length));
@@ -50,7 +52,8 @@ try {
         const browser = await engine.launch();
         try {
             for (const mode of ['light', 'iframe']) {
-                for (const scenario of ['save', 'revoke', 'late-receipt', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'parameter-forms', 'definition-form', 'unsupported-parameter']) {
+                for (const scenario of ['save', 'revoke', 'late-receipt', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'parameter-forms', 'definition-form', 'unsupported-parameter',
+                    'destination-desktop-custom', 'destination-desktop-generated', 'destination-browser-custom', 'destination-browser-generated']) {
                     const page = await browser.newPage();
                     try {
                         if (scenario === 'resource-controls') await verifyResourceControls(page, mode, xml, 'http://127.0.0.1:' + server.address().port);
@@ -125,6 +128,11 @@ async function run(page, browser, mode, scenario, xml) {
         await frame.evaluate(() => { window.keyClaimed = null; });
         await page.keyboard.press('Control+Shift+s');
         assert.equal(await frame.evaluate(() => window.keyClaimed), claimed);
+    }
+    if (scenario.startsWith('destination-')) {
+        await verifyDestinationOutcomes({ page, scenario, draft, dialog, destination, writes, errors });
+        if (!scenario.includes('browser')) assert.equal(await readFile(path.join(temp, destination), 'utf8'), writes[0].document.content);
+        return;
     }
     if (['parameter-forms', 'definition-form', 'unsupported-parameter'].includes(scenario)) {
         await verifyNonmodalParameters({ page, scenario, draft, dialog, inspect, destination, writes });
