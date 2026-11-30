@@ -39,7 +39,7 @@ try {
         const browser = await engine.launch();
         try {
             for (const mode of ['light', 'iframe']) {
-                for (const scenario of ['save', 'revoke', 'late-receipt']) {
+                for (const scenario of ['save', 'revoke', 'late-receipt', 'duplicate-handler']) {
                     const page = await browser.newPage();
                     try { await run(page, engine.name(), mode, scenario, xml); }
                     finally { await page.close(); }
@@ -60,8 +60,9 @@ async function run(page, browser, mode, scenario, xml) {
     const destination = [browser, mode, scenario, 'private-destination.txt'].join('-');
     await page.exposeFunction('commitTestFile', async request => {
         writes.push(request);
-        assert.equal(request.parameters.filePath, destination);
-        await writeFile(path.join(temp, destination), request.document.content, { flag: 'wx' });
+        const expected = scenario === 'duplicate-handler' ? request.document.id + '-' + destination : destination;
+        assert.equal(request.parameters.filePath, expected);
+        await writeFile(path.join(temp, expected), request.document.content, { flag: 'wx' });
     });
     await page.addInitScript(() => {
         const projections = [];
@@ -70,10 +71,19 @@ async function run(page, browser, mode, scenario, xml) {
         document.addEventListener('keydown', event => { if (event.key.toLowerCase() === 's') window.keyClaimed = event.defaultPrevented; });
         window.projections = projections;
     });
+    if (scenario === 'duplicate-handler') await page.addInitScript(() => {
+        window.saveCalls = { forms: 0, pickers: 0 };
+        const createElement = Document.prototype.createElement;
+        Document.prototype.createElement = function (...args) {
+            if (args[0] === 'dialog') window.saveCalls.forms++;
+            return createElement.apply(this, args);
+        };
+        window.showSaveFilePicker = async () => { window.saveCalls.pickers++; };
+    });
     await page.goto('http://127.0.0.1:' + server.address().port);
-    await page.evaluate(async ([mode, xml, useGeneratedForm]) => {
-        window.fixture = await (await import('/fixture.mjs')).start(mode, xml, useGeneratedForm);
-    }, [mode, xml, scenario === 'late-receipt']);
+    await page.evaluate(async ([mode, xml, scenario]) => {
+        window.fixture = await (await import('/fixture.mjs')).start(mode, xml, scenario);
+    }, [mode, xml, scenario]);
     const scope = id => mode === 'light' ? page.locator('#' + id) : page.frameLocator('#' + id);
     const draft = id => scope(id).getByRole('textbox', { name: 'Draft' });
     const editorFrame = async id => mode === 'light' ? page : (await (await page.locator('#' + id).elementHandle()).contentFrame());
@@ -101,6 +111,37 @@ async function run(page, browser, mode, scenario, xml) {
         await frame.evaluate(() => { window.keyClaimed = null; });
         await page.keyboard.press('Control+Shift+s');
         assert.equal(await frame.evaluate(() => window.keyClaimed), claimed);
+    }
+    if (scenario === 'duplicate-handler') {
+        const counts = frame => frame.evaluate(() => window.saveCalls);
+        await shortcut(a, 'A', false);
+        await page.locator('#file').click();
+        assert.equal(await page.locator('#save').isDisabled(), true);
+        await page.keyboard.press('Escape');
+        const rejected = await inspect();
+        assert.deepEqual(rejected.results.map(({ id, status, code }) => ({ id, status, code })),
+            [{ id: 'A', status: 'unavailable', code: 'duplicate-handler' }]);
+        assert.equal(rejected.checkpoint.receipt.operations.length, 0);
+        assert.equal(writes.length, 0);
+        for (const frame of [a, b, page]) assert.deepEqual(await counts(frame), { forms: 0, pickers: 0 });
+
+        // B can save while A is invalid. Re-registering A with one handler admits A too.
+        for (const id of ['B', 'A']) {
+            if (id === 'A') await page.evaluate(() => window.fixture.replace('A'));
+            const frame = await editorFrame(id);
+            const before = await counts(frame);
+            await shortcut(frame, id, true);
+            await dialog(id).getByRole('textbox').fill(id + '-' + destination);
+            await dialog(id).getByRole('combobox').selectOption('text/markdown');
+            await dialog(id).locator('[submit-role=accept]').click();
+            await page.waitForFunction(async id => (await window.fixture.inspect()).results
+                .some(result => result.id === id && result.status === 'succeeded'), id);
+            assert.deepEqual(await counts(frame), { forms: before.forms + 1, pickers: before.pickers + 1 });
+            assert.equal(await readFile(path.join(temp, id + '-' + destination), 'utf8'), id + ' initial draft');
+        }
+        assert.deepEqual(writes.map(request => request.document.id), ['B', 'A']);
+        assert.deepEqual(errors, []);
+        return;
     }
     await draft('A').fill('Pinned draft A');
     await draft('B').fill('Distinct draft B');

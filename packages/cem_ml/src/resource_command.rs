@@ -215,6 +215,12 @@ pub enum Status {
 pub struct CommandResult {
     pub invocation: InvocationId,
     pub status: Status,
+    pub code: Option<&'static str>,
+}
+
+enum SelectionError {
+    Unavailable,
+    DuplicateHandler,
 }
 
 /// The host increments the epoch on revocation and changes registration on replacement.
@@ -317,6 +323,7 @@ impl CommandCoordinator {
                 retired.push(CommandResult {
                     invocation: *id,
                     status: Status::Unavailable,
+                    code: None,
                 });
             }
             current
@@ -349,27 +356,29 @@ impl CommandCoordinator {
         self.reserve(command, route, |owner, definition| {
             let target =
                 match declaration.and_then(|node| literal_attribute(doc, node, "commandfor")) {
-                    Some(None | Some("")) => return Err(Status::Unavailable),
+                    Some(None | Some("")) => return Err(SelectionError::Unavailable),
                     Some(value) => value,
                     None => None,
                 };
             let provider = owner_node(owner)
                 .and_then(|id| doc.get(id))
-                .ok_or(Status::Unavailable)?;
+                .ok_or(SelectionError::Unavailable)?;
             let mut handlers = Vec::new();
             let mut target_matches = 0;
-            let mut registrations = 0;
+            // Cardinality belongs to the declaring owner, before target or eligibility filtering.
+            if definition.single_recipient
+                && children(doc, provider, "cem-command-handler")
+                    .filter(|node| attr(doc, node, "name") == Some(command))
+                    .nth(1)
+                    .is_some()
+            {
+                return Err(SelectionError::DuplicateHandler);
+            }
             for node in children(doc, provider, "cem-command-handler") {
                 let CemAstNode::Element { node_id: id, .. } = *node else {
                     unreachable!()
                 };
                 let matches_name = attr(doc, node, "name") == Some(command);
-                if matches_name {
-                    registrations += 1;
-                    if definition.single_recipient && registrations > 1 {
-                        return Err(Status::Unavailable);
-                    }
-                }
                 if let Some(target) = target {
                     if attr(doc, node, "id") != Some(target) {
                         continue;
@@ -381,14 +390,14 @@ impl CommandCoordinator {
                 }
                 let procedure = attr(doc, node, "procedure")
                     .filter(|name| !name.is_empty())
-                    .ok_or(Status::Unavailable)?;
+                    .ok_or(SelectionError::Unavailable)?;
                 handlers.push(Handler {
                     node: id,
                     procedure: procedure.into(),
                 });
             }
             if handlers.is_empty() || target.is_some() && target_matches != 1 {
-                return Err(Status::Unavailable);
+                return Err(SelectionError::Unavailable);
             }
             Ok(Some(handlers))
         })
@@ -398,14 +407,18 @@ impl CommandCoordinator {
         &mut self,
         command: &str,
         route: Route,
-        select: impl FnOnce(&Owner, &Definition) -> Result<Option<Vec<Handler>>, Status>,
+        select: impl FnOnce(&Owner, &Definition) -> Result<Option<Vec<Handler>>, SelectionError>,
     ) -> Result<InvocationId, CommandResult> {
         static NEXT: AtomicU64 = AtomicU64::new(1);
         let invocation = InvocationId(
             NEXT.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
                 .expect("invocation ID space exhausted"),
         );
-        let refusal = |status| CommandResult { invocation, status };
+        let refusal = |status| CommandResult {
+            invocation,
+            status,
+            code: None,
+        };
         let definition = self
             .catalog
             .0
@@ -424,7 +437,14 @@ impl CommandCoordinator {
         self.pending.insert(
             invocation,
             Pending {
-                handlers: select(owner, definition).map_err(refusal)?,
+                handlers: select(owner, definition).map_err(|reason| CommandResult {
+                    invocation,
+                    status: Status::Unavailable,
+                    code: match reason {
+                        SelectionError::DuplicateHandler => Some("duplicate-handler"),
+                        SelectionError::Unavailable => None,
+                    },
+                })?,
                 command: command.into(),
                 definition: definition.clone(),
                 route,
@@ -436,6 +456,7 @@ impl CommandCoordinator {
         self.pending.remove(&invocation).map(|_| CommandResult {
             invocation,
             status: Status::Cancelled,
+            code: None,
         })
     }
 
@@ -472,7 +493,11 @@ impl CommandCoordinator {
                 Err(()) => Status::Failed,
             }
         })();
-        Some(CommandResult { invocation, status })
+        Some(CommandResult {
+            invocation,
+            status,
+            code: None,
+        })
     }
 
     /// Start each pinned procedure once. An accepted start is settled later with
@@ -488,7 +513,11 @@ impl CommandCoordinator {
         self.pending.get(&invocation)?.handlers.as_ref()?;
         let pending = self.pending.remove(&invocation)?;
         if let Err(status) = pending.validate(&parameters, &current, &mut guard) {
-            return Some(CommandResult { invocation, status });
+            return Some(CommandResult {
+                invocation,
+                status,
+                code: None,
+            });
         }
         let handlers = pending.handlers.expect("checked declared invocation");
         let mut running = Running {
@@ -504,6 +533,7 @@ impl CommandCoordinator {
                     return Some(CommandResult {
                         invocation,
                         status: Status::Unavailable,
+                        code: None,
                     });
                 }
                 running.failed = true;
@@ -528,6 +558,7 @@ impl CommandCoordinator {
             return Some(CommandResult {
                 invocation,
                 status: Status::Failed,
+                code: None,
             });
         }
         self.running.insert(invocation, running);
@@ -557,6 +588,7 @@ impl CommandCoordinator {
         Some(CommandResult {
             invocation: id.invocation,
             status,
+            code: None,
         })
     }
 }

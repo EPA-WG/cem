@@ -11,6 +11,7 @@ export interface CemWriteReceipt { readonly operationId: string; readonly outcom
 export interface CemApplicationCommandResult {
     readonly invocationId: string;
     readonly status: 'succeeded' | 'failed' | 'cancelled' | 'unavailable';
+    readonly code?: 'duplicate-handler';
 }
 export interface CemDocumentCommandOwner {
     /** The trusted host registers this root and the corresponding checkpoint owner. */
@@ -35,8 +36,14 @@ export interface CemApplicationCommandOptions {
 
 const appRoots = new WeakMap<HTMLElement, number>();
 type FormSession = ReturnType<typeof openCommandParameters>;
+type WriteHandler = CemDocumentCommandOwner['write'];
+type OwnerRegistration = Omit<CemDocumentCommandOwner, 'write'> &
+    ({ write: WriteHandler; handlers?: never } | { handlers: readonly WriteHandler[]; write?: never });
+
 interface Mount {
-    owner: CemDocumentCommandOwner;
+    owner: OwnerRegistration;
+    write?: WriteHandler;
+    diagnostic?: 'duplicate-handler';
     live(): boolean;
     allowed: boolean;
     epoch: number;
@@ -65,14 +72,18 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         menuItem.title = resource.text(locale, resource.description);
         const buttonKey = menuButton.getAttribute('text-key');
         if (buttonKey) { menuButton.textContent = resource.text(locale, buttonKey); menuButton.lang = locale; }
-        menuItem.disabled = !eligible(mount) || !!mount.invocation;
+        menuItem.disabled = !eligible(mount) || !mount.write || !!mount.invocation;
         if (!menuItem.disabled) menuItem.setAttribute('aria-keyshortcuts', resource.shortcut);
         else menuItem.removeAttribute('aria-keyshortcuts');
     }
     function invoke(mount?: Mount): boolean {
         if (!eligible(mount) || mount.invocation) return false;
-        const { owner, epoch } = mount;
+        const { owner, epoch, write } = mount;
         const invocationId = crypto.randomUUID();
+        if (!write) {
+            owner.result?.(Object.freeze({ invocationId, status: 'unavailable', code: mount.diagnostic }));
+            return false;
+        }
         const admitted = () => mount.live() && mount.allowed && mount.epoch === epoch && !disposed;
         const finish = (status: CemApplicationCommandResult['status']) => {
             if (mount.invocation !== invocationId) return;
@@ -118,7 +129,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 }
                 try {
                     if (!admitted()) { journal.reconcileOperation(operationId, 'not-applied', options.journalAuthority()); finish('unavailable'); return; }
-                    void Promise.resolve(owner.write({ operationId, document, parameters })).then(receive, () => finish('failed'));
+                    void Promise.resolve(write.call(owner, { operationId, document, parameters })).then(receive, () => finish('failed'));
                 } catch { finish('failed'); }
             };
             if (!admitted() || publishing) { finish('unavailable'); return false; }
@@ -145,7 +156,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
     popup?.addEventListener('toggle', closed);
     projectMenu();
     return {
-        register(owner: CemDocumentCommandOwner) {
+        register(owner: OwnerRegistration) {
             const { root } = owner, doc = root.ownerDocument;
             if (disposed || mounts.has(root) || [...owners].some(m => m.owner.instanceId === owner.instanceId))
                 throw Error('cem.command.duplicate-owner');
@@ -158,7 +169,12 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 frames.push({ frame: frame as HTMLIFrameElement, document: current }); current = frame.ownerDocument;
             }
             let active = true;
+            // Count this owner's registrations before selecting or calling any endpoint.
+            const handlers = [...(owner.handlers ?? [])];
+            if (owner.write) handlers.push(owner.write);
             const mount: Mount = { owner, epoch: 0, allowed: false,
+                write: handlers.length === 1 ? handlers[0] : undefined,
+                diagnostic: handlers.length > 1 ? 'duplicate-handler' : undefined,
                 live: () => active && root.isConnected && root.ownerDocument === doc && frames.every(edge =>
                     edge.frame.isConnected && edge.frame.contentDocument === edge.document) };
             const owns = (event: Event) => event.composedPath().find(node => appRoots.has(node as HTMLElement)) === root;
@@ -183,7 +199,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 projectMenu();
             }
             mounts.set(root, close);
-            return { close, grant(allowed: boolean) {
+            return { close, diagnostic: mount.diagnostic, grant(allowed: boolean) {
                 if (!active || mount.allowed === allowed) return;
                 mount.allowed = allowed; mount.epoch++;
                 if (!allowed) mount.cancel?.();

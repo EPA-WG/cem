@@ -290,9 +290,12 @@ fixture where a case needs two editors. The following checks cover the rest of t
   owner-local handler declarations. It settles the simulated one- and two-second timers in deadline order.
   Replay, duplicate receipts, ineligible targets, and revocation between starts are covered.
   Run `cargo test -p cem-ml --test resource_command blink_` in the workspace.
-- [ ] **Reject duplicate single-recipient Save As registrations before prompting.** Register
-  two handlers at one owner. Assert a duplicate-handler diagnostic, zero parameter forms,
-  zero picker calls and zero writes. A registration in a sibling editor remains valid.
+- [x] **Reject duplicate single-recipient Save As registrations before prompting.**
+  The native `resource_command` suite checks both untargeted and explicitly addressed
+  invocations. The two-editor browser test checks `unavailable` with `duplicate-handler`,
+  zero parameter dialogs constructed, zero picker calls and zero writes. B can save while
+  A has duplicates. With one registration each, both save their own drafts. Verified in
+  light DOM and same-origin iframes in Chromium and Firefox with an instrumented picker.
 - [ ] **Save the clicked document in unfocused editor B.** Keep keyboard focus in A, open
   the context menu on B's second document, and invoke Save As. Verify only B's clicked
   revision reaches the file service. Repeat with reused app-local handler IDs in light DOM

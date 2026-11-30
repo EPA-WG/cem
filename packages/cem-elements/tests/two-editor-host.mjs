@@ -25,9 +25,9 @@ export async function editor(parent, id) {
             island: view.element.querySelector('template[data-cem-island]').outerHTML }) };
 }
 
-export async function start(mode, xml, useGeneratedForm) {
+export async function start(mode, xml, scenario) {
     const source = new DOMParser().parseFromString(xml, 'application/xml');
-    if (useGeneratedForm) source.querySelector('manifest > template').remove();
+    if (scenario === 'late-receipt') source.querySelector('manifest > template').remove();
     const authority = { runtimeId: 'desktop', generation: 1, policyStamp: 'test-grants' };
     const journal = new CemCheckpointPublicationCoordinator({ ...authority, seal: text => text, allowOwner: () => true });
     const shell = document.querySelector('cem-application#shell');
@@ -50,16 +50,20 @@ export async function start(mode, xml, useGeneratedForm) {
             view = await container.contentWindow.makeEditor(container.contentDocument.querySelector('main'), id);
         } else view = await editor(container, id);
         const checkpoint = journal.register(id, () => view.inspect().island);
-        const lease = app.register({ root: view.root, instanceId: id, pinDocument: view.pin,
+        async function write(request) {
+            if (scenario === 'duplicate-handler') await view.root.ownerDocument.defaultView.showSaveFilePicker();
+            await window.commitTestFile(request);
+            writes.push(request.operationId);
+            await receiptGate;
+            return { operationId: request.operationId, outcome: 'acknowledged' };
+        }
+        const endpoints = scenario === 'duplicate-handler'
+            ? { handlers: id === 'A' && generation === 1 ? [write, request => write(request)] : [write] }
+            : { write };
+        const lease = app.register({ ...endpoints, root: view.root, instanceId: id, pinDocument: view.pin,
             menuLabels: id === 'A' ? { fr: source.querySelector('message-override').textContent } : undefined,
             preference: { parameter: 'contentType', read: () => preferences.getItem('lastContentType'),
                 write: value => preferences.setItem('lastContentType', value) },
-            async write(request) {
-                await window.commitTestFile(request);
-                writes.push(request.operationId);
-                await receiptGate;
-                return { operationId: request.operationId, outcome: 'acknowledged' };
-            },
             result(value) { results.push({ id, generation, ...value }); },
         });
         lease.grant(true);

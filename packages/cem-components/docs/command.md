@@ -873,7 +873,9 @@ starts for an untargeted invocation, one for an explicit handler ID, and one
 terminal result after all accepted deliveries settle.
 [Native resource-command tests](../../cem_ml/tests/resource_command.rs)
 
-The desktop browser fixture uses the text-editor profile. Duplicate-handler
-rejection before prompting and unfocused context-menu routing remain open.
+The desktop browser fixture uses the text-editor profile. Its duplicate-handler
+case verifies rejection before parameter collection, picker access or writing,
+and successful saves by independently registered sibling editors. Unfocused
+context-menu routing remains open.
 The remaining native, browser, cross-application and accessibility checks are
 tracked in the [resource-backed command verification checklist](../../../docs/todo.md#resource-backed-command-verification).

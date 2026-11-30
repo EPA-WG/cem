@@ -1573,6 +1573,11 @@ carrying `command-id` to a versioned resource manifest. Pass the manifest
 element from the CEM-ML XML projection, the command ID, the shortcut profile,
 the host checkpoint journal and its current authority. Each editor registers
 its root, journal instance ID, document snapshot function and write service.
+Use `write` for one endpoint or supply the owner's registrations as a `handlers`
+array. Registration snapshots the array. Two or more entries disable Save As
+for that owner and set the lease's `diagnostic` to `duplicate-handler`. An
+attempted shortcut at the granted owner returns the same code with
+`unavailable`. Each sibling editor has its own registration set.
 Call `grant(true)` to admit execution and `close()` when retiring that editor.
 Release its checkpoint owner separately. The File button pins the last focused
 registered editor when the menu opens.

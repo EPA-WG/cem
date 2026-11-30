@@ -110,7 +110,8 @@ fn manifest_identity_and_atomic_revision_changes() {
         commands.publish(catalog(&changed).unwrap()).unwrap(),
         [CommandResult {
             invocation: ticket,
-            status: Status::Unavailable
+            status: Status::Unavailable,
+            code: None,
         }]
     );
     assert!(commands
@@ -161,7 +162,8 @@ fn save_as_validates_semantic_values_and_projects_only_public_fields() {
         result,
         Some(CommandResult {
             invocation: id,
-            status: Status::Succeeded
+            status: Status::Succeeded,
+            code: None,
         })
     );
 }
@@ -260,7 +262,8 @@ fn copy_replays_busy_and_cross_coordinator_results() {
             result,
             Some(CommandResult {
                 invocation: id,
-                status: Status::Succeeded
+                status: Status::Succeeded,
+                code: None,
             })
         );
         assert!(commands
@@ -310,7 +313,8 @@ fn nearest_provider_guard_order_and_cancellation() {
         result.unwrap(),
         CommandResult {
             invocation: id,
-            status: Status::Cancelled
+            status: Status::Cancelled,
+            code: None,
         }
     );
     let id = commands.begin("editor.copy", route()).unwrap();
@@ -395,14 +399,16 @@ fn overlapping_contexts_settle_in_reverse_order_and_reject_ambiguous_owners() {
         ),
         Some(CommandResult {
             invocation: second,
-            status: Status::Failed
+            status: Status::Failed,
+            code: None,
         })
     );
     assert_eq!(
         commands.cancel(first),
         Some(CommandResult {
             invocation: first,
-            status: Status::Cancelled
+            status: Status::Cancelled,
+            code: None,
         })
     );
     let mut ambiguous = route();
@@ -496,7 +502,8 @@ fn blink_fans_out_once_and_commandfor_pins_only_red() {
                     terminal,
                     Some(CommandResult {
                         invocation,
-                        status: Status::Succeeded
+                        status: Status::Succeeded,
+                        code: None,
                     })
                 );
             } else {
@@ -635,4 +642,78 @@ fn blink_rechecks_admission_before_each_start() {
             .status,
         Status::Succeeded
     );
+}
+
+#[test]
+fn save_as_cardinality_is_checked_at_the_selected_owner_before_admission() {
+    const EDITORS: &str = r#"@doc cem-ml 1
+{shell |
+    {editor | {cem-command-handler @id=save @name=file.save-as @procedure=save-a}}
+    {editor | {cem-command-handler @id=save @name=file.save-as @procedure=save-b}}
+    {cem-command @command=--file.save-as}
+    {cem-command @command=--file.save-as @commandfor=save}
+}"#;
+    let mut coordinator = CommandCoordinator::new(catalog(SAVE).unwrap());
+    let duplicate = document(&EDITORS.replace(
+        "@procedure=save-a}",
+        "@procedure=save-a}{cem-command-handler @name=file.save-as @procedure=second-a}",
+    ));
+    let editor_a = element_ids(&duplicate, "editor").next();
+    for invoker in element_ids(&duplicate, "cem-command") {
+        let refusal = coordinator
+            .begin_declared(
+                &duplicate,
+                invoker,
+                route(),
+                |_| editor_a,
+                |_| {
+                    panic!(
+                        "duplicate declarations must be diagnosed even before checking eligibility"
+                    )
+                },
+            )
+            .unwrap_err();
+        assert_eq!(refusal.status, Status::Unavailable);
+        assert_eq!(refusal.code, Some("duplicate-handler"));
+        assert!(coordinator
+            .dispatch_declared(
+                refusal.invocation,
+                save_parameters(),
+                || Some(route()),
+                |_| true,
+                |_, _, _| panic!("rejected invocation reached an endpoint")
+            )
+            .is_none());
+    }
+
+    let siblings = document(EDITORS);
+    let save = element_ids(&siblings, "cem-command").next().unwrap();
+    for (editor, expected) in element_ids(&siblings, "editor").zip(["save-a", "save-b"]) {
+        let mut local = route();
+        local.instance = u64::from(editor);
+        let id = coordinator
+            .begin_declared(&siblings, save, local.clone(), |_| Some(editor), |_| true)
+            .unwrap();
+        let mut receipt = None;
+        assert!(coordinator
+            .dispatch_declared(
+                id,
+                save_parameters(),
+                || Some(local.clone()),
+                |_| true,
+                |delivery, handler, _| {
+                    assert_eq!(handler.procedure, expected);
+                    assert!(receipt.replace(delivery).is_none());
+                    Ok(())
+                }
+            )
+            .is_none());
+        assert_eq!(
+            coordinator
+                .finish_delivery(receipt.unwrap(), Ok(()))
+                .unwrap()
+                .status,
+            Status::Succeeded
+        );
+    }
 }
