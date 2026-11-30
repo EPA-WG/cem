@@ -33,6 +33,7 @@ export async function start(mode, xml, scenario) {
     const shell = document.querySelector('cem-application#shell');
     const preferences = getCemApplicationStorage(shell);
     const menuButton = document.querySelector('#file'), menuItem = document.querySelector('#save');
+    if (scenario === 'context-menu') menuItem.setAttribute('commandfor', 'document-save');
     const app = connectCemApplicationCommand({ manifest: source.querySelector('manifest'), commandId: 'file.save-as',
         shortcutProfile: 'editor.windows', menuButton, menuItem, journal, journalAuthority: () => authority });
     const editors = new Map(), results = [], writes = [];
@@ -43,12 +44,33 @@ export async function start(mode, xml, scenario) {
         const boundary = document.createElement('cem-application');
         boundary.id = 'editor-' + id;
         container.id = id; boundary.append(container); shell.append(boundary);
-        let view;
+        let parent = container, makeEditor = editor;
         if (mode === 'iframe') {
             container.title = 'Editor ' + id;
             await new Promise(resolve => { container.onload = resolve; container.src = '/editor.html'; });
-            view = await container.contentWindow.makeEditor(container.contentDocument.querySelector('main'), id);
-        } else view = await editor(container, id);
+            parent = container.contentDocument.querySelector('main');
+            makeEditor = container.contentWindow.makeEditor;
+        }
+        const panels = [], contextDocuments = new Map();
+        const doc = parent.ownerDocument;
+        const documentIds = scenario === 'context-menu' && id === 'B' ? ['B', 'B-2'] : [id];
+        for (const documentId of documentIds) {
+            const panel = doc.createElement('div');
+            parent.append(panel);
+            const view = await makeEditor(panel, documentId);
+            panels.push(view);
+            contextDocuments.set(view.root, view.pin);
+        }
+        const [view] = panels;
+        const root = scenario === 'context-menu' ? parent : view.root;
+        let handler;
+        if (scenario === 'context-menu') {
+            handler = doc.createElement('cem-command-handler');
+            handler.id = 'document-save';
+            handler.setAttribute('name', 'file.save-as');
+            handler.setAttribute('procedure', 'save-document');
+            root.append(handler);
+        }
         const checkpoint = journal.register(id, () => view.inspect().island);
         async function write(request) {
             if (scenario === 'duplicate-handler') await view.root.ownerDocument.defaultView.showSaveFilePicker();
@@ -60,17 +82,19 @@ export async function start(mode, xml, scenario) {
         const endpoints = scenario === 'duplicate-handler'
             ? { handlers: id === 'A' && generation === 1 ? [write, request => write(request)] : [write] }
             : { write };
-        const lease = app.register({ ...endpoints, root: view.root, instanceId: id, pinDocument: view.pin,
+        const lease = app.register({ ...endpoints, root, instanceId: id, pinDocument: view.pin,
+            handler, contextDocuments: handler ? contextDocuments : undefined,
             menuLabels: id === 'A' ? { fr: source.querySelector('message-override').textContent } : undefined,
             preference: { parameter: 'contentType', read: () => preferences.getItem('lastContentType'),
                 write: value => preferences.setItem('lastContentType', value) },
             result(value) { results.push({ id, generation, ...value }); },
         });
         lease.grant(true);
-        editors.set(id, { view, checkpoint, lease, boundary });
+        editors.set(id, { view, panels, checkpoint, lease, boundary });
     }
     await mount('A'); await mount('B');
     return {
+        documents(id) { return editors.get(id).panels.map(panel => panel.pin()); },
         async inspect() {
             const snapshots = {};
             for (const [id, { view, checkpoint }] of editors) {
@@ -97,8 +121,8 @@ export async function start(mode, xml, scenario) {
         holdReceipt() { receiptGate = new Promise(resolve => { releaseReceipt = resolve; }); },
         releaseReceipt() { releaseReceipt(); },
         async replace(id) {
-            const { lease, checkpoint, view, boundary } = editors.get(id);
-            lease.close(); checkpoint.remove(); view.dispose(); boundary.remove();
+            const { lease, checkpoint, panels, boundary } = editors.get(id);
+            lease.close(); checkpoint.remove(); panels.forEach(panel => panel.dispose()); boundary.remove();
             await mount(id);
         },
     };

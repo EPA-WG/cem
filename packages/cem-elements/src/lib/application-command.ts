@@ -18,6 +18,10 @@ export interface CemDocumentCommandOwner {
     root: HTMLElement;
     instanceId: string;
     pinDocument(): CemCommandDocument;
+    /** Owner-local declaration bound to this endpoint for explicit menu commandfor. */
+    handler?: HTMLElement;
+    /** Opt-in document placements. Each reader snapshots that placement's current revision. */
+    contextDocuments?: ReadonlyMap<HTMLElement, () => CemCommandDocument>;
     write(request: CemDocumentWrite): Promise<CemWriteReceipt>;
     result?(result: CemApplicationCommandResult): void;
     /** Explicit store grants. Only a declared, nonsensitive format enum can cross this boundary. */
@@ -52,6 +56,19 @@ interface Mount {
     cancel?: () => void;
 }
 
+interface MenuTarget {
+    mount: Mount;
+    document?: CemCommandDocument;
+    receiver: string | null;
+    current(): boolean;
+}
+
+function snapshot(read: () => CemCommandDocument): CemCommandDocument {
+    const { id, revision, content } = read();
+    if (!id || !revision || typeof content !== 'string') throw Error('cem.command.invalid-document');
+    return Object.freeze({ id, revision, content });
+}
+
 /** One desktop document command, its granted editor endpoints and host menu projection. */
 export function connectCemApplicationCommand(options: CemApplicationCommandOptions) {
     const { menuButton, menuItem, journal } = options, hostDocument = menuButton.ownerDocument;
@@ -61,22 +78,25 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
     let locale = resource.defaultLocale, generation = 0, publishing = false, disposed = false;
     const mounts = new Map<HTMLElement, () => void>();
     const owners = new Set<Mount>();
-    let focused: Mount | undefined, menuTarget: Mount | undefined;
+    let focused: Mount | undefined, menuTarget: MenuTarget | undefined;
     function eligible(mount?: Mount): mount is Mount {
         return !!mount && !disposed && !publishing && mount.allowed && mount.live();
     }
+    function menuReady(target: MenuTarget) {
+        return !!target.document && target.receiver === menuItem.getAttribute('commandfor') && target.current();
+    }
     function projectMenu() {
-        const mount = menuTarget ?? focused;
+        const mount = menuTarget?.mount ?? focused;
         menuItem.textContent = mount?.owner.menuLabels?.[locale] ?? resource.text(locale, resource.menu);
         menuItem.lang = locale;
         menuItem.title = resource.text(locale, resource.description);
         const buttonKey = menuButton.getAttribute('text-key');
         if (buttonKey) { menuButton.textContent = resource.text(locale, buttonKey); menuButton.lang = locale; }
-        menuItem.disabled = !eligible(mount) || !mount.write || !!mount.invocation;
+        menuItem.disabled = !eligible(mount) || !mount.write || !!mount.invocation || (!!menuTarget && !menuReady(menuTarget));
         if (!menuItem.disabled) menuItem.setAttribute('aria-keyshortcuts', resource.shortcut);
         else menuItem.removeAttribute('aria-keyshortcuts');
     }
-    function invoke(mount?: Mount): boolean {
+    function invoke(mount?: Mount, target?: MenuTarget): boolean {
         if (!eligible(mount) || mount.invocation) return false;
         const { owner, epoch, write } = mount;
         const invocationId = crypto.randomUUID();
@@ -85,6 +105,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             return false;
         }
         const admitted = () => mount.live() && mount.allowed && mount.epoch === epoch && !disposed;
+        const canExecute = () => admitted() && (!target || target.current());
         const finish = (status: CemApplicationCommandResult['status']) => {
             if (mount.invocation !== invocationId) return;
             const form = mount.form;
@@ -99,15 +120,15 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         mount.cancel = () => finish('cancelled');
         projectMenu();
         try {
-            const { id, revision, content } = owner.pinDocument();
-            if (!id || !revision || typeof content !== 'string' || !admitted()) { finish('unavailable'); return false; }
-            const document = Object.freeze({ id, revision, content });
+            const document = target ? target.document : snapshot(() => owner.pinDocument());
+            if (!document || !canExecute()) { finish('unavailable'); return false; }
             const pref = owner.preference, field = pref && resource.parameters.get(pref.parameter);
             const safePref = field?.type === 'enum' && !field.sensitive ? pref : undefined;
             let seed: string | null | undefined;
             try { seed = safePref?.read?.(); } catch { /* Optional store access. */ }
             const accept = (parameters: Readonly<Record<string, string>>) => {
-                if (!admitted() || publishing || mount.invocation !== invocationId || !mount.form) return;
+                if (publishing || mount.invocation !== invocationId || !mount.form) return;
+                if (!canExecute()) { finish('unavailable'); return; }
                 // Release the private form before crossing the endpoint. No duplicate submit can dispatch.
                 const form = mount.form;
                 mount.form = undefined;
@@ -128,25 +149,48 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                     finish(receipt.outcome === 'acknowledged' ? 'succeeded' : 'failed');
                 }
                 try {
-                    if (!admitted()) { journal.reconcileOperation(operationId, 'not-applied', options.journalAuthority()); finish('unavailable'); return; }
+                    if (!canExecute()) { journal.reconcileOperation(operationId, 'not-applied', options.journalAuthority()); finish('unavailable'); return; }
                     void Promise.resolve(write.call(owner, { operationId, document, parameters })).then(receive, () => finish('failed'));
                 } catch { finish('failed'); }
             };
-            if (!admitted() || publishing) { finish('unavailable'); return false; }
+            if (!canExecute() || publishing) { finish('unavailable'); return false; }
             const form = openCommandParameters(owner.root, resource, locale, accept, mount.cancel,
                 safePref && seed && field?.choices.has(seed) ? [safePref.parameter, seed] : undefined);
             // Native entry can synchronously move focus and withdraw this mount.
-            if (!admitted() || mount.invocation !== invocationId) { form.close(); return false; }
+            if (!canExecute() || mount.invocation !== invocationId) { form.close(); finish('unavailable'); return false; }
             mount.form = form;
             return true;
         } catch { finish('unavailable'); return false; }
     }
-    function openMenu() { menuTarget = focused; projectMenu(); }
+    function pinMenu(mount: Mount, placement?: HTMLElement): MenuTarget {
+        const { owner, epoch } = mount;
+        const receiver = menuItem.getAttribute('commandfor');
+        const handler = owner.handler;
+        const read = placement ? owner.contextDocuments?.get(placement) : () => owner.pinDocument();
+        const target: MenuTarget = { mount, receiver, current: bindingCurrent };
+        function bindingCurrent() {
+            if (!mount.live() || mount.epoch !== epoch) return false;
+            if (placement) {
+                let nearest: HTMLElement | null = placement;
+                while (nearest && !appRoots.has(nearest) && nearest.localName !== 'cem-application') nearest = nearest.parentElement;
+                if (nearest !== owner.root || owner.contextDocuments?.get(placement) !== read) return false;
+            }
+            if (receiver === null) return true;
+            return !!receiver && !!handler && handler === owner.handler && handler.parentElement === owner.root &&
+                handler.id === receiver && handler.localName === 'cem-command-handler' &&
+                handler.getAttribute('name') === resource.id;
+        }
+        if (eligible(mount) && mount.write && read && bindingCurrent()) {
+            try { target.document = snapshot(read); } catch { /* A missing document keeps this menu unavailable. */ }
+        }
+        return target;
+    }
+    function openMenu() { menuTarget = focused && pinMenu(focused); projectMenu(); }
     function select() {
         const target = menuTarget;
         menuTarget = undefined;
         if (popup?.matches(':popover-open')) (popup as HTMLElement).hidePopover();
-        if (target && menuItem.getAttribute('command-id') === resource.id) invoke(target);
+        if (target && menuReady(target) && menuItem.getAttribute('command-id') === resource.id) invoke(target.mount, target);
         projectMenu();
     }
     const popup = menuButton.popoverTargetElement;
@@ -182,12 +226,59 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             const key = (event: KeyboardEvent) => {
                 if (!isCemParameterEvent(event) && owns(event) && resource.matches(event) && invoke(mount)) event.preventDefault();
             };
+            function placementFor(event: MouseEvent) {
+                if (!popup || event.defaultPrevented || !owns(event) || isCemParameterEvent(event)) return;
+                return event.composedPath().find((node): node is HTMLElement =>
+                    owner.contextDocuments?.has(node as HTMLElement) === true && root.contains(node as HTMLElement));
+            }
+            let pointer: number | undefined;
+            let pendingMenu: MenuTarget | undefined;
+            const showContextMenu = (target: MenuTarget) => {
+                if (!popup || !mount.live()) return;
+                menuTarget = target;
+                projectMenu();
+                if (!popup.matches(':popover-open')) (popup as HTMLElement).showPopover();
+            };
+            const secondaryPress = (event: PointerEvent) => {
+                if (event.button === 2 && placementFor(event)) {
+                    pointer = event.pointerId;
+                    pendingMenu = undefined;
+                    event.preventDefault();
+                }
+            };
+            const release = (event: PointerEvent) => {
+                if (event.pointerId !== pointer) return;
+                pointer = undefined;
+                const target = pendingMenu;
+                pendingMenu = undefined;
+                if (event.type === 'pointerup' && target) showContextMenu(target);
+            };
+            const contextMenu = (event: MouseEvent) => {
+                const placement = placementFor(event);
+                if (!placement || !popup || !mount.live()) return;
+                event.preventDefault();
+                const target = pinMenu(mount, placement);
+                // Some browsers dispatch contextmenu on press. The release would
+                // light-dismiss a popover opened during that same gesture.
+                if (event.button !== 2 || pointer === undefined) showContextMenu(target);
+                else pendingMenu = target;
+            };
             owners.add(mount);
             appRoots.set(root, (appRoots.get(root) ?? 0) + 1);
             root.addEventListener('focusin', focus);
             root.addEventListener('keydown', key);
+            const contextListeners = new AbortController();
+            if (owner.contextDocuments && popup) {
+                const options = { signal: contextListeners.signal };
+                root.addEventListener('pointerdown', secondaryPress, options);
+                root.addEventListener('contextmenu', contextMenu, options);
+                doc.addEventListener('pointerup', release, options);
+                doc.addEventListener('pointercancel', release, options);
+            }
             function close() {
                 if (!active) return;
+                contextListeners.abort();
+                pendingMenu = undefined;
                 active = false; mount.epoch++; mount.allowed = false;
                 mount.cancel?.();
                 owners.delete(mount); mounts.delete(root);

@@ -296,10 +296,12 @@ fixture where a case needs two editors. The following checks cover the rest of t
   zero parameter dialogs constructed, zero picker calls and zero writes. B can save while
   A has duplicates. With one registration each, both save their own drafts. Verified in
   light DOM and same-origin iframes in Chromium and Firefox with an instrumented picker.
-- [ ] **Save the clicked document in unfocused editor B.** Keep keyboard focus in A, open
-  the context menu on B's second document, and invoke Save As. Verify only B's clicked
-  revision reaches the file service. Repeat with reused app-local handler IDs in light DOM
-  and iframe hosts in Chromium and Firefox.
+- [x] **Save the clicked document in unfocused editor B.** The two-editor test keeps focus in
+  A while right-clicking B's second document. Both owners register `document-save`.
+  Removing B's matching ID disables Save As. With the ID restored, only the revision
+  captured on right-click reaches the file service, even after B's draft changes.
+  Verified in light DOM and same-origin iframes in Chromium and Firefox with
+  `nx run cem-elements:test:two-editor-save-as`.
 - [ ] **Verify routing from a projected editor in light DOM and iframe hosts.** Give the layout
   its own Save As handler and invoke the editor through the host menu. Exercise a successful
   claim, an owner guard refusal and a disabled nearest provider. Assert the layout receives

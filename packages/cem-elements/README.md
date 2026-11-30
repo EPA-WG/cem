@@ -1579,10 +1579,19 @@ for that owner and set the lease's `diagnostic` to `duplicate-handler`. An
 attempted shortcut at the granted owner returns the same code with
 `unavailable`. Each sibling editor has its own registration set.
 Call `grant(true)` to admit execution and `close()` when retiring that editor.
-Release its checkpoint owner separately. The File button pins the last focused
-registered editor when the menu opens.
+Release its checkpoint owner separately. Opening the File menu pins the last
+focused registered editor and its current document revision.
 
-The runtime captures the document ID, revision and text at invocation. A same-ID
+An editor can opt document placements into the shared context menu with
+`contextDocuments`, a map from each placement element to its document snapshot
+reader. The secondary click captures the owning editor, document ID, revision
+and content before the menu opens. Keyboard focus can stay in a different editor.
+For a menu item with `commandfor`, register the owner's `handler` element as a
+direct child of its root. Its ID must match the receiver and its
+`cem-command-handler` name must match the command. Sibling editors may use
+the same ID. Removing the placement binding or handler invalidates that target.
+
+A shortcut captures the document ID, revision and text on key activation. A same-ID
 nonmodal form collects the arguments in the owning document. The desktop
 collector supports string and enum fields and can generate their controls when
 the template is absent. The service receives the pinned document, immutable

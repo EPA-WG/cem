@@ -875,7 +875,10 @@ terminal result after all accepted deliveries settle.
 
 The desktop browser fixture uses the text-editor profile. Its duplicate-handler
 case verifies rejection before parameter collection, picker access or writing,
-and successful saves by independently registered sibling editors. Unfocused
-context-menu routing remains open.
+and successful saves by independently registered sibling editors. Its context-menu
+case right-clicks B's second document while A holds keyboard focus. Both editors
+use the same local handler ID. The file service receives only B's clicked
+revision, even when that document changes before selection. A missing handler
+in B leaves the context menu action unavailable.
 The remaining native, browser, cross-application and accessibility checks are
 tracked in the [resource-backed command verification checklist](../../../docs/todo.md#resource-backed-command-verification).

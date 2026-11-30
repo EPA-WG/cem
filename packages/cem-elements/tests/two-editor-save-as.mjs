@@ -39,7 +39,7 @@ try {
         const browser = await engine.launch();
         try {
             for (const mode of ['light', 'iframe']) {
-                for (const scenario of ['save', 'revoke', 'late-receipt', 'duplicate-handler']) {
+                for (const scenario of ['save', 'revoke', 'late-receipt', 'duplicate-handler', 'context-menu']) {
                     const page = await browser.newPage();
                     try { await run(page, engine.name(), mode, scenario, xml); }
                     finally { await page.close(); }
@@ -111,6 +111,61 @@ async function run(page, browser, mode, scenario, xml) {
         await frame.evaluate(() => { window.keyClaimed = null; });
         await page.keyboard.press('Control+Shift+s');
         assert.equal(await frame.evaluate(() => window.keyClaimed), claimed);
+    }
+    if (scenario === 'context-menu') {
+        const first = draft('B').nth(0), second = draft('B').nth(1);
+        const focusedInA = () => draft('A').evaluate(field =>
+            field.ownerDocument.hasFocus() && field.ownerDocument.activeElement === field);
+        const selected = 'Clicked draft B-2';
+        await first.fill('Other document B');
+        await second.fill(selected);
+        await draft('A').fill('Focused draft A');
+        for (const id of ['A', 'B']) {
+            assert.equal(await scope(id).locator('cem-command-handler[id="document-save"][name="file.save-as"]').count(), 1);
+        }
+        assert.equal(await page.locator('#save').getAttribute('commandfor'), 'document-save');
+        const localHandler = scope('B').locator('cem-command-handler');
+        await localHandler.evaluate(handler => { handler.id = 'retired-save'; });
+        await second.click({ button: 'right' });
+        await page.locator('#commands:popover-open').waitFor();
+        assert.ok(await focusedInA());
+        assert.ok(await page.locator('#save').isDisabled(), "A's same-ID handler cannot satisfy B's missing binding");
+        await page.locator('#save').dispatchEvent('click');
+        assert.equal(await dialog('A').count() + await dialog('B').count(), 0);
+        assert.equal(writes.length, 0);
+        await localHandler.evaluate(handler => { handler.id = 'document-save'; });
+        assert.ok(await focusedInA());
+        await second.click({ button: 'right' });
+        await page.locator('#commands:popover-open').waitFor();
+        assert.ok(await focusedInA(), 'opening the context menu must preserve keyboard focus in A');
+
+        // Change the model while the menu is open, without moving focus.
+        await second.evaluate(field => {
+            field.value = 'Newer revision B-2';
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        assert.deepEqual((await page.evaluate(() => window.fixture.documents('B')))[1],
+            { id: 'B-2', revision: '3', content: 'Newer revision B-2' });
+        assert.ok(await focusedInA());
+        await page.locator('#save').click();
+        assert.equal(await dialog('A').count(), 0);
+        await dialog('B').getByRole('textbox').fill(destination);
+        await dialog('B').getByRole('combobox').selectOption('text/markdown');
+        await draft('A').focus();
+        assert.ok(await focusedInA());
+        await dialog('B').locator('[submit-role=accept]').evaluate(button => button.form.requestSubmit(button));
+        assert.ok(await focusedInA());
+        await page.waitForFunction(async () => (await window.fixture.inspect()).results.length === 1);
+        const state = await inspect();
+        assert.deepEqual(state.results.map(({ id, status }) => [id, status]), [['B', 'succeeded']]);
+        assert.equal(state.checkpoint.receipt.operations.length, 1);
+        assert.deepEqual(writes.map(request => request.document), [{ id: 'B-2', revision: '2', content: selected }]);
+        assert.equal(await readFile(path.join(temp, destination), 'utf8'), selected);
+        assert.equal(await draft('A').inputValue(), 'Focused draft A');
+        assert.equal(await first.inputValue(), 'Other document B');
+        assert.equal(await second.inputValue(), 'Newer revision B-2');
+        assert.deepEqual(errors, []);
+        return;
     }
     if (scenario === 'duplicate-handler') {
         const counts = frame => frame.evaluate(() => window.saveCalls);
