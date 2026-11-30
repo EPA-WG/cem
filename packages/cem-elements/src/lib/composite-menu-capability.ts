@@ -29,7 +29,7 @@ interface State {
     controls: Set<HTMLElement>;
     relayRevision: number;
     queuedActivations: number;
-    active?: HTMLElement;
+    focusedItem?: HTMLElement;
     open?: HTMLElement;
     openPanel?: HTMLElement;
     parent?: HTMLElement;
@@ -104,7 +104,7 @@ function controls(host: HTMLElement): HTMLElement[] {
     const box = container(host);
     if (!box) return [];
     return Array.from(box.children).flatMap(child => {
-        if (child.matches('a,button')) return [child as HTMLElement];
+        if (child.matches('a,button,input[type="search"]')) return [child as HTMLElement];
         return Array.from(child.querySelectorAll<HTMLElement>(':scope > [part~="control"]'));
     });
 }
@@ -117,6 +117,7 @@ function items(host: HTMLElement): HTMLElement[] {
         control.getClientRects().length > 0 && getComputedStyle(control).visibility !== 'hidden' && enabled(host, control));
 }
 function panelFor(control: HTMLElement): HTMLElement | null {
+    if (control.matches('input[type="search"]')) return null;
     const nested = control.parentElement?.querySelector<HTMLElement>(`:scope > [slot="submenu"]`) ?? null;
     const panels = new Set<HTMLElement>(nested && (!nested.hasAttribute('parent-item') || owner(nested) === control && rootMenu(nested)) ? [nested] : []);
     for (const panel of menus) if (panel.hasAttribute('parent-item') && owner(panel) === control && rootMenu(panel)) panels.add(panel);
@@ -150,7 +151,7 @@ function releaseControl(host: HTMLElement, control: HTMLElement): void {
 }
 function focus(host: HTMLElement, control: HTMLElement | undefined): void {
     if (!control) return;
-    stateFor(host).active = control;
+    stateFor(host).focusedItem = control;
     synchronize(host);
     control.focus();
 }
@@ -255,15 +256,19 @@ function synchronize(host: HTMLElement): void {
         }
         const candidates = items(host);
         setAttribute(box, 'tabindex', menuMode && candidates.length === 0 ? '-1' : null);
-        if (!state.active || !candidates.includes(state.active)) state.active = candidates[0];
+        if (state.focusedItem && !candidates.includes(state.focusedItem)) state.focusedItem = undefined;
+        // Projected buttons can render after native inputs. Until focus enters, use document order.
+        const active = state.focusedItem ?? candidates[0];
         if (!menuMode) close(host, !!state.openPanel?.contains(host.ownerDocument.activeElement));
         else if (state.open && (!candidates.includes(state.open) || !panelFor(state.open))) close(host);
         for (const control of ownedControls) {
             const controlMode = menuMode && enabled(host, control);
             const authoredRole = originals.get(control)?.role;
-            setAttribute(control, 'role', controlMode ? (authoredRole === 'menuitemradio' || authoredRole === 'menuitemcheckbox' ? authoredRole : 'menuitem') : authoredRole ?? null);
+            const useMenuItemRole = controlMode && !control.matches('input[type="search"]') &&
+                authoredRole !== 'menuitemradio' && authoredRole !== 'menuitemcheckbox';
+            setAttribute(control, 'role', useMenuItemRole ? 'menuitem' : authoredRole ?? null);
             const disabled = control.matches(':disabled') || !controlMode && unavailable(control);
-            setAttribute(control, 'tabindex', controlMode ? (control === state.active && !disabled && !popupLevel(host) ? '0' : '-1') : (disabled ? '-1' : originals.get(control)?.tabindex ?? null));
+            setAttribute(control, 'tabindex', controlMode ? (control === active && !disabled && !popupLevel(host) ? '0' : '-1') : (disabled ? '-1' : originals.get(control)?.tabindex ?? null));
             const panel = panelFor(control);
             if (!panel) { releaseRelationship(control); continue; }
             if (!controlMode) {
@@ -322,12 +327,14 @@ export function handleMenuKeydown(host: HTMLElement, event: KeyboardEvent): void
         return;
     }
     if (event.shiftKey || key === 'Escape' || current < 0) return;
+    const vertical = column(host);
+    if (target.matches('input[type="search"]') &&
+        (!vertical || target.hasAttribute('list') || (key !== 'ArrowUp' && key !== 'ArrowDown'))) return;
     if (key === 'Enter' || key === ' ') {
         if (event.repeat || unavailable(target)) event.preventDefault();
         else if (key === ' ' && target.matches('a[href]')) { event.preventDefault(); target.click(); }
         return;
     }
-    const vertical = column(host);
     const forward = getComputedStyle(box).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const backward = forward === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
     const next = vertical ? 'ArrowDown' : forward;
@@ -417,7 +424,7 @@ export const CEM_COMPOSITE_MENU_CAPABILITY: CemProducedElementBehavior = {
         }, { ...options, capture: true });
         host.addEventListener('focusin', event => {
             const control = event.target as HTMLElement;
-            if (items(host).includes(control)) { state.active = control; synchronize(host); }
+            if (items(host).includes(control)) { state.focusedItem = control; synchronize(host); }
         }, options);
         host.addEventListener('focusout', event => {
             // Native focusout can precede activeElement moving to relatedTarget.
@@ -512,8 +519,9 @@ export function cemCompositeMenuCheckpoint(instance: HTMLElement, resolve: (node
         || state.openPanel && (!stateFor(state.openPanel).native?.open || state.openPanel.hidden || !stateFor(state.openPanel).geometryReady)) return undefined;
     const panel = state.openPanel ? resolve(state.openPanel) : null;
     if (parent === undefined || launcher === undefined || panel === undefined) return undefined;
-    const activeNode = state.active?.getAttribute('data-cem-render-node-id') ?? null;
-    if (state.active && (!activeNode || !controls(instance).includes(state.active))) return undefined;
+    const active = state.focusedItem ?? items(instance)[0];
+    const activeNode = active?.getAttribute('data-cem-render-node-id') ?? null;
+    if (active && (!activeNode || !controls(instance).includes(active))) return undefined;
     const contract: CheckpointMenu = { parent, launcher, panel, disposition: 'reacquire', ...(policies ? { policies } : {}) };
     return { kind: 'composite-menu' as const, activeNode, typeahead: state.buffer, typeaheadAt: state.typedAt, open: !!state.open, state: contract };
 }

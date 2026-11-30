@@ -21,20 +21,32 @@
     <link rel="stylesheet" href="../../cem-theme/dist/lib/css/cem-combined.css">
     <style>
         body { max-width: 74rem; margin: auto; padding: 1rem; font-family: system-ui, sans-serif; }
-        main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 2rem; }
+        main { display: grid; gap: 1.5rem; }
         main > section { min-width: 0; }
-        #commands { border-block-start: 1px solid currentColor; margin-block-start: 1.5rem; }
-        #commands ol { max-height: 14rem; overflow: auto; }
+        main cem-menu { box-shadow: 0 0 0.5rem lime; }
+        .menu-search { display: flex; align-items: center; gap: var(--cem-gap-related); }
+        .menu-search button { font: inherit; min-block-size: var(--cem-menu-row-height); }
+        .menu-search input { flex: 1; box-sizing: border-box; min-inline-size: 0; inline-size: 100%; padding: var(--cem-inset-control); font: inherit; }
+        #commands { border-block: 1px solid currentColor; padding-inline: 1rem; }
+        #commands ol { max-height: 14rem; overflow: auto; overflow-wrap: anywhere; padding-inline-start: 2rem; }
+
+        @media (min-width: 58rem) {
+            main { grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.7fr) minmax(0, 1fr); row-gap: 0; }
+            main > section[dir] { display: grid; grid-row: 1 / span 4; grid-template-rows: subgrid; }
+            #ltr { grid-column: 1; }
+            #rtl { grid-column: 3; }
+            #commands { grid-area: 3 / 2; border-block: 0; border-inline: 1px solid currentColor; }
+        }
     </style>
     <script type="module">
         import { bindCemHostCommands, installCemElementRuntime } from '@epa-wg/cem-elements';
         window.cemPlaygroundRuntime = installCemElementRuntime(window);
         const log = document.querySelector('#commands ol');
-        for (const sample of document.querySelectorAll('main > section')) {
+        for (const sample of document.querySelectorAll('main > section[dir]')) {
             const commands = {};
-            for (const item of sample.querySelectorAll('cem-menu-item[host-command]')) {
-                const name = item.getAttribute('host-command');
-                const label = item.getAttribute('label');
+            for (const item of sample.querySelectorAll('cem-menu-item[host-command], form[host-command-submit]')) {
+                const name = item.getAttribute('host-command') ?? item.getAttribute('host-command-submit');
+                const label = item.getAttribute('label') ?? item.getAttribute('aria-label');
                 commands[name] = request => {
                     const entry = document.createElement('li');
                     const title = document.createElement('bdi');
@@ -43,6 +55,11 @@
                     const id = document.createElement('code');
                     id.textContent = request.command;
                     entry.append(sample.dir.toUpperCase() + ' · ', title, ' · ', id);
+                    if (request.fields) {
+                        const parameters = document.createElement('bdi');
+                        parameters.textContent = 'query=' + JSON.stringify(request.fields.query[0]);
+                        entry.append(' · ', parameters);
+                    }
                     log.append(entry);
                 };
             }
@@ -58,7 +75,7 @@
 <p>Use the arrow keys to move through a menu. Press Enter or Space, or click a command, to add it to the log.</p>
 <main>
 <section id="ltr" lang="en" dir="ltr" aria-labelledby="ltr-title">
-<h2 id="ltr-title">English · Left to right</h2>
+<h2 id="ltr-title">English · Left to right LTR</h2>
 <section>
     <h3>Horizontal menubar</h3>
     <cem-menu direction="row" aria-label="Horizontal menubar">
@@ -120,6 +137,10 @@
                 <cem-menu-item label="Print" host-command="file.print"></cem-menu-item>
             </cem-menu>
         </cem-menu-item>
+        <form class="menu-search" aria-label="Search" host-command-submit="menu.search">
+            <input type="search" part="control" name="query" aria-label="Search">
+            <button type="submit" part="control" aria-label="Submit search">🔎</button>
+        </form>
         <cem-menu-item label="View">
             <cem-menu direction="column" aria-label="View" slot="submenu" id="ltr-vertical-view">
                 <cem-menu-item label="Zoom" host-command="view.zoom"></cem-menu-item>
@@ -129,6 +150,7 @@
 </section>
 <section>
     <h3>Standalone menu button</h3>
+    <p> submenu popup would be shown above</p>
     <cem-dropdown id="ltr-actions" open="false" label="Options">
         <cem-menu direction="column" aria-label="Actions">
             <cem-menu-item label="Print" host-command="file.print"></cem-menu-item>
@@ -137,90 +159,94 @@
     </cem-dropdown>
 </section>
 </section>
-<section id="rtl" lang="ar" dir="rtl" aria-labelledby="rtl-title">
-<h2 id="rtl-title">العربية · من اليمين إلى اليسار</h2>
+<section id="commands" aria-labelledby="command-heading">
+<h2 id="command-heading">Command log</h2>
+<div role="log" aria-labelledby="command-heading" aria-live="polite" aria-relevant="additions"><ol></ol></div>
+</section>
+<section id="rtl" lang="he" dir="rtl" aria-labelledby="rtl-title">
+<h2 id="rtl-title">עברית · מימין לשמאל <bdi lang="en">RTL</bdi></h2>
 <section>
-    <h3>شريط أفقي</h3>
-    <cem-menu direction="row" aria-label="شريط أفقي">
-        <cem-menu-item label="ملف">
-            <cem-menu direction="column" aria-label="ملف" slot="submenu" id="rtl-horizontal-file">
-                <cem-menu-item label="جديد" host-command="file.new"></cem-menu-item>
-                <cem-menu-item label="تصدير">
-                    <cem-menu direction="column" aria-label="تصدير" slot="submenu" id="rtl-horizontal-export">
+    <h3>שורת תפריטים אופקית</h3>
+    <cem-menu direction="row" aria-label="שורת תפריטים אופקית">
+        <cem-menu-item label="קובץ">
+            <cem-menu direction="column" aria-label="קובץ" slot="submenu" id="rtl-horizontal-file">
+                <cem-menu-item label="חדש" host-command="file.new"></cem-menu-item>
+                <cem-menu-item label="ייצוא">
+                    <cem-menu direction="column" aria-label="ייצוא" slot="submenu" id="rtl-horizontal-export">
                         <cem-menu-item label="PDF" host-command="file.export.pdf"></cem-menu-item>
                         <cem-menu-item label="SVG" host-command="file.export.svg"></cem-menu-item>
                     </cem-menu>
                 </cem-menu-item>
-                <cem-menu-item label="حفظ" host-command="file.save"></cem-menu-item>
+                <cem-menu-item label="שמירה" host-command="file.save"></cem-menu-item>
             </cem-menu>
         </cem-menu-item>
-        <cem-menu-item label="مساعدة" host-command="help.open"></cem-menu-item>
-        <cem-menu-item label="تحرير">
-            <cem-menu direction="column" aria-label="تحرير" slot="submenu" id="rtl-horizontal-edit">
-                <cem-menu-item label="نسخ" host-command="edit.copy"></cem-menu-item>
-                <cem-menu-item label="لصق" host-command="edit.paste"></cem-menu-item>
+        <cem-menu-item label="עזרה" host-command="help.open"></cem-menu-item>
+        <cem-menu-item label="עריכה">
+            <cem-menu direction="column" aria-label="עריכה" slot="submenu" id="rtl-horizontal-edit">
+                <cem-menu-item label="העתקה" host-command="edit.copy"></cem-menu-item>
+                <cem-menu-item label="הדבקה" host-command="edit.paste"></cem-menu-item>
             </cem-menu>
         </cem-menu-item>
-        <cem-menu-item label="غير متاح" aria-disabled="true">
-            <cem-menu direction="column" aria-label="غير متاح" slot="submenu" id="rtl-horizontal-unavailable">
-                <cem-menu-item label="طباعة" host-command="file.print"></cem-menu-item>
+        <cem-menu-item label="לא זמין" aria-disabled="true">
+            <cem-menu direction="column" aria-label="לא זמין" slot="submenu" id="rtl-horizontal-unavailable">
+                <cem-menu-item label="הדפסה" host-command="file.print"></cem-menu-item>
             </cem-menu>
         </cem-menu-item>
-        <cem-menu-item label="عرض">
-            <cem-menu direction="column" aria-label="عرض" slot="submenu" id="rtl-horizontal-view">
-                <cem-menu-item label="تكبير" host-command="view.zoom"></cem-menu-item>
+        <cem-menu-item label="תצוגה">
+            <cem-menu direction="column" aria-label="תצוגה" slot="submenu" id="rtl-horizontal-view">
+                <cem-menu-item label="הגדלה" host-command="view.zoom"></cem-menu-item>
             </cem-menu>
         </cem-menu-item>
     </cem-menu>
 </section>
 <section>
-    <h3>شريط عمودي</h3>
-    <cem-menu direction="column" aria-label="شريط عمودي">
-        <cem-menu-item label="ملف">
-            <cem-menu direction="column" aria-label="ملف" slot="submenu" id="rtl-vertical-file">
-                <cem-menu-item label="جديد" host-command="file.new"></cem-menu-item>
-                <cem-menu-item label="تصدير">
-                    <cem-menu direction="column" aria-label="تصدير" slot="submenu" id="rtl-vertical-export">
+    <h3>שורת תפריטים אנכית</h3>
+    <cem-menu direction="column" aria-label="שורת תפריטים אנכית">
+        <cem-menu-item label="קובץ">
+            <cem-menu direction="column" aria-label="קובץ" slot="submenu" id="rtl-vertical-file">
+                <cem-menu-item label="חדש" host-command="file.new"></cem-menu-item>
+                <cem-menu-item label="ייצוא">
+                    <cem-menu direction="column" aria-label="ייצוא" slot="submenu" id="rtl-vertical-export">
                         <cem-menu-item label="PDF" host-command="file.export.pdf"></cem-menu-item>
                         <cem-menu-item label="SVG" host-command="file.export.svg"></cem-menu-item>
                     </cem-menu>
                 </cem-menu-item>
-                <cem-menu-item label="حفظ" host-command="file.save"></cem-menu-item>
+                <cem-menu-item label="שמירה" host-command="file.save"></cem-menu-item>
             </cem-menu>
         </cem-menu-item>
-        <cem-menu-item label="مساعدة" host-command="help.open"></cem-menu-item>
-        <cem-menu-item label="تحرير">
-            <cem-menu direction="row" aria-label="تحرير" slot="submenu" id="rtl-vertical-edit">
-                <cem-menu-item label="نسخ" host-command="edit.copy"></cem-menu-item>
-                <cem-menu-item label="لصق" host-command="edit.paste"></cem-menu-item>
+        <cem-menu-item label="עזרה" host-command="help.open"></cem-menu-item>
+        <cem-menu-item label="עריכה">
+            <cem-menu direction="row" aria-label="עריכה" slot="submenu" id="rtl-vertical-edit">
+                <cem-menu-item label="העתקה" host-command="edit.copy"></cem-menu-item>
+                <cem-menu-item label="הדבקה" host-command="edit.paste"></cem-menu-item>
             </cem-menu>
         </cem-menu-item>
-        <cem-menu-item label="غير متاح" aria-disabled="true">
-            <cem-menu direction="column" aria-label="غير متاح" slot="submenu" id="rtl-vertical-unavailable">
-                <cem-menu-item label="طباعة" host-command="file.print"></cem-menu-item>
+        <cem-menu-item label="לא זמין" aria-disabled="true">
+            <cem-menu direction="column" aria-label="לא זמין" slot="submenu" id="rtl-vertical-unavailable">
+                <cem-menu-item label="הדפסה" host-command="file.print"></cem-menu-item>
             </cem-menu>
         </cem-menu-item>
-        <cem-menu-item label="عرض">
-            <cem-menu direction="column" aria-label="عرض" slot="submenu" id="rtl-vertical-view">
-                <cem-menu-item label="تكبير" host-command="view.zoom"></cem-menu-item>
+        <form class="menu-search" aria-label="חיפוש" host-command-submit="menu.search">
+            <input type="search" part="control" name="query" aria-label="חיפוש">
+            <button type="submit" part="control" aria-label="שליחת חיפוש">🔎</button>
+        </form>
+        <cem-menu-item label="תצוגה">
+            <cem-menu direction="column" aria-label="תצוגה" slot="submenu" id="rtl-vertical-view">
+                <cem-menu-item label="הגדלה" host-command="view.zoom"></cem-menu-item>
             </cem-menu>
         </cem-menu-item>
     </cem-menu>
 </section>
 <section>
-    <h3>زر قائمة مستقل</h3>
-    <cem-dropdown id="rtl-actions" open="false" label="خيارات">
-        <cem-menu direction="column" aria-label="إجراءات">
-            <cem-menu-item label="طباعة" host-command="file.print"></cem-menu-item>
-            <cem-menu-item label="حفظ" host-command="file.save"></cem-menu-item>
+    <h3>לחצן תפריט עצמאי</h3>
+    <cem-dropdown id="rtl-actions" open="false" label="אפשרויות">
+        <cem-menu direction="column" aria-label="פעולות">
+            <cem-menu-item label="הדפסה" host-command="file.print"></cem-menu-item>
+            <cem-menu-item label="שמירה" host-command="file.save"></cem-menu-item>
         </cem-menu>
     </cem-dropdown>
 </section>
 </section>
 </main>
-<section id="commands" aria-labelledby="command-heading">
-<h2 id="command-heading">Command log</h2>
-<div role="log" aria-labelledby="command-heading" aria-live="polite" aria-relevant="additions"><ol></ol></div>
-</section>
 </body>
 </html>

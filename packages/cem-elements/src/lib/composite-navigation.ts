@@ -64,8 +64,10 @@ export function connectKeynav(host: HTMLElement, defaultMarker: string | null, m
         if (!isDomInstance(target, 'HTMLElement') || target.isContentEditable) return;
         const group = target.closest<HTMLElement>(GROUP);
         if (!group || group.closest('cem-application') !== target.closest('cem-application')) return;
-        if (group.matches('[part~="composite"]')) {
-            if (group.parentElement === host) menuKey?.(host, event);
+        // An explicitly projected form control participates in its enclosing menu's roving focus.
+        const composite = group.matches('form') && target.matches('[part~="control"]') ? group.parentElement : group;
+        if (composite?.matches('[part~="composite"]')) {
+            if (composite.parentElement === host) menuKey?.(host, event);
             return;
         }
         if (event.shiftKey || !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key) ||

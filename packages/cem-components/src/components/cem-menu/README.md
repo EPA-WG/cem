@@ -31,13 +31,26 @@ label also supplies its accessible name.
 
 Enable `keynav` on a menu, its enclosing component or a template node. Menus
 inherit the setting through their owners. `keynav="off"` opts a subtree out.
-Open the [combined English and Arabic menu demo](../../../playgrounds/cem-menu-keynav.html) with the
+Open the [combined English and Hebrew menu demo](../../../playgrounds/cem-menu-keynav.html) with the
 built CEM runtime and theme available. Both samples use the production declarations for
 `cem-menu`, `cem-menu-item` and `cem-dropdown`. Arrow navigation, native button
 activation and Tab exit follow the [design](../../../../../docs/cem-keyboard-navigation-design.md).
 
-Each enabled leaf invokes a host command. A shared log shows its direction, localized label
-and stable command ID once per activation.
+Each vertical menubar includes an inline search command. The form declares the CEM
+host command, and the input's native `name` declares its parameter.
+
+```html
+<form host-command-submit="menu.search" aria-label="Search">
+    <input type="search" name="query" part="control" aria-label="Search">
+    <button type="submit" part="control" aria-label="Submit search">🔎</button>
+</form>
+```
+
+Up and Down visit the field and button in menu order. Left and Right edit the
+text. Enter in the field, Space or Enter on the button, and a pointer click all
+submit the same form. CEM delivers the current text in `request.fields.query[0]`
+when the form submits. The shared log displays the command ID and submitted
+value alongside the other menu commands.
 
 ## Arrow-key prototype
 
@@ -45,7 +58,7 @@ Open the [LTR sample](./css-menu-poc.html) or the [RTL sample](./css-menu-poc-rt
 Each is a separate document with a horizontal menubar, a vertical menubar and
 a standalone menu button. File contains a nested Export menu. Edit opens a
 vertical panel from the horizontal bar and a horizontal panel from the vertical
-bar. The RTL document uses Arabic labels.
+bar. The RTL document uses Hebrew labels.
 
 | Focused level | Next / previous sibling | Enter child | Opposite cross-axis key |
 | --- | --- | --- | --- |

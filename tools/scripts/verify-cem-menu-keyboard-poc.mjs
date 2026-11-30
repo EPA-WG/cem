@@ -53,15 +53,18 @@ try {
                         assert.equal(await page.locator('html').getAttribute('dir'), dir);
                         assert.equal(await page.locator('[dir]').count(), 1);
                     }
-                    assert.equal(await page.locator('input, label, [role="radio"]').count(), 0);
+                    assert.equal(await page.locator('input:not([type="search"]), [role="radio"]').count(), 0);
+                    assert.equal(await page.locator('label').count(), 0);
+                    assert.equal(await page.getByRole('searchbox').count(), component ? 2 : 0);
                     const extraControls = page.locator(':is(nav, [role="menu"]) :is(button, a, input, select, textarea, [tabindex]):not(button[role="menuitem"]):not([part=composite][tabindex="-1"])');
                     assert.equal(await extraControls.count(), 0);
                     for (const orientation of ['horizontal', 'vertical']) await verifyBar(page, orientation, dir);
+                    if (component) await verifySearch(page, dir);
                     await verifyStandalone(page, dir);
                     await verifyTab(page);
                     if (component) await verifyForm(page, dir);
                     assert.deepEqual(errors, []);
-                    console.log(component ? 'cem-menu' : 'POC', engine.name(), browser.version(), dir, component ? 'menus, native activation, Tab and inherited form navigation passed' : 'horizontal, vertical, standalone and Tab passed');
+                    console.log(component ? 'cem-menu' : 'POC', engine.name(), browser.version(), dir, component ? 'menus, search, native activation, Tab and inherited form navigation passed' : 'horizontal, vertical, standalone and Tab passed');
                 } finally { await page.close(); }
             }
         } finally { await browser.close(); }
@@ -83,7 +86,7 @@ function item(page, level, index) { return page.locator(itemSelector(level)).nth
 async function ready(page) {
     if (component) {
         const html = await readFile(path.join(repo, new URL(page.url()).pathname.slice(1)), 'utf8');
-        const expected = [...html.matchAll(/<cem-menu-item\s/g)].length;
+        const expected = [...html.matchAll(/<cem-menu-item\s|<button type="submit" part="control"/g)].length;
         await page.waitForFunction(count => document.querySelectorAll('button[role=menuitem]').length === count && document.querySelectorAll('[role=menubar]').length === 4 &&
             ['ltr', 'rtl'].every(dir => document.querySelector('#' + dir + '-actions [part=base] button')?.popoverTargetElement), expected);
         await page.evaluate(async () => {
@@ -101,7 +104,7 @@ async function state(page, level, index, panels = []) {
         const launchers = [...document.querySelectorAll('button[commandfor],button[popovertarget]')];
         return button === document.activeElement && JSON.stringify(open) === JSON.stringify(panels)
             && launchers.every(b => b.getAttribute('aria-expanded') === String((b.commandForElement ?? b.popoverTargetElement).matches(':popover-open')))
-            && bars.every(bar => bar.querySelectorAll(':scope > button[tabindex="0"],:scope > cem-menu-item > button[tabindex="0"]').length === 1)
+            && bars.every(bar => bar.querySelectorAll(':scope > :is(button,input[type="search"])[tabindex="0"],:scope > cem-menu-item > button[tabindex="0"],:scope > form [part~="control"][tabindex="0"]').length === 1)
             && button.tabIndex === (button.closest('[role=menu],[role=menubar]').matches('[role=menubar]') ? 0 : -1);
     }, { selector: itemSelector(level), index, panels: component ? panels.map(id => sampleDirection + '-' + id) : panels }, { timeout: 4000 }).catch(async error => {
         const actual = await page.evaluate(() => ({
@@ -147,6 +150,12 @@ async function verifyBar(page, root, dir) {
     await key(page, back); await state(page, root, 4, [root + '-view']);
     await key(page, next); await state(page, root, 0, [file]); // Wrap with a branch open.
     await key(page, prev); await state(page, root, 4, [root + '-view']);
+    if (component && !row) {
+        await key(page, prev);
+        assert.ok(await page.locator('#' + dir + ' .menu-search button:focus').count());
+        await key(page, prev);
+        assert.ok(await page.locator('#' + dir + ' input[type="search"]:focus').count());
+    }
     await key(page, prev); await state(page, root, 3);
     await key(page, toward); await state(page, root, 3); // Disabled but focusable.
     await key(page, 'Enter', true); await state(page, root, 3);
@@ -154,6 +163,7 @@ async function verifyBar(page, root, dir) {
     const disabled = await item(page, root, 3).boundingBox();
     await page.mouse.click(disabled.x + disabled.width / 2, disabled.y + disabled.height / 2);
     await state(page, root, 3);
+    if (component && !row) { await key(page, next); await key(page, next); } // Search field and its submit button.
     await key(page, next); await key(page, next); await state(page, root, 0);
     await key(page, toward); await key(page, forward); await state(page, root, 1);
     await key(page, toward); await key(page, toward); await state(page, edit, 0, [edit]);
@@ -185,6 +195,58 @@ async function verifyBar(page, root, dir) {
     await state(page, root, 4, [root + '-view']);
     await key(page, 'Enter'); await state(page, root + '-view', 0, [root + '-view']);
     await key(page, 'Escape'); await state(page, root, 4);
+}
+
+async function verifySearch(page, dir) {
+    const vertical = page.locator(levelSelector('vertical'));
+    const label = dir === 'ltr' ? 'Search' : 'חיפוש';
+    const search = vertical.getByRole('searchbox', { name: label, exact: true });
+    const submit = vertical.getByRole('menuitem', { name: dir === 'ltr' ? 'Submit search' : 'שליחת חיפוש' });
+    const rows = vertical.locator(':scope > cem-menu-item:visible');
+    const log = page.getByRole('log').locator('li');
+    const entries = await log.count();
+    const query = dir === 'ltr' ? '  Missing <file>  ' : '  קובץ <חסר>  ';
+    const expected = value => dir.toUpperCase() + ' · ' + label + ' · menu.search · query=' + JSON.stringify(value);
+    const focused = locator => locator.evaluate(node => node === document.activeElement && node.tabIndex === 0);
+
+    await item(page, 'vertical', 3).focus();
+    await key(page, 'ArrowDown');
+    assert.ok(await focused(search));
+    await key(page, 'q', false);
+    await key(page, 'Space', false);
+    assert.equal(await search.inputValue(), 'q ');
+    await search.evaluate(field => field.setSelectionRange(1, 1));
+    await key(page, 'Shift+ArrowLeft', false);
+    assert.equal(await search.evaluate(field => field.selectionEnd - field.selectionStart), 1);
+    await key(page, 'ArrowRight', false);
+
+    await search.fill(query);
+    assert.equal(await rows.count(), 5);
+    assert.equal(await log.count(), entries);
+    await key(page, 'Enter', false);
+    assert.equal(await log.count(), entries + 1);
+    assert.equal(await log.last().textContent(), expected(query));
+    assert.ok(await focused(search));
+
+    await key(page, 'ArrowDown');
+    assert.ok(await focused(submit));
+    await key(page, 'Space', false);
+    assert.equal(await log.count(), entries + 2);
+    assert.equal(await log.last().textContent(), expected(query));
+    await key(page, 'ArrowUp');
+    assert.ok(await focused(search));
+    await search.fill('');
+    await submit.click();
+    assert.equal(await log.count(), entries + 3);
+    assert.equal(await log.last().textContent(), expected(''));
+    assert.equal(await rows.count(), 5);
+
+    await key(page, 'ArrowDown'); await state(page, 'vertical', 4);
+    await key(page, 'ArrowUp');
+    await key(page, 'Tab');
+    assert.equal(await page.locator('#' + dir + '-actions [part=base] button').evaluate(node => node === document.activeElement), true);
+    await key(page, 'Shift+Tab');
+    assert.ok(await focused(submit));
 }
 
 async function verifyStandalone(page, dir) {
