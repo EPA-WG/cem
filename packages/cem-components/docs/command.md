@@ -865,8 +865,15 @@ revision, private destination capture, grant revocation during locale publicatio
 and host-owned receipt delivery after editor replacement.
 [Two-editor browser test](../../cem-elements/tests/two-editor-save-as.mjs)
 
-The current native coordinator selects a single endpoint. The existing desktop
-test uses the text-editor profile. Multi-recipient delivery, duplicate-handler
+For native declarations, `CommandCoordinator::begin_declared` resolves the
+invoker and pins eligible registrations at the admitted owner. The host starts
+each procedure through `dispatch_declared` and reports its completion with
+`finish_delivery` and the issued delivery ID. The Blink test verifies two
+starts for an untargeted invocation, one for an explicit handler ID, and one
+terminal result after all accepted deliveries settle.
+[Native resource-command tests](../../cem_ml/tests/resource_command.rs)
+
+The desktop browser fixture uses the text-editor profile. Duplicate-handler
 rejection before prompting and unfocused context-menu routing remain open.
 The remaining native, browser, cross-application and accessibility checks are
 tracked in the [resource-backed command verification checklist](../../../docs/todo.md#resource-backed-command-verification).

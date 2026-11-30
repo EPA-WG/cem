@@ -283,10 +283,13 @@ fixture where a case needs two editors. The following checks cover the rest of t
   Run `cargo test -p cem-ml --test resource_command`. The native coordinator reads the Save As
   manifest and retains native parameters through the endpoint call. The tests also cover
   terminal results delivered out of order and revocation during a guard.
-- [ ] **Verify untargeted Blink reaches both eligible handlers once.** Register red (one
+- [x] **Verify untargeted Blink reaches both eligible handlers once.** Register red (one
   second) and blue (two seconds) at one owner. Assert distinct delivery identities under
   one invocation and a single terminal result after both settle. Address red by handler ID
-  and verify blue receives zero deliveries.
+  and verify blue receives zero deliveries. The native fixture parses both invokers and the
+  owner-local handler declarations. It settles the simulated one- and two-second timers in deadline order.
+  Replay, duplicate receipts, ineligible targets, and revocation between starts are covered.
+  Run `cargo test -p cem-ml --test resource_command blink_` in the workspace.
 - [ ] **Reject duplicate single-recipient Save As registrations before prompting.** Register
   two handlers at one owner. Assert a duplicate-handler diagnostic, zero parameter forms,
   zero picker calls and zero writes. A registration in a sibling editor remains valid.

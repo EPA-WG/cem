@@ -28,10 +28,15 @@ struct Field {
 #[derive(Debug, PartialEq, Eq)]
 struct Definition {
     revision: u64,
+    single_recipient: bool,
     fields: BTreeMap<String, Field>,
 }
 
-fn attr<'a>(doc: &'a CemDocument, node: &CemAstNode, name: &str) -> Option<&'a str> {
+fn literal_attribute<'a>(
+    doc: &'a CemDocument,
+    node: &CemAstNode,
+    name: &str,
+) -> Option<Option<&'a str>> {
     let CemAstNode::Element { attributes, .. } = node else {
         return None;
     };
@@ -41,10 +46,14 @@ fn attr<'a>(doc: &'a CemDocument, node: &CemAstNode, name: &str) -> Option<&'a s
             value,
             ..
         } if expanded_name.local_name == name && expanded_name.namespace_uri.is_empty() => {
-            value.as_deref()
+            Some(value.as_deref())
         }
         _ => None,
     })
+}
+
+fn attr<'a>(doc: &'a CemDocument, node: &CemAstNode, name: &str) -> Option<&'a str> {
+    literal_attribute(doc, node, name).flatten()
 }
 
 fn children<'a>(
@@ -92,6 +101,12 @@ impl CommandCatalog {
                 .and_then(|v| v.parse::<u64>().ok())
                 .filter(|v| *v > 0)
                 .ok_or("invalid revision")?;
+            let single_recipient = match literal_attribute(doc, command, "recipient-policy") {
+                Some(Some("single")) => true,
+                Some(Some("all-eligible")) if id != "file.save-as" => false,
+                None => id == "file.save-as",
+                _ => return Err("invalid recipient policy"),
+            };
             let mut schemas = children(doc, command, "parameters");
             let mut fields = BTreeMap::new();
             if let Some(schema) = schemas.next() {
@@ -145,7 +160,14 @@ impl CommandCatalog {
                 }
             }
             if commands
-                .insert(id.into(), Arc::new(Definition { revision, fields }))
+                .insert(
+                    id.into(),
+                    Arc::new(Definition {
+                        revision,
+                        single_recipient,
+                        fields,
+                    }),
+                )
                 .is_some()
             {
                 return Err("duplicate command");
@@ -231,7 +253,35 @@ impl Route {
         }
     }
 }
+/// A registration is local to one admitted owner and registration revision.
+#[derive(Clone, Debug)]
+pub struct Handler {
+    pub node: AstNodeId,
+    pub procedure: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct DeliveryId {
+    invocation: InvocationId,
+    handler: AstNodeId,
+}
+
+impl DeliveryId {
+    pub fn invocation(self) -> InvocationId {
+        self.invocation
+    }
+}
+
+struct Running {
+    remaining: BTreeSet<AstNodeId>,
+    failed: bool,
+    command: String,
+    instance: u64,
+    context: u64,
+}
+
 struct Pending {
+    handlers: Option<Vec<Handler>>,
     command: String,
     definition: Arc<Definition>,
     route: Route,
@@ -240,6 +290,7 @@ struct Pending {
 pub struct CommandCoordinator {
     catalog: CommandCatalog,
     pending: BTreeMap<InvocationId, Pending>,
+    running: BTreeMap<InvocationId, Running>,
 }
 
 impl CommandCoordinator {
@@ -247,6 +298,7 @@ impl CommandCoordinator {
         Self {
             catalog,
             pending: BTreeMap::new(),
+            running: BTreeMap::new(),
         }
     }
     /// Reject an incompatible edit without partially publishing the replacement.
@@ -273,6 +325,81 @@ impl CommandCoordinator {
         Ok(retired)
     }
     pub fn begin(&mut self, command: &str, route: Route) -> Result<InvocationId, CommandResult> {
+        self.reserve(command, route, |_, _| Ok(None))
+    }
+
+    /// Resolve declarations in the snapshot of the *selected* logical owner. The host
+    /// supplies that owner's node and permission check, and must advance its route
+    /// revision when registrations or eligibility change.
+    pub fn begin_declared(
+        &mut self,
+        doc: &CemDocument,
+        invoker: AstNodeId,
+        route: Route,
+        owner_node: impl FnOnce(&Owner) -> Option<AstNodeId>,
+        mut eligible: impl FnMut(AstNodeId) -> bool,
+    ) -> Result<InvocationId, CommandResult> {
+        let declaration = doc
+            .get(invoker)
+            .filter(|node| element_named(node, "cem-command"));
+        let command = declaration
+            .and_then(|node| attr(doc, node, "command"))
+            .and_then(|name| name.strip_prefix("--"))
+            .unwrap_or("");
+        self.reserve(command, route, |owner, definition| {
+            let target =
+                match declaration.and_then(|node| literal_attribute(doc, node, "commandfor")) {
+                    Some(None | Some("")) => return Err(Status::Unavailable),
+                    Some(value) => value,
+                    None => None,
+                };
+            let provider = owner_node(owner)
+                .and_then(|id| doc.get(id))
+                .ok_or(Status::Unavailable)?;
+            let mut handlers = Vec::new();
+            let mut target_matches = 0;
+            let mut registrations = 0;
+            for node in children(doc, provider, "cem-command-handler") {
+                let CemAstNode::Element { node_id: id, .. } = *node else {
+                    unreachable!()
+                };
+                let matches_name = attr(doc, node, "name") == Some(command);
+                if matches_name {
+                    registrations += 1;
+                    if definition.single_recipient && registrations > 1 {
+                        return Err(Status::Unavailable);
+                    }
+                }
+                if let Some(target) = target {
+                    if attr(doc, node, "id") != Some(target) {
+                        continue;
+                    }
+                    target_matches += 1;
+                }
+                if !matches_name || !eligible(id) {
+                    continue;
+                }
+                let procedure = attr(doc, node, "procedure")
+                    .filter(|name| !name.is_empty())
+                    .ok_or(Status::Unavailable)?;
+                handlers.push(Handler {
+                    node: id,
+                    procedure: procedure.into(),
+                });
+            }
+            if handlers.is_empty() || target.is_some() && target_matches != 1 {
+                return Err(Status::Unavailable);
+            }
+            Ok(Some(handlers))
+        })
+    }
+
+    fn reserve(
+        &mut self,
+        command: &str,
+        route: Route,
+        select: impl FnOnce(&Owner, &Definition) -> Result<Option<Vec<Handler>>, Status>,
+    ) -> Result<InvocationId, CommandResult> {
         static NEXT: AtomicU64 = AtomicU64::new(1);
         let invocation = InvocationId(
             NEXT.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
@@ -284,17 +411,20 @@ impl CommandCoordinator {
             .0
             .get(command)
             .ok_or_else(|| refusal(Status::Unavailable))?;
-        route.provider().map_err(refusal)?;
+        let owner = route.provider().map_err(refusal)?;
         if self.pending.values().any(|p| {
             p.command == command
                 && p.route.instance == route.instance
                 && p.route.context == route.context
+        }) || self.running.values().any(|r| {
+            r.command == command && r.instance == route.instance && r.context == route.context
         }) {
             return Err(refusal(Status::Unavailable));
         }
         self.pending.insert(
             invocation,
             Pending {
+                handlers: select(owner, definition).map_err(refusal)?,
                 command: command.into(),
                 definition: definition.clone(),
                 route,
@@ -319,33 +449,15 @@ impl CommandCoordinator {
         mut guard: impl FnMut(&Owner) -> bool,
         execute: impl FnOnce(&Owner, AdmittedParameters<'_>) -> Result<(), ()>,
     ) -> Option<CommandResult> {
+        if self.pending.get(&invocation)?.handlers.is_some() {
+            return None;
+        }
         let pending = self.pending.remove(&invocation)?;
         let status = (|| {
-            let valid = || {
-                current().as_ref() == Some(&pending.route)
-                    && self.catalog.0.get(&pending.command) == Some(&pending.definition)
-            };
-            if !valid() {
-                return Status::Unavailable;
+            if let Err(status) = pending.validate(&parameters, &current, &mut guard) {
+                return status;
             }
             let fields = &pending.definition.fields;
-            if fields
-                .iter()
-                .any(|(k, f)| f.required && !parameters.contains_key(k))
-                || parameters
-                    .iter()
-                    .any(|(k, v)| !fields.get(k).is_some_and(|f| f.accepts(v)))
-            {
-                return Status::Failed;
-            }
-            for owner in pending.route.owners.iter().rev().filter(|o| o.guarded) {
-                if !guard(owner) {
-                    return Status::Cancelled;
-                }
-                if !valid() {
-                    return Status::Unavailable;
-                }
-            }
             let Ok(endpoint) = pending.route.provider() else {
                 return Status::Unavailable;
             };
@@ -361,6 +473,124 @@ impl CommandCoordinator {
             }
         })();
         Some(CommandResult { invocation, status })
+    }
+
+    /// Start each pinned procedure once. An accepted start is settled later with
+    /// finish_delivery. Immediate start failures count toward the same terminal result.
+    pub fn dispatch_declared(
+        &mut self,
+        invocation: InvocationId,
+        parameters: Parameters,
+        current: impl Fn() -> Option<Route>,
+        mut guard: impl FnMut(&Owner) -> bool,
+        mut start: impl FnMut(DeliveryId, &Handler, AdmittedParameters<'_>) -> Result<(), ()>,
+    ) -> Option<CommandResult> {
+        self.pending.get(&invocation)?.handlers.as_ref()?;
+        let pending = self.pending.remove(&invocation)?;
+        if let Err(status) = pending.validate(&parameters, &current, &mut guard) {
+            return Some(CommandResult { invocation, status });
+        }
+        let handlers = pending.handlers.expect("checked declared invocation");
+        let mut running = Running {
+            command: pending.command,
+            instance: pending.route.instance,
+            context: pending.route.context,
+            remaining: BTreeSet::new(),
+            failed: false,
+        };
+        for handler in handlers {
+            if current().as_ref() != Some(&pending.route) {
+                if running.remaining.is_empty() && !running.failed {
+                    return Some(CommandResult {
+                        invocation,
+                        status: Status::Unavailable,
+                    });
+                }
+                running.failed = true;
+                break;
+            }
+            let id = DeliveryId {
+                invocation,
+                handler: handler.node,
+            };
+            let args = AdmittedParameters {
+                fields: &pending.definition.fields,
+                values: &parameters,
+            };
+            match start(id, &handler, args) {
+                Ok(()) => {
+                    running.remaining.insert(handler.node);
+                }
+                Err(()) => running.failed = true,
+            }
+        }
+        if running.remaining.is_empty() {
+            return Some(CommandResult {
+                invocation,
+                status: Status::Failed,
+            });
+        }
+        self.running.insert(invocation, running);
+        None
+    }
+
+    /// Only an outstanding receipt changes state. Repeated and late completions are inert.
+    pub fn finish_delivery(
+        &mut self,
+        id: DeliveryId,
+        result: Result<(), ()>,
+    ) -> Option<CommandResult> {
+        let running = self.running.get_mut(&id.invocation)?;
+        if !running.remaining.remove(&id.handler) {
+            return None;
+        }
+        running.failed |= result.is_err();
+        if !running.remaining.is_empty() {
+            return None;
+        }
+        let status = if running.failed {
+            Status::Failed
+        } else {
+            Status::Succeeded
+        };
+        self.running.remove(&id.invocation);
+        Some(CommandResult {
+            invocation: id.invocation,
+            status,
+        })
+    }
+}
+
+impl Pending {
+    fn validate(
+        &self,
+        parameters: &Parameters,
+        current: &impl Fn() -> Option<Route>,
+        guard: &mut impl FnMut(&Owner) -> bool,
+    ) -> Result<(), Status> {
+        let valid = || current().as_ref() == Some(&self.route);
+        if !valid() {
+            return Err(Status::Unavailable);
+        }
+        let fields = &self.definition.fields;
+        if fields
+            .iter()
+            .any(|(k, f)| f.required && !parameters.contains_key(k))
+            || parameters
+                .iter()
+                .any(|(k, v)| !fields.get(k).is_some_and(|f| f.accepts(v)))
+        {
+            return Err(Status::Failed);
+        }
+        for owner in self.route.owners.iter().rev().filter(|o| o.guarded) {
+            if !guard(owner) {
+                return Err(Status::Cancelled);
+            }
+            if !valid() {
+                return Err(Status::Unavailable);
+            }
+        }
+        Ok(())
     }
 }
 

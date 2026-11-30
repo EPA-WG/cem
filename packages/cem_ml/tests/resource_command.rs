@@ -1,7 +1,7 @@
 use cem_ml::{
     events::cem::CemEventNormalizer,
     import::import_json_bytes,
-    parser::{builder::CemAstBuilder, CemAstNode},
+    parser::{builder::CemAstBuilder, document::CemDocument, AstNodeId, CemAstNode},
     resource_command::*,
     source::{BytesSource, SourceId},
     tokenizer::cem::CemTokenizer,
@@ -9,12 +9,13 @@ use cem_ml::{
 use serde_json::json;
 use std::{
     cell::{Cell, RefCell},
+    collections::{BTreeMap, BTreeSet},
     sync::Arc,
 };
 
 const SAVE: &str = include_str!("../../cem-components/docs/examples/file-save-as.v1.cem");
 const COPY: &str = "@doc cem-ml 1\n{manifest @version=1 | {command @id=editor.copy @revision=1 |}}";
-fn catalog(source: &str) -> Result<CommandCatalog, &'static str> {
+fn document(source: &str) -> CemDocument {
     let bytes = BytesSource::new(SourceId(1), source.as_bytes().to_vec());
     let doc = CemAstBuilder::new(CemEventNormalizer::new(CemTokenizer::from_source(bytes))).build();
     assert!(
@@ -24,17 +25,22 @@ fn catalog(source: &str) -> Result<CommandCatalog, &'static str> {
         "{:?}",
         doc.diagnostics
     );
-    let id = doc
-        .iter()
-        .find_map(|n| match n {
-            CemAstNode::Element {
-                node_id,
-                expanded_name,
-                ..
-            } if expanded_name.local_name == "manifest" => Some(*node_id),
-            _ => None,
-        })
-        .unwrap();
+    doc
+}
+
+fn element_ids<'a>(doc: &'a CemDocument, name: &'a str) -> impl Iterator<Item = AstNodeId> + 'a {
+    doc.iter().filter_map(move |n| match n {
+        CemAstNode::Element {
+            node_id,
+            expanded_name,
+            ..
+        } if expanded_name.local_name == name => Some(*node_id),
+        _ => None,
+    })
+}
+fn catalog(source: &str) -> Result<CommandCatalog, &'static str> {
+    let doc = document(source);
+    let id = element_ids(&doc, "manifest").next().unwrap();
     CommandCatalog::from_manifest(&doc, id)
 }
 fn route() -> Route {
@@ -404,5 +410,229 @@ fn overlapping_contexts_settle_in_reverse_order_and_reject_ambiguous_owners() {
     assert_eq!(
         commands.begin("editor.copy", ambiguous).unwrap_err().status,
         Status::Unavailable
+    );
+}
+
+const BLINK: &str = r#"@doc cem-ml 1
+{manifest @version=1 |
+    {command @id=blink @revision=1}
+    {editor |
+        {cem-command-handler @name=blink @id=warning-blink @procedure=blink-red-1s}
+        {cem-command-handler @name=blink @id=notice-blink @procedure=blink-blue-2s}
+        {cem-menu-item @label="Blink both" | {cem-command @command=--blink}}
+        {cem-menu-item @label="Blink warning" | {cem-command @command=--blink @commandfor=warning-blink}}
+    }
+    {editor | {cem-command-handler @name=blink @id=warning-blink @procedure=other-editor}}
+}"#;
+
+#[test]
+fn blink_fans_out_once_and_commandfor_pins_only_red() {
+    let doc = document(BLINK);
+    let mut commands = CommandCoordinator::new(catalog(BLINK).unwrap());
+    let local_editor = element_ids(&doc, "editor").next().unwrap();
+    let invokers: Vec<_> = element_ids(&doc, "cem-command").collect();
+    assert_eq!(invokers.len(), 2);
+    let begin = |commands: &mut CommandCoordinator, invoker| {
+        commands.begin_declared(
+            &doc,
+            invoker,
+            route(),
+            |owner| {
+                assert_eq!(
+                    owner.identity, 2,
+                    "resolve registrations only at the nearest owner"
+                );
+                Some(local_editor)
+            },
+            |_| true,
+        )
+    };
+    for (invoker, expected) in [(invokers[0], vec![1, 2]), (invokers[1], vec![1])] {
+        let invocation = begin(&mut commands, invoker).unwrap();
+        // The host starts both timers at virtual time zero and retains their receipts.
+        let mut timers = BTreeMap::new();
+        assert_eq!(
+            commands.dispatch_declared(
+                invocation,
+                Parameters::new(),
+                || Some(route()),
+                |_| true,
+                |delivery, handler, _| {
+                    assert_eq!(delivery.invocation(), invocation);
+                    let seconds = match handler.procedure.as_str() {
+                        "blink-red-1s" => 1,
+                        "blink-blue-2s" => 2,
+                        unexpected => panic!("unexpected procedure: {unexpected}"),
+                    };
+                    assert!(timers.insert(seconds, delivery).is_none(), "started twice");
+                    Ok(())
+                }
+            ),
+            None
+        );
+        assert_eq!(timers.keys().copied().collect::<Vec<_>>(), expected);
+        assert_eq!(
+            timers.values().collect::<BTreeSet<_>>().len(),
+            expected.len()
+        );
+        assert!(commands
+            .dispatch_declared(
+                invocation,
+                Parameters::new(),
+                || Some(route()),
+                |_| true,
+                |_, _, _| panic!("replayed activation")
+            )
+            .is_none());
+        for (seconds, delivery) in timers {
+            assert_eq!(
+                begin(&mut commands, invoker).unwrap_err().status,
+                Status::Unavailable,
+                "busy until last timer"
+            );
+            let terminal = commands.finish_delivery(delivery, Ok(()));
+            if Some(&seconds) == expected.last() {
+                assert_eq!(
+                    terminal,
+                    Some(CommandResult {
+                        invocation,
+                        status: Status::Succeeded
+                    })
+                );
+            } else {
+                assert_eq!(terminal, None);
+            }
+            assert_eq!(
+                commands.finish_delivery(delivery, Err(())),
+                None,
+                "duplicate receipt"
+            );
+        }
+    }
+}
+
+#[test]
+fn blink_rejects_unresolved_targets_and_keeps_partial_failure() {
+    for target in ["missing", "", "notice-blink"] {
+        // Last case repeats the receiver ID in the same owner.
+        let source = BLINK
+            .replace(
+                "commandfor=warning-blink",
+                &format!("commandfor=\"{target}\""),
+            )
+            .replace("id=warning-blink", "id=notice-blink");
+        let doc = document(&source);
+        let mut commands = CommandCoordinator::new(catalog(&source).unwrap());
+        let target = element_ids(&doc, "cem-command").last().unwrap();
+        let owner = element_ids(&doc, "editor").next();
+        assert_eq!(
+            commands
+                .begin_declared(&doc, target, route(), |_| owner, |_| true)
+                .unwrap_err()
+                .status,
+            Status::Unavailable
+        );
+    }
+    let doc = document(BLINK);
+    let mut commands = CommandCoordinator::new(catalog(BLINK).unwrap());
+    let id = commands
+        .begin_declared(
+            &doc,
+            element_ids(&doc, "cem-command").next().unwrap(),
+            route(),
+            |_| element_ids(&doc, "editor").next(),
+            |_| true,
+        )
+        .unwrap();
+    let mut first = None;
+    assert!(commands
+        .dispatch_declared(
+            id,
+            Parameters::new(),
+            || Some(route()),
+            |_| true,
+            |delivery, handler, _| {
+                if handler.procedure == "blink-red-1s" {
+                    first = Some(delivery);
+                    Ok(())
+                } else {
+                    Err(())
+                }
+            }
+        )
+        .is_none());
+    assert_eq!(
+        commands
+            .finish_delivery(first.unwrap(), Ok(()))
+            .unwrap()
+            .status,
+        Status::Failed
+    );
+}
+
+#[test]
+fn blink_rechecks_admission_before_each_start() {
+    let doc = document(BLINK);
+    let mut commands = CommandCoordinator::new(catalog(BLINK).unwrap());
+    let owner = element_ids(&doc, "editor").next();
+    let invoker = element_ids(&doc, "cem-command").next().unwrap();
+    let id = commands
+        .begin_declared(&doc, invoker, route(), |_| owner, |_| true)
+        .unwrap();
+    let revoked = Cell::new(false);
+    let mut outstanding = None;
+    assert!(commands
+        .dispatch_declared(
+            id,
+            Parameters::new(),
+            || (!revoked.get()).then(route),
+            |_| true,
+            |delivery, _, _| {
+                assert!(outstanding.replace(delivery).is_none());
+                revoked.set(true);
+                Ok(())
+            }
+        )
+        .is_none());
+    assert_eq!(
+        commands
+            .finish_delivery(outstanding.unwrap(), Ok(()))
+            .unwrap()
+            .status,
+        Status::Failed
+    );
+
+    let red = element_ids(&doc, "cem-command-handler").next().unwrap();
+    let targeted = element_ids(&doc, "cem-command").last().unwrap();
+    assert_eq!(
+        commands
+            .begin_declared(&doc, targeted, route(), |_| owner, |handler| handler != red)
+            .unwrap_err()
+            .status,
+        Status::Unavailable
+    );
+    let id = commands
+        .begin_declared(&doc, invoker, route(), |_| owner, |handler| handler != red)
+        .unwrap();
+    let mut blue = None;
+    assert!(commands
+        .dispatch_declared(
+            id,
+            Parameters::new(),
+            || Some(route()),
+            |_| true,
+            |delivery, handler, _| {
+                assert_eq!(handler.procedure, "blink-blue-2s");
+                assert!(blue.replace(delivery).is_none());
+                Ok(())
+            }
+        )
+        .is_none());
+    assert_eq!(
+        commands
+            .finish_delivery(blue.unwrap(), Ok(()))
+            .unwrap()
+            .status,
+        Status::Succeeded
     );
 }
