@@ -188,20 +188,30 @@ for the current native work and the conditional diagnostic items on recurrence.
   Verified in Chromium and Firefox with `nx run cem-elements:test:two-editor-save-as`.
   Each successful case checks the contents of the temporary file written by the service.
 
-- [ ] **Listen to “Open 1.234 files” with a screen reader.** Use a French UI,
-  an English fallback button label and German (`de-DE`) number formatting.
-  Focus the button and record what is heard. Verify the listener understands
-  the action and the integer 1,234. Flag a decimal reading. Move to the next
-  French control and check the return to French. Repeat a locale switch with
-  a nonmodal form open and check that the user keeps their place without a
-  repeat announcement of the whole form. Record the browser, screen reader,
-  synthesizer, installed voices and automatic language-switching setting.
-  Browser checks verified the focused accessible name `Open 1.234 files` with
-  `lang=en` and LTR direction in the French UI, then focus returning to the French
-  `Fichier` control. They also verified that the focused field survives the
-  nonmodal form locale change. Actual pronunciation and repeat announcements
-  still need a screen-reader listening check.
+- [x] **Check the spoken “Open 1.234 files” fallback and the nonmodal form.** Captured
+  screen-reader audio and the speech trace on 2026-11-30 with headed Firefox
+  (Gecko 150.0.2), Orca 50.3, Speech Dispatcher 0.12.1 and eSpeak NG 1.52.0 on
+  Ubuntu 26.04. Orca used automatic language switching with its default setting
+  enabled and a French baseline voice. The installed eSpeak voice set included
+  English (Great Britain), French (France) and German. The example used French
+  UI, an English fallback label and `de-DE` number formatting.
+  - **Decimal reading reproduced.** Orca selected English (Great Britain) and
+    sent “Open 1.234 files”. The recording captured the phrase. For the exact
+    utterance and voice, eSpeak's phoneme trace spells out “one point two three
+    four”, which does not communicate the integer 1,234.
+  - **Return to French passed.** Focusing the next control, “Fichier”, returned
+    the synthesizer to French (France), confirmed by the `fr-fr` speech trace.
+  - **Place retained in the nonmodal form.** Switching from French to English
+    left focus on the same file-path field with `brouillon.txt` intact. During
+    the switch Orca repeated the field value and required state. The full form
+    announcement from opening did not repeat. Moving to the next field
+    announced “Content type” and “Choose a format” with the French voice.
   [Per-message language and formatting](../packages/cem-components/docs/localization.md#per-message-language-and-formatting)
+
+- [ ] **Correct speech for mixed-locale command text.** Verify that the English
+  fallback communicates the integer 1,234 while the visible value retains
+  German grouping. Recheck the voice for the next field in the already-open
+  form after switching from French to English using the Orca setup above.
 
 - [ ] **Verify general virtual-application isolation and lifecycle.** Exercise the guarded
   storage, URL and provider APIs in light DOM and iframe hosts against the `embed-page`
@@ -364,7 +374,7 @@ fixture where a case needs two editors. The following checks cover the rest of t
   state, a preserved checked state, and focus during a nonmodal form locale change
   and a pending write. It exercises a long Hebrew label, RTL direction, an inherited
   theme and forced colors in Chromium and Firefox in light DOM and same-origin
-  iframes. The separate “Open 1.234 files” listening check above tracks speech.
+  iframes. The separate “Open 1.234 files” check above records the speech results.
   Verified with `nx run cem-elements:test:two-editor-save-as`.
 
 ## Amsterdam presentation samples: active Studio priority
