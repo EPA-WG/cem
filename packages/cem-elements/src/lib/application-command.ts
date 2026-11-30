@@ -1,6 +1,6 @@
 import { resourceBinding, registerCommandScope } from './resource-command-binding.js';
 import { type CemCheckpointJournalAuthority, type CemCheckpointPublicationCoordinator } from './checkpoint-publication.js';
-import { isCemParameterEvent, openCommandParameters, readCommandResource } from './command-parameters.js';
+import { isCemParameterEvent, openCommandParameters, ParameterFormError, readCommandResource, resolveParameterForm } from './command-parameters.js';
 
 export interface CemCommandDocument { readonly id: string; readonly revision: string; readonly content: string }
 export interface CemDocumentWrite {
@@ -12,7 +12,7 @@ export interface CemWriteReceipt { readonly operationId: string; readonly outcom
 export interface CemApplicationCommandResult {
     readonly invocationId: string;
     readonly status: 'succeeded' | 'failed' | 'cancelled' | 'unavailable';
-    readonly code?: 'duplicate-handler' | 'activation-unavailable';
+    readonly code?: 'duplicate-handler' | 'activation-unavailable' | ParameterFormError['code'];
 }
 type CommandIdentity = Readonly<{ commandId: string; invocationId: string }>;
 export type CemCommandObservation = CommandIdentity & (
@@ -68,7 +68,7 @@ interface Mount {
     epoch: number;
     invocation?: string;
     form?: FormSession;
-    cancel?: () => void;
+    withdraw?: () => void;
 }
 
 interface CommandOrigin {
@@ -79,6 +79,7 @@ interface CommandOrigin {
 interface CommandTarget extends CommandOrigin {
     document?: CemCommandDocument;
     receiver: string | null;
+    dialog: string | null;
 }
 
 function snapshot(read: () => CemCommandDocument): CemCommandDocument {
@@ -152,7 +153,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             if (mount.invocation !== invocationId) return;
             const form = mount.form;
             mount.invocation = undefined;
-            mount.cancel = undefined;
+            mount.withdraw = undefined;
             mount.form = undefined;
             form?.close();
             projectMenu();
@@ -161,12 +162,13 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             if (entry === menuButton && !disposed && menuButton.isConnected && menuItem.isConnected &&
                 menuButton.ownerDocument === hostDocument && menuItem.ownerDocument === hostDocument &&
                 resourceBinding(menuItem, resource.id) === 'bound') {
-                try { options.menuResult?.(result); } catch { /* A caller cannot alter settlement. */ }
+                const projection = code && !resource.callerReceivesCode ? Object.freeze({ invocationId, status }) : result;
+                try { options.menuResult?.(projection); } catch { /* A caller cannot alter settlement. */ }
             }
             if (admitted()) owner.result?.(result);
         };
         mount.invocation = invocationId;
-        mount.cancel = () => finish('cancelled');
+        mount.withdraw = () => finish('unavailable');
         projectMenu();
         try {
             const document = target?.document ?? snapshot(() => owner.pinDocument());
@@ -181,7 +183,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 // Release the private form before crossing the endpoint. No duplicate submit can dispatch.
                 const form = mount.form;
                 mount.form = undefined;
-                mount.cancel = undefined;
+                mount.withdraw = undefined;
                 form.close();
                 // Guard and observers are host callbacks. Either can retire the pinned route.
                 if (!canExecute()) { finish('unavailable'); return; }
@@ -221,8 +223,16 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 } catch { finish('failed'); }
             };
             if (!canExecute() || publishing) { finish('unavailable'); return false; }
-            const form = openCommandParameters(owner.root, resource, locale, accept, mount.cancel,
-                safePref && seed && field?.choices.has(seed) ? [safePref.parameter, seed] : undefined, entry);
+            let form: FormSession;
+            try {
+                const source = resolveParameterForm(owner.root, resource, target?.dialog ?? null, commandBoundary);
+                form = openCommandParameters(owner.root, resource, locale, accept, () => finish('cancelled'), {
+                    source, entry, seed: safePref && seed && field?.choices.has(seed) ? [safePref.parameter, seed] : undefined,
+                });
+            } catch (error) {
+                finish('unavailable', error instanceof ParameterFormError ? error.code : 'invalid-parameter-form');
+                return false;
+            }
             // Native entry can synchronously move focus and withdraw this mount.
             if (!canExecute() || mount.invocation !== invocationId) { form.close(); finish('unavailable'); return false; }
             mount.form = form;
@@ -235,7 +245,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         const receiver = invoker.getAttribute('commandfor');
         const handler = owner.handler;
         const read = placement ? owner.contextDocuments?.get(placement) : () => owner.pinDocument();
-        const target: CommandTarget = { mount, receiver, current: bindingCurrent };
+        const target: CommandTarget = { mount, receiver, dialog: invoker.getAttribute('command-dialog'), current: bindingCurrent };
         function bindingCurrent() {
             if (!origin.current() || !mount.live() || mount.epoch !== epoch) return false;
             if (placement) {
@@ -268,9 +278,11 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
     }
     const popup = menuButton.popoverTargetElement;
     function closed() { if (!popup?.matches(':popover-open')) { menuTarget = undefined; projectMenu(); } }
+    function commandBoundary(node: HTMLElement) {
+        return projectedRoots.has(node) || appRoots.has(node) || node.localName === 'cem-application';
+    }
     function boundaryFor(event: Event) {
-        return (event.composedPath() as HTMLElement[]).find(node =>
-            projectedRoots.has(node) || appRoots.has(node) || node.localName === 'cem-application');
+        return (event.composedPath() as HTMLElement[]).find(commandBoundary);
     }
     function listen(element: HTMLElement, origin: CommandOrigin) {
         const releaseScope = registerCommandScope(element, resource.id);
@@ -382,7 +394,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 contextListeners.abort();
                 pendingMenu = undefined;
                 active = false; mount.epoch++; mount.allowed = false;
-                mount.cancel?.();
+                mount.withdraw?.();
                 owners.delete(mount); mounts.delete(root);
                 for (const release of releaseProjections) release();
                 const count = (appRoots.get(root) ?? 1) - 1;
@@ -417,7 +429,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             return { close, bindPlacement, diagnostic: mount.diagnostic, grant(allowed: boolean) {
                 if (!active || mount.allowed === allowed) return;
                 mount.allowed = allowed; mount.epoch++;
-                if (!allowed) mount.cancel?.();
+                if (!allowed) mount.withdraw?.();
                 projectMenu();
             } };
         },

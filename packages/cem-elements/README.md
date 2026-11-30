@@ -1613,10 +1613,26 @@ consumed before final submission, the caller receives `unavailable` with
 `activation-unavailable`. Closing the parameter task returns focus to its
 invoker (the File button for the shared menu) when focus is still inside.
 
-A shortcut captures the document ID, revision and text on key activation. A same-ID
-nonmodal form collects the arguments in the owning document. The desktop
-collector supports string and enum fields and can generate their controls when
-the template is absent. The service receives the pinned document, immutable
+A shortcut captures the document ID, revision and text on key activation. When
+Save As needs parameters, the invoker’s `command-dialog` takes precedence over
+the command definition’s `parameter-dialog`. With neither reference, the adapter
+looks up a form under the command ID. The editor can declare an HTML
+`template` or a `cem-element` containing a template under its registered root.
+Use `kind="parameter-form"` and the resource ID in `resource-id` or `id`.
+For example, two editors can each declare
+`<template kind="parameter-form" id="file.save-as">` with their own form.
+A matching local resource takes precedence over the inherited manifest template.
+
+The desktop adapter opens a fresh nonmodal form in the editor. Use native
+text inputs and enum selects named for the schema fields, plus submit buttons
+with `submit-role="accept"` or `submit-role="cancel"`. When same-ID lookup finds
+no custom resource, the adapter generates controls from the schema. A missing
+explicit reference, ambiguous registration or invalid form ends the invocation
+as `unavailable`. An unsupported required field yields `parameters-required`
+at the owner. Closing the editor during entry settles the pending host request
+and discards the draft.
+
+The service receives the pinned document, immutable
 parameters and host operation ID. Return that ID with the confirmed write
 outcome. A rejected or mismatched receipt leaves the journal outcome unknown.
 After an editor closes the host can still reconcile a receipt. UI delivery is

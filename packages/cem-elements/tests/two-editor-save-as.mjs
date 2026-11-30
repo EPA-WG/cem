@@ -1,3 +1,4 @@
+import { verifyNonmodalParameters } from './nonmodal-parameters.mjs';
 import { renderControlPage, verifyResourceControls } from './resource-bound-controls.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -49,7 +50,7 @@ try {
         const browser = await engine.launch();
         try {
             for (const mode of ['light', 'iframe']) {
-                for (const scenario of ['save', 'revoke', 'late-receipt', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls']) {
+                for (const scenario of ['save', 'revoke', 'late-receipt', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'parameter-forms', 'definition-form', 'unsupported-parameter']) {
                     const page = await browser.newPage();
                     try {
                         if (scenario === 'resource-controls') await verifyResourceControls(page, mode, xml, 'http://127.0.0.1:' + server.address().port);
@@ -124,6 +125,12 @@ async function run(page, browser, mode, scenario, xml) {
         await frame.evaluate(() => { window.keyClaimed = null; });
         await page.keyboard.press('Control+Shift+s');
         assert.equal(await frame.evaluate(() => window.keyClaimed), claimed);
+    }
+    if (['parameter-forms', 'definition-form', 'unsupported-parameter'].includes(scenario)) {
+        await verifyNonmodalParameters({ page, scenario, draft, dialog, inspect, destination, writes });
+        if (scenario === 'parameter-forms') assert.equal(await readFile(path.join(temp, destination), 'utf8'), 'A initial draft');
+        assert.deepEqual(errors, []);
+        return;
     }
     if (scenario === 'projected-editor') {
         const routing = () => page.evaluate(() => window.fixture.routing());

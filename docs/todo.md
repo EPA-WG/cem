@@ -320,12 +320,15 @@ fixture where a case needs two editors. The following checks cover the rest of t
   server-rendered toolbar button survives hydration and a label rerender without invoking.
   Verified in light DOM and same-origin iframes in Chromium and Firefox with
   `nx run cem-elements:test:two-editor-save-as`.
-- [ ] **Complete nonmodal parameter-form coverage in both hosts.** Exercise explicit dialog
-  overrides, same-ID lookup in the owning child and schema fallback when a custom form is
-  missing. Cover duplicate or invalid bindings, unsupported required types, invalid submission
-  and target closure. Change the active child and locale while editing. On submit or cancel,
-  verify one result for the pinned invocation, zero effects on its sibling and preservation
-  of focus when it has moved outside the form.
+- [x] **Verify nonmodal parameter forms in both hosts.** The two-editor suite checks
+  invoker and definition overrides, owner-local same-ID templates and declarations,
+  and localized schema fallback. Missing explicit references, ambiguous resources,
+  invalid field bindings and unsupported required types end before a dialog opens.
+  Invalid input keeps the form open and focuses the field. Switching to B and changing
+  locale preserves A’s draft. Submit writes A’s pinned revision once, cancel writes
+  nothing, and closing A reports one unavailable result to the host. B keeps its focus
+  and content. Verified in light DOM and same-origin iframes in Chromium and Firefox
+  with `nx run cem-elements:test:two-editor-save-as`.
 - [ ] **Verify destination privacy and Save As outcomes across host profiles.** In both hosts,
   enter a recognizable destination in custom and generated forms, trigger validation, switch
   locale and cancel. Inspect event projections, snapshots, diagnostics, shared storage and

@@ -54,7 +54,14 @@ export async function editor(parent, id) {
 
 export async function start(mode, xml, scenario) {
     const source = new DOMParser().parseFromString(xml, 'application/xml');
-    if (scenario === 'late-receipt') source.querySelector('manifest > template').remove();
+    const forms = ['parameter-forms', 'definition-form', 'unsupported-parameter'].includes(scenario);
+    if (scenario === 'definition-form') {
+        source.querySelector('manifest > command').setAttribute('parameter-dialog', 'preferred-form');
+        source.querySelector('manifest > template').setAttribute('resource-id', 'preferred-form');
+    }
+    if (scenario === 'parameter-forms') source.querySelector('parameter[name="filePath"]').setAttribute('description-key', 'save.description');
+    if (scenario === 'unsupported-parameter') source.querySelector('parameter[name="filePath"]').setAttribute('type', 'file-handle');
+    if (scenario === 'late-receipt' || scenario === 'parameter-forms' || scenario === 'unsupported-parameter') source.querySelector('manifest > template').remove();
     const authority = { runtimeId: 'desktop', generation: 1, policyStamp: 'test-grants' };
     const journal = new CemCheckpointPublicationCoordinator({ ...authority, seal: text => text, allowOwner: () => true });
     const shell = document.querySelector('cem-application#shell');
@@ -94,7 +101,7 @@ export async function start(mode, xml, scenario) {
             contextDocuments.set(view.root, view.pin);
         }
         const [view] = panels;
-        const root = projected ? doc.createElement('cem-application') : scenario === 'context-menu' ? parent : view.root;
+        const root = projected ? doc.createElement('cem-application') : (scenario === 'context-menu' || forms) ? parent : view.root;
         if (projected) parent.append(root);
         let handler;
         if (scenario === 'context-menu' || projected) {
@@ -172,7 +179,7 @@ export async function start(mode, xml, scenario) {
             await journal.capture();
             const checkpoint = JSON.parse(new TextDecoder().decode(journal.current().bytes));
             // The test inspects all physical entries to detect destination leaks.
-            return { snapshots, results, writes, checkpoint, store: { ...localStorage },
+            return { snapshots, results, menuResults, writes, checkpoint, store: { ...localStorage },
                 lastContentType: preferences.getItem('lastContentType'), applied };
         },
         beginFrench() {
@@ -184,6 +191,7 @@ export async function start(mode, xml, scenario) {
         },
         apply() { releasePreparation(); },
         confirm() { releaseControls(); return localeDone; },
+        closeOwner(id) { editors.get(id).lease.close(); },
         grant(id, allowed) { editors.get(id).lease.grant(allowed); },
         holdReceipt() { receiptGate = new Promise(resolve => { releaseReceipt = resolve; }); },
         releaseReceipt() { releaseReceipt(); },
