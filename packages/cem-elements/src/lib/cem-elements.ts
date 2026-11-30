@@ -3150,6 +3150,19 @@ export class CemElementRuntime {
         };
     }
 
+    private checkRenderedControl(instance: HTMLElement, compiled: CompiledDeclaration): void {
+        const code = 'cem.command.conflicting-binding';
+        const conflict = instance.hasAttribute('command') && instance.hasAttribute('command-id') &&
+            !!instance.querySelector(':scope > button[part~="control"]');
+        const previous = this.diagnostics.get(instance);
+        if (conflict && !previous?.some(d => d.code === code)) {
+            this.recordDiagnostics(instance, [instanceDiagnostic(code, 'Choose one command binding per control.', compiled.producedTag, 'error')]);
+        } else if (!conflict && previous?.some(d => d.code === code)) {
+            this.diagnostics.set(instance, previous.filter(d => d.code !== code));
+        }
+        this.monitorControlNames(instance, compiled);
+    }
+
     private monitorControlNames(instance: HTMLElement, compiled: CompiledDeclaration): void {
         if (compiled.declarationScope.disposed || this.controlNameChecks.has(instance) || !instance.querySelector(':scope > :is(button,a)[part~="control"]')) return;
         const code = 'cem.component.accessible_name_missing';
@@ -4188,12 +4201,12 @@ export class CemElementRuntime {
                         if (this.stylesheetConnections.get(instance)?.signal.aborted) return;
                         if (this.retainedStylesheets) this.stylesheetReady.add(instance);
                         compiled.behavior?.rendered?.(instance, this.behaviorContext(instance));
-                        this.monitorControlNames(instance, compiled);
+                        this.checkRenderedControl(instance, compiled);
                     }));
                 } else {
                     this.renderSettled.set(instance, Promise.resolve());
                     compiled.behavior?.rendered?.(instance, this.behaviorContext(instance));
-                    this.monitorControlNames(instance, compiled);
+                    this.checkRenderedControl(instance, compiled);
                 }
                 return;
             }
@@ -4830,7 +4843,7 @@ export class CemElementRuntime {
     ): void {
         if (this.renderTokens.get(instance) !== token || !instance.isConnected) return;
         compiled.behavior?.rendered?.(instance, this.behaviorContext(instance));
-        this.monitorControlNames(instance, compiled);
+        this.checkRenderedControl(instance, compiled);
         if (this.renderTokens.get(instance) !== token || !instance.isConnected) return;
 
         // The commit can add/remove controls or change their constraints. Evaluate

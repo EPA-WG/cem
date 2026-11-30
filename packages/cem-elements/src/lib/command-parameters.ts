@@ -1,3 +1,4 @@
+import { focusSurface, restoreSurfaceFocus } from './surface-references.js';
 /** Desktop v1 command resources, consumed from the CEM-ML XML projection. */
 // Same-origin frame runtimes can load independent module instances. The symbol marks
 // only host-created parameter controls and does not survive HTML serialization.
@@ -116,7 +117,7 @@ function copyControl(document: Document, source: Element): HTMLElement {
 }
 
 export function openCommandParameters(root: HTMLElement, resource: Resource, locale: string,
-    accept: (values: Readonly<Record<string, string>>) => void, cancel: () => void, seed?: readonly [string, string]) {
+    accept: (values: Readonly<Record<string, string>>) => void, cancel: () => void, seed?: readonly [string, string], entry?: HTMLElement) {
     const document = root.ownerDocument;
     const dialog = document.createElement('dialog');
     dialog.setAttribute('data-cem-command-parameters', resource.id);
@@ -213,7 +214,10 @@ export function openCommandParameters(root: HTMLElement, resource: Resource, loc
     }
     localize(locale);
     root.append(dialog);
-    try { dialog.show(); } catch (error) { dialog.remove(); throw error; }
+    try {
+        dialog.show();
+        if (!document.hasFocus() || !dialog.contains(document.activeElement)) focusSurface(root, dialog);
+    } catch (error) { dialog.remove(); throw error; }
     return { localize, fence(pending: boolean) {
         for (const button of form.querySelectorAll<HTMLButtonElement>('button[submit-role="accept"]')) {
             button.disabled = pending;
@@ -221,6 +225,12 @@ export function openCommandParameters(root: HTMLElement, resource: Resource, loc
     }, close() {
         dialog.removeEventListener('close', cancel);
         for (const control of controls.values()) control.value = '';
-        dialog.close(); dialog.remove();
+        const ownsFocus = document.hasFocus() && dialog.contains(document.activeElement);
+        // Firefox can restore the original invoker even after focus has moved
+        // outside a nonmodal dialog. Retire that task without running native focus steps.
+        if (ownsFocus) dialog.close();
+        dialog.remove();
+        dialog.open = false;
+        if (ownsFocus && entry) restoreSurfaceFocus(root, entry);
     } };
 }

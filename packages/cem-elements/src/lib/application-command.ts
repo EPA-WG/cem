@@ -1,3 +1,4 @@
+import { resourceBinding, registerCommandScope } from './resource-command-binding.js';
 import { type CemCheckpointJournalAuthority, type CemCheckpointPublicationCoordinator } from './checkpoint-publication.js';
 import { isCemParameterEvent, openCommandParameters, readCommandResource } from './command-parameters.js';
 
@@ -11,7 +12,7 @@ export interface CemWriteReceipt { readonly operationId: string; readonly outcom
 export interface CemApplicationCommandResult {
     readonly invocationId: string;
     readonly status: 'succeeded' | 'failed' | 'cancelled' | 'unavailable';
-    readonly code?: 'duplicate-handler';
+    readonly code?: 'duplicate-handler' | 'activation-unavailable';
 }
 type CommandIdentity = Readonly<{ commandId: string; invocationId: string }>;
 export type CemCommandObservation = CommandIdentity & (
@@ -27,6 +28,8 @@ export interface CemDocumentCommandOwner {
     handler?: HTMLElement;
     /** Opt-in document placements. Each reader snapshots that placement's current revision. */
     contextDocuments?: ReadonlyMap<HTMLElement, () => CemCommandDocument>;
+    /** The endpoint consumes a transient activation in the owning browsing context. */
+    requiresUserActivation?: boolean;
     write(request: CemDocumentWrite): Promise<CemWriteReceipt>;
     /** Owner-local subscriptions receive only immutable lifecycle metadata. */
     observe?(event: CemCommandObservation): void;
@@ -73,7 +76,7 @@ interface CommandOrigin {
     current(): boolean;
 }
 
-interface MenuTarget extends CommandOrigin {
+interface CommandTarget extends CommandOrigin {
     document?: CemCommandDocument;
     receiver: string | null;
 }
@@ -100,17 +103,21 @@ function frameRoute(doc: Document, host: Document) {
 export function connectCemApplicationCommand(options: CemApplicationCommandOptions) {
     const { menuButton, menuItem, journal } = options, hostDocument = menuButton.ownerDocument;
     const resource = readCommandResource(options.manifest, options.commandId, options.shortcutProfile);
-    if (menuItem.getAttribute('command-id') !== resource.id || menuItem.ownerDocument !== hostDocument)
+    if (!resourceBinding(menuItem, resource.id) || menuItem.ownerDocument !== hostDocument)
         throw Error('cem.command.menu-binding');
+    function conflict(host: Element) {
+        host.dispatchEvent(new CustomEvent('cem-command-error', { detail: { code: 'cem.command.conflicting-binding' } }));
+    }
+    if (resourceBinding(menuItem, resource.id) === 'conflict') conflict(menuItem);
     let locale = resource.defaultLocale, generation = 0, publishing = false, disposed = false;
     const mounts = new Map<HTMLElement, () => void>();
     const owners = new Set<Mount>();
     const projections = new WeakMap<HTMLElement, CommandOrigin>();
-    let focused: CommandOrigin | undefined, menuTarget: MenuTarget | undefined;
+    let focused: CommandOrigin | undefined, menuTarget: CommandTarget | undefined;
     function eligible(mount?: Mount): mount is Mount {
         return !!mount && !disposed && !publishing && mount.allowed && mount.live();
     }
-    function menuReady(target: MenuTarget) {
+    function menuReady(target: CommandTarget) {
         return !!target.document && target.receiver === menuItem.getAttribute('commandfor') && target.current();
     }
     function projectMenu() {
@@ -120,12 +127,12 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         menuItem.title = resource.text(locale, resource.description);
         const buttonKey = menuButton.getAttribute('text-key');
         if (buttonKey) { menuButton.textContent = resource.text(locale, buttonKey); menuButton.lang = locale; }
-        menuItem.disabled = !eligible(mount) || !mount.write || !!mount.invocation ||
+        menuItem.disabled = resourceBinding(menuItem, resource.id) !== 'bound' || !eligible(mount) || !mount.write || !!mount.invocation ||
             (menuTarget ? !menuReady(menuTarget) : !focused?.current());
         if (!menuItem.disabled) menuItem.setAttribute('aria-keyshortcuts', resource.shortcut);
         else menuItem.removeAttribute('aria-keyshortcuts');
     }
-    function invoke(origin: CommandOrigin, menuDocument?: CemCommandDocument): boolean {
+    function invoke(origin: CommandOrigin, entry: HTMLElement, target?: CommandTarget): boolean {
         const { mount } = origin;
         if (!origin.current() || !eligible(mount) || mount.invocation) return false;
         const { owner, epoch, write } = mount;
@@ -141,7 +148,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         function observe(event: CemCommandObservation) {
             try { owner.observe?.(Object.freeze(event)); } catch { /* Observing grants no veto. */ }
         }
-        const finish = (status: CemApplicationCommandResult['status']) => {
+        const finish = (status: CemApplicationCommandResult['status'], code?: CemApplicationCommandResult['code']) => {
             if (mount.invocation !== invocationId) return;
             const form = mount.form;
             mount.invocation = undefined;
@@ -149,11 +156,11 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             mount.form = undefined;
             form?.close();
             projectMenu();
-            const result = Object.freeze({ invocationId, status });
+            const result = Object.freeze(code ? { invocationId, status, code } : { invocationId, status });
             if (admitted() && origin.current()) observe({ ...identity, phase: 'result', status });
-            if (menuDocument && !disposed && menuButton.isConnected && menuItem.isConnected &&
+            if (entry === menuButton && !disposed && menuButton.isConnected && menuItem.isConnected &&
                 menuButton.ownerDocument === hostDocument && menuItem.ownerDocument === hostDocument &&
-                menuItem.getAttribute('command-id') === resource.id) {
+                resourceBinding(menuItem, resource.id) === 'bound') {
                 try { options.menuResult?.(result); } catch { /* A caller cannot alter settlement. */ }
             }
             if (admitted()) owner.result?.(result);
@@ -162,7 +169,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         mount.cancel = () => finish('cancelled');
         projectMenu();
         try {
-            const document = menuDocument ?? snapshot(() => owner.pinDocument());
+            const document = target?.document ?? snapshot(() => owner.pinDocument());
             if (!canExecute()) { finish('unavailable'); return false; }
             const pref = owner.preference, field = pref && resource.parameters.get(pref.parameter);
             const safePref = field?.type === 'enum' && !field.sensitive ? pref : undefined;
@@ -185,6 +192,8 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 if (!allowed) { finish('cancelled'); return; }
                 observe({ ...identity, phase: 'request' });
                 if (!canExecute()) { finish('unavailable'); return; }
+                const activated = () => !owner.requiresUserActivation || !!owner.root.ownerDocument.defaultView?.navigator.userActivation?.isActive;
+                if (!activated()) { finish('unavailable', 'activation-unavailable'); return; }
                 let operationId: string;
                 try { operationId = journal.operation(owner.instanceId).operationId; }
                 catch { finish('unavailable'); return; }
@@ -201,6 +210,10 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 }
                 try {
                     if (!canExecute()) { journal.reconcileOperation(operationId, 'not-applied', options.journalAuthority()); finish('unavailable'); return; }
+                    if (!activated()) {
+                        journal.reconcileOperation(operationId, 'not-applied', options.journalAuthority());
+                        finish('unavailable', 'activation-unavailable'); return;
+                    }
                     let pending: Promise<CemWriteReceipt>;
                     try { pending = write.call(owner, { operationId, document, parameters }); }
                     finally { if (admitted() && origin.current()) observe({ ...identity, phase: 'start' }); }
@@ -209,20 +222,20 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             };
             if (!canExecute() || publishing) { finish('unavailable'); return false; }
             const form = openCommandParameters(owner.root, resource, locale, accept, mount.cancel,
-                safePref && seed && field?.choices.has(seed) ? [safePref.parameter, seed] : undefined);
+                safePref && seed && field?.choices.has(seed) ? [safePref.parameter, seed] : undefined, entry);
             // Native entry can synchronously move focus and withdraw this mount.
             if (!canExecute() || mount.invocation !== invocationId) { form.close(); finish('unavailable'); return false; }
             mount.form = form;
             return true;
         } catch { finish('unavailable'); return false; }
     }
-    function pinMenu(origin: CommandOrigin, placement?: HTMLElement): MenuTarget {
+    function pinTarget(origin: CommandOrigin, invoker: HTMLElement, placement?: HTMLElement): CommandTarget {
         const { mount } = origin;
         const { owner, epoch } = mount;
-        const receiver = menuItem.getAttribute('commandfor');
+        const receiver = invoker.getAttribute('commandfor');
         const handler = owner.handler;
         const read = placement ? owner.contextDocuments?.get(placement) : () => owner.pinDocument();
-        const target: MenuTarget = { mount, receiver, current: bindingCurrent };
+        const target: CommandTarget = { mount, receiver, current: bindingCurrent };
         function bindingCurrent() {
             if (!origin.current() || !mount.live() || mount.epoch !== epoch) return false;
             if (placement) {
@@ -230,7 +243,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 while (nearest && !appRoots.has(nearest) && !projectedRoots.has(nearest) && nearest.localName !== 'cem-application') nearest = nearest.parentElement;
                 if (nearest !== owner.root || owner.contextDocuments?.get(placement) !== read) return false;
             }
-            if (receiver === null) return true;
+            if (receiver === null || (owner.root.localName === 'cem-application' && owner.root.id === receiver && !!receiver)) return true;
             return !!receiver && !!handler && handler === owner.handler && handler.parentElement === owner.root &&
                 handler.id === receiver && handler.localName === 'cem-command-handler' &&
                 handler.getAttribute('name') === resource.id;
@@ -240,12 +253,17 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         }
         return target;
     }
-    function openMenu() { menuTarget = focused && pinMenu(focused); projectMenu(); }
-    function select() {
+    function openMenu() { menuTarget = focused && pinTarget(focused, menuItem); projectMenu(); }
+    function select(event: MouseEvent) {
+        if (event.defaultPrevented) return;
+        const binding = resourceBinding(menuItem, resource.id);
+        if (!binding) return;
+        event.preventDefault();
+        if (binding === 'conflict') { conflict(menuItem); return; }
         const target = menuTarget;
         menuTarget = undefined;
         if (popup?.matches(':popover-open')) (popup as HTMLElement).hidePopover();
-        if (target && menuReady(target) && menuItem.getAttribute('command-id') === resource.id) invoke(target, target.document);
+        if (target && menuReady(target)) invoke(target, menuButton, target);
         projectMenu();
     }
     const popup = menuButton.popoverTargetElement;
@@ -255,6 +273,22 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             projectedRoots.has(node) || appRoots.has(node) || node.localName === 'cem-application');
     }
     function listen(element: HTMLElement, origin: CommandOrigin) {
+        const releaseScope = registerCommandScope(element, resource.id);
+        function click(event: MouseEvent) {
+            if (event.defaultPrevented || boundaryFor(event) !== element || isCemParameterEvent(event)) return;
+            const button = (event.composedPath() as HTMLElement[]).find(node => node.localName === 'button') as HTMLButtonElement | undefined;
+            const host = button?.parentElement;
+            if (!button || button === menuItem || !host || !button.part.contains('control')) return;
+            const binding = resourceBinding(host, resource.id);
+            if (!binding) return;
+            event.preventDefault(); // One resource path, including when its receiver is unavailable.
+            if (binding === 'conflict') { conflict(host); return; }
+            if (button.type !== 'button' || button.matches(':disabled,[aria-disabled="true"]') ||
+                host.matches('[disabled],[aria-disabled="true"]') || resourceBinding(button, resource.id) !== 'bound' ||
+                host.getAttribute('commandfor') !== button.getAttribute('commandfor')) return;
+            const target = pinTarget(origin, host);
+            if (target.document) invoke(target, button, target);
+        }
         function focus(event: Event) {
             const boundary = boundaryFor(event);
             if (boundary === element) focused = origin;
@@ -264,11 +298,14 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         }
         function key(event: KeyboardEvent) {
             if (boundaryFor(event) === element && !isCemParameterEvent(event) && resource.matches(event) &&
-                invoke(origin)) event.preventDefault();
+                invoke(origin, event.composedPath()[0] as HTMLElement)) event.preventDefault();
         }
+        element.addEventListener('click', click);
         element.addEventListener('focusin', focus);
         element.addEventListener('keydown', key);
         return () => {
+            releaseScope();
+            element.removeEventListener('click', click);
             element.removeEventListener('focusin', focus);
             element.removeEventListener('keydown', key);
         };
@@ -298,8 +335,8 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                     owner.contextDocuments?.has(node as HTMLElement) === true && root.contains(node as HTMLElement));
             }
             let pointer: number | undefined;
-            let pendingMenu: MenuTarget | undefined;
-            const showContextMenu = (target: MenuTarget) => {
+            let pendingMenu: CommandTarget | undefined;
+            const showContextMenu = (target: CommandTarget) => {
                 if (!popup || !mount.live()) return;
                 menuTarget = target;
                 projectMenu();
@@ -323,7 +360,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 const placement = placementFor(event);
                 if (!placement || !popup || !mount.live()) return;
                 event.preventDefault();
-                const target = pinMenu({ mount, current: mount.live }, placement);
+                const target = pinTarget({ mount, current: mount.live }, menuItem, placement);
                 // Some browsers dispatch contextmenu on press. The release would
                 // light-dismiss a popover opened during that same gesture.
                 if (event.button !== 2 || pointer === undefined) showContextMenu(target);

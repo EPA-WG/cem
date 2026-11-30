@@ -310,12 +310,16 @@ fixture where a case needs two editors. The following checks cover the rest of t
   rendered editor during parameter entry makes the pending request unavailable. Only a fresh
   invocation reaches the new owner. Verified in Chromium and Firefox, in light DOM and
   same-origin iframes, with `nx run cem-elements:test:two-editor-save-as`.
-- [ ] **Verify resource-bound controls and keyboard dispatch.** Exercise the action, icon button
-  and menu item declarations independently with `command="--file.save-as"` and the legacy
-  `command-id` alias. Declaring both must yield a diagnostic and zero executions. Check native `command` and
-  `commandfor` coexistence, shortcut repeats, host calls that require user activation, menu-to-task
-  focus transfer and focus return. Rerender, server-render and hydrate a bound control and
-  verify that each produces zero invocations.
+- [x] **Verify resource-bound controls and keyboard dispatch.** The two-editor suite
+  exercises both spellings on the shipped action, icon button and menu item. Conflicting
+  bindings disable the button and report a diagnostic. Native popover and custom HTML
+  commands reach their receivers once. Held shortcut repeats leave Save As closed.
+  The task takes focus across frames, returns it to the invoker and preserves newer
+  outside focus. Final submit opens an activation-gated browser popup. Consuming activation
+  first produces `activation-unavailable` and zero additional writes. A canonical
+  server-rendered toolbar button survives hydration and a label rerender without invoking.
+  Verified in light DOM and same-origin iframes in Chromium and Firefox with
+  `nx run cem-elements:test:two-editor-save-as`.
 - [ ] **Complete nonmodal parameter-form coverage in both hosts.** Exercise explicit dialog
   overrides, same-ID lookup in the owning child and schema fallback when a custom form is
   missing. Cover duplicate or invalid bindings, unsupported required types, invalid submission

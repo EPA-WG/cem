@@ -137,10 +137,12 @@ control can restrict availability, but cannot enable a handler that is disabled.
 Unknown or unavailable resources disable execution with a diagnostic; never
 fall back to evaluating the ID as code or an arbitrary URL.
 
-These inputs must be added to action/icon-button/menu-item declarations and
-generic runtime metadata in a future change. `cem-menu-item` does not currently
-implement this resource binding. Explicit native controls can later opt into
-the same generic protocol through the substrate; no document-global click scan.
+The desktop command adapter accepts both spellings on the button variants of
+`cem-action`, `cem-icon-button` and `cem-menu-item`. Each declaration forwards
+the binding and `commandfor` to its native button. The owning application
+handles activation. A conflicting declaration disables the button and reports
+`cem.command.conflicting-binding`. Built-in popover commands and unregistered custom HTML
+commands addressed to native receivers retain their browser dispatch.
 
 ## Handler discovery and command state
 

@@ -1,3 +1,4 @@
+import { renderControlPage, verifyResourceControls } from './resource-bound-controls.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -15,9 +16,17 @@ const shell = '<!doctype html><meta charset=utf-8><cem-application id=shell><but
     + '<div popover id=commands><button id=save command-id="file.save-as"></button></div></cem-application>'
     + '<style>iframe,section {display:block;width:600px;height:240px}dialog{margin:0}</style>';
 const frame = '<!doctype html><meta charset=utf-8><main></main><script type=module>import {editor} from "/fixture.mjs";window.makeEditor=editor</script>';
+let controlPage;
 const server = createServer(async (req, res) => {
     try {
         const url = new URL(req.url, 'http://localhost').pathname;
+        if (url === '/controls') { res.setHeader('Content-Type', 'text/html'); res.end(controlPage); return; }
+        const component = /^\/(?:components\/)?(cem-action|cem-icon|cem-icon-button|cem-menu-item)\/\1\.xhtml$/.exec(url);
+        if (component) {
+            res.setHeader('Content-Type', 'application/xhtml+xml');
+            res.end(await readFile(path.join(repo, 'packages/cem-components/src/components', component[1], component[1] + '.xhtml')));
+            return;
+        }
         if (url === '/' || url === '/editor.html') { res.setHeader('Content-Type', 'text/html'); res.end(url === '/' ? shell : frame); return; }
         res.setHeader('Content-Type', url.endsWith('.wasm') ? 'application/wasm' : 'text/javascript');
         if (url === '/fixture.mjs') { res.end(host); return; }
@@ -33,15 +42,19 @@ try {
     execFileSync(cli, ['convert', path.join(repo, 'packages/cem-components/docs/examples/file-save-as.v1.cem'),
         '--from-format', 'cem', '--schema', 'https://cem.dev/ns/cem-ml/1', '--to-format', 'xml',
         '--out', xmlPath, '--report', path.join(temp, 'convert.json'), '--output-color-type', 'none']);
+    controlPage = await renderControlPage(cli, repo, temp);
     const xml = await readFile(xmlPath, 'utf8');
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     for (const engine of [chromium, firefox]) {
         const browser = await engine.launch();
         try {
             for (const mode of ['light', 'iframe']) {
-                for (const scenario of ['save', 'revoke', 'late-receipt', 'duplicate-handler', 'context-menu', 'projected-editor']) {
+                for (const scenario of ['save', 'revoke', 'late-receipt', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls']) {
                     const page = await browser.newPage();
-                    try { await run(page, engine.name(), mode, scenario, xml); }
+                    try {
+                        if (scenario === 'resource-controls') await verifyResourceControls(page, mode, xml, 'http://127.0.0.1:' + server.address().port);
+                        else await run(page, engine.name(), mode, scenario, xml);
+                    }
                     finally { await page.close(); }
                     console.log(engine.name(), mode, scenario, 'passed');
                 }

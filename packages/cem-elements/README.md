@@ -1569,7 +1569,7 @@ mounts without `element` retain their existing replace/remove ownership contract
 ### Desktop document commands
 
 `connectCemApplicationCommand` binds a host File button and a native menu item
-carrying `command-id` to a versioned resource manifest. Pass the manifest
+carrying `command="--file.save-as"` or `command-id="file.save-as"` to a versioned resource manifest. Pass the manifest
 element from the CEM-ML XML projection, the command ID, the shortcut profile,
 the host checkpoint journal and its current authority. Each editor registers
 its root, journal instance ID, document snapshot function and write service.
@@ -1604,6 +1604,14 @@ For a menu item with `commandfor`, register the owner's `handler` element as a
 direct child of its root. Its ID must match the receiver and its
 `cem-command-handler` name must match the command. Sibling editors may use
 the same ID. Removing the placement binding or handler invalidates that target.
+
+Action, icon button and menu item declarations forward either binding to their
+native button. Keyboard and pointer activation use the same owner registration.
+For a write service that needs transient user activation, set
+`requiresUserActivation: true` on the owner. If activation has expired or was
+consumed before final submission, the caller receives `unavailable` with
+`activation-unavailable`. Closing the parameter task returns focus to its
+invoker (the File button for the shared menu) when focus is still inside.
 
 A shortcut captures the document ID, revision and text on key activation. A same-ID
 nonmodal form collects the arguments in the owning document. The desktop

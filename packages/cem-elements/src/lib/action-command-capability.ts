@@ -1,3 +1,4 @@
+import { applicationOwnsCommand } from './resource-command-binding.js';
 import type { CheckpointEndpoint } from './checkpoint-interactions.js';
 import { isDomInstance } from './dom-realm.js';
 import { interactionReference as reference, nativeInteractionReference as nativeReference } from './interaction-reference.js';
@@ -95,7 +96,7 @@ function restoreAria(host: HTMLElement, button: HTMLButtonElement): void {
 }
 function synchronize(host: HTMLElement, emitError = true): string | undefined {
     const button = control(host);
-    if (!button) return;
+    if (!button || applicationOwnsCommand(host)) return;
     const cemRoute = host.hasAttribute('command-target') || host.hasAttribute('interaction');
     if (!cemRoute && !host.hasAttribute('commandfor') && !host.hasAttribute('popovertarget') && !states.get(host)?.wired) return;
     const result = resolve(host);
@@ -166,6 +167,7 @@ export const CEM_ACTION_COMMAND_CAPABILITY: CemProducedElementBehavior = {
             const button = control(host);
             if (!button || !button.contains(event.target as Node) || event.defaultPrevented || button.disabled) return;
             invocations.delete(button);
+            if (applicationOwnsCommand(host)) return;
             const code = synchronize(host, false);
             if (code) {
                 report(host, code, true);
