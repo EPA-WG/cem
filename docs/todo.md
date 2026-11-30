@@ -302,12 +302,14 @@ fixture where a case needs two editors. The following checks cover the rest of t
   captured on right-click reaches the file service, even after B's draft changes.
   Verified in light DOM and same-origin iframes in Chromium and Firefox with
   `nx run cem-elements:test:two-editor-save-as`.
-- [ ] **Verify routing from a projected editor in light DOM and iframe hosts.** Give the layout
-  its own Save As handler and invoke the editor through the host menu. Exercise a successful
-  claim, an owner guard refusal and a disabled nearest provider. Assert the layout receives
-  zero observations, vetoes, claims or results through placement. Check the admitted observer
-  slices and the caller’s permitted status. Change the selection with the menu open, then
-  change the target’s logical owner during parameter entry and verify the stale route cannot execute.
+- [x] **Verify routing from a projected editor in light DOM and iframe hosts.** The shared
+  File menu saves A’s pinned revision after focus moves to B. A’s guard can cancel the write.
+  Disabling A leaves Save As disabled even though its layout has a handler. The layout receives
+  zero observations, guard calls, claims or results. The browser test checks the owner’s
+  request/start/result slices and the caller’s invocation ID and status. Reassigning the same
+  rendered editor during parameter entry makes the pending request unavailable. Only a fresh
+  invocation reaches the new owner. Verified in Chromium and Firefox, in light DOM and
+  same-origin iframes, with `nx run cem-elements:test:two-editor-save-as`.
 - [ ] **Verify resource-bound controls and keyboard dispatch.** Exercise the action, icon button
   and menu item declarations independently with `command="--file.save-as"` and the legacy
   `command-id` alias. Declaring both must yield a diagnostic and zero executions. Check native `command` and

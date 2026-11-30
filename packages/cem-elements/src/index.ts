@@ -81,7 +81,7 @@ export { processingSchemaAssetBinding } from './lib/internal/runtime-support/pro
 
 export { connectCemNativeInvokerFocus } from './lib/native-invoker-focus.js';
 
-export { connectCemApplicationCommand, type CemApplicationCommandOptions, type CemApplicationCommandResult, type CemCommandDocument, type CemDocumentCommandOwner, type CemDocumentWrite, type CemWriteReceipt } from './lib/application-command.js';
+export { connectCemApplicationCommand, type CemApplicationCommandOptions, type CemApplicationCommandResult, type CemCommandDocument, type CemCommandObservation, type CemDocumentCommandOwner, type CemDocumentWrite, type CemWriteReceipt } from './lib/application-command.js';
 
 export { grantCemApplicationNetwork, grantCemApplicationBrowserServices, type CemBrowserServiceGrant, getCemApplicationStorage, getCemApplicationSharedStore, grantCemApplicationSharedStore,
     type CemApplicationStorage, type CemApplicationSharedStore, type CemSharedStoreGrant, type CemSharedStoreValue, type CemSharedStoreChange } from './lib/application-resources.js';

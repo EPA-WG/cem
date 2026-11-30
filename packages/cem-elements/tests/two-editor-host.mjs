@@ -19,7 +19,34 @@ export async function editor(parent, id) {
     await view.whenSettled();
     const control = view.element.querySelector('textarea');
     control.value = content;
-    return { root: view.element.querySelector('article'), pin: () => ({ id, revision: String(revision), content }), dispose: view.dispose,
+    return { element: view.element, root: view.element.querySelector('article'), pin: () => ({ id, revision: String(revision), content }), dispose: view.dispose,
+        async observer(parent) {
+            const tag = 'test-command-observer';
+            if (!customElements.get(tag)) {
+                const declaration = document.createElement('cem-element');
+                declaration.setAttribute('tag', tag);
+                declaration.innerHTML = '<template><output></output></template>';
+                document.body.prepend(declaration);
+                runtime.registerDeclaration(declaration);
+                await runtime.whenDeclarationSettled(declaration);
+            }
+            const host = document.createElement('div');
+            parent.append(host);
+            const sink = mountCemView(runtime, { root: host, tag, state: { commandEvents: [] } });
+            await sink.whenSettled();
+            const events = [];
+            return {
+                observe(event) {
+                    if (!Object.isFrozen(event)) throw Error('Mutable command projection');
+                    events.push(event);
+                    sink.update({ commandEvents: [...events] });
+                },
+                async read() {
+                    await sink.whenSettled();
+                    return runtime.readInstanceSnapshot(sink.element).slices.commandEvents;
+                },
+            };
+        },
         inspect: () => ({ snapshot: runtime.readInstanceSnapshot(view.element), diagnostics: runtime.diagnosticsFor(view.element),
             errors: view.errors.map(error => error.message),
             island: view.element.querySelector('template[data-cem-island]').outerHTML }) };
@@ -34,8 +61,10 @@ export async function start(mode, xml, scenario) {
     const preferences = getCemApplicationStorage(shell);
     const menuButton = document.querySelector('#file'), menuItem = document.querySelector('#save');
     if (scenario === 'context-menu') menuItem.setAttribute('commandfor', 'document-save');
+    const menuResults = [];
+    let projection;
     const app = connectCemApplicationCommand({ manifest: source.querySelector('manifest'), commandId: 'file.save-as',
-        shortcutProfile: 'editor.windows', menuButton, menuItem, journal, journalAuthority: () => authority });
+        shortcutProfile: 'editor.windows', menuButton, menuItem, journal, menuResult: result => menuResults.push(result), journalAuthority: () => authority });
     const editors = new Map(), results = [], writes = [];
     let receiptGate, releaseReceipt, releasePreparation, releaseControls, localeDone, applied = false;
     const generations = { A: 0, B: 0 };
@@ -53,18 +82,22 @@ export async function start(mode, xml, scenario) {
         }
         const panels = [], contextDocuments = new Map();
         const doc = parent.ownerDocument;
+        const projected = scenario === 'projected-editor' && id === 'A';
+        const layout = projected && doc.createElement('cem-application');
+        if (layout) parent.append(layout);
         const documentIds = scenario === 'context-menu' && id === 'B' ? ['B', 'B-2'] : [id];
         for (const documentId of documentIds) {
             const panel = doc.createElement('div');
-            parent.append(panel);
+            (layout || parent).append(panel);
             const view = await makeEditor(panel, documentId);
             panels.push(view);
             contextDocuments.set(view.root, view.pin);
         }
         const [view] = panels;
-        const root = scenario === 'context-menu' ? parent : view.root;
+        const root = projected ? doc.createElement('cem-application') : scenario === 'context-menu' ? parent : view.root;
+        if (projected) parent.append(root);
         let handler;
-        if (scenario === 'context-menu') {
+        if (scenario === 'context-menu' || projected) {
             handler = doc.createElement('cem-command-handler');
             handler.id = 'document-save';
             handler.setAttribute('name', 'file.save-as');
@@ -82,7 +115,31 @@ export async function start(mode, xml, scenario) {
         const endpoints = scenario === 'duplicate-handler'
             ? { handlers: id === 'A' && generation === 1 ? [write, request => write(request)] : [write] }
             : { write };
-        const lease = app.register({ ...endpoints, root, instanceId: id, pinDocument: view.pin,
+        let ownerHooks;
+        if (projected) {
+            const ownerSink = await view.observer(root), layoutSink = await view.observer(layout);
+            const layoutHandler = handler.cloneNode();
+            layoutHandler.removeAttribute('id');
+            layout.append(layoutHandler);
+            const layoutButton = doc.createElement('button');
+            layoutButton.textContent = 'Layout tools';
+            layout.append(layoutButton);
+            const calls = { ownerGuards: 0, layoutGuards: 0, layoutClaims: 0, layoutResults: [], captured: [] };
+            for (const type of ['cem-command', 'cem-command-start', 'cem-command-result']) {
+                layout.addEventListener(type, event => { calls.captured.push(type); event.preventDefault(); }, true);
+            }
+            const layoutLease = app.register({ root: layout, instanceId: 'layout', handler: layoutHandler,
+                pinDocument: () => ({ id: 'layout', revision: '1', content: 'Layout document' }),
+                guard() { calls.layoutGuards++; return false; },
+                observe: layoutSink.observe,
+                write(request) { calls.layoutClaims++; return write(request); },
+                result(value) { calls.layoutResults.push(value); },
+            });
+            layoutLease.grant(true);
+            projection = { allowed: true, layoutLease, ownerSink, layoutSink, calls };
+            ownerHooks = { observe: ownerSink.observe, guard() { calls.ownerGuards++; return projection.allowed; } };
+        }
+        const lease = app.register({ ...endpoints, ...ownerHooks, root, instanceId: id, pinDocument: view.pin,
             handler, contextDocuments: handler ? contextDocuments : undefined,
             menuLabels: id === 'A' ? { fr: source.querySelector('message-override').textContent } : undefined,
             preference: { parameter: 'contentType', read: () => preferences.getItem('lastContentType'),
@@ -90,10 +147,20 @@ export async function start(mode, xml, scenario) {
             result(value) { results.push({ id, generation, ...value }); },
         });
         lease.grant(true);
+        if (projected) projection.release = lease.bindPlacement(view.element);
         editors.set(id, { view, panels, checkpoint, lease, boundary });
     }
     await mount('A'); await mount('B');
     return {
+        allowOwner(allowed) { projection.allowed = allowed; },
+        transferProjection() {
+            projection.release();
+            projection.release = projection.layoutLease.bindPlacement(editors.get('A').view.element);
+        },
+        async routing() {
+            return { ...projection.calls, menuResults, ownerSlice: await projection.ownerSink.read(),
+                layoutSlice: await projection.layoutSink.read() };
+        },
         documents(id) { return editors.get(id).panels.map(panel => panel.pin()); },
         async inspect() {
             const snapshots = {};

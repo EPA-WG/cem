@@ -1582,6 +1582,20 @@ Call `grant(true)` to admit execution and `close()` when retiring that editor.
 Release its checkpoint owner separately. Opening the File menu pins the last
 focused registered editor and its current document revision.
 
+When an editor renders inside another component, the host calls
+`editorLease.bindPlacement(renderedRoot)`. Focus and shortcuts inside that
+placement resolve to the editor. The host releases the returned binding before
+assigning the same root to another owner. An open menu or parameter form keeps
+its original binding. Reassignment makes the pending Save As unavailable.
+A disabled editor keeps Save As disabled even when the layout has a handler.
+
+The registering owner can supply a synchronous `guard` and an `observe` callback
+for its data-island slices. The guard runs after parameter validation. Returning
+`false` cancels the command before the write. Observations carry the command ID,
+invocation ID, phase and terminal status. The host menu receives its invocation ID
+and status through `menuResult`. The destination stays in the parameter form and
+the admitted write service.
+
 An editor can opt document placements into the shared context menu with
 `contextDocuments`, a map from each placement element to its document snapshot
 reader. The secondary click captures the owning editor, document ID, revision

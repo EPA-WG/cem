@@ -39,7 +39,7 @@ try {
         const browser = await engine.launch();
         try {
             for (const mode of ['light', 'iframe']) {
-                for (const scenario of ['save', 'revoke', 'late-receipt', 'duplicate-handler', 'context-menu']) {
+                for (const scenario of ['save', 'revoke', 'late-receipt', 'duplicate-handler', 'context-menu', 'projected-editor']) {
                     const page = await browser.newPage();
                     try { await run(page, engine.name(), mode, scenario, xml); }
                     finally { await page.close(); }
@@ -111,6 +111,102 @@ async function run(page, browser, mode, scenario, xml) {
         await frame.evaluate(() => { window.keyClaimed = null; });
         await page.keyboard.press('Control+Shift+s');
         assert.equal(await frame.evaluate(() => window.keyClaimed), claimed);
+    }
+    if (scenario === 'projected-editor') {
+        const routing = () => page.evaluate(() => window.fixture.routing());
+        const save = page.locator('#save');
+        const layout = scope('A').locator('cem-application').filter({ hasText: 'Layout tools' });
+        assert.equal(await layout.getByRole('textbox', { name: 'Draft' }).count(), 1);
+        assert.equal(await layout.locator(':scope > cem-command-handler[name="file.save-as"]').count(), 1);
+        async function submit() {
+            await pathInput.fill(destination);
+            await dialog('A').getByRole('combobox').selectOption('text/markdown');
+            await dialog('A').locator('[submit-role=accept]').click();
+        }
+        async function waitForResults(count) {
+            await page.waitForFunction(async n => (await window.fixture.routing()).menuResults.length === n, count);
+            return routing();
+        }
+
+        // Prove that the outer handler is available, then disable only the logical editor.
+        await layout.getByRole('button', { name: 'Layout tools' }).focus();
+        await page.locator('#file').click();
+        assert.ok(await save.isEnabled());
+        await page.keyboard.press('Escape');
+        await page.evaluate(() => window.fixture.grant('A', false));
+        await shortcut(a, 'A', false);
+        await page.locator('#file').click();
+        assert.ok(await save.isDisabled());
+        await save.dispatchEvent('click');
+        assert.equal(await dialog('A').count() + await dialog('B').count(), 0);
+        assert.deepEqual((await routing()).menuResults, []);
+        await page.evaluate(() => window.fixture.grant('A', true));
+
+        // The shared File menu captures A's document before selection switches to B.
+        await draft('A').focus();
+        const [pinned] = await page.evaluate(() => window.fixture.documents('A'));
+        await page.locator('#file').click();
+        await draft('B').focus();
+        await draft('A').evaluate(field => {
+            field.value = 'Newer revision';
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        assert.equal((await page.evaluate(() => window.fixture.documents('A')))[0].content, 'Newer revision');
+        assert.ok(await draft('B').evaluate(field => field.ownerDocument.hasFocus() && field.ownerDocument.activeElement === field));
+        await save.click();
+        assert.equal(await layout.getByRole('dialog').count(), 0);
+        assert.equal(await dialog('B').count(), 0);
+        await submit();
+        const success = await waitForResults(1);
+        const [{ invocationId }] = success.menuResults;
+        assert.deepEqual(success.menuResults, [{ invocationId, status: 'succeeded' }]);
+        const identity = { invocationId, commandId: 'file.save-as' };
+        assert.deepEqual(success.ownerSlice, [
+            { ...identity, phase: 'request' }, { ...identity, phase: 'start' },
+            { ...identity, phase: 'result', status: 'succeeded' },
+        ]);
+        assert.deepEqual(writes.map(write => write.document), [pinned]);
+        assert.equal(await readFile(path.join(temp, destination), 'utf8'), pinned.content);
+
+        // Refusal after parameter resolution is terminal and produces no start.
+        await page.evaluate(() => window.fixture.allowOwner(false));
+        await open();
+        await submit();
+        const refusal = await waitForResults(2);
+        const refused = refusal.menuResults[1];
+        assert.deepEqual(refused, { invocationId: refused.invocationId, status: 'cancelled' });
+        assert.deepEqual(refusal.ownerSlice, [...success.ownerSlice,
+            { ...refused, commandId: 'file.save-as', phase: 'result' }]);
+
+        // Change only the logical owner. The mounted editor and the form stay in place.
+        await page.evaluate(() => window.fixture.allowOwner(true));
+        await open();
+        await pathInput.fill(destination);
+        await page.evaluate(() => window.fixture.transferProjection());
+        await submit();
+        const stale = await waitForResults(3);
+        assert.deepEqual(stale.menuResults[2], { invocationId: stale.menuResults[2].invocationId, status: 'unavailable' });
+        assert.equal(new Set(stale.menuResults.map(r => r.invocationId)).size, 3);
+        assert.deepEqual(stale.ownerSlice, refusal.ownerSlice);
+        assert.equal(stale.ownerGuards, 2);
+        assert.deepEqual([stale.layoutGuards, stale.layoutClaims, stale.layoutResults, stale.layoutSlice, stale.captured],
+            [0, 0, [], [], []]);
+        const state = await privateChannels();
+        assert.deepEqual(state.results, stale.menuResults.map(result => ({ id: 'A', generation: 1, ...result })));
+        assert.equal(state.checkpoint.receipt.operations.length, 1);
+
+        // A fresh invocation from the very same rendered field now reaches its new owner.
+        await open();
+        assert.equal(await layout.getByRole('dialog').count(), 1);
+        await submit();
+        const fresh = await waitForResults(4);
+        const rebound = fresh.menuResults[3];
+        assert.equal(rebound.status, 'cancelled');
+        assert.deepEqual(fresh.layoutResults, [rebound]);
+        assert.deepEqual(fresh.layoutSlice, [{ ...rebound, commandId: 'file.save-as', phase: 'result' }]);
+        assert.deepEqual([fresh.ownerGuards, fresh.layoutGuards, fresh.layoutClaims, writes.length], [2, 1, 0, 1]);
+        assert.deepEqual(errors, []);
+        return;
     }
     if (scenario === 'context-menu') {
         const first = draft('B').nth(0), second = draft('B').nth(1);
