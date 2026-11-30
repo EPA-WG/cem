@@ -1,3 +1,4 @@
+import { verifyCrossApplication } from './cross-application-commands.mjs';
 import { verifyHostReceipts } from './host-receipts.mjs';
 import { verifyDestinationOutcomes } from './destination-outcomes.mjs';
 import { verifyNonmodalParameters } from './nonmodal-parameters.mjs';
@@ -53,7 +54,7 @@ try {
         const browser = await engine.launch();
         try {
             for (const mode of ['light', 'iframe']) {
-                for (const scenario of ['save', 'revoke', 'late-receipt', 'host-receipts', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'parameter-forms', 'definition-form', 'unsupported-parameter',
+                for (const scenario of ['save', 'revoke', 'late-receipt', 'host-receipts', 'cross-application', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'parameter-forms', 'definition-form', 'unsupported-parameter',
                     'destination-desktop-custom', 'destination-desktop-generated', 'destination-browser-custom', 'destination-browser-generated']) {
                     const page = await browser.newPage();
                     try {
@@ -130,6 +131,12 @@ async function run(page, browser, mode, scenario, xml) {
         await frame.evaluate(() => { window.keyClaimed = null; });
         await page.keyboard.press('Control+Shift+s');
         assert.equal(await frame.evaluate(() => window.keyClaimed), claimed);
+    }
+    if (scenario === 'cross-application') {
+        await verifyCrossApplication({ page, draft, dialog, destination, writes });
+        assert.equal(await readFile(path.join(temp, destination), 'utf8'), 'B initial draft');
+        assert.deepEqual(errors, []);
+        return;
     }
     if (scenario === 'host-receipts') {
         await verifyHostReceipts({ page, mode, xml, draft, dialog, inspect, errors, destination });

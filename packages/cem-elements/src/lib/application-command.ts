@@ -1,3 +1,4 @@
+import type { CemApplicationCommandManager, CemCommandAdmission } from './application-command-manager.js';
 import { resourceBinding, registerCommandScope } from './resource-command-binding.js';
 import { type CemCheckpointJournalAuthority, type CemCheckpointPublicationCoordinator } from './checkpoint-publication.js';
 import { isCemParameterEvent, openCommandParameters, ParameterFormError, readCommandResource, resolveParameterForm } from './command-parameters.js';
@@ -45,6 +46,7 @@ export interface CemDocumentCommandOwner {
     menuLabels?: Readonly<Record<string, string>>;
 }
 export interface CemApplicationCommandOptions {
+    manager?: CemApplicationCommandManager;
     manifest: Element;
     commandId: string;
     shortcutProfile: string;
@@ -69,6 +71,9 @@ interface Mount {
     write?: WriteHandler;
     diagnostic?: 'duplicate-handler';
     live(): boolean;
+    managed?: CemCommandAdmission;
+    menuExport?: object;
+    requestCurrent?: () => boolean;
     allowed: boolean;
     epoch: number;
     invocation?: string;
@@ -109,6 +114,8 @@ function frameRoute(doc: Document, host: Document) {
 export function connectCemApplicationCommand(options: CemApplicationCommandOptions) {
     const { menuButton, menuItem, journal } = options, hostDocument = menuButton.ownerDocument;
     const resource = readCommandResource(options.manifest, options.commandId, options.shortcutProfile);
+    if (options.manager && (!options.manager.ownsChrome(menuButton) || !options.manager.ownsChrome(menuItem)))
+        throw Error('cem.command.menu-owner');
     if (!resourceBinding(menuItem, resource.id) || menuItem.ownerDocument !== hostDocument)
         throw Error('cem.command.menu-binding');
     function conflict(host: Element) {
@@ -131,21 +138,31 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         // A synchronous service can confirm inside write(). Publish start before its result.
         queueMicrotask(() => settle({ operationId, outcome, status }));
     }
+    function chromeCurrent() {
+        return !options.manager || (options.manager.ownsChrome(menuButton) && options.manager.ownsChrome(menuItem));
+    }
     function eligible(mount?: Mount): mount is Mount {
-        return !!mount && !disposed && !publishing && mount.allowed && mount.live();
+        return !!mount && !disposed && !publishing && mount.allowed && mount.live() && (mount.managed?.running() ?? true);
     }
     function menuReady(target: CommandTarget) {
         return !!target.document && target.receiver === menuItem.getAttribute('commandfor') && target.current();
     }
+    function menuOrigin(): CommandOrigin | undefined {
+        if (!options.manager) return focused;
+        const receiver = menuItem.getAttribute('commandfor');
+        const explicit = [...owners].find(m => !!receiver && m.managed?.applicationId === receiver);
+        const mount = explicit ?? [...owners].find(m => m.owner.instanceId === options.manager!.activeInstanceId);
+        return mount && { mount, current: mount.live };
+    }
     function projectMenu() {
-        const mount = menuTarget?.mount ?? focused?.mount;
+        const origin = menuTarget ?? menuOrigin(), mount = origin?.mount;
         menuItem.textContent = mount?.owner.menuLabels?.[locale] ?? resource.text(locale, resource.menu);
         menuItem.lang = locale;
         menuItem.title = resource.text(locale, resource.description);
         const buttonKey = menuButton.getAttribute('text-key');
         if (buttonKey) { menuButton.textContent = resource.text(locale, buttonKey); menuButton.lang = locale; }
         menuItem.disabled = resourceBinding(menuItem, resource.id) !== 'bound' || !eligible(mount) || !mount.write || !!mount.invocation ||
-            (menuTarget ? !menuReady(menuTarget) : !focused?.current());
+            (!!mount.managed && !mount.menuExport) || (menuTarget ? !menuReady(menuTarget) : !origin?.current());
         if (!menuItem.disabled) menuItem.setAttribute('aria-keyshortcuts', resource.shortcut);
         else menuItem.removeAttribute('aria-keyshortcuts');
     }
@@ -155,11 +172,13 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         const { owner, epoch, write } = mount;
         const invocationId = crypto.randomUUID();
         const caller = entry === menuButton ? options.menuResult : undefined;
+        const callerId = caller && mount.managed ? crypto.randomUUID() : invocationId;
         if (!write) {
             owner.result?.(Object.freeze({ invocationId, status: 'unavailable', code: mount.diagnostic }));
             return false;
         }
-        const admitted = () => mount.live() && mount.allowed && mount.epoch === epoch && !disposed;
+        const appEpoch = mount.managed?.epoch;
+        const admitted = () => (!mount.managed || (mount.managed.running() && mount.managed.epoch === appEpoch)) && mount.live() && mount.allowed && mount.epoch === epoch && !disposed;
         const guard = owner.guard;
         const canExecute = () => admitted() && !publishing && origin.current() && owner.guard === guard;
         const identity = Object.freeze({ invocationId, commandId: resource.id });
@@ -171,15 +190,17 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             const form = mount.form;
             mount.invocation = undefined;
             mount.withdraw = undefined;
+            mount.requestCurrent = undefined;
             mount.form = undefined;
             form?.close();
             projectMenu();
             const result = Object.freeze(code ? { invocationId, status, code } : { invocationId, status });
             if (admitted() && origin.current()) observe({ ...identity, phase: 'result', status });
-            if (caller && resource.callerReceivesStatus && options.menuResult === caller && !disposed && menuButton.isConnected && menuItem.isConnected &&
+            if (caller && chromeCurrent() && resource.callerReceivesStatus && options.menuResult === caller && !disposed && menuButton.isConnected && menuItem.isConnected &&
                 menuButton.ownerDocument === hostDocument && menuItem.ownerDocument === hostDocument &&
                 resourceBinding(menuItem, resource.id) === 'bound') {
-                const projection = code && !resource.callerReceivesCode ? Object.freeze({ invocationId, status }) : result;
+                const projection = Object.freeze(code && resource.callerReceivesCode
+                    ? { invocationId: callerId, status, code } : { invocationId: callerId, status });
                 try { caller.call(options, projection); } catch { /* A caller cannot alter settlement. */ }
             }
             if (admitted()) {
@@ -187,6 +208,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             }
         };
         mount.invocation = invocationId;
+        mount.requestCurrent = () => admitted() && origin.current();
         mount.withdraw = () => finish('unavailable');
         projectMenu();
         try {
@@ -276,18 +298,22 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
     function pinTarget(origin: CommandOrigin, invoker: HTMLElement, placement?: HTMLElement): CommandTarget {
         const { mount } = origin;
         const { owner, epoch } = mount;
+        const appEpoch = mount.managed?.epoch;
+        const menuExport = mount.menuExport;
         const receiver = invoker.getAttribute('commandfor');
         const handler = owner.handler;
         const read = placement ? owner.contextDocuments?.get(placement) : () => owner.pinDocument();
         const target: CommandTarget = { mount, receiver, dialog: invoker.getAttribute('command-dialog'), current: bindingCurrent };
         function bindingCurrent() {
             if (!origin.current() || !mount.live() || mount.epoch !== epoch) return false;
+            if (mount.managed && (!mount.managed.running() || mount.managed.epoch !== appEpoch ||
+                (invoker === menuItem && (!menuExport || mount.menuExport !== menuExport || !chromeCurrent())))) return false;
             if (placement) {
                 let nearest: HTMLElement | null = placement;
                 while (nearest && !appRoots.has(nearest) && !projectedRoots.has(nearest) && nearest.localName !== 'cem-application') nearest = nearest.parentElement;
                 if (nearest !== owner.root || owner.contextDocuments?.get(placement) !== read) return false;
             }
-            if (receiver === null || (owner.root.localName === 'cem-application' && owner.root.id === receiver && !!receiver)) return true;
+            if (receiver === null || (!!receiver && mount.managed?.applicationId === receiver) || (owner.root.localName === 'cem-application' && owner.root.id === receiver && !!receiver)) return true;
             return !!receiver && !!handler && handler === owner.handler && handler.parentElement === owner.root &&
                 handler.id === receiver && handler.localName === 'cem-command-handler' &&
                 handler.getAttribute('name') === resource.id;
@@ -297,7 +323,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         }
         return target;
     }
-    function openMenu() { menuTarget = focused && pinTarget(focused, menuItem); projectMenu(); }
+    function openMenu() { const origin = menuOrigin(); menuTarget = origin && pinTarget(origin, menuItem); projectMenu(); }
     function select(event: MouseEvent) {
         if (event.defaultPrevented) return;
         const binding = resourceBinding(menuItem, resource.id);
@@ -356,6 +382,11 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             element.removeEventListener('keydown', key);
         };
     }
+    function refreshAdmission() {
+        for (const mount of owners) if (mount.withdraw && !mount.requestCurrent?.()) mount.withdraw();
+        projectMenu();
+    }
+    const unsubscribe = options.manager?.subscribe(refreshAdmission);
     menuButton.addEventListener('click', openMenu);
     menuItem.addEventListener('click', select);
     popup?.addEventListener('toggle', closed);
@@ -373,7 +404,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             // Count this owner's registrations before selecting or calling any endpoint.
             const handlers = [...(owner.handlers ?? [])];
             if (owner.write) handlers.push(owner.write);
-            const mount: Mount = { owner, epoch: 0, allowed: false,
+            const mount: Mount = { owner, managed: options.manager?.admission(owner.instanceId, root), epoch: 0, allowed: false,
                 write: handlers.length === 1 ? handlers[0] : undefined,
                 diagnostic: handlers.length > 1 ? 'duplicate-handler' : undefined,
                 live: () => active && root.isConnected && root.ownerDocument === doc && framesCurrent() };
@@ -465,9 +496,11 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             /** The host grants one correlation to this registration. Give the reader only read(). */
             function grantStatusRead(operationId: string) {
                 const authority = { ...options.journalAuthority() };
+                const appEpoch = mount.managed?.epoch;
                 let revoked = false;
                 function read() {
-                    if (revoked || !mount.live() || disposed) return undefined;
+                    if (revoked || !mount.live() || disposed || (mount.managed &&
+                        (!mount.managed.running() || mount.managed.epoch !== appEpoch))) return undefined;
                     try { return journal.operationOutcome(owner.instanceId, operationId, authority); }
                     catch { return undefined; }
                 }
@@ -475,7 +508,15 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 revoked = read() === undefined;
                 return Object.freeze({ read, revoke() { revoked = true; } });
             }
-            return { close, bindPlacement, grantStatusRead, diagnostic: mount.diagnostic, grant(allowed: boolean) {
+            function exportToMenu() {
+                if (!mount.managed?.running() || !active || mount.menuExport) throw Error('cem.command.invalid-export');
+                const binding = mount.menuExport = {};
+                projectMenu();
+                return { revoke() {
+                    if (mount.menuExport === binding) { mount.menuExport = undefined; refreshAdmission(); }
+                } };
+            }
+            return { close, bindPlacement, grantStatusRead, exportToMenu, diagnostic: mount.diagnostic, grant(allowed: boolean) {
                 if (!active || mount.allowed === allowed) return;
                 mount.allowed = allowed; mount.epoch++;
                 if (!allowed) mount.withdraw?.();
@@ -500,7 +541,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             return true;
         },
         dispose() {
-            disposed = true; generation++; pendingWrites.clear();
+            disposed = true; generation++; pendingWrites.clear(); unsubscribe?.();
             for (const close of mounts.values()) close();
             menuButton.removeEventListener('click', openMenu); menuItem.removeEventListener('click', select);
             popup?.removeEventListener('toggle', closed); menuTarget = undefined; focused = undefined; projectMenu();

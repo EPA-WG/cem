@@ -1,21 +1,22 @@
 // Browser fixture. CEM owns the UI and dispatch. The host supplies documents, grants and a file service.
-import { CemElementRuntime, exportDataIslandSnapshotForEdge, mountCemView, getCemApplicationStorage, connectCemApplicationCommand, CemCheckpointPublicationCoordinator }
+import { CemElementRuntime, exportDataIslandSnapshotForEdge, mountCemView, getCemApplicationStorage, createCemApplicationCommandManager, connectCemApplicationCommand, CemCheckpointPublicationCoordinator }
     from '/runtime/index.js';
 
 let runtime;
-export async function editor(parent, id) {
+export async function editor(parent, id, saved, services) {
     if (!runtime) {
         runtime = new CemElementRuntime({ processingWorkerFactory: () => { throw Error('Main-thread test renderer'); } });
         const declaration = document.createElement('cem-element');
         declaration.setAttribute('tag', 'test-document-editor');
-        declaration.innerHTML = '<template><article><form name="draft"><textarea name="body" aria-label="Draft" host-command-input="edit" slice="edited" slice-event="change"></textarea></form></article></template>';
+        const notify = services ? '<button type="button" host-command="notify">Notify container</button>' : '';
+        declaration.innerHTML = '<template><article>' + notify + '<form name="draft"><textarea name="body" aria-label="Draft" host-command-input="edit" slice="edited" slice-event="change"></textarea></form></article></template>';
         document.body.prepend(declaration);
         runtime.registerDeclaration(declaration);
         await runtime.whenDeclarationSettled(declaration);
     }
-    let content = id + ' initial draft', revision = 1;
+    let content = saved?.content ?? id + ' initial draft', revision = Number(saved?.revision ?? 1);
     const view = mountCemView(runtime, { root: parent, tag: 'test-document-editor',
-        commands: { edit({ value }) { content = value; revision++; } } });
+        commands: { ...(services && { notify: () => services.notify?.() }), edit({ value }) { content = value; revision++; } } });
     await view.whenSettled();
     const control = view.element.querySelector('textarea');
     control.value = content;
@@ -73,17 +74,18 @@ export async function start(mode, xml, scenario) {
     const preferences = getCemApplicationStorage(shell);
     const menuButton = document.querySelector('#file'), menuItem = document.querySelector('#save');
     if (scenario === 'context-menu') menuItem.setAttribute('commandfor', 'document-save');
+    const manager = scenario === 'cross-application' ? createCemApplicationCommandManager(shell) : undefined;
     const menuResults = [];
     let projection;
-    const app = connectCemApplicationCommand({ manifest: source.querySelector('manifest'), commandId: 'file.save-as',
+    const app = connectCemApplicationCommand({ manager, manifest: source.querySelector('manifest'), commandId: 'file.save-as',
         shortcutProfile: 'editor.windows', menuButton, menuItem, journal, menuResult: result => menuResults.push(result), journalAuthority: () => authority });
     const editors = new Map(), results = [], writes = [];
     let receiptGate, releaseReceipt, releasePreparation, releaseControls, localeDone, applied = false;
     const generations = { A: 0, B: 0 };
     const receipts = scenario === 'host-receipts' && receiptService(app, journal, editors, menuResults, results);
-    async function mount(id) {
-        const generation = ++generations[id], container = document.createElement(mode === 'iframe' ? 'iframe' : 'section');
-        const boundary = document.createElement('cem-application');
+    async function mount(id, saved) {
+        const generation = generations[id] = (generations[id] ?? 0) + 1, container = document.createElement(mode === 'iframe' ? 'iframe' : 'section');
+        const boundary = document.createElement(manager && mode === 'iframe' ? 'div' : 'cem-application');
         boundary.id = 'editor-' + id;
         container.id = id; boundary.append(container); shell.append(boundary);
         let parent = container, makeEditor = editor;
@@ -93,6 +95,19 @@ export async function start(mode, xml, scenario) {
             parent = container.contentDocument.querySelector('main');
             makeEditor = container.contentWindow.makeEditor;
         }
+        let application = boundary;
+        if (manager && mode === 'iframe') {
+            application = parent.ownerDocument.createElement('cem-application');
+            application.id = boundary.id; boundary.removeAttribute('id');
+            parent.append(application); parent = application;
+        }
+        if (manager && ['A', 'B'].includes(id)) {
+            const policy = application.ownerDocument.createElement('browser-policy');
+            policy.setAttribute('scope', 'workspace'); policy.setAttribute('local-storage', 'shared');
+            application.prepend(policy);
+        }
+        const member = manager?.register(id, application);
+        const services = member && { notify: undefined };
         const panels = [], contextDocuments = new Map();
         const doc = parent.ownerDocument;
         const projected = scenario === 'projected-editor' && id === 'A';
@@ -102,7 +117,7 @@ export async function start(mode, xml, scenario) {
         for (const documentId of documentIds) {
             const panel = doc.createElement('div');
             (layout || parent).append(panel);
-            const view = await makeEditor(panel, documentId);
+            const view = await makeEditor(panel, documentId, saved, services);
             panels.push(view);
             contextDocuments.set(view.root, view.pin);
         }
@@ -163,16 +178,18 @@ export async function start(mode, xml, scenario) {
         });
         lease.grant(true);
         if (projected) projection.release = lease.bindPlacement(view.element);
-        editors.set(id, { view, panels, checkpoint, lease, boundary });
+        editors.set(id, { view, panels, checkpoint, lease, boundary, application, member, services });
     }
     function unmount(id) {
         const { lease, checkpoint, panels, boundary } = editors.get(id);
+        manager?.manage('app.close', id);
         lease.close(); checkpoint.remove(); panels.forEach(panel => panel.dispose()); boundary.remove();
         editors.delete(id);
     }
     await mount('A'); await mount('B');
     return {
         files, receipts, mount, unmount, menuResults,
+        cross: manager && { manager, editors },
         allowOwner(allowed) { projection.allowed = allowed; },
         transferProjection() {
             projection.release();
@@ -210,8 +227,8 @@ export async function start(mode, xml, scenario) {
         grant(id, allowed) { editors.get(id).lease.grant(allowed); },
         holdReceipt() { receiptGate = new Promise(resolve => { releaseReceipt = resolve; }); },
         releaseReceipt() { releaseReceipt(); },
-        async replace(id) {
-            unmount(id); await mount(id);
+        async replace(id, saved) {
+            unmount(id); await mount(id, saved);
         },
     };
 }

@@ -346,14 +346,14 @@ fixture where a case needs two editors. The following checks cover the rest of t
   editor can read one granted operation. Sibling, stale and revoked readers receive no status.
   Reloading the host loses unretained evidence and issues no write. Covered in light DOM and
   same-origin iframes in Chromium and Firefox by `nx run cem-elements:test:two-editor-save-as`.
-- [ ] **Verify cross-application command permissions and lifecycle.** Exercise exported-child
-  targeting, denied upward context writes, allowlisted parent services, sibling isolation,
-  bridge-loop refusal and independent state for two instances exporting the same ID. Check
-  stopped-app refusal without replay and stale generations after pause, load and clone. Run
-  manager commands separately from business commands with focus and active selection in
-  different apps. Test private defaults, denied self-joining and admitted per-family sharing.
-  Compare light DOM and iframe outcomes, including that sharing exposes no extra handlers and
-  a refused framework service cannot fall back to another app’s provider or browser state.
+- [x] **Verify cross-application command permissions and lifecycle.** The File menu pins a selected
+  or explicitly targeted child export while the focused editor owns its shortcut. Parent services
+  validate named scalar parameters, refuse upward context writes and require a separate grant per
+  child. The browser checks cover sibling mediation, loop refusal, private defaults, denied
+  self-joining, per-family sharing and refusal without provider fallback. Pausing an app or its
+  container fences existing routes. Loading a replacement and cloning editor data require fresh
+  grants and do not replay work. Verified in light DOM and same-origin iframes in Chromium and
+  Firefox with `nx run cem-elements:test:two-editor-save-as`.
 - [ ] **Verify accessible command presentation during locale changes.** Change locale during
   execution and check the accessible name, effective shortcut, enabled/checked/busy state and
   focus. Exercise RTL, long labels, inherited themes and forced colors. Record the spoken

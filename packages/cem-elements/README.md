@@ -1653,6 +1653,42 @@ return `undefined`. Closing the registration expires its readers. A new host
 session without retained evidence cannot confirm the previous save. Status
 reads and reconciliation never dispatch a write.
 
+**Cross-application commands.** The trusted host obtains a command manager with
+`createCemApplicationCommandManager(container)` and registers each direct child
+with `manager.register(instanceId, applicationElement)`. Keep the returned
+registration in the host. Supply the manager to `connectCemApplicationCommand`
+and call `lease.exportToMenu()` on each document command the File menu may use.
+The returned grant has a `revoke()` method. Opening the menu pins the selected
+child or the child named by `commandfor`. A content shortcut follows focus.
+Manager actions such as `manager.manage('app.activate', id)` and `app.next`
+change selection independently of focus.
+
+For a scalar command, bind the endpoint and its named parameter schema on
+that child's registration. For example, the container can give one editor a
+notification service and pass the editor just the resulting route.
+
+```ts
+const editor = manager.register('editor-b', editorElement);
+const grant = editor.allowParentService('host.notify', { message: 'string' }, call => {
+    showNotification(call.parameters.message);
+    return 'succeeded';
+});
+const notify = editor.parentService('host.notify');
+await notify.invoke({ message: 'Export finished' });
+grant.revoke();
+```
+
+Use `exportCommand` and `childCommand` for the other direction. Each crossing
+copies validated string, finite number or boolean fields and returns a correlated
+status. A host service can use `call.forward(route, parameters)` for an admitted
+next hop. Repeated applications in the path are refused. For asynchronous
+handlers, check `call.current()` after awaiting and before applying an effect.
+Pause and restart invalidate old routes, including routes into descendants.
+On load, close the old registration and register the replacement. On clone,
+register a fresh instance ID and grant its endpoints separately. These hooks
+cover command admission during a host-managed state transition. The host owns
+checkpoint persistence and editor state restoration.
+
 For the browser Save As profile, register the `write` and `requiresUserActivation`
 members from `createCemBrowserSaveAs(pick)` on the document owner. Supply the
 picker granted to that editor. The service passes the optional private
