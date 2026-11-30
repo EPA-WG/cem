@@ -332,6 +332,13 @@ export class CemCheckpointPublicationCoordinator {
             || authority.policyStamp !== this.policyStamp) throw new Error('cem.checkpoint.operations.authority');
     }
 
+    /** Trusted, owner-scoped read. No checkpoint, file data or execution capability is returned. */
+    operationOutcome(instanceId: string, operationId: string, authority: CemCheckpointJournalAuthority) {
+        this.journalAuthority(authority);
+        const record = this.operations.get(operationId);
+        return record?.instanceId === instanceId ? record.outcome : undefined;
+    }
+
     /** Trusted host reconciliation after independently establishing the outcome.
      * Authored data and a late handler completion cannot supply this authority. */
     reconcileOperation(operationId: string, outcome: 'acknowledged' | 'not-applied', authority: CemCheckpointJournalAuthority): void {
@@ -339,6 +346,7 @@ export class CemCheckpointPublicationCoordinator {
         const record = this.operations.get(operationId);
         if (!record || !['acknowledged', 'not-applied'].includes(outcome)
             || record.outcome !== 'unknown' && record.outcome !== outcome) throw new Error('cem.checkpoint.operations.reconciliation');
+        if (record.outcome === outcome) return;
         record.outcome = outcome; this.invalidate(); this.schedule();
     }
 

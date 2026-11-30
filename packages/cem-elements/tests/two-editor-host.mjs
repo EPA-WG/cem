@@ -80,6 +80,7 @@ export async function start(mode, xml, scenario) {
     const editors = new Map(), results = [], writes = [];
     let receiptGate, releaseReceipt, releasePreparation, releaseControls, localeDone, applied = false;
     const generations = { A: 0, B: 0 };
+    const receipts = scenario === 'host-receipts' && receiptService(app, journal, editors, menuResults, results);
     async function mount(id) {
         const generation = ++generations[id], container = document.createElement(mode === 'iframe' ? 'iframe' : 'section');
         const boundary = document.createElement('cem-application');
@@ -156,6 +157,7 @@ export async function start(mode, xml, scenario) {
             menuLabels: id === 'A' ? { fr: source.querySelector('message-override').textContent } : undefined,
             preference: { parameter: 'contentType', read: () => preferences.getItem('lastContentType'),
                 write: value => preferences.setItem('lastContentType', value) },
+            ...(receipts && { write: receipts.write, observe: event => receipts.events.push({ id, generation, ...event }) }),
             ...(files && await files.mount(id, boundary, view, write)),
             result(value) { results.push({ id, generation, ...value }); },
         });
@@ -163,9 +165,14 @@ export async function start(mode, xml, scenario) {
         if (projected) projection.release = lease.bindPlacement(view.element);
         editors.set(id, { view, panels, checkpoint, lease, boundary });
     }
+    function unmount(id) {
+        const { lease, checkpoint, panels, boundary } = editors.get(id);
+        lease.close(); checkpoint.remove(); panels.forEach(panel => panel.dispose()); boundary.remove();
+        editors.delete(id);
+    }
     await mount('A'); await mount('B');
     return {
-        files,
+        files, receipts, mount, unmount, menuResults,
         allowOwner(allowed) { projection.allowed = allowed; },
         transferProjection() {
             projection.release();
@@ -204,9 +211,40 @@ export async function start(mode, xml, scenario) {
         holdReceipt() { receiptGate = new Promise(resolve => { releaseReceipt = resolve; }); },
         releaseReceipt() { releaseReceipt(); },
         async replace(id) {
-            const { lease, checkpoint, panels, boundary } = editors.get(id);
-            lease.close(); checkpoint.remove(); panels.forEach(panel => panel.dispose()); boundary.remove();
-            await mount(id);
+            unmount(id); await mount(id);
         },
+    };
+}
+
+// The file and its acknowledgment travel independently across the host service boundary.
+function receiptService(app, journal, editors, menuResults, results) {
+    const attempts = [], events = [], readers = new Map(), pending = new Map();
+    let commit = true, confirmImmediately = false;
+    return {
+        events,
+        prepare(apply, immediate) { commit = apply; confirmImmediately = immediate; },
+        async write(request) {
+            if (commit) await window.commitTestFile(request);
+            attempts.push(request.operationId);
+            if (confirmImmediately) {
+                const receipt = { operationId: request.operationId, outcome: commit ? 'acknowledged' : 'not-applied' };
+                app.reconcileWrite(receipt);
+                return receipt;
+            }
+            const receipt = Promise.withResolvers();
+            pending.set(request.operationId, receipt);
+            return receipt.promise;
+        },
+        reply(operationId, outcome) {
+            const delivery = pending.get(operationId);
+            pending.delete(operationId);
+            if (outcome === 'missing') delivery.reject(Error('Service receipt unavailable'));
+            else delivery.resolve({ operationId, outcome });
+        },
+        confirm(operationId, outcome) { app.reconcileWrite({ operationId, outcome }); },
+        grant(reader, id, operationId) { readers.set(reader, editors.get(id).lease.grantStatusRead(operationId)); },
+        read(reader) { return readers.get(reader)?.read(); },
+        revoke(reader) { readers.get(reader).revoke(); },
+        state() { return { attempts, events, menuResults, results, seal: journal.current()?.receipt.commitSequence }; },
     };
 }

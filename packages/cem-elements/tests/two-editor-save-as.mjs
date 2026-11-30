@@ -1,3 +1,4 @@
+import { verifyHostReceipts } from './host-receipts.mjs';
 import { verifyDestinationOutcomes } from './destination-outcomes.mjs';
 import { verifyNonmodalParameters } from './nonmodal-parameters.mjs';
 import { renderControlPage, verifyResourceControls } from './resource-bound-controls.mjs';
@@ -52,7 +53,7 @@ try {
         const browser = await engine.launch();
         try {
             for (const mode of ['light', 'iframe']) {
-                for (const scenario of ['save', 'revoke', 'late-receipt', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'parameter-forms', 'definition-form', 'unsupported-parameter',
+                for (const scenario of ['save', 'revoke', 'late-receipt', 'host-receipts', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'parameter-forms', 'definition-form', 'unsupported-parameter',
                     'destination-desktop-custom', 'destination-desktop-generated', 'destination-browser-custom', 'destination-browser-generated']) {
                     const page = await browser.newPage();
                     try {
@@ -78,8 +79,9 @@ async function run(page, browser, mode, scenario, xml) {
     await page.exposeFunction('commitTestFile', async request => {
         writes.push(request);
         const expected = scenario === 'duplicate-handler' ? request.document.id + '-' + destination : destination;
-        assert.equal(request.parameters.filePath, expected);
-        await writeFile(path.join(temp, expected), request.document.content, { flag: 'wx' });
+        if (scenario === 'host-receipts') assert.ok(['saved', 'uncertain', 'lost'].some(label => expected + '-' + label === request.parameters.filePath));
+        else assert.equal(request.parameters.filePath, expected);
+        await writeFile(path.join(temp, request.parameters.filePath), request.document.content, { flag: 'wx' });
     });
     await page.addInitScript(() => {
         const projections = [];
@@ -128,6 +130,12 @@ async function run(page, browser, mode, scenario, xml) {
         await frame.evaluate(() => { window.keyClaimed = null; });
         await page.keyboard.press('Control+Shift+s');
         assert.equal(await frame.evaluate(() => window.keyClaimed), claimed);
+    }
+    if (scenario === 'host-receipts') {
+        await verifyHostReceipts({ page, mode, xml, draft, dialog, inspect, errors, destination });
+        assert.deepEqual(writes.map(write => write.parameters.filePath), ['saved', 'uncertain', 'lost'].map(label => destination + '-' + label));
+        for (const write of writes) assert.equal(await readFile(path.join(temp, write.parameters.filePath), 'utf8'), write.document.content);
+        return;
     }
     if (scenario.startsWith('destination-')) {
         await verifyDestinationOutcomes({ page, scenario, draft, dialog, destination, writes, errors });

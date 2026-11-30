@@ -1634,9 +1634,24 @@ and discards the draft.
 
 The service receives the pinned document, immutable
 parameters and host operation ID. Return that ID with the confirmed write
-outcome. A rejected or mismatched receipt leaves the journal outcome unknown.
-After an editor closes the host can still reconcile a receipt. UI delivery is
-bound to the original registration.
+outcome. When independent service confirmation arrives, the trusted host can call
+`app.reconcileWrite(receipt)` even after the editor closes. The original File menu
+receives the fields its result rule admits, once. Repeating the same confirmation
+preserves the current checkpoint. Conflicting evidence raises a reconciliation
+error and the first established outcome remains available.
+
+If the write promise ends without usable evidence, the journal retains `unknown`
+and the command ends with `failed` and the safe code `outcome-unknown`. The v1
+File menu projects only `invocationId` and `status`. Later service evidence
+can update the journal after that result is final.
+
+On reconnect, the trusted host can call `lease.grantStatusRead(operationId)`
+for a known operation of that editor. Give the editor the returned `read`
+function and retain `revoke` in the host. A read returns `unknown`,
+`acknowledged` or `not-applied`. Expired, unrecognized or out-of-scope reads
+return `undefined`. Closing the registration expires its readers. A new host
+session without retained evidence cannot confirm the previous save. Status
+reads and reconciliation never dispatch a write.
 
 For the browser Save As profile, register the `write` and `requiresUserActivation`
 members from `createCemBrowserSaveAs(pick)` on the document owner. Supply the

@@ -67,8 +67,10 @@ export async function verifyDestinationOutcomes({ page, scenario, draft, dialog,
     }
     async function settled(status, evidence, download = false) {
         const source = download ? 'downloadResults' : 'menuResults';
-        await page.waitForFunction(async ([key, count]) => (await window.fixture.inspect())[key].length >= count,
-            [source, download ? 1 : results.length + 1]);
+        await page.waitForFunction(([download, count]) => {
+            const { files, menuResults } = window.fixture;
+            return (download ? files.downloadResults : menuResults).length >= count;
+        }, [download, download ? 1 : results.length + 1]);
         const state = await channels(status);
         const result = state[source].at(-1);
         assert.deepEqual(result, { invocationId: result.invocationId, status, ...(download ? { code: 'download-requested' } : {}) });

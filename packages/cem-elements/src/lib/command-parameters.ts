@@ -87,10 +87,12 @@ export function readCommandResource(manifest: Element, id: string, profile: stri
     const resultSchema = unique(children(command, 'result'), true);
     const caller = resultSchema && unique(children(resultSchema, 'deliver-result').filter(rule =>
         rule.getAttribute('to') === 'originating-invoker'), true);
-    const callerReceivesCode = caller?.getAttribute('fields')?.split(/\s+/).includes('code') === true;
+    const fields = new Set(caller?.getAttribute('fields')?.split(/\s+/));
+    const callerReceivesStatus = fields.has('invocationId') && fields.has('status');
+    const callerReceivesCode = fields.has('code');
     const templates = children(manifest, 'template').filter(node => node.getAttribute('command-revision') === revision &&
         node.getAttribute('kind') === 'parameter-form').map(node => node.cloneNode(true) as Element);
-    return { id, revision, parameters, defaultLocale, templates, callerReceivesCode, parameterDialog: command.getAttribute('parameter-dialog'),
+    return { id, revision, parameters, defaultLocale, templates, callerReceivesStatus, callerReceivesCode, parameterDialog: command.getAttribute('parameter-dialog'),
         title: required(presentation, 'name-key'), menu: required(presentation, 'menu-name-key'),
         description: required(presentation, 'description-key'), shortcut,
         text(lang: string, name: string) { return groups.get(lang)?.get(name) ?? groups.get(defaultLocale)?.get(name) ?? name; },

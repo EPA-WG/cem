@@ -339,10 +339,13 @@ fixture where a case needs two editors. The following checks cover the rest of t
   download handoff reports **Download requested** and preserves the existing save binding.
   Verified in Chromium and Firefox in light DOM and same-origin iframes with
   `nx run cem-elements:test:two-editor-save-as`.
-- [ ] **Complete host receipt and reconciliation coverage.** Keep a host-menu caller admitted
-  after the editor closes and check its permitted result. Exercise duplicate and contradictory
-  receipts, confirmed failure, missing evidence, denied status lookup and loss of the host.
-  Verify that reconnecting exposes only the granted status and never reissues the write.
+- [x] **Verify host receipt reconciliation.** The File menu receives its projected result once
+  after the writing editor closes. Duplicate and contradictory receipts preserve the first
+  confirmed outcome and the published checkpoint. Tests distinguish confirmed failure from
+  missing evidence, and cover a late confirmation after a terminal result. A reconnected
+  editor can read one granted operation. Sibling, stale and revoked readers receive no status.
+  Reloading the host loses unretained evidence and issues no write. Covered in light DOM and
+  same-origin iframes in Chromium and Firefox by `nx run cem-elements:test:two-editor-save-as`.
 - [ ] **Verify cross-application command permissions and lifecycle.** Exercise exported-child
   targeting, denied upward context writes, allowlisted parent services, sibling isolation,
   bridge-loop refusal and independent state for two instances exporting the same ID. Check

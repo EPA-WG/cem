@@ -49,6 +49,7 @@ export function documentFileHost(manifest, shell, scenario, journal, authority) 
         waiting = false;
     }
     return {
+        downloadResults,
         async mount(id, boundary, view, desktopWrite) {
             const doc = view.root.ownerDocument;
             const dir = browser && await doc.defaultView.navigator.storage.getDirectory();

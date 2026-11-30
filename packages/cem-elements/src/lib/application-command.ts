@@ -17,7 +17,7 @@ export interface CemWriteReceipt {
 export interface CemApplicationCommandResult {
     readonly invocationId: string;
     readonly status: 'succeeded' | 'failed' | 'cancelled' | 'unavailable';
-    readonly code?: 'duplicate-handler' | 'activation-unavailable' | 'download-requested' | ParameterFormError['code'];
+    readonly code?: 'duplicate-handler' | 'activation-unavailable' | 'download-requested' | 'outcome-unknown' | ParameterFormError['code'];
 }
 type CommandIdentity = Readonly<{ commandId: string; invocationId: string }>;
 export type CemCommandObservation = CommandIdentity & (
@@ -120,6 +120,17 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
     const owners = new Set<Mount>();
     const projections = new WeakMap<HTMLElement, CommandOrigin>();
     let focused: CommandOrigin | undefined, menuTarget: CommandTarget | undefined;
+    // Only the host keeps the pending delivery. The journal stores evidence without callbacks.
+    const pendingWrites = new Map<string, (receipt: CemWriteReceipt) => void>();
+    function reconcileWrite({ operationId, outcome, status }: CemWriteReceipt) {
+        const evidence = outcome === 'download-requested' ? 'acknowledged' : outcome;
+        journal.reconcileOperation(operationId, evidence, options.journalAuthority());
+        const settle = pendingWrites.get(operationId);
+        if (!settle) return;
+        pendingWrites.delete(operationId);
+        // A synchronous service can confirm inside write(). Publish start before its result.
+        queueMicrotask(() => settle({ operationId, outcome, status }));
+    }
     function eligible(mount?: Mount): mount is Mount {
         return !!mount && !disposed && !publishing && mount.allowed && mount.live();
     }
@@ -143,6 +154,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         if (!origin.current() || !eligible(mount) || mount.invocation) return false;
         const { owner, epoch, write } = mount;
         const invocationId = crypto.randomUUID();
+        const caller = entry === menuButton ? options.menuResult : undefined;
         if (!write) {
             owner.result?.(Object.freeze({ invocationId, status: 'unavailable', code: mount.diagnostic }));
             return false;
@@ -164,13 +176,15 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             projectMenu();
             const result = Object.freeze(code ? { invocationId, status, code } : { invocationId, status });
             if (admitted() && origin.current()) observe({ ...identity, phase: 'result', status });
-            if (entry === menuButton && !disposed && menuButton.isConnected && menuItem.isConnected &&
+            if (caller && resource.callerReceivesStatus && options.menuResult === caller && !disposed && menuButton.isConnected && menuItem.isConnected &&
                 menuButton.ownerDocument === hostDocument && menuItem.ownerDocument === hostDocument &&
                 resourceBinding(menuItem, resource.id) === 'bound') {
                 const projection = code && !resource.callerReceivesCode ? Object.freeze({ invocationId, status }) : result;
-                try { options.menuResult?.(projection); } catch { /* A caller cannot alter settlement. */ }
+                try { caller.call(options, projection); } catch { /* A caller cannot alter settlement. */ }
             }
-            if (admitted()) owner.result?.(result);
+            if (admitted()) {
+                try { owner.result?.(result); } catch { /* A receiver cannot alter settlement. */ }
+            }
         };
         mount.invocation = invocationId;
         mount.withdraw = () => finish('unavailable');
@@ -205,12 +219,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 try { operationId = journal.operation(owner.instanceId).operationId; }
                 catch { finish('unavailable'); return; }
                 const preference = safePref && parameters[safePref.parameter];
-                function receive(receipt: CemWriteReceipt) {
-                    try {
-                        if (receipt.operationId !== operationId) { finish('failed'); return; }
-                        const evidence = receipt.outcome === 'download-requested' ? 'acknowledged' : receipt.outcome;
-                        journal.reconcileOperation(operationId, evidence, options.journalAuthority());
-                    } catch { finish('failed'); return; }
+                function settle(receipt: CemWriteReceipt) {
                     if (receipt.outcome === 'not-applied') {
                         finish(receipt.status === 'cancelled' || receipt.status === 'unavailable' ? receipt.status : 'failed');
                         return;
@@ -221,17 +230,31 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                     }
                     finish('succeeded');
                 }
+                function endWithoutReceipt() {
+                    if (!pendingWrites.delete(operationId)) return;
+                    let established;
+                    try { established = journal.operationOutcome(owner.instanceId, operationId, options.journalAuthority()); }
+                    catch { /* The original host or its authority can be lost. */ }
+                    if (established === 'acknowledged' || established === 'not-applied') settle({ operationId, outcome: established });
+                    else finish('failed', 'outcome-unknown');
+                }
                 try {
                     if (!canExecute()) { journal.reconcileOperation(operationId, 'not-applied', options.journalAuthority()); finish('unavailable'); return; }
                     if (!activated()) {
                         journal.reconcileOperation(operationId, 'not-applied', options.journalAuthority());
                         finish('unavailable', 'activation-unavailable'); return;
                     }
+                } catch { finish('failed', 'outcome-unknown'); return; }
+                pendingWrites.set(operationId, settle);
+                try {
                     let pending: Promise<CemWriteReceipt>;
                     try { pending = write.call(owner, { operationId, document, parameters }); }
                     finally { if (admitted() && origin.current()) observe({ ...identity, phase: 'start' }); }
-                    void Promise.resolve(pending).then(receive, () => finish('failed'));
-                } catch { finish('failed'); }
+                    void Promise.resolve(pending).then(receipt => {
+                        if (receipt?.operationId !== operationId) { endWithoutReceipt(); return; }
+                        try { reconcileWrite(receipt); } catch { endWithoutReceipt(); }
+                    }, endWithoutReceipt);
+                } catch { endWithoutReceipt(); }
             };
             if (!canExecute() || publishing) { finish('unavailable'); return false; }
             let form: FormSession;
@@ -338,6 +361,8 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
     popup?.addEventListener('toggle', closed);
     projectMenu();
     return {
+        /** Trusted service evidence may arrive independently of the original write promise. */
+        reconcileWrite,
         register(owner: OwnerRegistration) {
             const { root } = owner, doc = root.ownerDocument;
             if (disposed || projections.has(root) || mounts.has(root) || [...owners].some(m => m.owner.instanceId === owner.instanceId))
@@ -437,7 +462,20 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 releaseProjections.add(release);
                 return release;
             }
-            return { close, bindPlacement, diagnostic: mount.diagnostic, grant(allowed: boolean) {
+            /** The host grants one correlation to this registration. Give the reader only read(). */
+            function grantStatusRead(operationId: string) {
+                const authority = { ...options.journalAuthority() };
+                let revoked = false;
+                function read() {
+                    if (revoked || !mount.live() || disposed) return undefined;
+                    try { return journal.operationOutcome(owner.instanceId, operationId, authority); }
+                    catch { return undefined; }
+                }
+                // An unknown correlation cannot turn into permission for a future operation.
+                revoked = read() === undefined;
+                return Object.freeze({ read, revoke() { revoked = true; } });
+            }
+            return { close, bindPlacement, grantStatusRead, diagnostic: mount.diagnostic, grant(allowed: boolean) {
                 if (!active || mount.allowed === allowed) return;
                 mount.allowed = allowed; mount.epoch++;
                 if (!allowed) mount.withdraw?.();
@@ -462,7 +500,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             return true;
         },
         dispose() {
-            disposed = true; generation++;
+            disposed = true; generation++; pendingWrites.clear();
             for (const close of mounts.values()) close();
             menuButton.removeEventListener('click', openMenu); menuItem.removeEventListener('click', select);
             popup?.removeEventListener('toggle', closed); menuTarget = undefined; focused = undefined; projectMenu();
