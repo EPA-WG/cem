@@ -77,6 +77,7 @@ interface Mount {
     allowed: boolean;
     epoch: number;
     invocation?: string;
+    writing?: boolean;
     form?: FormSession;
     withdraw?: () => void;
 }
@@ -156,11 +157,20 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
     }
     function projectMenu() {
         const origin = menuTarget ?? menuOrigin(), mount = origin?.mount;
-        menuItem.textContent = mount?.owner.menuLabels?.[locale] ?? resource.text(locale, resource.menu);
-        menuItem.lang = locale;
-        menuItem.title = resource.text(locale, resource.description);
+        const override = mount?.owner.menuLabels?.[locale];
+        const label = override === undefined ? resource.message(locale, resource.menu)
+            : { text: override, lang: locale, dir: resource.direction(locale) };
+        function labelControl(control: HTMLButtonElement, message: typeof label) {
+            if (control.textContent !== message.text) control.textContent = message.text;
+            control.lang = message.lang;
+            control.dir = message.dir;
+        }
+        labelControl(menuItem, label);
+        menuItem.title = resource.message(locale, resource.description).text;
         const buttonKey = menuButton.getAttribute('text-key');
-        if (buttonKey) { menuButton.textContent = resource.text(locale, buttonKey); menuButton.lang = locale; }
+        if (buttonKey) labelControl(menuButton, resource.message(locale, buttonKey));
+        if (mount?.writing) menuItem.setAttribute('aria-busy', 'true');
+        else menuItem.removeAttribute('aria-busy');
         menuItem.disabled = resourceBinding(menuItem, resource.id) !== 'bound' || !eligible(mount) || !mount.write || !!mount.invocation ||
             (!!mount.managed && !mount.menuExport) || (menuTarget ? !menuReady(menuTarget) : !origin?.current());
         if (!menuItem.disabled) menuItem.setAttribute('aria-keyshortcuts', resource.shortcut);
@@ -189,6 +199,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             if (mount.invocation !== invocationId) return;
             const form = mount.form;
             mount.invocation = undefined;
+            mount.writing = false;
             mount.withdraw = undefined;
             mount.requestCurrent = undefined;
             mount.form = undefined;
@@ -268,6 +279,8 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                     }
                 } catch { finish('failed', 'outcome-unknown'); return; }
                 pendingWrites.set(operationId, settle);
+                mount.writing = true;
+                projectMenu();
                 try {
                     let pending: Promise<CemWriteReceipt>;
                     try { pending = write.call(owner, { operationId, document, parameters }); }

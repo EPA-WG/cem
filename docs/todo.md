@@ -196,6 +196,11 @@ for the current native work and the conditional diagnostic items on recurrence.
   a nonmodal form open and check that the user keeps their place without a
   repeat announcement of the whole form. Record the browser, screen reader,
   synthesizer, installed voices and automatic language-switching setting.
+  Browser checks verified the focused accessible name `Open 1.234 files` with
+  `lang=en` and LTR direction in the French UI, then focus returning to the French
+  `Fichier` control. They also verified that the focused field survives the
+  nonmodal form locale change. Actual pronunciation and repeat announcements
+  still need a screen-reader listening check.
   [Per-message language and formatting](../packages/cem-components/docs/localization.md#per-message-language-and-formatting)
 
 - [ ] **Verify general virtual-application isolation and lifecycle.** Exercise the guarded
@@ -354,10 +359,13 @@ fixture where a case needs two editors. The following checks cover the rest of t
   container fences existing routes. Loading a replacement and cloning editor data require fresh
   grants and do not replay work. Verified in light DOM and same-origin iframes in Chromium and
   Firefox with `nx run cem-elements:test:two-editor-save-as`.
-- [ ] **Verify accessible command presentation during locale changes.** Change locale during
-  execution and check the accessible name, effective shortcut, enabled/checked/busy state and
-  focus. Exercise RTL, long labels, inherited themes and forced colors. Record the spoken
-  fallback-label result in the existing “Open 1.234 files” check above.
+- [x] **Verify browser-accessible command presentation during locale changes.** The
+  two-editor suite covers accessible names, the effective shortcut, enabled and busy
+  state, a preserved checked state, and focus during a nonmodal form locale change
+  and a pending write. It exercises a long Hebrew label, RTL direction, an inherited
+  theme and forced colors in Chromium and Firefox in light DOM and same-origin
+  iframes. The separate “Open 1.234 files” listening check above tracks speech.
+  Verified with `nx run cem-elements:test:two-editor-save-as`.
 
 ## Amsterdam presentation samples: active Studio priority
 

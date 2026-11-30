@@ -62,6 +62,7 @@ export function readCommandResource(manifest: Element, id: string, profile: stri
             sensitive: node.getAttribute('sensitive') === 'true' || node.getAttribute('delivery') === 'endpoint-only' });
     }
     const groups = new Map<string, Map<string, string>>();
+    const directions = new Map<string, string>();
     for (const group of children(manifest, 'resources')) {
         const lang = required(group, 'lang'), messages = new Map<string, string>();
         if (groups.has(lang)) throw Error('cem.command.duplicate-locale');
@@ -71,6 +72,8 @@ export function readCommandResource(manifest: Element, id: string, profile: stri
             messages.set(key, msg.textContent ?? '');
         }
         groups.set(lang, messages);
+        const dir = group.getAttribute('dir');
+        if (dir === 'ltr' || dir === 'rtl') directions.set(lang, dir);
     }
     const defaultLocale = required(manifest, 'default-locale');
     if (!groups.has(defaultLocale)) throw Error('cem.command.default-locale');
@@ -92,10 +95,15 @@ export function readCommandResource(manifest: Element, id: string, profile: stri
     const callerReceivesCode = fields.has('code');
     const templates = children(manifest, 'template').filter(node => node.getAttribute('command-revision') === revision &&
         node.getAttribute('kind') === 'parameter-form').map(node => node.cloneNode(true) as Element);
+    function message(locale: string, name: string) {
+        const lang = groups.get(locale)?.has(name) ? locale : defaultLocale;
+        return { text: groups.get(lang)?.get(name) ?? name, lang, dir: directions.get(lang) ?? 'auto' };
+    }
     return { id, revision, parameters, defaultLocale, templates, callerReceivesStatus, callerReceivesCode, parameterDialog: command.getAttribute('parameter-dialog'),
         title: required(presentation, 'name-key'), menu: required(presentation, 'menu-name-key'),
         description: required(presentation, 'description-key'), shortcut,
-        text(lang: string, name: string) { return groups.get(lang)?.get(name) ?? groups.get(defaultLocale)?.get(name) ?? name; },
+        message,
+        direction: (locale: string) => directions.get(locale) ?? 'auto',
         matches(event: KeyboardEvent) {
             return !event.defaultPrevented && !event.repeat && !event.isComposing && event.keyCode !== 229
                 && !event.getModifierState('AltGraph') && event.key.toLowerCase() === key
@@ -254,9 +262,17 @@ export function openCommandParameters(root: HTMLElement, resource: Resource, loc
         throw Error('cem.command.incomplete-form');
 
     function localize(lang: string) {
-        dialog.lang = lang;
-        dialog.setAttribute('aria-label', resource.text(lang, resource.title));
-        for (const node of dialog.querySelectorAll('[text-key]')) node.textContent = resource.text(lang, required(node, 'text-key'));
+        const title = resource.message(lang, resource.title);
+        dialog.lang = title.lang;
+        dialog.dir = resource.direction(lang);
+        dialog.setAttribute('aria-label', title.text);
+        form.lang = lang;
+        for (const node of dialog.querySelectorAll<HTMLElement>('[text-key]')) {
+            const message = resource.message(lang, required(node, 'text-key'));
+            node.lang = message.lang;
+            node.dir = message.dir;
+            if (node.textContent !== message.text) node.textContent = message.text;
+        }
     }
     form.addEventListener('submit', event => {
         if (event.defaultPrevented || event.target !== form) return;

@@ -66,6 +66,22 @@ export async function start(mode, xml, scenario) {
     if (scenario === 'parameter-forms') source.querySelector('parameter[name="filePath"]').setAttribute('description-key', 'save.description');
     if (scenario === 'unsupported-parameter') source.querySelector('parameter[name="filePath"]').setAttribute('type', 'file-handle');
     if (scenario === 'late-receipt' || scenario === 'parameter-forms' || scenario === 'unsupported-parameter') source.querySelector('manifest > template').remove();
+    if (scenario === 'locale-accessibility') {
+        const english = source.querySelector('resources[lang="en"]');
+        const french = source.querySelector('resources[lang="fr"]');
+        const hebrew = french.cloneNode(true);
+        english.setAttribute('dir', 'ltr');
+        french.setAttribute('dir', 'ltr');
+        hebrew.setAttribute('lang', 'he');
+        hebrew.setAttribute('dir', 'rtl');
+        hebrew.querySelector('[key="save.name"]').textContent = 'שמירת המסמך בשם';
+        hebrew.querySelector('[key="save.menu"]').textContent = 'שמירת המסמך בשם חדש עם אפשרויות ייצוא נוספות';
+        hebrew.querySelector('[key="file.menu"]').textContent = 'קובץ';
+        french.querySelector('[key="save.menu"]').remove();
+        const count = new Intl.NumberFormat('de-DE').format(1234);
+        english.querySelector('[key="save.menu"]').textContent = 'Open ' + count + ' files';
+        french.after(hebrew);
+    }
     const authority = { runtimeId: 'desktop', generation: 1, policyStamp: 'test-grants' };
     const journal = new CemCheckpointPublicationCoordinator({ ...authority, seal: text => text, allowOwner: () => true });
     const shell = document.querySelector('cem-application#shell');
@@ -169,7 +185,7 @@ export async function start(mode, xml, scenario) {
         }
         const lease = app.register({ ...endpoints, ...ownerHooks, root, instanceId: id, pinDocument: view.pin,
             handler, contextDocuments: handler ? contextDocuments : undefined,
-            menuLabels: id === 'A' ? { fr: source.querySelector('message-override').textContent } : undefined,
+            menuLabels: id === 'A' && scenario !== 'locale-accessibility' ? { fr: source.querySelector('message-override').textContent } : undefined,
             preference: { parameter: 'contentType', read: () => preferences.getItem('lastContentType'),
                 write: value => preferences.setItem('lastContentType', value) },
             ...(receipts && { write: receipts.write, observe: event => receipts.events.push({ id, generation, ...event }) }),
@@ -214,10 +230,11 @@ export async function start(mode, xml, scenario) {
             return { snapshots, results, menuResults, writes, checkpoint, ...(files && await files.publicState()), store: { ...localStorage },
                 lastContentType: preferences.getItem('lastContentType'), applied };
         },
-        beginFrench() {
+        beginFrench() { return this.beginLocale('fr'); },
+        beginLocale(locale) {
             const ready = new Promise(resolve => { releasePreparation = resolve; });
             applied = false;
-            localeDone = app.setLocale('fr', { ready, acknowledge: () => {
+            localeDone = app.setLocale(locale, { ready, acknowledge: () => {
                 applied = true; return new Promise(resolve => { releaseControls = resolve; });
             } });
         },

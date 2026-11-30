@@ -1,3 +1,4 @@
+import { verifyLocaleAccessibility } from './locale-accessibility.mjs';
 import { verifyCrossApplication } from './cross-application-commands.mjs';
 import { verifyHostReceipts } from './host-receipts.mjs';
 import { verifyDestinationOutcomes } from './destination-outcomes.mjs';
@@ -54,7 +55,7 @@ try {
         const browser = await engine.launch();
         try {
             for (const mode of ['light', 'iframe']) {
-                for (const scenario of ['save', 'revoke', 'late-receipt', 'host-receipts', 'cross-application', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'parameter-forms', 'definition-form', 'unsupported-parameter',
+                for (const scenario of ['save', 'revoke', 'late-receipt', 'host-receipts', 'cross-application', 'locale-accessibility', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'parameter-forms', 'definition-form', 'unsupported-parameter',
                     'destination-desktop-custom', 'destination-desktop-generated', 'destination-browser-custom', 'destination-browser-generated']) {
                     const page = await browser.newPage();
                     try {
@@ -131,6 +132,13 @@ async function run(page, browser, mode, scenario, xml) {
         await frame.evaluate(() => { window.keyClaimed = null; });
         await page.keyboard.press('Control+Shift+s');
         assert.equal(await frame.evaluate(() => window.keyClaimed), claimed);
+    }
+    if (scenario === 'locale-accessibility') {
+        await verifyLocaleAccessibility({ page, draft, dialog, destination });
+        assert.equal(writes.length, 1);
+        assert.equal(await readFile(path.join(temp, destination), 'utf8'), 'A initial draft');
+        assert.deepEqual(errors, []);
+        return;
     }
     if (scenario === 'cross-application') {
         await verifyCrossApplication({ page, draft, dialog, destination, writes });
