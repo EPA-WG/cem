@@ -50,43 +50,68 @@ One command can be available in one editor and disabled in another.
 
 ## Authoring and native HTML compatibility
 
-The canonical resource binding is **`command-id`**. The spelling
-`command="resource-id"` conflicts with an existing API: `cem-action` already forwards
-`command` to its native button. HTML reserves built-in values and custom
-keywords beginning with `--`. A resource ID such as `file.save-as` does not
-establish native command semantics. See the
-[current action contract](component-reference.md#action-command-invokers) and
-[HTML command keywords](https://html.spec.whatwg.org/multipage/form-elements.html#attr-button-command).
+A CEM invoker uses the HTML custom-command spelling `command="--file.save-as"`.
+The resource and handler name is `file.save-as`. Existing `command-id="file.save-as"`
+bindings remain a migration alias. Reject declarations that supply both spellings.
+Built-in commands such as `show-popover` keep their browser behavior. CEM accepts
+registered custom commands at admitted receivers. Existing `host-command` and
+form submit bindings retain their contracts. [HTML button commands](https://html.spec.whatwg.org/multipage/form-elements.html#attr-button-command)
+
+A menu item can carry a child invocation as nonvisual metadata. A component
+with a single parameter can use the shorthand directly on the invoker.
 
 ```html
-<!-- Design examples for resource-bound component declarations. -->
-<cem-action command-id="editor.copy"></cem-action>
-<cem-menu-item command-id="file.save-as"></cem-menu-item>
-
-<!-- Existing native invocation remains distinct. -->
-<cem-action command="show-modal" commandfor="preferences-surface"
-            label="Preferences"></cem-action>
+<cem-menu-item label="Save as PNG">
+  <cem-command command="--file.save-as"
+               suggested-name="drawing.png"
+               content-type="image/png"></cem-command>
+</cem-menu-item>
+<cem-menu-item command="--file.save-as" command-parameter="drawing.svg"></cem-menu-item>
 ```
 
-Resolve resource IDs only from `command-id`. Existing `host-command` bindings
-keep their current contract. Route `command` through the native invoker contract
-even when its value also appears in the resource registry.
-Changing that spelling requires explicit versioning and migration.
+Each invocation supplies a named map. The Save As schema maps `suggested-name`
+to `suggestedName` and `content-type` to `contentType`. Literals use schema
+conversion. Slice expressions retain the bound type. The singular
+`command-parameter` supplies the sole or schema-designated primary parameter
+(`suggestedName` here). Use `command-parameters` for a typed map, including
+repeated values and names reserved for invocation metadata. Reject unknown
+fields, duplicate scalars and ambiguous shorthand. Preserve omission, null
+and the empty string. Apply defaults to missing fields after handler selection.
+Existing `command-dialog`, `command-context` and `command-label` bindings
+select the parameter provider, content context and presentation variant.
 
-| Input | Contract |
+A command button uses native button activation once. A native button with a
+custom command needs a `commandfor` receiver. A CEM invoker may omit it and
+let the owning application resolve the route. A submit-triggered invocation
+belongs to its form, so Enter and the submit button use the same submit path.
+Reject competing activation paths on the same control.
+
+### Active app, explicit receivers and two-editor Save As
+
+| Receiver | Resolution |
 | --- | --- |
-| `command-id` | One stable semantic resource key, required for resource invocation |
-| `command-parameters` | Native typed parameter value binding; omitted means no supplied values, not an empty string |
-| `command-dialog` | Optional typed reference to a local parameter-dialog provider, overriding the definition's dialog resource; lexical HTML ID only on an explicitly documented same-app compatibility path |
-| `command-context` | Optional typed content-origin reference; otherwise focus/session-derived |
-| `command-label` | Optional presentation variant such as `menu` or `compact`; does not replace identity |
+| Omitted | Use the active app and retained logical content target. Focus establishes the ordinary content context. A shared MDI menu bound to the selected child uses the manager's active instance. Pin that context on menu entry, before menu focus moves. |
+| `commandfor="editor-b"` | Resolve the application element with that ID and start within its admitted command context. |
+| `commandfor="save-b"` | Resolve the handler element with that ID. Its registered name must match the requested operation. Deliver only to that handler. |
 
-Resource-bound controls use native `button type="button"`. Reject simultaneous
-resource execution and `href`, submit/reset behavior, `commandfor`,
-`command-target`, `interaction`, `popovertarget`, or native `command` invocation
-on that control. A separate submenu opener may use a native popup relationship.
-An ordinary resource command's parameter dialog is opened by the orchestrator;
-the button must not also open it through another mechanism.
+Resolve IDs within the caller's admitted scope. An explicit reference to
+another app still requires its exported endpoint and an admitted bridge. A
+missing, ambiguous, mismatched or revoked receiver ends the request without
+fallback.
+
+Suppose editor A and editor B each register a handler like the following,
+and share the File menu above. This declaration belongs to editor B.
+
+```html
+<cem-command-handler id="save-b" name="file.save-as"
+                     procedure="save-document-as"></cem-command-handler>
+```
+
+Opening File while editor B is active pins B and its document. Choosing Save
+as PNG delivers `{ suggestedName: "drawing.png", contentType: "image/png" }`
+to B's handler. A later focus change leaves A untouched. If B closes before
+execution, the request becomes unavailable. If the write has already committed,
+the host retains its outcome under the reconciliation rules below.
 
 Bindings populate labels, description relationships, effective shortcut hints,
 and eligible state from one resource generation. Preserve accessible-name
@@ -109,11 +134,37 @@ the invocation into component event/native slice state. The runtime admits handl
 
 For a given command, resolve the retained content origin to its registered
 command context, then walk its logical component owners toward the owning app.
-The nearest provider declaring the ID owns the decision. A disabled or pending
+The nearest provider declaring the ID owns the decision. A wholly disabled or pending
 provider returns `unavailable` and ends the search.
 Providers that do not declare the ID are skipped. With no provider, the command
-is unhandled. Two registrations for the same ID at one provider are an error;
-the same ID on different context instances is expected.
+is unhandled. At that nearest provider, distinct same-name handler declarations
+are co-recipients. Pin every eligible registration there. Do not search sibling
+apps or continue to ancestor providers after finding the owning provider.
+A provider with no eligible recipient returns `unavailable`. A handler ID
+addresses one registration. Its `name` selects the resource, and its
+`procedure` identifies the implementation.
+
+```html
+<!-- Both handlers belong to the same logical owner. -->
+<cem-command-handler id="warning-blink" name="blink" procedure="blink-red-1s"></cem-command-handler>
+<cem-command-handler id="notice-blink" name="blink" procedure="blink-blue-2s"></cem-command-handler>
+
+<cem-menu-item label="Blink both"><cem-command command="--blink"></cem-command></cem-menu-item>
+<cem-menu-item label="Blink warning">
+  <cem-command command="--blink" commandfor="warning-blink"></cem-command>
+</cem-menu-item>
+```
+
+With both registrations eligible, **Blink both** invokes both procedures once:
+red for one second and blue for two seconds. **Blink warning** invokes only
+the red procedure. Dispatch to each pinned recipient without waiting for another
+procedure to finish. Each receives the command name and its immutable resolved
+parameter map. Procedure-specific defaults stay local to that recipient.
+Recheck admission before each start. Do not replace a withdrawn recipient or
+retry a completed one. The coordinator reports one terminal result after all
+recipient outcomes settle. Success requires every recipient to succeed. Report
+partial execution as failure if any recipient already started and another
+failed or became unavailable. Completed effects stand.
 
 The same resolver powers menu/toolbar enabled state, command-palette results,
 shortcut preflight and execution. Querying state cannot trigger side effects,
@@ -242,12 +293,12 @@ and [WPF commanding](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanc
 | --- | --- |
 | Observe | Subscribed logical owners on the route receive read-only, capture-safe projections in their data islands. The invoker can track its own request. An external subscriber requires an explicit export. |
 | Veto | Only guards declared for this command on the logical route may refuse execution. Run them synchronously from the owning app toward the target. The first refusal ends the request with a stable reason. Container restrictions apply at admission and at explicit bridge crossings. |
-| Claim and execute | Search from target to app. The runtime binds the invocation once to the selected, eligible endpoint. Only that endpoint receives the executable request and its authorized parameters. With a valid route and no declaration, return `unhandled`. |
+| Claim and execute | Search from target to app. The runtime pins the eligible registrations at the nearest declaring provider, or the single explicitly addressed handler. Each receives its own authorized execution request once. With a valid route and no declaration, return `unhandled`. |
 | Receive the result | The coordinator settles the invocation once. The original caller receives its permitted result while its binding is live, through the originating bridge for a cross-app call. Observers receive only subscribed status. The admitting host retains the write outcome after the editor closes. |
 
 1. Use the same resolver for menu state, shortcut preflight and execution.
    Before consuming input, establish eligibility and pin the target, its logical
-   owner and handler, the owning instance, and the command/schema revision.
+   owner and selected registrations, the owning instance, and the command/schema revision.
 2. Validate supplied parameters and collect missing values for that invocation.
    Before execution, freeze the resolved parameters (including repeated values)
    and revalidate the pinned route. A change of focus or physical layout alone
@@ -257,7 +308,7 @@ and [WPF commanding](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanc
    Immediately before starting the endpoint, recheck the instance generation and
    admission epoch, document identity/revision, guard and handler registrations,
    eligibility and semantic revision. A stale decision never transfers a claim.
-4. Deliver the actionable `cem-command` once through the selected runtime
+4. Deliver the actionable `cem-command` once per selected runtime
    binding. Project request, start and result into admitted subscriptions.
    Receiving a projection never executes or cancels the command.
 
@@ -289,6 +340,28 @@ invocation, replay its ID, or grant host permissions. Programmatic invocation
 uses the same admitted request path and remains subject to host policy.
 
 ## Events and data-island reflection
+
+### Slice-before-command delivery
+
+For a submit that both updates a data island and invokes a command, the
+runtime owns the ordering. For example, a form can capture its named `query`
+field into a `searchQuery` slice and declare the following child invocation.
+
+```html
+<cem-command on="submit" command="--menu.search"
+             query="{$datadom.slices.searchQuery}"></cem-command>
+```
+
+1. Capture the accepted event's fields, submitter and command context once.
+2. Apply that event's authorized slice writes. Evaluate the command attributes
+   against that resulting revision and snapshot the supplied named map.
+3. Resolve recipients and missing values, validate, and freeze each recipient's
+   parameters. Emit the executable command only after these steps and admission.
+   Capture or binding failure ends the request before any handler starts.
+
+Two submissions before one render produce two invocations with their respective
+values. Delivery does not wait for DOM rendering or depend on listener
+registration order. Private fields use the protected parameter channel below.
 
 Use camelCase detail fields and hyphenated event/attribute names, following
 [component conventions](conventions.md#3-events).
