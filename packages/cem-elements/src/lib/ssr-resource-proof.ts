@@ -3,6 +3,7 @@ import type { applicationNetworkLease } from './application-resources.js';
 // Transport for candidate SSR resource receipts. Native code verifies bytes.
 export const SSR_DECLARATION_RECEIPT = 'data-cem-ssr-declaration';
 export const SSR_PAYLOAD_RECEIPT = 'data-cem-ssr-payload';
+export const SSR_MODULES_RECEIPT = 'data-cem-ssr-modules';
 export const SSR_STYLESHEETS_RECEIPT = 'data-cem-ssr-stylesheets';
 
 export const SSR_STYLESHEET_RESOURCE_TYPES = [
@@ -76,6 +77,25 @@ function resourceUrl(raw: string): URL {
     if (!['http:', 'https:'].includes(url.protocol) || url.href !== raw || url.username || url.password
         || url.search || url.hash) throw new Error('cem.ssr.resume_resource_url');
     return url;
+}
+
+export function readSsrModuleReceipts(raw: string): Map<string, SourceReceipt> {
+    if (raw.length > 64 * 1024) throw new Error('cem.ssr.resume_template_import_bounds');
+    const entries: unknown = JSON.parse(raw);
+    if (!Array.isArray(entries) || entries.length === 0 || entries.length > 64) {
+        throw new Error('cem.ssr.resume_template_import_bounds');
+    }
+    const receipts = new Map<string, SourceReceipt>();
+    let totalBytes = 0;
+    for (const entry of entries) {
+        const receipt = sourceReceipt(entry, 64 * 1024);
+        totalBytes += receipt.byteLength;
+        if (receipt.contentType !== 'text/cem-ml' || receipts.has(receipt.url) || totalBytes > 1024 * 1024) {
+            throw new Error('cem.ssr.resume_template_import_identity');
+        }
+        receipts.set(receipt.url, receipt);
+    }
+    return receipts;
 }
 
 export function collectSsrStylesheetReceipts(owners: readonly HTMLElement[]): SourceReceipt[] {

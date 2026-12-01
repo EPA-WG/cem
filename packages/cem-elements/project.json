@@ -38,6 +38,7 @@
             "options": {
                 "commands": [
                     "node packages/cem_ql/tests/verify-ssr-config-hydration.mjs",
+                    "node packages/cem_ql/tests/verify-ssr-template-modules.mjs",
                     "node packages/cem_ql/tests/verify-ssr-canonical-hydration.mjs"
                 ],
                 "parallel": false,

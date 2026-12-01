@@ -1559,6 +1559,7 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
         declarations: readonly HTMLElement[],
         payloads: readonly { host: HTMLElement; bytes: Uint8Array }[],
         stylesheets?: [string, Uint8Array, true?][],
+        modules?: [string, Uint8Array][],
     ) => {
         const styleInputs: Uint8Array[] = [];
         let declarationBytes = 0;
@@ -1570,7 +1571,7 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
         }
         const proof = await withDomCapture(host, limits, handle =>
             admitCapturedCanonicalSsrHost(handle, tag, version, source, JSON.stringify(nested), styleInputs,
-                payloads.map(({host, bytes}) => [domKey(host), bytes]), stylesheets));
+                payloads.map(({host, bytes}) => [domKey(host), bytes]), stylesheets, modules));
         type ControlProof = { sourceKey: string; formKey: string | null; payloadKey?: string; sliceOwner?: string };
         const { participants } = JSON.parse(proof) as { participants: { decision: 'adopt' | 'render-on-load'; instanceId: string; declarationVersion: string | null; sourceKey: string; instanceStylesheets: boolean; stateful: boolean; controls?: ControlProof[] }[] };
         if (participants.length !== members.length || participants.some((decision, index) => decision.sourceKey !== domKey(members[index]))) {

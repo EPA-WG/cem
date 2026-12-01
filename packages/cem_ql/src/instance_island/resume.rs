@@ -66,6 +66,8 @@ struct Group<'a> {
     payload_reads: BTreeMap<String, Vec<u8>>,
     stylesheet_reads: StylesheetReads,
     declaration_contexts: BTreeMap<String, Option<String>>,
+    module_reads: BTreeMap<String, Vec<u8>>,
+    used_modules: BTreeSet<String>,
 }
 
 struct ParentInput<'a> {
@@ -183,7 +185,7 @@ pub fn admit_group_with_stylesheet_reads(
 ) -> Result<NativeSsrGroup, String> {
     admit_group_with_stylesheet_grants(
         host, tag, current_version, source, nested, declaration_nodes, payload_reads,
-        stylesheet_reads, &BTreeSet::new(), c,
+        stylesheet_reads, &BTreeSet::new(), BTreeMap::new(), c,
     )
 }
 
@@ -197,6 +199,7 @@ pub(crate) fn admit_group_with_stylesheet_grants(
     payload_reads: BTreeMap<String, Vec<u8>>,
     stylesheet_reads: BTreeMap<String, Vec<u8>>,
     stylesheet_grants: &BTreeSet<String>,
+    module_reads: BTreeMap<String, Vec<u8>>,
     c: &OperationControl,
 ) -> Result<NativeSsrGroup, String> {
     let mut source_bytes = source.len();
@@ -229,6 +232,8 @@ pub(crate) fn admit_group_with_stylesheet_grants(
         payload_reads,
         stylesheet_reads,
         declaration_contexts: BTreeMap::new(),
+        module_reads,
+        used_modules: BTreeSet::new(),
     };
     for declaration in nested {
         source_bytes = source_bytes.saturating_add(declaration.source.len());
@@ -267,12 +272,51 @@ pub(crate) fn admit_group_with_stylesheet_grants(
     }
     island::bounded_root(host, c)?;
     group.admit_member(host, tag, current_version, source, None, 0, c)?;
-    if !group.payload_reads.is_empty() || !group.stylesheet_reads.all_used() {
+    if !group.payload_reads.is_empty() || !group.stylesheet_reads.all_used()
+        || group.module_reads.len() != group.used_modules.len()
+    {
         return Err(fail());
     }
     Ok(NativeSsrGroup {
         participants: group.participants,
     })
+}
+
+fn verify_template_modules(
+    source: &str,
+    base: &str,
+    raw: &str,
+    options: &CompileTemplateOptions,
+    reads: &BTreeMap<String, Vec<u8>>,
+    used: &mut BTreeSet<String>,
+) -> Result<crate::render::TemplateArtifact, String> {
+    use crate::ssr_modules::{self, MAX_MODULE_BYTES, MAX_MODULES, MODULE_TYPE};
+    let fail = || "cem.ssr.resume_template_import_identity".to_owned();
+    if raw.len() > 64 * 1024 {
+        return Err(fail());
+    }
+    let entries: Vec<SourceReceipt> = serde_json::from_str(raw).map_err(|_| fail())?;
+    if entries.is_empty() || entries.len() > MAX_MODULES {
+        return Err(fail());
+    }
+    let mut receipts = BTreeMap::new();
+    for receipt in entries {
+        if receipts.insert(receipt.url.clone(), receipt).is_some() {
+            return Err(fail());
+        }
+    }
+    let artifact = ssr_modules::compile(source, base, options, &mut |url| {
+        let receipt = receipts.remove(url).ok_or_else(fail)?;
+        let bytes = reads.get(url).ok_or_else(fail)?;
+        receipt.check_bytes(bytes, MODULE_TYPE, MAX_MODULE_BYTES)?;
+        let text = std::str::from_utf8(bytes).map_err(|_| fail())?;
+        used.insert(url.to_owned());
+        Ok(text.to_owned())
+    })?;
+    if !receipts.is_empty() {
+        return Err(fail());
+    }
+    Ok(artifact)
 }
 
 // HTML materializes native reference occurrences as their targets. Restore
@@ -565,15 +609,25 @@ impl Group<'_> {
             &mut self.stylesheet_reads,
             c,
         )?;
-        let artifact = compile_template(
-            source,
-            &CompileTemplateOptions {
-                host_bindings: data.bindings.keys().cloned().collect(),
-                source_uri: Some("cem-resume:declaration".into()),
-                ..Default::default()
-            },
-        );
-        if artifact.module_map.is_some()
+        let options = CompileTemplateOptions {
+            host_bindings: data.bindings.keys().cloned().collect(),
+            source_uri: Some("cem-resume:declaration".into()),
+            ..Default::default()
+        };
+        let manifest = declaration.map(island::attrs).transpose()?
+            .and_then(|attributes| attributes.get(crate::ssr_modules::MODULES_ATTRIBUTE).cloned());
+        let artifact = if let Some(raw) = manifest.as_deref() {
+            let node = crate::eval::retained_cem_node(host).ok_or_else(fail)?;
+            let owner = node.owner();
+            let base = owner.base_uri().ok_or_else(fail)?;
+            verify_template_modules(source, base, raw, &options, &self.module_reads, &mut self.used_modules)?
+        } else {
+            if crate::declaration_artifact::has_external_template_imports(source, "cem-resume:declaration") {
+                return Err("cem.ssr.resume_template_import_receipt_missing".into());
+            }
+            compile_template(source, &options)
+        };
+        if (manifest.is_none() && artifact.module_map.is_some())
             || artifact.requires_legacy_runtime_resources()
             || artifact
                 .diagnostics

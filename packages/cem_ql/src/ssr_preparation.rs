@@ -251,7 +251,7 @@ fn prepare_inline_dce_mode(
             "A marked island selects resume; first-connection preparation cannot recapture it",
         ));
     }
-    let retained = compile_source(&page, &elements, template, stylesheet_coordination, control)?;
+    let retained = compile_source(&page, &elements, template, stylesheet_coordination, control, None)?;
     check(&page, control)?;
     let mut usage = page.usage();
     usage.instances = 1;
@@ -375,6 +375,7 @@ fn compile_source(
     template: AstNodeId,
     stylesheet_coordination: bool,
     control: &OperationControl,
+    modules: Option<&mut crate::ssr_modules::ReadModule<'_>>,
 ) -> Result<Arc<RetainedTemplate>, Vec<Diagnostic>> {
     let tree = &elements.tree;
     let source = elements.inline_cem_template_source(template).map_err(|_| {
@@ -404,10 +405,22 @@ fn compile_source(
         source_uri: Some(tree.source_uri().into()),
         ..Default::default()
     };
-    let compiled =
+    let module_backed = crate::declaration_artifact::has_external_template_imports(
+        source.text(),
+        tree.source_uri(),
+    );
+    let compiled = if module_backed {
+        let fail = |error: &str| problem(
+            page, Some(tree), Some(template), "cem.ssr.template_import", error,
+        );
+        let read = modules.ok_or_else(|| fail("External CEMT imports require a bounded SSR reader"))?;
+        crate::ssr_modules::compile(source.text(), &page.route().document_base_url, &options, read)
+            .map_err(|error| fail(&error))?
+    } else {
         crate::render::compile_template_with_source_map(source.text(), &options, &|range| {
             source.source_map_for_range(range)
-        });
+        })
+    };
     check(page, control)?;
     if compiled
         .diagnostics
@@ -431,18 +444,15 @@ fn compile_source(
         return Err(errors);
     }
     if (!stylesheet_coordination && !compiled.stylesheets.is_empty())
-        || compiled.module_map.is_some()
-        || crate::declaration_artifact::has_external_template_imports(
-            source.text(),
-            tree.source_uri(),
-        )
+        || (!module_backed && compiled.module_map.is_some())
+        || (module_backed && compiled.requires_legacy_runtime_resources())
     {
         return Err(problem(
             page,
             Some(tree),
             Some(template),
             "cem.ssr.inline_template_unsupported",
-            "Stylesheets, module maps and external modules need a later admitted closure",
+            "Unsupported stylesheet, unconsumed module map or legacy template resource",
         ));
     }
     Ok(Arc::new(RetainedTemplate::new(compiled)))
@@ -459,6 +469,7 @@ pub(crate) struct InlineDefinition {
     pub shared_scope: Option<String>,
     pub stylesheet_coordination: bool,
     pub external: Option<Arc<super::ssr_page::ExternalDeclarationLease>>,
+    pub module_receipts: Vec<crate::ssr_browser_resources::SourceReceipt>,
 }
 pub(crate) fn compile_inline_definition(
     page: &CemSsrPageArtifact,
@@ -466,6 +477,7 @@ pub(crate) fn compile_inline_definition(
     declaration: AstNodeId,
     control: &OperationControl,
     stylesheet_coordination: bool,
+    modules: Option<&mut crate::ssr_modules::ReadModule<'_>>,
 ) -> Result<InlineDefinition, Vec<Diagnostic>> {
     let header = declaration_header(
         elements,
@@ -479,6 +491,7 @@ pub(crate) fn compile_inline_definition(
         header.template,
         stylesheet_coordination,
         control,
+        modules,
     )?;
     Ok(InlineDefinition {
         source: elements.tree.clone(),
@@ -491,6 +504,7 @@ pub(crate) fn compile_inline_definition(
         shared_scope: header.root.get("scope").cloned(),
         stylesheet_coordination,
         external: None,
+        module_receipts: vec![],
     })
 }
 pub(crate) struct InlineParticipantSelection {

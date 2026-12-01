@@ -145,6 +145,8 @@ struct ResourceInput {
     stylesheet: Option<(usize, String)>,
     #[serde(skip_serializing_if = "Option::is_none")]
     css_asset: Option<CssAssetInput>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    module_bytes: Option<usize>,
 }
 #[derive(Clone, PartialEq, Eq, serde::Serialize)]
 struct CssAssetInput {
@@ -162,8 +164,78 @@ impl ResourceInput {
             payload_bytes: Some(input.byte_length),
             stylesheet: None,
             css_asset: None,
+            module_bytes: None,
         }
     }
+}
+fn prepare_module_definition(
+    page: &CemSsrPageArtifact,
+    elements: &RetainedElementImport,
+    declaration: AstNodeId,
+    control: &OperationControl,
+    read: &mut SsrResourceReader<'_>,
+    resources: &mut PageResources,
+    usage: &mut cem_ml::ssr_artifact::SsrExecutionUsage,
+) -> Result<InlineDefinition, Vec<Diagnostic>> {
+    use crate::{ssr_browser_resources::SourceReceipt, ssr_modules::{MAX_CLOSURE_BYTES, MAX_MODULE_BYTES, MAX_MODULES, MODULE_TYPE}};
+    use cem_ml::resolver::{ResolveDirection, ResolvePurpose, ResolveRequest};
+    let origin = elements.tree.node_source_map(declaration);
+    let mut receipts = Vec::new();
+    let mut memory = Vec::new();
+    let mut load = |url: &str| {
+        let limit = (page.policy().max_total_bytes - usage.total_bytes)
+            .min(MAX_MODULE_BYTES as u64) as usize;
+        if limit == 0 || usage.resources >= page.policy().max_resources {
+            return Err("SSR template import resource budget exhausted".into());
+        }
+        let request = ResolveRequest::new(url, ResolvePurpose::SsrResource, ResolveDirection::Read)
+            .with_content_type_hint(MODULE_TYPE);
+        let (response, buffer) = read(&request, limit, origin.as_ref())?;
+        if response.uri != url || response.bytes.len() > limit
+            || response.content_type.as_deref().map(cem_ml::schema::registry::content_type_essence).as_deref() != Some(MODULE_TYPE)
+        {
+            return Err(format!("SSR template import requires the exact {MODULE_TYPE} response for {url}"));
+        }
+        let text = String::from_utf8(response.bytes)
+            .map_err(|_| format!("SSR template import must be UTF-8: {url}"))?;
+        let hash = ContentHash::from_blake3(text.as_bytes());
+        let input = ResourceInput {
+            resolved_uri: url.into(),
+            content: hash.clone(),
+            declaration_bytes: None,
+            payload_bytes: None,
+            stylesheet: None,
+            css_asset: None,
+            module_bytes: Some(text.len()),
+        };
+        if resources.inputs.get(url).is_some_and(|old| old != &input) {
+            return Err(format!("SSR template import identity changed: {url}"));
+        }
+        if !resources.inputs.contains_key(url) {
+            let admitted = resources.inputs.values().filter_map(|input| input.module_bytes);
+            if admitted.clone().count() >= MAX_MODULES
+                || admitted.sum::<usize>() + text.len() > MAX_CLOSURE_BYTES
+            {
+                return Err("SSR page template dependencies exceed browser admission bounds".into());
+            }
+        }
+        let workspace = control.charge_memory(ROOT_EXECUTION_SCOPE_ID,
+            text.len().saturating_mul(128).saturating_add(1024) as u64, origin.clone())
+            .map_err(|_| "SSR template import workspace refused")?;
+        memory.extend([buffer, workspace]);
+        resources.inputs.insert(url.into(), input);
+        usage.resources += 1;
+        usage.total_bytes += text.len() as u64;
+        receipts.push(SourceReceipt::new(url, MODULE_TYPE, text.len(), &hash));
+        Ok(text)
+    };
+    let mut definition = compile_inline_definition(page, elements, declaration, control, true, Some(&mut load))?;
+    if serde_json::to_vec(&receipts).map_or(true, |raw| raw.len() > 64 * 1024) {
+        return Err(problem(page, Some(&elements.tree), Some(declaration),
+            "cem.ssr.template_import", "SSR template receipt exceeds browser admission bounds"));
+    }
+    definition.module_receipts = receipts;
+    Ok(definition)
 }
 impl PageResources {
     fn verify_stylesheet_assets(
@@ -273,6 +345,7 @@ impl PageResources {
                             declaration_bytes: None,
                             payload_bytes: None,
                             stylesheet: None,
+                            module_bytes: None,
                             css_asset: Some(CssAssetInput {
                                 byte_length: size,
                                 mime: mime.into(),
@@ -614,8 +687,10 @@ fn prepare_inline_page_mode(
                 usage.resources += 1;
                 usage.total_bytes += lease.bytes() as u64;
                 definition
+            } else if let (Some(resources), Some(read)) = (resources.as_mut(), read.as_deref_mut()) {
+                prepare_module_definition(&page, &elements, id, control, read, resources, &mut usage)?
             } else {
-                compile_inline_definition(&page, &elements, id, control, resources.is_some())?
+                compile_inline_definition(&page, &elements, id, control, resources.is_some(), None)?
             };
             if matches!(definition.tag.as_str(), "cem-element" | "cem-application" | "browser-policy")
                 || definitions.contains_key(&definition.tag)
@@ -1203,6 +1278,7 @@ impl InlinePageCoordinator {
                         .unwrap_or_else(|| "text/css".into()),
                 )),
                 css_asset: None,
+                module_bytes: None,
             };
             let resources = self.resources.as_ref().unwrap();
             if resources

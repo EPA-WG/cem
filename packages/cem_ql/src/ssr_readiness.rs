@@ -136,6 +136,16 @@ impl ReadyInlinePage {
         });
         declarations.chain(payloads).collect()
     }
+    pub fn browser_module_manifests(&self) -> impl Iterator<Item = (AstNodeId, &'static str, String)> + '_ {
+        self.settled.definitions.values().filter_map(|definition| {
+            if definition.module_receipts.is_empty() || !self.context.versions.contains_key(&definition.tag) {
+                return None;
+            }
+            let manifest = serde_json::to_string(&definition.module_receipts)
+                .expect("native template receipts serialize");
+            Some((definition.declaration, crate::ssr_modules::MODULES_ATTRIBUTE, manifest))
+        })
+    }
     pub fn browser_stylesheet_manifests(&self) -> Vec<(AstNodeId, String)> {
         let Some(resources) = &self.settled.resources else {
             return vec![];
@@ -658,6 +668,16 @@ fn validate(
     let mut resources = 0u32;
     let mut bytes = settled.page.authored_page_byte_length();
     for (tag, definition) in &settled.definitions {
+        for receipt in &definition.module_receipts {
+            let witness = settled.resources.as_ref()
+                .and_then(|resources| resources.inputs.get(&receipt.url))
+                .ok_or_else(|| refused("source_lease"))?;
+            if witness.module_bytes != Some(receipt.byte_length) || witness.content.hex != receipt.hash {
+                return Err(refused("source_lease"));
+            }
+            resources = resources.checked_add(1).ok_or_else(|| refused("accounting"))?;
+            bytes = bytes.checked_add(receipt.byte_length as u64).ok_or_else(|| refused("accounting"))?;
+        }
         let Some(lease) = &definition.external else {
             continue;
         };

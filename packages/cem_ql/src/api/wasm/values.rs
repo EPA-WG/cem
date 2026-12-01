@@ -578,7 +578,7 @@ pub fn admit_canonical_ssr_host(
         let values = decode_ssr_capture(bytes, control)?;
         let [host] = values.items.as_slice() else { return Err(JsValue::from_str("cem.ssr.resume_host")) };
         Ok(host.clone())
-    }, tag, version, source, nested_json, declarations, None, None)
+    }, tag, version, source, nested_json, declarations, None, None, None)
 }
 
 #[wasm_bindgen(js_name = "verifyCanonicalSsrDeclaration")]
@@ -602,13 +602,14 @@ pub fn verify_canonical_ssr_declaration(
 pub fn admit_captured_canonical_ssr_host(
     id: u32, tag: &str, version: &str, source: &str, nested_json: String,
     declarations: js_sys::Array, payloads: Option<js_sys::Array>, stylesheets: Option<js_sys::Array>,
+    modules: Option<js_sys::Array>,
 ) -> Result<String, JsValue> {
     let _native = cem_ml::runtime_admission::admit(false).map_err(JsValue::from_str)?;
     let (capture, _memory, _) = DOM_CAPTURES.with(|s| s.borrow_mut().remove(&id))
         .ok_or_else(|| JsValue::from_str("Unknown DOM capture"))?;
     prove_canonical_ssr_host(0, |_| {
         captured_container(capture.finish_literal_namespaces().map_err(|e| JsValue::from_str(&e))?)
-    }, tag, version, source, Some(nested_json), Some(declarations), payloads, stylesheets)
+    }, tag, version, source, Some(nested_json), Some(declarations), payloads, stylesheets, modules)
 }
 
 fn decode_ssr_capture(
@@ -626,6 +627,7 @@ fn prove_canonical_ssr_host(
     declarations: Option<js_sys::Array>,
     payloads: Option<js_sys::Array>,
     stylesheets: Option<js_sys::Array>,
+    modules: Option<js_sys::Array>,
 ) -> Result<String, JsValue> {
     use crate::ssr_browser_resume::{admit, admit_group_with_stylesheet_grants, NestedDeclaration};
 
@@ -691,7 +693,23 @@ fn prove_canonical_ssr_host(
                 || css_inputs.insert(url, bytes).is_some() { return Err(fail()); }
         }
     }
-    let input_bytes = [host_bytes, source.len(), tag.len(), version.len(), nested_bytes, declaration_bytes, payload_bytes, css_bytes]
+    let mut module_inputs = std::collections::BTreeMap::new();
+    let mut module_bytes = 0usize;
+    if let Some(entries) = modules {
+        use crate::ssr_modules::{MAX_CLOSURE_BYTES, MAX_MODULE_BYTES, MAX_MODULES};
+        let fail = || JsValue::from_str("cem.ssr.resume_template_import_bounds");
+        if entries.length() as usize > MAX_MODULES { return Err(fail()); }
+        for entry in entries.iter() {
+            let entry = entry.dyn_into::<js_sys::Array>()?;
+            if entry.length() != 2 { return Err(fail()); }
+            let url = entry.get(0).as_string().filter(|s| s.len() <= 4096).ok_or_else(fail)?;
+            let bytes = entry.get(1).dyn_into::<js_sys::Uint8Array>()?;
+            module_bytes += bytes.length() as usize;
+            if bytes.length() as usize > MAX_MODULE_BYTES || module_bytes > MAX_CLOSURE_BYTES
+                || module_inputs.insert(url, bytes).is_some() { return Err(fail()); }
+        }
+    }
+    let input_bytes = [host_bytes, source.len(), tag.len(), version.len(), nested_bytes, declaration_bytes, payload_bytes, css_bytes, module_bytes]
         .into_iter().fold(0usize, usize::saturating_add);
     let _memory = cem_ml::runtime_memory::admit_input(input_bytes).map_err(|e| JsValue::from_str(e.0))?;
     let control = cem_ml::operation_control::OperationControl::default();
@@ -707,7 +725,8 @@ fn prove_canonical_ssr_host(
         }
         let payload_reads = payload_inputs.into_iter().map(|(key, bytes)| (key, bytes.to_vec())).collect();
         let stylesheet_reads = css_inputs.into_iter().map(|(url, bytes)| (url, bytes.to_vec())).collect();
-        let group = admit_group_with_stylesheet_grants(&host, tag, version, source, &declarations, &nodes, payload_reads, stylesheet_reads, &css_grants, &control)
+        let module_reads = module_inputs.into_iter().map(|(url, bytes)| (url, bytes.to_vec())).collect();
+        let group = admit_group_with_stylesheet_grants(&host, tag, version, source, &declarations, &nodes, payload_reads, stylesheet_reads, &css_grants, module_reads, &control)
             .map_err(|e| JsValue::from_str(&e))?;
         serde_json::to_string(&group)
     } else {

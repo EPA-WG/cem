@@ -23,8 +23,9 @@ can load external CSS imports through explicit public-URL read maps or pinned
 network grants. HTML, explicit CEM-ML pages and opted-in `.cem.md` converge on
 the native page owner. A mixed config graph can use the packaged template by
 its reserved URI and publish HTML, reports and source maps in one CLI
-transaction. Scoped module-map and external template closure, general
-component participants and the `ssr` shorthand remain future work.
+transaction. Inline declarations can use bounded static CEMT imports with scoped
+module maps. External map documents, module closures on external declarations,
+general component participants and the `ssr` shorthand remain future work.
 
 **Applies to:** `cem-ml`, CEMT transform graphs, `cem-elements`, Edge/SSR
 hosts, browser hydration, HTML/CEM-ML/Markdown page sources, and repository demo
@@ -1119,6 +1120,24 @@ adoption. The native comparison render must agree with the live range.
 Missing resources, changed bytes or stale DOM leave the server-rendered
 nodes and markers in place. This profile covers standalone passive external
 declarations and CEM-ML payloads.
+
+Passive inline CEMT declarations in the document-body registry can import
+UTF-8 `text/cem-ml` modules through the same explicit resource reader. The page base resolves the inline declaration's
+map. Each imported module uses its own public URL as the next map base and
+inherits its containing frames. Within a frame, the most specific matching
+referrer scope supplies the first candidate, followed by the frame default.
+The shared template resolver preserves precedence for the containing frame.
+A nested map supplies names that the containing frames leave unresolved.
+
+The native compiler retains an exact URL and byte receipt for every module
+and charges the closure to the original page's resource, byte and CPU limits.
+It refuses cycles, conflicting scope paths, excess depth and nonpublic URLs.
+The browser re-resolves each import before reading candidate bytes, checks
+both the declaration and each participant's current application grant, and
+compares the verified closure in the native hydration proof. Changed bytes,
+missing grants or an unexpected resolution leave the server-rendered nodes
+and proof markers in place. Browser cross-origin grants use the existing
+exact URL and `text/cem-ml` contract.
 
 The HTML export also attaches import receipts to declaration elements and
 instance islands. Browser adoption replays verified stylesheet imports

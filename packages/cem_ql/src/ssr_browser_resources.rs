@@ -55,7 +55,7 @@ pub(crate) fn stylesheet_asset(
     Ok(Some((uri, mime)))
 }
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SourceReceipt {
     pub url: String,

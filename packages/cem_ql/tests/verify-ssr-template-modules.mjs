@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, firefox } from 'playwright';
+
+const workspace = fileURLToPath(new URL('../../../', import.meta.url));
+const runtime = '/packages/cem-elements/dist/';
+const temp = await mkdtemp(path.join(os.tmpdir(), 'cem-ssr-template-modules-'));
+const cli = path.join(workspace, `dist/target/cem_ml_cli/debug/cem-ml${process.platform === 'win32' ? '.exe' : ''}`);
+const pages = new Map();
+const resourceReads = [];
+const sources = new Map();
+let pageOrigin;
+function serve(handler) {
+    const server = http.createServer((request, response) => {
+        const url = new URL(request.url, 'http://localhost');
+        handler(url, request, response).catch(() => response.writeHead(500).end());
+    });
+    return {
+        start: async () => {
+            await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+            return `http://127.0.0.1:${server.address().port}`;
+        },
+        stop: () => new Promise(resolve => server.close(resolve)),
+    };
+}
+const pageServer = serve(async (url, _request, response) => {
+    if (pages.has(url.pathname)) {
+        response.writeHead(200, { 'Content-Type': 'text/html' }).end(pages.get(url.pathname));
+    } else if (url.pathname.startsWith(runtime)) {
+        const file = path.resolve(workspace, '.' + url.pathname);
+        assert.ok(file.startsWith(path.join(workspace, runtime.slice(1))));
+        response.writeHead(200, { 'Content-Type': file.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' })
+            .end(await readFile(file));
+    } else {
+        response.writeHead(404).end();
+    }
+});
+const resourceServer = serve(async (url, request, response) => {
+    resourceReads.push({ path: url.pathname, cookie: request.headers.cookie });
+    const body = sources.get(url.pathname);
+    if (body === undefined) {
+        response.writeHead(404).end();
+        return;
+    }
+    response.writeHead(200, { 'Content-Type': 'text/cem-ml', 'Access-Control-Allow-Origin': pageOrigin }).end(body);
+});
+
+function transform(origin, readMap = false) {
+    const args = ['transform', '--config', 'graph.cem', '--no-color'];
+    if (readMap) args.push('--resolver-read-map', `${origin}/=${path.join(temp, 'mirror')}`);
+    const result = spawnSync(cli, args, { cwd: temp, encoding: 'utf8' });
+    assert.ifError(result.error);
+    return result;
+}
+
+async function observe(browser, url, grants, mode) {
+    const page = await browser.newPage();
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    try {
+        await page.goto(url);
+        const observation = await page.evaluate(async ({ grants, mode }) => {
+            const { CemElementRuntime } = await import('/packages/cem-elements/dist/lib/cem-elements.js');
+            const outer = document.querySelector('x-module-outer');
+            const originalChild = outer.querySelector('x-module-inner');
+            const originalOutput = originalChild?.querySelector('article');
+            const content = originalOutput?.outerHTML;
+            const markers = [...outer.querySelectorAll('template[data-cem-ssr-profile]')];
+            const runtime = new CemElementRuntime({
+                ssrCrossOriginReads: grants,
+                processingWorkerFactory: () => { throw new Error('Use main-thread runtime'); },
+            });
+            runtime.install(window);
+            for (const declaration of document.querySelectorAll('cem-element')) {
+                await runtime.whenDeclarationSettled(declaration);
+            }
+            await runtime.whenRenderSettled(outer);
+            const child = outer.querySelector('x-module-inner');
+            if (mode === 'client' && !child) throw new Error(JSON.stringify(runtime.diagnosticsFor(outer)));
+            if (child) await runtime.whenRenderSettled(child);
+            const article = child?.querySelector('article');
+            return {
+                text: [...(article?.querySelectorAll('strong') ?? [])].map(node => node.textContent),
+                retained: !!originalOutput && originalChild === child && originalOutput === article,
+                unchanged: article?.outerHTML === content,
+                markers: markers.map(node => node.hasAttribute('data-cem-ssr-profile')),
+                diagnostics: [...runtime.diagnosticsFor(outer), ...runtime.diagnosticsFor(child ?? outer)]
+                    .map(({ code, message }) => [code, message]),
+            };
+        }, { grants, mode });
+        assert.deepEqual(pageErrors, []);
+        return observation;
+    } finally {
+        await page.close();
+    }
+}
+
+try {
+    pageOrigin = await pageServer.start();
+    const resourceOrigin = await resourceServer.start();
+    const modules = {
+        '/outer.cemt': '{module | {template @name=get @visibility=public | {body | {strong | Outer}}}}',
+        '/nested/entry.cemt': '{module-map | {scope @prefix="./" | {import @specifier=leaf @target="./must-not-read.cemt"}{import @specifier=local @target="./local.cemt"}}}'
+            + '{module | {import @as=leaf @src=leaf}{import @as=local @src=local}{template @name=get @visibility=public | {body | {call @from=leaf @template=get}{call @from=local @template=get}}}}',
+        '/nested/value.cemt': '{module | {template @name=get @visibility=public | {body | {strong | Inner}}}}',
+        '/nested/local.cemt': '{module | {template @name=get @visibility=public | {body | {strong | Local}}}}',
+    };
+    for (const [url, text] of Object.entries(modules)) {
+        const file = path.join(temp, 'mirror', url.slice(1));
+        await mkdir(path.dirname(file), { recursive: true });
+        await writeFile(file, text);
+        sources.set(url, text);
+    }
+    const body = '<cem-element tag="x-module-outer" version="1.2.3">'
+        + '<template id="x-module-outer" type="text/cem-ml">{section | {x-module-inner}}</template>'
+        + '</cem-element><cem-element tag="x-module-inner" version="1.2.3">'
+        + '<template id="x-module-inner" type="text/cem-ml">'
+        + `{module-map | {import @specifier=leaf @target="${resourceOrigin}/outer.cemt"}{import @specifier=entry @target="${resourceOrigin}/nested/entry.cemt"}{scope @prefix="${resourceOrigin}/nested/" | {import @specifier=leaf @target="${resourceOrigin}/nested/value.cemt"}}}`
+        + '{module | {import @as=leaf @src=leaf}{import @as=entry @src=entry}'
+        + '{body | {article | {call @from=leaf @template=get}{call @from=entry @template=get}}}}'
+        + '</template></cem-element><x-module-outer></x-module-outer>';
+    const authored = `<!doctype html><html><head><title>Scoped modules</title></head><body>${body}</body></html>`;
+    await writeFile(path.join(temp, 'page.html'), authored);
+    const params = {
+        'page-url': `${pageOrigin}/published/`,
+        'consumer-versions': 'x-module-outer=1.9.0,x-module-inner=1.9.0',
+        'max-depth': 8, 'max-instances': 8, 'max-render-passes': 8, 'max-resources': 16,
+        'max-bytes': 1048576, 'wall-ms': 60000, 'cpu-ms': 10000,
+    };
+    await writeFile(path.join(temp, 'graph.cem'), `{run |
+        {import @id=page @src=page.html |
+          {transform @id=ssr @src="builtin:cem-elements/ssr-page.cemt" @entrypoint="ssr:render-page" |
+            ${Object.entries(params).map(([key, value]) => `{param @name=${key} @value="${value}"}`).join('\n')}
+            {export @id=html @out=out.html @content-type=text/html}
+            {export @id=summary @out=ready.json @content-type=application/vnd.cem.ssr-report+json}
+          }
+        }
+    }`);
+    const built = transform(resourceOrigin, true);
+    assert.equal(built.status, 0, built.stderr);
+    const output = await readFile(path.join(temp, 'out.html'), 'utf8');
+    const ready = await readFile(path.join(temp, 'ready.json'), 'utf8');
+    assert.match(output, /<strong>Outer<\/strong><strong>Inner<\/strong><strong>Local<\/strong>/u);
+    assert.match(output, /data-cem-ssr-modules=/u);
+    assert.equal(JSON.parse(ready).usage.resources, 4);
+    const denied = transform(resourceOrigin);
+    assert.notEqual(denied.status, 0, denied.stdout);
+    assert.match(denied.stderr, /cem\.ssr\.template_import/u);
+    assert.equal(await readFile(path.join(temp, 'out.html'), 'utf8'), output);
+    assert.equal(await readFile(path.join(temp, 'ready.json'), 'utf8'), ready);
+    assert.deepEqual(resourceReads, []);
+
+    pages.set('/published/', output);
+    pages.set('/client/', authored);
+    const grants = Object.keys(modules).map(url => ({
+        documentOrigin: pageOrigin, url: resourceOrigin + url, contentType: 'text/cem-ml',
+    }));
+    for (const engine of [chromium, firefox]) {
+        const browser = await engine.launch({ headless: true });
+        try {
+            const client = await observe(browser, pageOrigin + '/client/', [], 'client');
+            assert.deepEqual(client.text, ['Outer', 'Inner', 'Local'], JSON.stringify(client));
+            resourceReads.length = 0;
+            const matched = await observe(browser, pageOrigin + '/published/', grants, 'hydrate');
+            assert.deepEqual(matched.text, client.text);
+            assert.deepEqual(matched.diagnostics, []);
+            assert.equal(matched.retained, true);
+            assert.deepEqual(matched.markers, [false, false]);
+            assert.deepEqual(resourceReads.map(entry => entry.path), Object.keys(modules));
+            assert.ok(resourceReads.every(entry => entry.cookie === undefined));
+
+            for (const scenario of ['ungranted', 'stale', 'missing-receipt']) {
+                resourceReads.length = 0;
+                const granted = scenario === 'ungranted' ? grants.slice(0, -1) : grants;
+                if (scenario === 'missing-receipt') pages.set('/published/', output.replace(/ data-cem-ssr-modules="[^"]*"/u, ''));
+                if (scenario === 'stale') sources.set('/nested/local.cemt', modules['/nested/local.cemt'].replace('Local', 'Stale'));
+                const refused = await observe(browser, pageOrigin + '/published/', granted, 'hydrate');
+                sources.set('/nested/local.cemt', modules['/nested/local.cemt']);
+                pages.set('/published/', output);
+                assert.ok(refused.diagnostics.some(([code]) => code === 'cem-element.hydration_native_refused'), JSON.stringify(refused));
+                assert.equal(refused.retained && refused.unchanged, true, scenario);
+                assert.deepEqual(refused.markers, [true, true]);
+                assert.deepEqual(refused.text, client.text);
+                const expectedReads = scenario === 'missing-receipt' ? []
+                    : scenario === 'ungranted' ? Object.keys(modules).slice(0, -1) : Object.keys(modules);
+                assert.deepEqual(resourceReads.map(entry => entry.path), expectedReads);
+                assert.ok(resourceReads.every(entry => entry.cookie === undefined));
+            }
+            console.log(`${engine.name()} ${browser.version()}: nested scoped imports match client render, stale/ungranted modules refuse hydration`);
+        } finally {
+            await browser.close();
+        }
+    }
+} finally {
+    await Promise.all([pageServer.stop(), resourceServer.stop()]);
+    await rm(temp, { recursive: true, force: true });
+}

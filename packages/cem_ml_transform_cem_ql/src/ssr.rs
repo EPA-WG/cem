@@ -604,6 +604,12 @@ impl TransformArtifactExporter for ReadyExporter {
                             source:tree.node_source_map(id).unwrap_or_default(),
                         });
                     }
+                    for (id, name, manifest) in artifact.ready.browser_module_manifests() {
+                        attributes.entry(id).or_default().push(cem_ml::projection::CemTreeAstAttribute {
+                            name:name.into(), value:Some(manifest),value_nodes:vec![],
+                            source:tree.node_source_map(id).unwrap_or_default(),
+                        });
+                    }
                     for (id, manifest) in artifact.ready.browser_stylesheet_manifests() {
                         attributes.entry(id).or_default().push(cem_ml::projection::CemTreeAstAttribute {
                             name:cem_ql::ssr_browser_resources::STYLESHEETS_ATTRIBUTE.into(),

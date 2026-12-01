@@ -148,7 +148,7 @@ pub(super) fn read_definition(
             "Expected a single external cem-element declaration",
         )
     })?;
-    let mut definition = compile_inline_definition(page, &elements, declaration, control, xhtml)?;
+    let mut definition = compile_inline_definition(page, &elements, declaration, control, xhtml, None)?;
     if definition.tag != tag
         || definition.version.as_deref() != Some(&version)
         || definition.shared_scope != attr(stub_tree, stub, "scope")
@@ -170,6 +170,7 @@ pub(super) fn read_definition(
             payload_bytes: None,
             stylesheet: None,
             css_asset: None,
+            module_bytes: None,
         },
         tree: elements.tree.clone(),
         declaration,

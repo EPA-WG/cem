@@ -116,9 +116,9 @@ import {
     decideCemDeclarationTemplateLanguage,
     type CemDeclarationTemplateLanguage,
 } from './legacy-xslt/template-language.js';
-import { collectSsrStylesheetReceipts, compileSsrCrossOriginReads, fetchSsrSource, readSsrSourceReceipt,
+import { collectSsrStylesheetReceipts, compileSsrCrossOriginReads, fetchSsrSource, readSsrModuleReceipts, readSsrSourceReceipt,
     type CemSsrCrossOriginReadGrant, type SsrNetworkLease,
-    SSR_DECLARATION_RECEIPT, SSR_PAYLOAD_RECEIPT, SSR_STYLESHEETS_RECEIPT, SSR_STYLESHEET_RESOURCE_TYPES } from './ssr-resource-proof.js';
+    SSR_DECLARATION_RECEIPT, SSR_PAYLOAD_RECEIPT, SSR_MODULES_RECEIPT, SSR_STYLESHEETS_RECEIPT, SSR_STYLESHEET_RESOURCE_TYPES } from './ssr-resource-proof.js';
 import { analyzeExternalDeclarationSourceFormat } from './external-declaration-source.js';
 import {
     CemDeclarationScopeError,
@@ -2658,6 +2658,14 @@ export class CemElementRuntime {
         this.installDeclarationStylesheets(effectiveDeclaration);
 
         if (this.retainedStylesheets && effectiveDeclaration.mode !== 'xslt') {
+            const document = declarationElement.ownerDocument;
+            const needsModuleProof = hasStaticTemplateImport(effectiveDeclaration.cemMlSource ?? '')
+                && (effectiveDeclaration.declarationElement.hasAttribute(SSR_MODULES_RECEIPT)
+                    || document.readyState === 'loading'
+                    || Array.from(document.getElementsByTagName(tag)).some(host =>
+                        directDataIslands(host).some(island => island.hasAttribute(NATIVE_SSR_PROFILE_ATTR))));
+            // A declaration-level preload would bypass the SSR consumer's grants.
+            if (needsModuleProof) return;
             return this.prepareRetainedStylesheets(effectiveDeclaration);
         }
 
@@ -4438,6 +4446,17 @@ export class CemElementRuntime {
                     if (groupPending) this.renderSettled.set(host, groupPending);
                     observeIsland(nested);
                 }
+                // Map metadata is inspected asynchronously before an inline declaration
+                // registers its tag. The entire captured group stays fenced while it settles.
+                const unavailable = new Set([...members.keys()].filter(host =>
+                    !this.declarationForInstance(host)).map(host => host.localName));
+                if (unavailable.size) {
+                    const document = instance.ownerDocument;
+                    const bodyDeclarations = Array.from(document.body?.children ?? []).filter(element =>
+                        element.localName === this.declarationTag && unavailable.has(element.getAttribute('tag') ?? ''));
+                    if (bodyDeclarations.length > 64) throw new Error('cem.ssr.resume_declarations');
+                    await Promise.all(bodyDeclarations.map(element => this.whenDeclarationSettled(element)));
+                }
                 const defaultScope = DEFAULT_SCOPE_POLICY_STAMP + (this.retainedStylesheets ? RETAINED_STYLESHEET_SCOPE_STAMP : '');
                 const source = compiled.cemMlSource;
                 if (!observer || source === null || this.scopePolicyStamp !== defaultScope
@@ -4525,9 +4544,52 @@ export class CemElementRuntime {
                     if (payloadBytes > this.nativeValueLimits.maxBytes) throw new Error('cem.ssr.resume_resource_bounds');
                     return [{ host, receipt, leases: authorize(receipt.url, [host]) }];
                 });
+                const moduleConsumers = new Map<CompiledDeclaration, HTMLElement[]>();
+                for (const { host, declaration } of participants) {
+                    if (!declaration.declarationElement.hasAttribute(SSR_MODULES_RECEIPT)) continue;
+                    if (declaration.sourceRef?.kind !== 'inline') throw new Error('cem.ssr.resume_template_import_profile');
+                    if (!moduleConsumers.has(declaration)) moduleConsumers.set(declaration, []);
+                    moduleConsumers.get(declaration)!.push(host);
+                }
+                const moduleReads = new Map<string, Uint8Array>();
+                let moduleBytes = 0;
                 const cssReads: [string, Uint8Array, true?][] = [];
                 if (cssProofs.length && !this.retainedStylesheets) throw new Error('cem.ssr.resume_stylesheets');
-                if (cssProofs.length || payloadProofs.length) resourceDeadline = setTimeout(() => resourceAbort.abort(), 5000);
+                if (cssProofs.length || payloadProofs.length || moduleConsumers.size) resourceDeadline = setTimeout(() => resourceAbort.abort(), 5000);
+                for (const [declaration, hosts] of moduleConsumers) {
+                    const element = declaration.declarationElement;
+                    const receipts = readSsrModuleReceipts(element.getAttribute(SSR_MODULES_RECEIPT)!);
+                    const support = this.renderSupport(declaration.declarationScope);
+                    const loader = this.declarationModuleLoader(declaration);
+                    await support.preflightCemMlTemplateModules(declaration.cemMlSource!, {
+                        ...loader,
+                        load: async url => {
+                            proofCurrent();
+                            const receipt = receipts.get(url);
+                            if (!receipt) throw new Error('cem.ssr.resume_template_import_identity');
+                            const leases = authorize(url, [element, ...hosts]);
+                            let bytes = moduleReads.get(url);
+                            if (!bytes) {
+                                moduleBytes += receipt.byteLength;
+                                if (moduleBytes > this.nativeValueLimits.maxBytes || moduleReads.size >= 64) {
+                                    throw new Error('cem.ssr.resume_template_import_bounds');
+                                }
+                                ({ bytes } = await fetchSsrSource(element.ownerDocument, receipt, ['text/cem-ml'],
+                                    this.ssrCrossOriginReads, resourceAbort.signal, leases));
+                                moduleReads.set(url, bytes);
+                            }
+                            const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+                            const hash = (await support.cemMlTemplateArtifactPayloadKey(text, 'dev')).sourceHash;
+                            if (bytes.byteLength !== receipt.byteLength || hash !== `cem-bin/1+blake3:${receipt.hash}`) {
+                                throw new Error('cem.ssr.resume_template_import_identity');
+                            }
+                            proofCurrent();
+                            receipts.delete(url);
+                            return text;
+                        },
+                    });
+                    if (receipts.size) throw new Error('cem.ssr.resume_template_import_identity');
+                }
                 for (const { receipt, leases } of cssProofs) {
                     proofCurrent();
                     const { bytes, crossOrigin } = await fetchSsrSource(instance.ownerDocument, receipt, SSR_STYLESHEET_RESOURCE_TYPES,
@@ -4546,11 +4608,12 @@ export class CemElementRuntime {
                     instance, compiled.producedTag, compiled.declarationVersion ?? '', source, this.nativeValueLimits,
                     [...members.keys()], [...nestedDeclarations.values()], declarations, payloads,
                     cssReads.length ? cssReads : undefined,
+                    moduleReads.size ? [...moduleReads] : undefined,
                 );
-                const resourceDependent = cssReads.length > 0 || payloads.length > 0 || compiled.sourceRef?.kind === 'url';
+                const resourceDependent = cssReads.length > 0 || payloads.length > 0 || moduleReads.size > 0 || compiled.sourceRef?.kind === 'url';
                 const statefulGroup = decisions.some(decision => decision.stateful);
                 if ((resourceDependent && decisions.some(decision => decision.decision !== 'adopt'))
-                    || (statefulGroup && (payloads.length > 0 || compiled.sourceRef?.kind === 'url'))) {
+                    || (statefulGroup && (payloads.length > 0 || moduleReads.size > 0 || compiled.sourceRef?.kind === 'url'))) {
                     throw new Error('cem.ssr.resume_resource_profile');
                 }
                 if (this.canonicalSsrAdmissions.get(instance) !== entry || !instance.isConnected) return;
@@ -4658,9 +4721,10 @@ export class CemElementRuntime {
                     this.dataRevisions.set(host, 0);
                     this.renderBounds.set(host, bounds);
                     if (decision.instanceStylesheets && !memberIsland.hasAttribute(SSR_STYLESHEETS_RECEIPT)) this.portableSsrInstanceStyles.add(host);
-                    if (cssReads.length) {
+                    const verifiedModules = moduleConsumers.has(declaration);
+                    if (cssReads.length || verifiedModules) {
                         this.verifiedSsrStylesheetContexts.set(host, host.getAttribute(STYLE_CONTEXT_ATTR));
-                        const cssScope = cssProofs.some(proof => cssConsumers.get(proof.receipt.url)?.has(host))
+                        const cssScope = verifiedModules || cssProofs.some(proof => cssConsumers.get(proof.receipt.url)?.has(host))
                             ? proofScopes.get(host)?.transport() : undefined;
                         const signal = cssScope?.signal;
                         if (signal) {

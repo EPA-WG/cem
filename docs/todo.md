@@ -821,17 +821,26 @@ through Phase 9 release governance.
       source profiles. Matching output retains the article and canonical island
       without rerendering. A tampered range keeps its nodes and refusal marker.
 
-- [ ] Extend the [whole-page SSR profile](cem-ml-cli-ssr-design.md) to scoped
-      module maps and external template imports. Prove that native resolution
-      and browser adoption select the same declaration and module under nested
-      scopes and refuse stale or ungranted dependencies. Keep this behind the
-      current Studio sample priorities.
+- [x] Admit scoped module maps and external CEMT imports for passive inline declarations
+      in the [whole-page SSR profile](cem-ml-cli-ssr-design.md). The
+      [CLI and browser fixture](../packages/cem_ql/tests/verify-ssr-template-modules.mjs)
+      covers a nested DCE group, a referrer scope overriding the default mapping,
+      owner precedence and the nested map's fallback. Chromium and Firefox
+      compare with the client render, retain the original nodes on adoption,
+      and refuse stale or ungranted modules. A CLI refusal preserves existing
+      HTML and readiness outputs.
 
 - [ ] Adopt the registered CEMT SSR participant contract for `cem-demo-element`.
       Define its island ownership and proof, use the shared settling lifecycle,
       and verify that its source view and live fragment adopt without an
       initial rebuild. Track additional resource and writer acceptance in the
       [full matrix](cem-ml-cli-ssr-design.md#15-acceptance-matrix).
+
+- [ ] Extend SSR module proof to authored document import maps, external map
+      documents, external declaration roots and stateful participant groups.
+      The inline CEMT profile retains
+      one document-body declaration registry. Nested DOM declaration registries
+      need ownership and resource-grant coverage before admission.
 
 ### Browser and CLI SSR follow-ups
 
