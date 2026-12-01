@@ -210,7 +210,7 @@ function install(input: InstanceStylesheetInstallationOptions | EmittedInstanceS
                 release();
                 return compilation.diagnostics;
             }
-            const installationOptions = { ...options, artifact: compilation.artifact, requireComplete: staged,
+            const installationOptions = { ...options, artifact: compilation.artifact, requireComplete: staged, applicationConsumer: element,
                 consumer: `instance:${options.instanceId}:${crypto.randomUUID()}`,
                 occurrences: (compilation.stylesheets ?? []).map((_, index) => ({ index, scope: { kind: 'instance' as const } })),
                 lease: { signal: controller.signal, release, commit },

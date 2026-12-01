@@ -1,4 +1,4 @@
-import { applicationModuleAuthority, type ApplicationModuleAuthority } from './internal/runtime-support/application-module-authority.js';
+import { applicationModuleAuthority, snapshotApplicationNetwork, type ApplicationModuleAuthority } from './internal/runtime-support/application-module-authority.js';
 import { applicationCssIsNetworkFree, checkApplicationAttribute, checkApplicationPreviewFrameAttribute, guardApplicationFrames, guardApplicationPlan } from './internal/runtime-support/application-publication-policy.js';
 import { applicationNetworkLease, applicationResources, resolveLocalStorage, type ApplicationLocation, type ResourceStorage } from './application-resources.js';
 import { isCemParameterElement, isCemParameterEvent } from './command-parameters.js';
@@ -115,7 +115,7 @@ import {
     type CemDeclarationTemplateLanguage,
 } from './legacy-xslt/template-language.js';
 import { collectSsrStylesheetReceipts, compileSsrCrossOriginReads, fetchSsrSource, readSsrSourceReceipt,
-    type CemSsrCrossOriginReadGrant,
+    type CemSsrCrossOriginReadGrant, type SsrNetworkLease,
     SSR_DECLARATION_RECEIPT, SSR_PAYLOAD_RECEIPT, SSR_STYLESHEETS_RECEIPT, SSR_STYLESHEET_RESOURCE_TYPES } from './ssr-resource-proof.js';
 import { analyzeExternalDeclarationSourceFormat } from './external-declaration-source.js';
 import {
@@ -136,7 +136,7 @@ import { CemStylesheetRegistry, type CemStylesheetConnection } from './internal/
 import type { CemStylesheetInstallationOptions } from './internal/runtime-support/stylesheet-installation.js';
 import { installInstanceStylesheets, stageInstanceStylesheets, prepareInstanceStylesheets, prepareEmittedInstanceStylesheets, type InstanceStylesheetInstallation } from './internal/runtime-support/instance-stylesheet-installation.js';
 import { CemCssDomPublicationQueue, type PreparedCssDomPublication } from './internal/runtime-support/css-dom-publication-queue.js';
-import { applicationStylesheetReader, readRetainedStylesheet } from './internal/runtime-support/stylesheet-reader.js';
+import { readRetainedStylesheet } from './internal/runtime-support/stylesheet-reader.js';
 import {
     createCemEdgeSsrHostRequestEnvelope,
     type CemEdgeSsrHostOperation,
@@ -1954,6 +1954,7 @@ export class CemElementRuntime {
     private readonly stylesheetReady = new WeakSet<HTMLElement>();
     private readonly instanceStylesheets = new WeakMap<HTMLElement, { key: string; installation: InstanceStylesheetInstallation; reported: boolean }>();
     private readonly portableSsrInstanceStyles = new WeakSet<HTMLElement>();
+    private readonly verifiedSsrStylesheetStops = new WeakMap<HTMLElement, { stop(): void; retire(): void }>();
     private readonly verifiedSsrStylesheetContexts = new WeakMap<HTMLElement, string | null>();
     private readonly reportedStylesheetDiagnostics = new WeakSet<object>();
     private readonly processingPoolPolicy?: CemProcessingPoolPolicy;
@@ -2677,7 +2678,7 @@ export class CemElementRuntime {
     ): Promise<void> {
         const ownerDocument = declarationElement.ownerDocument;
         let raw = declarationElement.getAttribute(SSR_DECLARATION_RECEIPT);
-        if (raw === null && ownerDocument.defaultView && ownerDocument.readyState === 'loading' && declarationElement.isConnected
+        if (ownerDocument.defaultView && ownerDocument.readyState === 'loading' && declarationElement.isConnected
             && reference.id === tag && declarationVersion) {
             // A registry stub can connect before the parser reaches its SSR hosts.
             await new Promise<void>(resolve => ownerDocument.addEventListener('DOMContentLoaded', () => resolve(), { once: true }));
@@ -2711,10 +2712,26 @@ export class CemElementRuntime {
                     || new URL(reference.path, document.baseURI).href !== receipt.url) {
                     throw new Error('cem.ssr.resume_declaration_resource');
                 }
+                const consumers = [...document.getElementsByTagName(tag)].filter(host =>
+                    directDataIslands(host).some(island => island.hasAttribute(NATIVE_SSR_PROFILE_ATTR)));
+                let authority: ApplicationModuleAuthority | undefined;
+                let transport: SsrNetworkLease | null = null;
+                for (const consumer of consumers) {
+                    try {
+                        const candidate = applicationModuleAuthority(declarationElement, consumer);
+                        const lease = candidate.transport();
+                        lease?.check(new URL(receipt.url), 'GET', 'omit');
+                        authority = candidate;
+                        transport = lease;
+                        break;
+                    } catch { /* A denied consumer cannot confer authority on another host. */ }
+                }
+                if (!authority) throw new Error('cem.ssr.resume_resource_authority');
                 const { bytes } = await fetchSsrSource(document, receipt, ['text/html', 'application/xhtml+xml'],
-                    this.ssrCrossOriginReads, controller.signal);
+                    this.ssrCrossOriginReads, controller.signal, transport ? [transport] : []);
                 const source = await this.renderSupport(declarationScope).verifyCanonicalSsrSource(
                     raw, bytes, tag, declarationVersion, scope);
+                authority.current();
                 assertCemDeclarationScopeActive(declarationScope);
                 if (declarationElement.ownerDocument !== document || !declarationElement.isConnected
                     || declarationElement.getAttribute(SSR_DECLARATION_RECEIPT) !== raw
@@ -4346,30 +4363,58 @@ export class CemElementRuntime {
                 });
                 const declarations = [...new Set(participants.map(({ declaration }) => declaration.declarationElement))];
                 const base = instance.ownerDocument.baseURI;
-                const cssReceipts = collectSsrStylesheetReceipts([...declarations, ...members.values()]);
-                const cssReads: [string, Uint8Array, true?][] = [];
-                if (cssReceipts.length) {
-                    if (!this.retainedStylesheets) throw new Error('cem.ssr.resume_stylesheets');
-                    resourceDeadline = setTimeout(() => resourceAbort.abort(), 5000);
-                    for (const receipt of cssReceipts) {
-                        const { bytes, crossOrigin } = await fetchSsrSource(instance.ownerDocument, receipt, SSR_STYLESHEET_RESOURCE_TYPES,
-                            this.ssrCrossOriginReads, resourceAbort.signal);
-                        cssReads.push(crossOrigin ? [receipt.url, bytes, true] : [receipt.url, bytes]);
+                const proofScopes = new Map<Element, ReturnType<typeof snapshotApplicationNetwork>>();
+                const authorize = (url: string, elements: readonly Element[]): SsrNetworkLease[] => {
+                    const leases: SsrNetworkLease[] = [];
+                    for (const element of elements) {
+                        let authority = proofScopes.get(element);
+                        if (!authority) proofScopes.set(element, authority = snapshotApplicationNetwork(element));
+                        const lease = authority.transport();
+                        if (!lease) continue;
+                        lease.check(new URL(url), 'GET', 'omit');
+                        leases.push(lease);
+                    }
+                    return leases;
+                };
+                const proofCurrent = () => { for (const scope of proofScopes.values()) scope.current(); };
+                const cssConsumers = new Map<string, Set<HTMLElement>>();
+                for (const { host, island: memberIsland, declaration } of participants) {
+                    const verified = this.verifiedSsrDeclarations.get(declaration.declarationElement);
+                    if (verified) authorize(readSsrSourceReceipt(verified.receipt, 64 * 1024).url, [declaration.declarationElement, host]);
+                    for (const { url } of collectSsrStylesheetReceipts([declaration.declarationElement, memberIsland])) {
+                        let consumers = cssConsumers.get(url);
+                        if (!consumers) cssConsumers.set(url, consumers = new Set());
+                        consumers.add(host);
                     }
                 }
-                const payloads: { host: HTMLElement; bytes: Uint8Array }[] = [];
+                const cssProofs = collectSsrStylesheetReceipts([...declarations, ...members.values()]).map(receipt =>
+                    ({ receipt, leases: authorize(receipt.url, [...cssConsumers.get(receipt.url)!]) }));
                 let payloadBytes = 0;
-                for (const { host, island: memberIsland } of participants) {
+                const payloadProofs = participants.flatMap(({ host, island: memberIsland }) => {
                     const raw = memberIsland.getAttribute(SSR_PAYLOAD_RECEIPT);
-                    if (raw === null) continue;
+                    if (raw === null) return [];
                     const receipt = readSsrSourceReceipt(raw, 32 * 1024);
                     payloadBytes += receipt.byteLength;
                     if (payloadBytes > this.nativeValueLimits.maxBytes) throw new Error('cem.ssr.resume_resource_bounds');
-                    resourceDeadline ??= setTimeout(() => resourceAbort.abort(), 5000);
+                    return [{ host, receipt, leases: authorize(receipt.url, [host]) }];
+                });
+                const cssReads: [string, Uint8Array, true?][] = [];
+                if (cssProofs.length && !this.retainedStylesheets) throw new Error('cem.ssr.resume_stylesheets');
+                if (cssProofs.length || payloadProofs.length) resourceDeadline = setTimeout(() => resourceAbort.abort(), 5000);
+                for (const { receipt, leases } of cssProofs) {
+                    proofCurrent();
+                    const { bytes, crossOrigin } = await fetchSsrSource(instance.ownerDocument, receipt, SSR_STYLESHEET_RESOURCE_TYPES,
+                        this.ssrCrossOriginReads, resourceAbort.signal, leases);
+                    cssReads.push(crossOrigin ? [receipt.url, bytes, true] : [receipt.url, bytes]);
+                }
+                const payloads: { host: HTMLElement; bytes: Uint8Array }[] = [];
+                for (const { host, receipt, leases } of payloadProofs) {
+                    proofCurrent();
                     const { bytes } = await fetchSsrSource(host.ownerDocument, receipt, ['text/cem-ml'],
-                        this.ssrCrossOriginReads, resourceAbort.signal);
+                        this.ssrCrossOriginReads, resourceAbort.signal, leases);
                     payloads.push({ host, bytes });
                 }
+                proofCurrent();
                 const decisions = await this.renderSupport(compiled.declarationScope).admitCanonicalSsrInstance(
                     instance, compiled.producedTag, compiled.declarationVersion ?? '', source, this.nativeValueLimits,
                     [...members.keys()], [...nestedDeclarations.values()], declarations, payloads,
@@ -4383,6 +4428,7 @@ export class CemElementRuntime {
                 }
                 if (this.canonicalSsrAdmissions.get(instance) !== entry || !instance.isConnected) return;
                 const assertCurrent = () => {
+                    proofCurrent();
                     if (changed || observer.takeRecords().length || compiled.declarationScope.disposed
                         || (resourceDependent && instance.ownerDocument.baseURI !== base)
                         || participants.some(({ host, declaration }) => !host.isConnected || !instance.contains(host)
@@ -4476,15 +4522,35 @@ export class CemElementRuntime {
                     const owner = identities.get(decision.instanceId)?.deref();
                     if (owner ? owner !== host : ++identityCount > 64) throw new Error('cem.ssr.resume_instance_identity');
                 }
+                assertCurrent();
                 observer.disconnect();
                 nativeSsrIds.set(document, identities);
-                for (const { host, island: memberIsland, declaration, decision, bounds, root, snapshot } of targets) {
+                for (const { host, island: memberIsland, declaration, decision, bounds, root, snapshot, styleNodes } of targets) {
                     identities.set(decision.instanceId, new WeakRef(host));
                     this.instanceIds.set(host, decision.instanceId);
                     this.dataRevisions.set(host, 0);
                     this.renderBounds.set(host, bounds);
                     if (decision.instanceStylesheets && !memberIsland.hasAttribute(SSR_STYLESHEETS_RECEIPT)) this.portableSsrInstanceStyles.add(host);
-                    if (cssReads.length) this.verifiedSsrStylesheetContexts.set(host, host.getAttribute(STYLE_CONTEXT_ATTR));
+                    if (cssReads.length) {
+                        this.verifiedSsrStylesheetContexts.set(host, host.getAttribute(STYLE_CONTEXT_ATTR));
+                        const cssScope = cssProofs.some(proof => cssConsumers.get(proof.receipt.url)?.has(host))
+                            ? proofScopes.get(host)?.transport() : undefined;
+                        const signal = cssScope?.signal;
+                        if (signal) {
+                            const stop = () => {
+                                signal.removeEventListener('abort', retire);
+                                this.verifiedSsrStylesheetStops.delete(host);
+                            };
+                            const retire = () => {
+                                stop();
+                                if (!this.verifiedSsrStylesheetContexts.delete(host)) return;
+                                reconcileStylesheetContextMarker(host);
+                                for (const style of styleNodes) if (style.parentElement === host) style.remove();
+                            };
+                            signal.addEventListener('abort', retire, { once: true });
+                            this.verifiedSsrStylesheetStops.set(host, { stop, retire });
+                        }
+                    }
                     this.hydrationSnapshots.set(host, snapshot);
                     const baseline = baselines.get(host);
                     if (baseline) {
@@ -4566,6 +4632,7 @@ export class CemElementRuntime {
     }
 
     private disconnectProducedInstance(instance: HTMLElement): void {
+        this.verifiedSsrStylesheetStops.get(instance)?.retire();
         disconnectKeynav(instance);
         this.controlNameChecks.get(instance)?.();
         this.controlNameChecks.delete(instance);
@@ -5160,6 +5227,7 @@ export class CemElementRuntime {
     }
 
     private async ensureRetainedStylesheets(instance: HTMLElement, compiled: CompiledDeclaration): Promise<void> {
+        this.verifiedSsrStylesheetStops.get(instance)?.stop();
         this.verifiedSsrStylesheetContexts.delete(instance);
         const authority = moduleAuthorityFor(compiled, instance);
         if (authority?.scoped && hasStaticTemplateImport(compiled.cemMlSource ?? '')) {
@@ -5222,7 +5290,7 @@ export class CemElementRuntime {
                 element: instance, instanceId, sources, context, signal,
                 artifactId: `instance-css:${key}`, scopePolicyStamp: this.scopePolicyStamp,
                 host: this.processingHost(compiled), baseUrl: compiled.resourceBaseUrl,
-                read: applicationStylesheetReader(instance, this.retainedStylesheets?.read ?? readRetainedStylesheet),
+                read: this.retainedStylesheets?.read ?? readRetainedStylesheet,
                 portableClosed: this.portableSsrInstanceStyles.has(instance),
             }) };
             this.instanceStylesheets.set(instance, state);
@@ -5746,7 +5814,7 @@ export class CemElementRuntime {
                     : prepareInstanceStylesheets({ element: instance, instanceId: snapshot.instanceId,
                     sources, context, signal: registry.signal, artifactId: `instance-css:${key}`,
                     scopePolicyStamp: this.scopePolicyStamp, host: this.processingHost(compiled),
-                    baseUrl: compiled.resourceBaseUrl, read: applicationStylesheetReader(instance, this.retainedStylesheets?.read ?? readRetainedStylesheet),
+                    baseUrl: compiled.resourceBaseUrl, read: this.retainedStylesheets?.read ?? readRetainedStylesheet,
                     portableClosed: this.portableSsrInstanceStyles.has(instance) });
                 try {
                     const [declarationCss, instanceCss] = await Promise.all([registry.ready, styles.ready]);
@@ -5804,6 +5872,7 @@ export class CemElementRuntime {
                         signal: controller.signal, currentRevision: () => revision,
                         onPublished: connection => {
                             if (!connection || !current()) throw new Error('superseded runtime publication');
+                            this.verifiedSsrStylesheetStops.get(instance)?.stop();
                             this.verifiedSsrStylesheetContexts.delete(instance);
                             this.stylesheetConnections.set(instance, connection);
                             this.instanceStylesheets.set(instance, { key, reported: true,

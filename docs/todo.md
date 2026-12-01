@@ -349,9 +349,15 @@ for the current native work and the conditional diagnostic items on recurrence.
     queued, late import and render replies, cleanup, and fresh admission with
     real processing workers in Chromium and Firefox in light DOM and same-origin
     iframes. Run `nx run cem-elements:test:application-network`.
-  - [ ] Verify retained stylesheet resource cache reuse and SSR proof reads
-    against the consuming application in the
-    [network entry point inventory](cem-application-api-firewall-design.md#network-entry-point-inventory).
+  - [x] Verify retained stylesheet cache reuse and SSR proof reads against the
+    consuming application's grant. Browser checks cover warm and in-flight CSS
+    reuse, transitive denial, independent styling, and revocation. SSR checks
+    cover declaration, payload and stylesheet receipts, cross-origin host
+    grants, cached declaration reuse and revocation mid-proof.
+    Verified in Chromium and Firefox in light DOM and same-origin iframes with
+    `nx run cem-elements:test:application-network` and
+    `nx run cem-elements:test:ssr-canonical-hydration`.
+    [Network entry point inventory](cem-application-api-firewall-design.md#network-entry-point-inventory)
   - [ ] Add explicit rights-limited delegation before forwarding any upstream browser group
     to grandchildren. Specify and verify the separate database and cross-origin adapters.
   - The two-editor Save As gate also covers grant revocation and receipts after editor

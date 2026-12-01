@@ -1275,6 +1275,7 @@ try {
     ]);
     const crossReads = [];
     let crossScenario = '';
+    let revokedProofClosed, onRevokedProofStart;
     remoteServer = http.createServer((req, res) => {
         const name = req.url.slice('/cross/'.length);
         crossReads.push({ name, method: req.method, origin: req.headers.origin, referer: req.headers.referer,
@@ -1283,6 +1284,13 @@ try {
         if (!(crossScenario === 'missing-cors' && name === 'card.xhtml')) res.setHeader('Access-Control-Allow-Origin', origin);
         if (!file || (crossScenario === 'missing-font' && name === 'caption.woff2')) { res.writeHead(404).end(); return; }
         const [type, body] = file;
+        if (crossScenario === 'scoped-revocation' && name === 'main.css') {
+            res.writeHead(200, { 'content-type': type });
+            res.write(body.slice(0, 8));
+            revokedProofClosed = new Promise(resolve => res.on('close', resolve));
+            onRevokedProofStart?.();
+            return;
+        }
         if (crossScenario === 'cross-redirect' && name === 'nested/color.css') {
             res.writeHead(302, { Location: '/cross/replacement.css' }).end();
             return;
@@ -1311,6 +1319,102 @@ try {
     pages.set('/cross-streamed.html', crossPage.replace(/ data-cem-ssr-declaration="[^"]*"/gu, ''));
     const allCrossReads = [...crossFiles.keys()];
     const allGrants = allCrossReads.map(name => ({ documentOrigin: origin, url: `${remoteBase}${name}`, contentType: crossFiles.get(name)[0] }));
+    pages.set('/scoped-proof-frame.html', '<!doctype html><iframe src="/cross-proof.html"></iframe>');
+    const proofFirefox = await firefox.launch({ headless: true });
+    try {
+        for (const [engine, scopedBrowser] of [['Chromium', browser], ['Firefox', proofFirefox]]) {
+            for (const representation of ['light DOM', 'iframe']) {
+                for (const scenario of ['granted', 'denied-declaration', 'denied-css', 'denied-payload', 'missing-page-grant', 'scoped-revocation']) {
+                    crossScenario = scenario;
+                    crossReads.length = 0;
+                    const page = await scopedBrowser.newPage();
+                    const detail = [engine, representation, scenario].join(' ');
+                    try {
+                        const framed = representation === 'iframe';
+                        await page.goto(origin + (framed ? '/scoped-proof-frame.html' : '/cross-proof.html'));
+                        const frame = framed ? page.frames().find(frame => new URL(frame.url()).pathname === '/cross-proof.html') : page.mainFrame();
+                        const streaming = scenario === 'scoped-revocation' ? new Promise((resolve, reject) => {
+                            const timer = setTimeout(() => reject(Error(detail + ' never reached the proof endpoint')), 7500);
+                            onRevokedProofStart = () => { clearTimeout(timer); resolve(); };
+                        }) : null;
+                        await frame.evaluate(async ({ scenario, allGrants, remoteBase }) => {
+                            const { CemElementRuntime, grantCemApplicationNetwork } =
+                                await import(new URL('/packages/cem-elements/dist/index.js', location.href).href);
+                            const declaration = document.querySelector('cem-element');
+                            const host = document.querySelector('x-cross');
+                            const article = host.querySelector('article');
+                            const island = host.firstElementChild;
+                            const sibling = host.cloneNode(true);
+                            const app = document.createElement('cem-application');
+                            app.id = 'proof-app';
+                            host.before(app);
+                            app.append(host);
+                            const template = document.createElement('template');
+                            const port = new URL(remoteBase).port;
+                            const excluded = { 'denied-declaration': 'card.xhtml', 'denied-css': 'nested/color.css', 'denied-payload': 'payload.cem' }[scenario];
+                            const paths = allGrants.map(grant => new URL(grant.url).pathname).filter(path => !excluded || !path.endsWith(excluded));
+                            template.innerHTML = '<export api="network" to="proof-app">' + paths.map(path =>
+                                '<allow transport="http" scheme="http" host="127.0.0.1" port="' + port + '" path="' + path + '" methods="GET"></allow>'
+                            ).join('') + '</export>';
+                            const grant = grantCemApplicationNetwork(null, app, template.content.firstElementChild);
+                            const runtime = new CemElementRuntime({
+                                ssrCrossOriginReads: scenario === 'missing-page-grant' ? [] : allGrants,
+                                retainedStylesheets: {},
+                                processingWorkerFactory: () => { throw Error('Use main-thread runtime'); },
+                            });
+                            runtime.install(window);
+                            runtime.registerDeclaration(declaration);
+                            window.scopedProof = {
+                                revoke: () => grant.revoke(),
+                                settled: (async () => {
+                                    await runtime.whenDeclarationSettled(declaration);
+                                    await runtime.whenRenderSettled(host);
+                                    return {
+                                        adopted: !island.hasAttribute('data-cem-ssr-profile'),
+                                        retained: article === host.querySelector('article'),
+                                        marker: host.getAttribute('data-cem-css-context'),
+                                        diagnostics: [declaration, host].flatMap(node => runtime.diagnosticsFor(node).map(d => d.code)),
+                                    };
+                                })(),
+                                marker: () => host.getAttribute('data-cem-css-context'),
+                                async reuse() {
+                                    const denied = document.createElement('cem-application');
+                                    denied.id = 'denied-proof-sibling';
+                                    app.after(denied);
+                                    denied.append(sibling);
+                                    await runtime.whenRenderSettled(sibling);
+                                    return runtime.diagnosticsFor(sibling).map(d => d.message).join(' ');
+                                },
+                            };
+                        }, { scenario, allGrants, remoteBase });
+                        if (streaming) {
+                            await streaming;
+                            await frame.evaluate(() => window.scopedProof.revoke());
+                            await revokedProofClosed;
+                        }
+                        const result = await frame.evaluate(() => window.scopedProof.settled);
+                        assert.equal(result.retained, true, detail);
+                        assert.equal(result.adopted, scenario === 'granted', detail + ' ' + JSON.stringify(result));
+                        const names = crossReads.map(read => read.name);
+                        const expected = {
+                            granted: allCrossReads, 'denied-declaration': [], 'denied-css': ['card.xhtml'],
+                            'denied-payload': ['card.xhtml'], 'missing-page-grant': [],
+                            'scoped-revocation': ['card.xhtml', 'main.css'],
+                        }[scenario];
+                        assert.deepEqual(names, expected, detail);
+                        if (scenario === 'granted') {
+                            assert.ok(result.marker, detail);
+                            assert.match(await frame.evaluate(() => window.scopedProof.reuse()), /network.*denied/i, detail);
+                            assert.deepEqual(crossReads.map(read => read.name), expected, detail);
+                            await frame.evaluate(() => window.scopedProof.revoke());
+                            assert.equal(await frame.evaluate(() => window.scopedProof.marker()), null, detail);
+                        } else assert.ok(result.diagnostics.includes('cem-element.hydration_native_refused'), detail);
+                    } finally { onRevokedProofStart = undefined; await page.close(); }
+                }
+            }
+        }
+    } finally { await proofFirefox.close(); }
+    console.log('Application SSR proofs: Chromium and Firefox, light DOM and same-origin iframes, split grants and revocation verified');
     const crossCases = new Map([
         ['granted', allCrossReads], ['ungranted', []], ['wrong-page-origin', []], ['wrong-url', []],
         ['wrong-grant-type', []], ['missing-declaration-receipt', []], ['missing-receipt-during-parse', []], ['mutated-options', []],

@@ -1,4 +1,4 @@
-import { applicationNetworkLease } from '../../application-resources.js';
+import type { applicationNetworkLease } from '../../application-resources.js';
 import type { CemStylesheetInstallationOptions } from './stylesheet-installation.js';
 
 // cem_ml::import::MAX_DOCUMENT_BYTES. Preserve one excess byte so native
@@ -9,15 +9,13 @@ const responseCapacity = 16 * 1024 * 1024 + 1;
 type Reader = CemStylesheetInstallationOptions['read'];
 export const readRetainedStylesheet: Reader = (request, signal) => readStylesheet(request, signal);
 
-export function applicationStylesheetReader(consumer: Element, pageReader: Reader): Reader {
-    return async (request, signal) => {
-        const lease = applicationNetworkLease(consumer);
-        if (!lease) return pageReader(request, signal);
-        lease.check(new URL(request.url), 'GET', 'omit');
-        const result = await readStylesheet(request, AbortSignal.any([signal, lease.signal]), { redirect: 'error', credentials: 'omit' });
-        lease.current();
-        return result;
-    };
+export async function readApplicationStylesheet(request: Parameters<Reader>[0], signal: AbortSignal,
+    lease: NonNullable<ReturnType<typeof applicationNetworkLease>>) {
+    lease.check(new URL(request.url), 'GET', 'omit');
+    const result = await readStylesheet(request, AbortSignal.any([signal, lease.signal]),
+        { redirect: 'error', credentials: 'omit', cache: 'no-store' });
+    lease.current();
+    return result;
 }
 
 async function readStylesheet(request: Parameters<Reader>[0], signal: AbortSignal, policy?: RequestInit) {

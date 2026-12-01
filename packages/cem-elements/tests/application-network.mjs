@@ -7,6 +7,7 @@ import { WebSocketServer } from 'ws';
 
 const hits = [];
 const heldWorkerBodies = new Map();
+let holdStylesheet;
 let previewStreamClosed;
 let pauseModule;
 let moduleMessage = 'Authorized module';
@@ -39,6 +40,20 @@ function endpoint() {
             const pending = heldWorkerBodies.get(url.pathname);
             if (pending) { heldWorkerBodies.delete(url.pathname); pending(send); }
             else send();
+            return;
+        }
+        if (url.pathname === '/blue/styles/root.css') {
+            return res.writeHead(200, { 'content-type': 'text/css', 'cache-control': 'no-store' })
+                .end('@import "./member.css";');
+        }
+        if (url.pathname === '/blue/styles/member.css') {
+            const send = () => res.writeHead(200, { 'content-type': 'text/css', 'cache-control': 'no-store' })
+                .end('article { color: rgb(19, 41, 68) }');
+            if (holdStylesheet) {
+                const held = holdStylesheet;
+                holdStylesheet = undefined;
+                held(send);
+            } else send();
             return;
         }
         if (url.pathname === '/blue/entry.cemt') {
@@ -113,6 +128,7 @@ try {
                     await verifyPreview(page, mode, ports[0]);
                     await verifyModuleCache(page, mode, ports[0]);
                     await verifyWorkerResources(page, mode, ports[0]);
+                    await verifyStylesheetCache(page, mode, ports[0]);
                     console.log(engine.name(), mode, 'passed');
                 } finally { await page.close(); }
             }
@@ -807,4 +823,101 @@ async function verifyWorkerResources(page, mode, port) {
     await status('frames', 'failed');
     await page.waitForFunction(id => window.workerResources.inspect().released.includes(id), frames.id, { timeout: 10000 });
     assert.deepEqual(hits.slice(before).map(entry => entry[3]).sort(), ['busy', 'frames', 'fresh', 'late', 'queued', 'warm'].map(path).sort());
+}
+
+async function verifyStylesheetCache(page, mode, port) {
+    await page.goto('http://127.0.0.1:' + port);
+    await page.evaluate(async ({ mode, port }) => {
+        const { grantCemApplicationNetwork, installCemElementRuntime } = await import('/runtime/index.js');
+        const root = document.createElement('cem-application');
+        root.id = 'style-owner';
+        const allow = path => '<allow transport="http" scheme="http" host="127.0.0.1" port="' + port + '" path="' + path
+            + '" methods="GET"></allow>';
+        const exportTo = (id, delegate = false) => '<export api="network" to="' + id + '" delegate="' + delegate + '">'
+            + allow('/blue/styles/**') + '</export>';
+        root.innerHTML = '<browser-policy>' + ['first', 'partial', 'second'].map(id => exportTo(id)).join('') + '</browser-policy>';
+        document.querySelector('main').append(root);
+        let doc = document;
+        if (mode === 'iframe') {
+            const frame = document.createElement('iframe');
+            const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+            frame.src = '/frame';
+            root.append(frame);
+            await loaded;
+            doc = frame.contentDocument;
+        }
+        const parent = mode === 'iframe' ? doc.body : root;
+        const apps = new Map();
+        for (const id of ['first', 'partial', 'second']) {
+            const app = doc.createElement('cem-application');
+            app.id = id;
+            if (id === 'partial') app.innerHTML = '<browser-policy><filter api="network">' + allow('/blue/styles/root.css') + '</filter></browser-policy>';
+            parent.append(app);
+            apps.set(id, app);
+        }
+        const ceiling = doc.createElement('template');
+        ceiling.innerHTML = exportTo('style-owner', true);
+        grantCemApplicationNetwork(null, root, ceiling.content.firstElementChild);
+        const first = grantCemApplicationNetwork(root, apps.get('first'));
+        grantCemApplicationNetwork(root, apps.get('second'));
+        grantCemApplicationNetwork(root, apps.get('partial'));
+        const runtime = installCemElementRuntime(doc.defaultView, {
+            retainedStylesheets: { read() { throw Error('Scoped stylesheet reached the page reader'); } },
+            processingWorkerFactory() { throw Error('Use owned fallback'); },
+        });
+        const declaration = doc.createElement('cem-element');
+        declaration.setAttribute('tag', 'style-cache-check');
+        const template = doc.createElement('template');
+        template.setAttribute('type', 'text/cem-ml');
+        template.content.append(doc.createTextNode('{style |\x60\x60\x60@import "/blue/styles/root.css";\x60\x60\x60}{article | Styled consumer}'));
+        declaration.append(template);
+        parent.append(declaration);
+        runtime.registerDeclaration(declaration);
+        await runtime.whenDeclarationSettled(declaration);
+        const consumers = new Map();
+        const inspect = id => {
+            const element = consumers.get(id);
+            const article = element.querySelector('article');
+            return { color: article && doc.defaultView.getComputedStyle(article).color,
+                marker: element.getAttribute('data-cem-css-context') };
+        };
+        window.styleProof = { inspect, revoke: () => first.revoke(),
+            styles: () => doc.querySelectorAll('style[data-cem-declaration-style]').length,
+            async mount(id) {
+                consumers.get(id)?.remove();
+                const node = doc.createElement('style-cache-check');
+                consumers.set(id, node);
+                apps.get(id).append(node);
+                await runtime.whenRenderSettled(node);
+                return inspect(id);
+            },
+        };
+    }, { mode, port });
+    const before = hits.length;
+    const rootCss = '/blue/styles/root.css', memberCss = '/blue/styles/member.css';
+    const paths = () => hits.slice(before).map(entry => entry[3]);
+    const mount = id => page.evaluate(id => window.styleProof.mount(id), id);
+    const held = new Promise((resolve, reject) => {
+        holdStylesheet = resolve;
+        setTimeout(() => reject(Error('Scoped stylesheet never requested its member')), 7500).unref();
+    });
+    await page.evaluate(() => { window.pendingStyle = window.styleProof.mount('first'); });
+    const finish = await held;
+    const denied = await mount('partial');
+    assert.equal(denied.marker, null);
+    assert.notEqual(denied.color, 'rgb(19, 41, 68)');
+    assert.deepEqual(paths(), [rootCss, memberCss, rootCss]);
+    finish();
+    const first = await page.evaluate(() => window.pendingStyle);
+    assert.equal(first.color, 'rgb(19, 41, 68)');
+    const second = await mount('second');
+    assert.deepEqual(second, first);
+    assert.equal(await page.evaluate(() => window.styleProof.styles()), 1, 'A checked consumer can reuse the installed emission');
+    assert.equal((await mount('partial')).marker, null);
+    assert.deepEqual(paths(), [rootCss, memberCss, rootCss, rootCss, memberCss, rootCss]);
+    await page.evaluate(() => window.styleProof.revoke());
+    const [retired, active] = await page.evaluate(() => ['first', 'second'].map(window.styleProof.inspect));
+    assert.equal(retired.marker, null);
+    assert.notEqual(retired.color, 'rgb(19, 41, 68)');
+    assert.deepEqual(active, second);
 }

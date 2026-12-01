@@ -987,7 +987,7 @@ class RootCemProcessingHost implements CemProcessingHost {
         return this.submit('value', input);
     }
 
-    stylesheet(input: CemProcessingStylesheetInput): CemProcessingJob<CemProcessingStylesheetResult> {
+    stylesheet(input: CemProcessingStylesheetInput, current?: () => void): CemProcessingJob<CemProcessingStylesheetResult> {
         if (this.disposed) return this.disposedJob();
         const refused = this.admissionRefusal<CemProcessingStylesheetResult>(input.action !== 'begin'); if (refused) return refused;
         input = { ...input, consumer: JSON.stringify([this.stylesheetOwner, input.consumer]) };
@@ -1002,7 +1002,7 @@ class RootCemProcessingHost implements CemProcessingHost {
         const preflight = compileInput
             ? createCemProcessingRequestEnvelope(this.sequence, 'compile', compileInput)
             : undefined;
-        const job = this.submit('stylesheet', input, false, preflight);
+        const job = this.submit('stylesheet', input, false, preflight, current);
         const result = job.result.then((result) => {
             if (input.action !== 'release' && !job.nativeCurrent()) throw new Error('Stylesheet execution generation changed; restart the load');
             if (result.status === 'pending') {

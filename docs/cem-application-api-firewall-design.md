@@ -41,13 +41,13 @@ execution boundary. [HTTP resource design](cem-elements-http-request-design.md#1
 | --- | --- | --- |
 | Declarative HTTP and repository query controls, application HTTP adapter, GraphQL requests and subscriptions | The application consumer pins its grant, checks each resolved request, and fences delivery on revocation. | Prove the inventory against all element declarations and integration adapters, including SSR routes. |
 | Application WebSockets | A dedicated grant binds transport and destination and closes the connection on revocation. | Keep browser redirect behavior covered by the transport policy. |
-| External declarations and compiled metadata | Browser acquisition checks the declaring app. Application external declarations and native bytes use guarded transports. | Carry consumer authority through retained resource proof paths. |
+| External declarations and compiled metadata | Browser acquisition checks the declaring app. SSR declaration proof reads require authority from a marked consumer as well. Each adopting consumer checks the source URL before reusing verified declaration bytes. | Keep external declaration acquisition and SSR adoption covered by their gate. |
 | Template and XSLT imports, XPath function libraries | Each load checks the declaring and consuming apps. Pending acquisition and compilation lookup are keyed by the original grant pair. A different pair independently admits the full dependency graph before reusing the same declaration's native compilation. | Keep transitive import and revocation coverage in the browser gate. |
-| Retained stylesheet imports and installation, legacy declaration CSS, instance styles, and inline CSS | Retained browser reads check the grant. Before CSS publication inside an app, reject unmanaged resource syntax such as `url()`, string-based image functions, escaped CSS and residual imports. | Add a mediated asset path for fonts and images. Native SSR checks instance and shared declaration styles before publication. |
+| Retained stylesheet imports and installation, legacy declaration CSS, instance styles, and inline CSS | Retained imports pin the consuming application's grant across the closure. A shared emission can be reused after the consumer proves its own imports. Before CSS publication inside an app, reject unmanaged resource syntax such as `url()`, string-based image functions, escaped CSS and residual imports. | Add a mediated asset path for fonts and images. Native SSR checks instance and shared declaration styles before publication. |
 | Browser DOM loads from HTML and SVG, including images, responsive sources, media, frames, scripts, prefetch, navigation and forms | Runtime render plans and native patches reject unmanaged resource-bearing markup before mutation. Network-free form markup defaults to `method=dialog` so a native submit cannot navigate. A separate CEM command handler can receive that submit event. | Native SSR refuses unmanaged active markup before publication. Add mediated adapters for native capabilities that need external resources. |
 | GraphQL preview factories and WASM | The deployment grant pins the factory and WASM. An application-owned preview uses a host-preloaded factory and its embedding app's pinned grant stack for WASM and GraphQL. Revocation aborts transport and disposes the frame controller. | Keep the preview transport and sandbox checks in the browser gate. |
 | Live resource-map and artifact preview frames | Host capabilities publish script-free, CSP-restricted frames from supplied bytes. Live preview resource lookup stops at the frame boundary. Artifact CSS and images use the mount's own byte set. | Verify additional preview types before exposing them inside an application. |
-| SSR resource proofs | The native SSR proof reader and browser adoption have explicit resource profiles. | Carry the owning application's full stack through proof reads. |
+| SSR resource proofs | Browser proof reads check the consuming app for declaration, payload and stylesheet receipts. Shared stylesheet proof bytes require permission from each participant using them. Cross-origin reads also require the exact host grant. | Keep the receipt and revocation checks in the browser gate. |
 | Packaged runtime modules and fallback or worker WASM | Framework bootstrap uses host-selected build assets. | Keep deployment bootstrap separate from app-selected sources. |
 | App-selected processing worker resources | The page host acquires resources under the initiating app's grant. Workers receive admitted bytes, dependency closures and instance-bound document handles. The host checks authority at dispatch, on fallback and before publication. | Keep the queue and late-reply checks in the browser gate. |
 | Host-written DOM, browser-ambient requests and arbitrary executable code | The runtime guards its own publications and transports. | Document the host's parser and execution boundary, including the controls needed for hybrid apps. |
@@ -100,6 +100,19 @@ the consuming instance and processing scope. A late acknowledgment cannot make
 a revoked document usable. The host releases documents from the retired grant,
 discards late render output and publishes a revoked resource state. Fallback
 execution uses the same host-side checks.
+
+A retained stylesheet connects under one consumer and one application grant.
+Each transitive import is read under that grant before the consumer can join
+an installed emission. Revocation drops the consumer's stylesheet membership
+and context marker. A scoped, precompiled stylesheet with network dependencies
+requires current import evidence before it can be published.
+
+External SSR declaration stubs wait until the parser exposes their marked
+consumers. The browser proves the declaration source for an eligible consumer
+and checks permission again when another consumer adopts the cached declaration.
+Each participant checks the URLs used by its payload and styles before the
+hydration proof reads begin. Revocation aborts pending reads and invalidates
+the adopted stylesheet context for the affected consumer.
 
 ## Declaration and delegation
 

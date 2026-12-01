@@ -1,3 +1,5 @@
+import type { applicationNetworkLease } from './application-resources.js';
+
 // Transport for candidate SSR resource receipts. Native code verifies bytes.
 export const SSR_DECLARATION_RECEIPT = 'data-cem-ssr-declaration';
 export const SSR_PAYLOAD_RECEIPT = 'data-cem-ssr-payload';
@@ -41,6 +43,8 @@ export function compileSsrCrossOriginReads(grants: readonly CemSsrCrossOriginRea
     }
     return reads;
 }
+
+export type SsrNetworkLease = NonNullable<ReturnType<typeof applicationNetworkLease>>;
 
 interface SourceReceipt {
     url: string;
@@ -109,7 +113,7 @@ export function collectSsrStylesheetReceipts(owners: readonly HTMLElement[]): So
 
 export async function fetchSsrSource(
     document: Document, receipt: SourceReceipt, allowedTypes: readonly string[], grants: SsrCrossOriginReads,
-    signal?: AbortSignal,
+    signal?: AbortSignal, leases: readonly SsrNetworkLease[] = [],
 ): Promise<{ bytes: Uint8Array; crossOrigin: boolean }> {
     const mediaType = (value: string) => value.split(';')[0].trim().toLowerCase();
     const expected = mediaType(receipt.contentType);
@@ -120,12 +124,15 @@ export async function fetchSsrSource(
         || (crossOrigin && grants.get(origin)?.get(receipt.url) !== expected)) {
         throw new Error('cem.ssr.resume_resource_authority');
     }
+    for (const lease of leases) lease.check(new URL(receipt.url), 'GET', 'omit');
+    if (leases.length) signal = AbortSignal.any([...leases.map(lease => lease.signal), ...(signal ? [signal] : [])]);
     const controller = new AbortController();
     const abort = () => controller.abort();
     if (signal?.aborted) abort();
     signal?.addEventListener('abort', abort, { once: true });
     const timer = setTimeout(abort, 5000);
     try {
+        controller.signal.throwIfAborted();
         const response = await view.fetch(receipt.url, {
             mode: crossOrigin ? 'cors' : 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store',
             ...(crossOrigin ? { referrerPolicy: 'no-referrer' as const } : {}),
@@ -149,6 +156,8 @@ export async function fetchSsrSource(
                 offset += value.byteLength;
             }
             if (offset !== bytes.length) throw new Error('cem.ssr.resume_resource_identity');
+            controller.signal.throwIfAborted();
+            for (const lease of leases) lease.current();
             return { bytes, crossOrigin };
         } finally {
             reader.releaseLock();

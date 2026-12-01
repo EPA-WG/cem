@@ -723,7 +723,7 @@ export interface CemProcessingHost {
     highlight?(input: CemSourceHighlightInput): CemProcessingJob<CemSourceHighlightResult>;
     value(input: CemProcessingValueInput): CemProcessingJob<CemProcessingValueResult>;
     nativeSession(input: CemProcessingNativeSessionInput): CemProcessingJob<CemProcessingNativeSessionResult>;
-    stylesheet(input: CemProcessingStylesheetInput): CemProcessingJob<CemProcessingStylesheetResult>;
+    stylesheet(input: CemProcessingStylesheetInput, current?: () => void): CemProcessingJob<CemProcessingStylesheetResult>;
     /** The host-only guard throws if authority has expired before dispatch or delivery. */
     document(input: CemProcessingDocumentInput, current?: () => void): CemProcessingJob<CemProcessingDocumentResult>;
     compile(input: CemProcessingCompileInput, current?: () => void): CemProcessingJob<CemProcessingCompileResult>;
