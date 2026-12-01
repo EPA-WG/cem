@@ -1485,16 +1485,39 @@ impl<'a> TransformGraphRequestLowerer<'a> {
                 "template path template",
                 "template_binding",
             )?;
-            let resource = self.provider.read_resource(
-                &expanded_src,
-                ResolvePurpose::Template,
-                node.template_content_type.as_deref(),
-            )?;
-            let template = template_input_from_resource(
-                resource,
-                node.template_content_type.clone(),
-                node.template_schema.clone(),
-            );
+            let template_entrypoint = template_entrypoint(node.entrypoint.as_deref());
+            let template = if expanded_src.starts_with("builtin:") {
+                let fail = |message| {
+                    config_error(self.config_uri, "cem.transform_config.builtin_template", message)
+                };
+                let template = self.template_adapter_registry
+                    .resolve_builtin_template(&expanded_src, &template_entrypoint)
+                    .map_err(fail)?;
+                let identity = template.identity.as_ref().ok_or_else(|| {
+                    fail(format!("Builtin template `{expanded_src}` has no format identity"))
+                })?;
+                if node.template_content_type.as_deref().is_some_and(|media| {
+                    Some(media) != identity.content_type.as_deref()
+                }) || node.template_schema.as_deref().is_some_and(|schema| {
+                    Some(schema) != identity.schema.as_deref()
+                }) {
+                    return Err(fail(format!(
+                        "Declared template identity conflicts with builtin template `{expanded_src}`"
+                    )));
+                }
+                template
+            } else {
+                let resource = self.provider.read_resource(
+                    &expanded_src,
+                    ResolvePurpose::Template,
+                    node.template_content_type.as_deref(),
+                )?;
+                template_input_from_resource(
+                    resource,
+                    node.template_content_type.clone(),
+                    node.template_schema.clone(),
+                )
+            };
             let identity = template
                 .identity
                 .clone()
@@ -1513,7 +1536,6 @@ impl<'a> TransformGraphRequestLowerer<'a> {
                     )
                 })?,
             };
-            let template_entrypoint = template_entrypoint(node.entrypoint.as_deref());
             let params = stage_params(node, &primary_variant.bindings, self.config_uri)?;
             validate_template_surface(
                 template_kind,

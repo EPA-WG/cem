@@ -1263,6 +1263,131 @@ fn ssr_batch_rejects_routes_and_destinations_before_first_render() {
 }
 
 #[test]
+fn packaged_ssr_graph_publishes_mixed_source_profiles_atomically() {
+    const BUILTIN: &str = "builtin:cem-elements/ssr-page.cemt";
+    let root = batch_fixture();
+    fs::remove_file(root.join("ssr.cemt")).unwrap();
+    let declaration = r#"{cem-element @tag=x-card @version="1.2.3" | {template @id=x-card @type="text/cem-ml" |```{article | Published}```}}{x-card}"#;
+    let cem = format!("{{html | {{head | {{title | Native page}}}}{{body | {declaration}}}}}");
+    fs::write(root.join("native.cem"), &cem).unwrap();
+    fs::write(
+        root.join("pages/markdown.cem.md"),
+        format!("# Markdown page\n\n```cem-ml\n{declaration}\n```\n"),
+    )
+    .unwrap();
+
+    let bindings = params()
+        .into_iter()
+        .map(|param| {
+            let (name, value) = param.split_once('=').unwrap();
+            let value = if name == "page-url" {
+                "https://ssr.test/guide/{page}/"
+            } else {
+                value
+            };
+            format!(r#"{{param @name="{name}" @value="{value}"}}"#)
+        })
+        .collect::<String>();
+    let branch = |id, source: &str, identity| {
+        format!(
+            r#"{{import @id={id} @src="{source}" {identity} |
+          {{transform @id={id}-ready @src="{BUILTIN}" @entrypoint="ssr:render-page" |
+            {bindings}
+            {{export @id={id}-html @out="out/{page}.html" @content-type="text/html"}}
+            {{export @id={id}-report @out="out/{page}.json" @content-type="application/vnd.cem.ssr-report+json"}}
+          }}
+        }}"#,
+            page = "{page}"
+        )
+    };
+    let config = format!(
+        "{{run | {} {} }}",
+        branch("pages", "pages/*", r#"@root="pages""#),
+        branch(
+            "cem",
+            "native.cem",
+            r#"@schema="https://cem.dev/ns/page/1""#
+        ),
+    );
+    let published = run_batch_config(&root, config.clone(), &[]);
+    assert!(
+        published.status.success(),
+        "{}",
+        String::from_utf8_lossy(&published.stderr)
+    );
+
+    let files = ["a", "z", "markdown", "native"].map(|page| {
+        ["html", "html.map", "json", "json.map"]
+            .map(|suffix| root.join(format!("out/{page}.{suffix}")))
+    });
+    let outputs = || {
+        files
+            .each_ref()
+            .map(|paths| paths.each_ref().map(|path| fs::read(path).unwrap()))
+    };
+    let previous = outputs();
+    for (index, (page, input)) in [
+        ("a", "pages/a.html"),
+        ("z", "pages/z.html"),
+        ("markdown", "pages/markdown.cem.md"),
+        ("native", "native.cem"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert!(
+            String::from_utf8_lossy(&previous[index][0]).contains("<article>Published</article>")
+        );
+        let map = String::from_utf8_lossy(&previous[index][1]);
+        assert!(map.contains(input), "{map}");
+        let report: serde_json::Value = serde_json::from_slice(&previous[index][2]).unwrap();
+        assert_eq!(
+            report["route"]["pageUrl"],
+            format!("https://ssr.test/guide/{page}/")
+        );
+        assert!(report["route"]["sourceUri"]
+            .as_str()
+            .unwrap()
+            .ends_with(input));
+        assert_eq!(report["readiness"], "native-ready");
+    }
+    let moved = run_batch_config(&root, config.replace("out/", "relocated/"), &[]);
+    assert!(
+        moved.status.success(),
+        "{}",
+        String::from_utf8_lossy(&moved.stderr)
+    );
+    for (index, page) in ["a", "z", "markdown", "native"].iter().enumerate() {
+        assert_eq!(
+            fs::read(root.join(format!("relocated/{page}.html"))).unwrap(),
+            previous[index][0]
+        );
+    }
+
+    for (invalid_config, diagnostic) in [
+        (config.replace(BUILTIN, "builtin:cem-elements/missing.cemt"), "No registered builtin template"),
+        (config.replace(r#"@entrypoint="ssr:render-page""#, r#"@entrypoint="other""#), "No registered builtin template"),
+        (config.replace(&format!(r#"@src="{BUILTIN}""#), &format!(r#"@src="{BUILTIN}" @template-schema="https://cem.dev/ns/template/cem-native/1""#)), "Declared template identity conflicts"),
+    ] {
+        let refused = run_batch_config(&root, invalid_config, &[]);
+        assert!(!refused.status.success());
+        assert!(String::from_utf8_lossy(&refused.stderr).contains(diagnostic), "{}", String::from_utf8_lossy(&refused.stderr));
+        assert_eq!(outputs(), previous);
+    }
+    fs::write(root.join("pages/zz-plain.md"), &cem).unwrap();
+    let refused = run_batch_config(&root, config, &[]);
+    assert!(!refused.status.success());
+    assert!(
+        String::from_utf8_lossy(&refused.stderr).contains("opted-in CEM page profile"),
+        "{}",
+        String::from_utf8_lossy(&refused.stderr)
+    );
+    assert_eq!(outputs(), previous);
+    assert!(!root.join("out/zz-plain.html").exists());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn page_profiles_work_in_direct_and_config_cli() {
     let root = fixture();
     let declaration = r#"{cem-element @tag=x-card @version="1.2.3" | {template @id=x-card @type="text/cem-ml" |```{article | Published}```}}{x-card}"#;

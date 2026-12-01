@@ -1666,6 +1666,27 @@ impl TransformTemplateAdapter for CemQlTransformTemplateAdapter {
         matches_cem_native_identity(identity)
     }
 
+    fn builtin_template(
+        &self,
+        uri: &str,
+        entrypoint: &cem_ml::engine::TransformTemplateEntrypoint,
+    ) -> Option<cem_ml::engine::TemplateInput> {
+        if uri != ssr::BUILTIN_URI || entrypoint.name.as_deref() != Some(ssr::ENTRYPOINT) {
+            return None;
+        }
+        let root_scope = cem_ml::run_config::ScopeConfig {
+            default_content_type: Some(cem_ml::schema::registry::CEM_TRANSFORM_CONTENT_TYPE.into()),
+            schema: Some(cem_ml::schema::registry::CEM_TRANSFORM_SCHEMA_URI.into()),
+            ..Default::default()
+        };
+        Some(cem_ml::engine::TemplateInput {
+            uri: uri.to_owned(),
+            bytes: ssr::BUILTIN_TEMPLATE.as_bytes().to_vec(),
+            identity: root_scope.format_identity_option(),
+            root_scope,
+        })
+    }
+
     fn ssr_page_ingress(
         &self,
         template: &cem_ml::engine::TemplateInput,

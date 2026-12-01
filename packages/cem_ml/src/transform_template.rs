@@ -26848,6 +26848,15 @@ pub trait TransformTemplateAdapter: Send + Sync {
 
     fn matches_template(&self, identity: &FormatIdentity) -> bool;
 
+    /// Supply immutable bytes for an exact, host-owned template reference.
+    fn builtin_template(
+        &self,
+        _uri: &str,
+        _entrypoint: &TransformTemplateEntrypoint,
+    ) -> Option<crate::engine::TemplateInput> {
+        None
+    }
+
     /// A trusted native adapter may opt its immutable page template into SSR ingress.
     fn ssr_page_ingress(
         &self,
@@ -27004,6 +27013,24 @@ impl TransformTemplateAdapterRegistry {
                 many.iter().map(|adapter| adapter.id()).collect(),
             ),
         }
+    }
+
+    pub fn resolve_builtin_template(
+        &self,
+        uri: &str,
+        entrypoint: &TransformTemplateEntrypoint,
+    ) -> Result<crate::engine::TemplateInput, String> {
+        let mut matches = self.adapters.iter().filter_map(|adapter| {
+            adapter.builtin_template(uri, entrypoint)
+        });
+        let template = matches.next().ok_or_else(|| {
+            format!("No registered builtin template `{uri}` for entrypoint `{}`",
+                entrypoint.name.as_deref().unwrap_or("<implicit>"))
+        })?;
+        if matches.next().is_some() {
+            return Err(format!("More than one adapter owns builtin template `{uri}`"));
+        }
+        Ok(template)
     }
 
     pub fn ssr_page_ingress(

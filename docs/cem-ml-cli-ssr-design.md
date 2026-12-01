@@ -20,9 +20,11 @@ MathML, inert CEM source payloads and verified declaration and instance
 stylesheets. Groups with compatible inline declarations and HTML payloads can
 also hydrate declaration-owned scalar slices and local native forms. The CLI
 can load external CSS imports through explicit public-URL read maps or pinned
-network grants. Additional
-resource types and page-source forms, the `ssr` shorthand and the
-general page compiler remain future work.
+network grants. HTML, explicit CEM-ML pages and opted-in `.cem.md` converge on
+the native page owner. A mixed config graph can use the packaged template by
+its reserved URI and publish HTML, reports and source maps in one CLI
+transaction. Scoped module-map and external template closure, general
+component participants and the `ssr` shorthand remain future work.
 
 **Applies to:** `cem-ml`, CEMT transform graphs, `cem-elements`, Edge/SSR
 hosts, browser hydration, HTML/CEM-ML/Markdown page sources, and repository demo
@@ -955,6 +957,41 @@ cem-ml transform page.html \
   --param wall-ms=10000 --param cpu-ms=1000 \
   --to-content-type text/html --out dist/guide/index.html
 ```
+
+Use the packaged URI for a portable config graph. The native adapter owns the
+URI and entrypoint, supplies the immutable bytes and rejects conflicting
+template identities.
+
+```cem
+@doc cem-ml 1
+{run |
+  {import @id=page @src="page.cem" @schema="https://cem.dev/ns/page/1" |
+    {transform @id=ready @src="builtin:cem-elements/ssr-page.cemt" @entrypoint="ssr:render-page" |
+      {param @name=page-url @value="https://example.test/guide/"}
+      {param @name=consumer-versions @value="x-card=1.9.0"}
+      {param @name=max-depth @value=8}
+      {param @name=max-instances @value=8}
+      {param @name=max-render-passes @value=8}
+      {param @name=max-resources @value=16}
+      {param @name=max-bytes @value=1048576}
+      {param @name=wall-ms @value=60000}
+      {param @name=cpu-ms @value=10000}
+      {export @id=html @content-type="text/html" @out="dist/guide/index.html"}
+      {export @id=ready-report @content-type="application/vnd.cem.ssr-report+json" @out="dist/guide/ready.json"}
+    }
+  }
+}
+```
+
+Run `cem-ml transform --config ssr.cem`. An HTML import can infer its identity
+from `.html`. A `.cem.md` import opts into CEM Markdown by suffix when its
+content type is unspecified. An explicit CEM page uses the schema shown above
+or `application/vnd.cem.page+cem`. Graph branches can mix profiles and use
+`{page}` to route a glob to distinct public URLs and output files. The native
+fixtures verify atomic output and deterministic HTML across destination roots.
+The Chromium and Firefox checks retain the server-rendered nodes and compare
+the visible component DOM with a fresh client render. Successful adoption
+updates runtime metadata and consumes the SSR routing marker.
 
 All limits and consumer versions are explicit. CLI/config numeric parameters
 are positive decimal strings; native callers may supply typed integers.

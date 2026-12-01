@@ -36,7 +36,11 @@
             "executor": "nx:run-commands",
             "dependsOn": ["build", { "projects": ["cem_ml_cli"], "target": "build" }],
             "options": {
-                "command": "node packages/cem_ql/tests/verify-ssr-canonical-hydration.mjs",
+                "commands": [
+                    "node packages/cem_ql/tests/verify-ssr-config-hydration.mjs",
+                    "node packages/cem_ql/tests/verify-ssr-canonical-hydration.mjs"
+                ],
+                "parallel": false,
                 "cwd": "{workspaceRoot}"
             }
         },

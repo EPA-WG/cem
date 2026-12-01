@@ -52,6 +52,7 @@ use std::{
 };
 
 pub use cem_ml::ssr_route::SSR_PAGE_ENTRYPOINT as ENTRYPOINT;
+pub const BUILTIN_URI: &str = "builtin:cem-elements/ssr-page.cemt";
 pub const BUILTIN_TEMPLATE: &str = include_str!("../templates/ssr-page.cemt");
 pub const REPORT_CONTENT_TYPE: &str = "application/vnd.cem.ssr-report+json";
 const REPRESENTATION: &str = "cem.ssr-ready-inline/1";

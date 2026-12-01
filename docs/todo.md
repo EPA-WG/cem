@@ -809,18 +809,29 @@ checklists live only in the roadmap. Finish and verify `cem-elements` and the
 declarative `cem-components` migration first, then the remaining non-Figma phases
 through Phase 9 release governance.
 
-- [ ] Implement the general whole-page DCE CLI compilation pipeline from the
-      [whole-page SSR design](cem-ml-cli-ssr-design.md), using config-driven
-      CEMT transform graphs and the shared native DCE lifecycle. Accept HTML,
-      CEM-ML and opted-in `.cem.md` pages; keep source URI, deployed page/base URL
-      and output destination distinct. Support scoped declaration/module
-      resolution, canonical islands, scoped CSS, bounded nested settling and
-      registered CEMT participants such as `cem-demo-element`. Emit deterministic
-      HTML, hydration metadata, diagnostics and source maps with atomic
-      single-page/directory fan-out. Add native, Node and browser fixtures for
-      identity-matched hydration without an initial rerender, mismatch/privacy
-      refusals and source/client parity, without executing arbitrary page
-      JavaScript. Keep this behind the current Studio sample priorities.
+- [x] Implement and verify config-driven whole-page DCE CLI compilation for
+      HTML, explicit CEM-ML pages and opted-in `.cem.md`. A graph can select the
+      packaged `builtin:cem-elements/ssr-page.cemt` without a checkout path.
+      The [native CLI fixture](../packages/cem_ml_cli/tests/ssr_cli.rs)
+      covers mixed-profile fan-out, independent source/page/output identities,
+      deterministic HTML across output roots, report and source-map sidecars,
+      and atomic refusal. The
+      [Node browser fixture](../packages/cem_ql/tests/verify-ssr-config-hydration.mjs)
+      checks Chromium and Firefox against a client-first render for all three
+      source profiles. Matching output retains the article and canonical island
+      without rerendering. A tampered range keeps its nodes and refusal marker.
+
+- [ ] Extend the [whole-page SSR profile](cem-ml-cli-ssr-design.md) to scoped
+      module maps and external template imports. Prove that native resolution
+      and browser adoption select the same declaration and module under nested
+      scopes and refuse stale or ungranted dependencies. Keep this behind the
+      current Studio sample priorities.
+
+- [ ] Adopt the registered CEMT SSR participant contract for `cem-demo-element`.
+      Define its island ownership and proof, use the shared settling lifecycle,
+      and verify that its source view and live fragment adopt without an
+      initial rebuild. Track additional resource and writer acceptance in the
+      [full matrix](cem-ml-cli-ssr-design.md#15-acceptance-matrix).
 
 ### Browser and CLI SSR follow-ups
 
