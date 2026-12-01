@@ -14,7 +14,7 @@ function attributes(element: Element, allowed: readonly string[]) {
     if (Array.from(element.attributes).some(attr => !allowed.includes(attr.name))) invalid();
 }
 
-function keyMatcher(mask: string) {
+export function keyMatcher(mask: string) {
     const segments = mask.split('/');
     const recursive = segments.at(-1) === '**';
     if (recursive) segments.pop();

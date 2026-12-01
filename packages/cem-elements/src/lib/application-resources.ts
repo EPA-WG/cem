@@ -1,3 +1,5 @@
+import { bindApplicationDatabase, denyDatabase, type CemApplicationIndexedDatabase, type CemIndexedDatabaseGrant } from './internal/runtime-support/application-indexed-db.js';
+export type { CemApplicationIndexedDatabase, CemIndexedDatabaseGrant, CemIndexedDatabaseMutation } from './internal/runtime-support/application-indexed-db.js';
 import { createCookieJar, denyCookie, type CemApplicationCookieJar, type CemCookie } from './internal/runtime-support/application-cookie-jar.js';
 export type { CemApplicationCookieJar, CemCookie, CemCookieChange, CemCookieIdentity } from './internal/runtime-support/application-cookie-jar.js';
 import type { StorageLayer } from './internal/runtime-support/application-storage-policy.js';
@@ -74,6 +76,7 @@ class ApplicationResources {
     readonly sharedStores = new Map<string, { issuer: ApplicationResources; store: CemApplicationSharedStore; lifetime: AbortController }>();
 
     private readonly jars = new Map<string, ReturnType<typeof createCookieJar>>();
+    readonly databaseGrants = new Map<string, { database: CemApplicationIndexedDatabase; lifetime: AbortController }>();
     readonly cookieGrants = new Map<string, { jar: CemApplicationCookieJar; lifetime: AbortController }>();
 
     cookieProvider(id: string) {
@@ -234,6 +237,37 @@ export function applicationResources(instance: Element): ApplicationResources | 
 function requireApplication(application: Element): ApplicationResources {
     if (!application.matches(applicationBoundary) || !application.isConnected) throw Error('cem.application.boundary-required');
     return admit(application);
+}
+
+/** Trusted host admission of a partitioned database with a host-selected schema. */
+export function grantCemApplicationIndexedDatabase(owner: Element, recipient: Element,
+    definition: CemIndexedDatabaseGrant): { revoke(): void } {
+    const issuer = requireApplication(owner), target = requireApplication(recipient);
+    const { scope, database, stores } = definition;
+    if (typeof database !== 'string' || !database || typeof scope !== 'string' || !scope
+        || !Array.isArray(stores) || !stores.length || Array.from(stores).some(store => typeof store !== 'string' || !store)
+        || new Set(stores).size !== stores.length) throw new TypeError('Invalid application database grant');
+    const shared = issuer !== target, filters = target.policy.databases.filters;
+    if (shared ? target.parent !== issuer || target.policy.databaseIsolation !== 'shared' || target.policy.scope !== scope
+        : target.policy.databaseIsolation !== 'private' || !filters.length) denyDatabase();
+    const layers = shared ? [issuer.policy.databases.exportFor(recipient.id, scope), ...filters] : filters;
+    const factory = issuer.document.defaultView?.indexedDB;
+    if (!factory) denyDatabase();
+    const physicalName = 'cem.application.indexedDB/1:' + JSON.stringify([issuer.path, database]);
+    const lifetime = new AbortController();
+    const live = () => target.live() && issuer.live() && target.databaseGrants.get(scope)?.database === binding;
+    const binding: CemApplicationIndexedDatabase = bindApplicationDatabase(factory, physicalName, definition, layers, live, lifetime.signal);
+    const prior = target.databaseGrants.get(scope);
+    target.databaseGrants.set(scope, { database: binding, lifetime });
+    prior?.lifetime.abort();
+    return Object.freeze({ revoke() {
+        if (target.databaseGrants.get(scope)?.database === binding) target.databaseGrants.delete(scope);
+        lifetime.abort();
+    } });
+}
+
+export function getCemApplicationIndexedDatabase(application: Element, scope: string): CemApplicationIndexedDatabase {
+    return requireApplication(application).databaseGrants.get(scope)?.database ?? denyDatabase();
 }
 
 /** Trusted host admission of one memory-backed cookie jar. An alias is local to the recipient. */

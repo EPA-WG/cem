@@ -214,9 +214,36 @@ a mask matches one nonempty segment. A terminal `**` includes all descendants
 and the prefix key itself. Named-store `clear` requires a selector-free
 `clear` rule in every declared layer and a whole-store read/write host grant.
 Enumeration and notifications include only keys with both read and the
-corresponding operation granted. Raw IndexedDB and Cache Storage still require
-their dedicated application adapters. The IndexedDB
-backend for durable named stores stays inside that provider.
+corresponding operation granted. Cache Storage still requires its dedicated
+application adapter. The IndexedDB backend for durable named stores stays
+inside that provider.
+
+**Implemented IndexedDB policy.** The trusted host grants a logical database,
+scope and fixed list of out-of-line-key object stores with
+`grantCemApplicationIndexedDatabase`. A shared grant requires a direct child
+opted into `indexed-db=shared` and a matching export. A private grant requires a
+local filter and explicit host admission. The owning app and logical database
+identify a separate physical database. The host's schema initializes a new
+database. Applications receive a bound handle with `get`, `scan`, `count`
+and atomic `write`. Index access, schema upgrades and database deletion
+require separate capabilities.
+
+Each rule names its exact `database`, `store` and `operations`. `key-mask`
+matches strings only. Alternatively, `key-type` selects `string`, `number`,
+`date`, `binary` or `array`. Use `key` for exact matching or `lower` and/or
+`upper` for inclusive bounds in IndexedDB key order. Number literals use
+JSON, dates use canonical ISO UTC, binary literals use even-length hex, and
+arrays use JSON pairs of type and encoded value. For example,
+`[["string","draft"],["number","1"]]` selects the compound key
+`["draft", 1]`. The key type must match before comparison.
+
+Scans and counts include a record only when every layer allows both the
+requested operation and `get` for that record. A write batch preflights every
+mutation and commits in one native transaction. A selector-free `clear`
+rule must cover the whole store in every applicable layer. Revocation
+aborts in-flight work before native commit and suppresses later read
+delivery. Committed writes retain their effect.
+[IndexedDB keys and transactions](https://www.w3.org/TR/IndexedDB/)
 
 **Cookie scope.** Select the virtual jar first. Apply the host grammar above
 to the cookie domain and the path grammar to the cookie path. Use `@name`

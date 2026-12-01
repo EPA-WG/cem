@@ -293,10 +293,22 @@ for the current native work and the conditional diagnostic items on recurrence.
     write-only and HttpOnly opacity, filtered enumeration and queued notification revocation.
     Verified in Chromium and Firefox in light DOM and same-origin iframes with
     `nx run cem-elements:test:application-isolation`.
-  - [ ] Implement the application-facing IndexedDB and Cache Storage adapters and verify
-    their per-API resource filters. Cover typed keys and request paths, enumeration,
-    write-only privacy, bulk operations and revocation at commit or delivery.
+  - [x] Implement and verify the IndexedDB primary-key adapter. Browser checks cover typed
+    exact keys and ranges, key masks, filtered scans and counts, write-only keys, atomic
+    batches, whole-store clear, and revocation before commit or delivery. Verified in
+    Chromium and Firefox in light DOM and same-origin iframes with
+    `nx run cem-elements:test:application-isolation`.
+  - [ ] Implement and verify the application-facing Cache Storage adapter. Cover request
+    URL and method matching, filtered enumeration, write-only privacy, bulk operations and
+    revocation at commit or delivery.
     [Data API requirements](cem-application-api-firewall-design.md#cookies-storage-and-other-apis)
+  - [ ] Design and verify the additional IndexedDB rights for index queries, schema
+    upgrades and database deletion. Check index results against underlying primary keys.
+  - [ ] Validate the declarative interface for application API and storage access from
+    commands. Specify how a command declares its required API operations, provider alias,
+    resource selectors and typed parameters. Verify authored CEM-ML through compilation and
+    browser execution, including private versus shared providers, policy intersection,
+    unsupported operations, revocation and safe result projection.
   - [ ] Inventory every CEM element and adapter that can initiate network I/O, including
     indirect browser loads. Require the owning application's full grant stack at every
     network entry point. Verify a denied destination receives zero requests and that

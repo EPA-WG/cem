@@ -8,6 +8,7 @@ import { verifySharedStores, verifySessionStores } from './application-shared-st
 import { verifyPrivateSessions } from './private-session-storage.mjs';
 import { verifySubscriptions } from './named-store-subscriptions.mjs';
 
+import { verifyApplicationIndexedDatabase } from './application-indexed-db.mjs';
 import { verifyApplicationCookies } from './application-cookies.mjs';
 import { verifyStorageFilters } from './application-storage-filters.mjs';
 import { verifyBrowserPolicy } from './application-browser-policy.mjs';
@@ -22,6 +23,7 @@ for (const engine of [chromium, firefox]) {
             const context = await browser.newContext();
             try {
                 await context.route(origin + '/**', serve);
+                await verifyApplicationIndexedDatabase(context, origin, mode, mountEditor);
                 await verifyApplicationCookies(context, origin, mode, mountEditor);
                 await verifyStorageFilters(context, origin, mode, mountEditor);
                 await verifyPrivateSessions(context, origin + '/private-session', mode, mountEditor);
