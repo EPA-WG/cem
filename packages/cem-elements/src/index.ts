@@ -104,3 +104,5 @@ export { grantCemApplicationCrossOriginProvider, connectCemApplicationCrossOrigi
     type CemCrossOriginProviderGrant, type CemCrossOriginProviderConnection } from './lib/application-resources.js';
 export { bindCemApplicationLocalization, type CemLocalizationOptions, type CemLocalizationSource,
     type CemLocalizedView, type CemLocalizedMessage } from './lib/application-localization.js';
+
+export type { CemPortableApplicationProfile, CemApplicationInstanceIdentity } from './lib/application-portable-state.js';

@@ -1060,6 +1060,32 @@ semantic migration and durable storage/export adapters before claiming those
 operations. Prefer native CEM-ML/typed artifacts under the common import boundary;
 JSON/CSV/binary transports remain named, validated boundaries.
 
+### Portable private state in the application manager
+
+Register a named leaf application with a portable profile. The profile pins
+the definition and version, names the permitted local and session keys, and
+optionally admits its private same-origin logical URL. The trusted host must
+approve each save, load or clone. Apps that perform external effects supply
+their current journal. Managed routes with outstanding work and unknown journal
+outcomes block capture and restoration. Journal entries and executable work
+stay with the host.
+
+| Manager operation | Portable behavior |
+| --- | --- |
+| `save(id)` | Returns a bounded, integrity-checked native CEM value artifact in the `cem-application-state/1` vocabulary. It contains the selected private entries, optional URL, original instance identity and the definition and container admission identifiers. An empty value and a missing key retain distinct meanings. |
+| `load(id, bytes)` | Restores into the existing logical instance. It preserves the instance ID, name and private namespace. Validation precedes retirement of the old execution epoch. On a write failure, applied private edits roll back. If rollback fails, the app stays paused for host recovery. |
+| `restore(id, boundary, bytes, profile)` | Admits a fresh boundary with the original authored and manager IDs under the saved container scope and definition version. It restores the saved instance ID and name. Duplicate live identities and reused boundaries are refused. The host renews any required routes and service grants. |
+| `clone(id, boundary, bytes, profile)` | Requires a fresh boundary and an empty private partition at a different authored ID. It allocates an independent instance ID and name and seeds that partition with the selected state. The clone starts with its own subscriptions and command routes. |
+
+The container receives and retains the artifact bytes. V1 covers the explicitly
+selected private drafts and current logical URL. Child trees, runtime islands,
+browser history entries, and definition migration require additional portable
+state adapters. Shared stores and other providers remain separately granted
+dependencies. Capture and load use the current storage filters. Reopening
+execution requires a fresh epoch, including any configured locale publication.
+Old route, storage and network handles remain expired. The enclosing host owns
+portable operations on a partition and coordinates any other writers.
+
 Offload must first obtain an acknowledged, current, all-owner checkpoint for the
 affected execution domain. Retire the old generation only after publication and
 durable/surviving-host handoff succeeds. Failure preserves the live instance or

@@ -100,6 +100,13 @@ export function privateStorage(window: Window, kind: 'local' | 'session', namesp
     return bindStorage(window, area, () => live() && window[property] === area, privatePrefix + namespace + ':');
 }
 
+export function privateStorageOccupied(window: Window, kind: 'local' | 'session', namespace: string): boolean {
+    const area = kind === 'local' ? window.localStorage : window.sessionStorage;
+    const prefix = privatePrefix + namespace + ':';
+    for (let index = 0; index < area.length; index++) if (area.key(index)?.startsWith(prefix)) return true;
+    return false;
+}
+
 /** Only used for consumers outside an application. */
 export function pageLocalStorage(window: Window | null): ResourceStorage | null {
     if (!window) return null;

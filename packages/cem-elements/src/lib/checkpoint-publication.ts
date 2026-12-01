@@ -305,6 +305,12 @@ export class CemCheckpointPublicationCoordinator {
         return this.recordOperation(instanceId);
     }
 
+    /** Host read for portable app-state admission. A disposed journal cannot vouch for an owner. */
+    hasUnsettledOperation(instanceId: string): boolean {
+        return this.disposed || this.blocked || [...this.operations.values()].some(operation =>
+            operation.instanceId === instanceId && operation.outcome === 'unknown');
+    }
+
     private hasUnknownOperations(): boolean {
         return [...this.operations.values()].some(operation => operation.outcome === 'unknown');
     }

@@ -1,6 +1,7 @@
+import { portableDenied, PortableRollbackFailure, type PortableProfile, type PrivateState } from './application-portable-state.js';
 import { commandLocaleAvailable } from './command-locale-publication.js';
 import { connectProvider, offerProvider, providerOrigin, type ProviderCall, type ProviderOperation } from './internal/runtime-support/cross-origin-provider.js';
-import { ApplicationStoragePolicy } from './internal/runtime-support/application-storage-policy.js';
+import { ApplicationStoragePolicy, permitsStorage } from './internal/runtime-support/application-storage-policy.js';
 import { databaseLifecycle, type DatabaseAdmission } from './internal/runtime-support/application-database-lifecycle.js';
 import { bindApplicationCache, denyCache, type CemApplicationCache, type CemApplicationCacheGrant } from './internal/runtime-support/application-cache-storage.js';
 export type { CemApplicationCache, CemApplicationCacheGrant, CemCacheMutation, CemCacheRequest } from './internal/runtime-support/application-cache-storage.js';
@@ -18,7 +19,7 @@ import { ApplicationBrowserPolicy, bindGroupStorage, bindLocation, LogicalLocati
 import { sessionSharedStore } from './internal/runtime-support/session-shared-store.js';
 import { durableSharedStore } from './internal/runtime-support/durable-shared-store.js';
 import { bindSharedStore, type CemApplicationSharedStore, type CemSharedStoreChange, type SharedStoreProvider } from './internal/runtime-support/shared-store.js';
-import { pageLocalStorage, privateStorage, type CemApplicationStorage, type ResourceStorage } from './internal/runtime-support/browser-storage.js';
+import { pageLocalStorage, privateStorage, privateStorageOccupied, type CemApplicationStorage, type ResourceStorage } from './internal/runtime-support/browser-storage.js';
 export type { ApplicationLocation, CemBrowserServiceDelegation, CemBrowserServiceGrant } from './internal/runtime-support/application-browser-policy.js';
 export type { CemApplicationSharedStore, CemSharedStoreValue, CemSharedStoreChange } from './internal/runtime-support/shared-store.js';
 export type { CemApplicationStorage, ResourceStorage } from './internal/runtime-support/browser-storage.js';
@@ -182,6 +183,7 @@ class ApplicationResources {
     }
 
     private readonly groups = new Map<string, BrowserGroup>();
+    private readonly privateAddress?: LogicalLocation;
     private readonly privateLocation?: () => ApplicationLocation;
     private sharedLocation?: { signal: AbortSignal; view: () => ApplicationLocation };
     private readonly sharedStorageViews = new Map<'local' | 'session', { signal: AbortSignal; view: () => ResourceStorage }>();
@@ -190,7 +192,7 @@ class ApplicationResources {
         readonly path: readonly Segment[], readonly policy: ApplicationBrowserPolicy, pageApp: boolean,
         readonly live: () => boolean) {
         if (!(pageApp && policy.pageProjection)) {
-            const location = new LogicalLocation(initialAddress(document));
+            const location = this.privateAddress = new LogicalLocation(initialAddress(document));
             this.privateLocation = epochService(this, undefined, (epoch, signal) =>
                 bindLocation(location, true, () => epoch.current() && policy.isPrivate('location'), signal));
         }
@@ -264,6 +266,65 @@ class ApplicationResources {
         return store();
     }
 
+    /** Trusted manager only. Ordinary consumer APIs remain fenced during restore. */
+    portableBrowserState(profile: PortableProfile, fresh: boolean) {
+        const namespace = JSON.stringify(this.path);
+        if (!this.live()) throw portableDenied('owner');
+        const storage = (kind: 'local' | 'session', keys: readonly string[]) => {
+            if (!keys.length) return [];
+            const family = kind === 'local' ? 'local-storage' : 'session-storage';
+            const layers = this.policy.storage.filters(family);
+            if (!this.policy.isPrivate(family) || keys.some(key => !permitsStorage(layers, 'read', key))) throw portableDenied('storage');
+            const partition = this.partition(kind, namespace, this.live);
+            return keys.map(key => ({ key, value: partition.getItem(key), partition, layers }));
+        };
+        if (fresh) {
+            const view = this.document.defaultView;
+            if (!view?.top || privateStorageOccupied(view, 'local', namespace) || privateStorageOccupied(view.top, 'session', namespace))
+                throw portableDenied('occupied partition');
+        }
+        const local = storage('local', profile.localKeys), session = storage('session', profile.sessionKeys);
+        const location = profile.location ? this.privateAddress : undefined;
+        if (profile.location && (!location || !this.policy.isPrivate('location'))) throw portableDenied('location');
+        const address = location?.href ?? null;
+        const origin = new URL(initialAddress(this.document)).origin;
+        const validateAddress = (href: string) => {
+            const url = new URL(href);
+            if (url.origin !== origin || !['http:', 'https:'].includes(url.protocol) || url.username || url.password)
+                throw portableDenied('location');
+        };
+        if (address !== null) validateAddress(address);
+        const state: PrivateState = { local: local.map(({ key, value }) => [key, value]),
+            session: session.map(({ key, value }) => [key, value]), location: address };
+        return { state, prepare: (next: PrivateState) => {
+            const edits = [...local, ...session].map((slot, index) => {
+                const value = (index < local.length ? next.local[index] : next.session[index - local.length])[1];
+                // A rollback must be able to restore the exact original, including absence.
+                if (value !== slot.value && (!permitsStorage(slot.layers, 'set', slot.key) || !permitsStorage(slot.layers, 'remove', slot.key)))
+                    throw portableDenied('storage');
+                return { ...slot, next: value };
+            }).filter(slot => slot.next !== slot.value);
+            if (location) validateAddress(next.location!);
+            return () => {
+                const applied: typeof edits = [];
+                const write = (slot: typeof edits[number], value: string | null) =>
+                    value === null ? slot.partition.removeItem(slot.key) : slot.partition.setItem(slot.key, value);
+                try {
+                    for (const slot of edits) { write(slot, slot.next); applied.push(slot); }
+                    if (location && next.location !== address) location.write('history.replaceState', next.location!);
+                } catch (error) {
+                    // Native keyed writes are atomic. Undo only completed writes in reverse order.
+                    let restored = true;
+                    for (const slot of applied.reverse()) {
+                        try { write(slot, slot.value); } catch { restored = false; }
+                    }
+                    if (!restored) throw new PortableRollbackFailure('Application state rollback failed');
+                    throw error;
+                }
+            };
+        } };
+    }
+
     private partition(kind: 'local' | 'session', namespace: string, live: () => boolean) {
         const owner = this.document.defaultView;
         const provider = kind === 'session' ? owner?.top : owner;
@@ -331,6 +392,10 @@ function admit(root: Boundary): ApplicationResources {
 export function applicationResources(instance: Element): ApplicationResources | null {
     const root = nearest(instance, instance.ownerDocument);
     return root && admit(root);
+}
+
+export function hasApplicationChildren(boundary: Element) {
+    return childBoundaries(boundary).length > 0;
 }
 
 function requireApplication(application: Element): ApplicationResources {

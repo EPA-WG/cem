@@ -379,12 +379,19 @@ for the current native work and the conditional diagnostic items on recurrence.
     before fresh access. Verified in Chromium and Firefox in light DOM and
     same-origin iframes with `nx run cem-elements:test:application-isolation`.
     [Stop and resume contract](../packages/cem-components/docs/application.md#ancestor-stops-for-guarded-services)
-  - [ ] Verify portable application save/load/clone. Restore portable state under a
-    fresh epoch, preserve the original identity on load, and verify a clone has
-    independent instance identity and storage. Reject stale handles and invocations.
-    [Instance identity, save, load, clone and offload](../packages/cem-components/docs/application.md#instance-identity-save-load-clone-and-offload)
+  - [x] Verify portable application save/load/clone for selected private drafts and
+    the logical URL. Cover native artifact validation, in-place load, fresh
+    restoration after close and reload, clone identity and storage, rollback,
+    unsettled effects and retired handles/routes. Run
+    `nx run cem-elements:test:application-isolation` in Chromium and Firefox in light
+    DOM and same-origin iframes.
+    [Portable application state](../packages/cem-components/docs/application.md#portable-private-state-in-the-application-manager)
+  - [ ] Verify physical offload. Require a current checkpoint covering every owner
+    in the execution domain and a surviving host handoff before release. Verify
+    refusal preserves the last usable state, shared runtimes keep unrelated
+    owners live, and restore reacquires current grants without replay.
   - The two-editor Save As gate also covers grant revocation and receipts after editor
-    replacement. Physical offload remains open.
+    replacement.
     [Implementation order](../packages/cem-components/docs/application.md#missing-capabilities-and-implementation-order)
 
 - [x] **Deliver versioned localized text resources.** Pin the v1 message vocabulary,
