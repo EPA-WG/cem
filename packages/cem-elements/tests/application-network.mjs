@@ -200,6 +200,10 @@ async function verify(page, mode, ports) {
                 ['native-submit-override', '<form><button formmethod=get>Submit</button></form>', false, 'button[formmethod]'],
                 ['native-form-association', '<button form=host-form>Submit</button>', false, 'button[form]'],
                 ['native-inline', '<p style="background-image:u' + String.fromCharCode(92) + '72l(' + url('/red-escaped') + ')">CSS</p>', false, 'p[style]'],
+                ['native-css-quoted-comment', '<p style="content:&quot;/*&quot;;background:url('
+                    + url('/red-css-quoted-comment') + ');/* */">CSS</p>', false, 'p[style]'],
+                ['native-declarative-shadow', '<div><template shadowrootmode=open><span>Shadow</span></template></div>',
+                    false, 'template[shadowrootmode]'],
                 ['native-blue-ql', '{img @src="' + url('/red-processing-image') + '"}', true, 'img[src]'],
                 ['native-svg-image', '<svg><image href="' + url('/red-svg-image') + '"/></svg>', false, 'image[href]'],
             ];
@@ -263,7 +267,7 @@ async function verify(page, mode, ports) {
     }
     const requestsBeforePublication = hits.length, address = frame.url();
     const publication = await page.evaluate(() => window.testNativePublication());
-    assert.deepEqual(publication, { refused: Array(14).fill(true), method: 'dialog', unchangedPatch: true, styleBefore: 'color:green', contents: 'Safe content', styles: false });
+    assert.deepEqual(publication, { refused: Array(16).fill(true), method: 'dialog', unchangedPatch: true, styleBefore: 'color:green', contents: 'Safe content', styles: false });
     await frame.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.equal(frame.url(), address);
     assert.equal(hits.length, requestsBeforePublication, 'unmanaged loads must never contact a destination');

@@ -1,10 +1,10 @@
 import type { DomPatchOp, PatchFrame, RenderPlan, RenderPlanNode, SerializedNode } from '../../projection.js';
 
 const activeTags = new Set(['script', 'base', 'meta', 'link', 'iframe', 'frame', 'frameset', 'object', 'embed', 'portal', 'fencedframe', 'applet', 'style',
-    'animate', 'animatetransform', 'animatemotion', 'set', 'discard', 'foreignobject']);
+    'animate', 'animatetransform', 'animatemotion', 'set', 'discard', 'foreignobject', 'noscript', 'plaintext', 'xmp', 'noembed', 'noframes']);
 const activeAttributes = new Set(['srcdoc', 'srcset', 'imagesrcset', 'imagesizes', 'action', 'formaction', 'ping', 'archive',
     'code', 'codebase', 'classid', 'background', 'poster', 'longdesc', 'manifest', 'profile', 'lowsrc', 'dynsrc', 'usemap',
-    'target', 'formtarget', 'formmethod', 'form', 'download', 'attributionsrc']);
+    'target', 'formtarget', 'formmethod', 'form', 'download', 'attributionsrc', 'shadowroot', 'shadowrootmode']);
 const svg = 'http://www.w3.org/2000/svg', html = 'http://www.w3.org/1999/xhtml';
 
 function deny(): never {
@@ -15,7 +15,7 @@ function deny(): never {
  * Refuse escaped spellings and string-based image functions as well as url(). */
 export function applicationCssIsNetworkFree(css: string) {
     return !/[\\]/u.test(css) &&
-        !/@import\b|(?:url|src|(?:-webkit-)?image-set|image)\s*\(/iu.test(css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, ''));
+        !/@import\b|(?:url|src|(?:-webkit-)?image-set|image)\s*\(/iu.test(css);
 }
 
 function fragment(value: string, document: Document) {
@@ -33,7 +33,7 @@ export function checkApplicationAttribute(tag: string, name: string, value: stri
     name = name.toLowerCase().split(':').at(-1)!;
     if (tag === 'form' && name === 'method' && value?.toLowerCase() !== 'dialog') deny();
     if (value === null) return;
-    if (name.startsWith('on') || name === 'is' || activeAttributes.has(name)) deny();
+    if (name.startsWith('on') || name === 'is' || (tag === 'template' && name === 'for') || activeAttributes.has(name)) deny();
     const native = namespace === svg || !tag.includes('-');
     if (name === 'src' && (native || !['cem-element', 'http-request', 'location-element'].includes(tag))) deny();
     if (name === 'href' && native && !(namespace === svg &&

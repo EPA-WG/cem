@@ -7,6 +7,7 @@ mod readiness;
 #[path = "ssr_resource.rs"]
 pub(crate) mod ssr_resource;
 use crate::{
+    ssr_application_network as application_network,
     ssr_island::{prepare_inline_island_with_resource_reads, PreparedInlineIsland},
     ssr_preparation::{
         check, compile_inline_definition, prepare_inline_participant, problem, InlineDefinition,
@@ -533,6 +534,7 @@ fn prepare_inline_page_mode(
                 "Original operation refused retained page arena",
             )
         })?;
+    application_network::validate(&page, &elements.tree, 0, false, control)?;
     elements
         .tree
         .retain_native_resource(Arc::new(workspace))
@@ -615,7 +617,9 @@ fn prepare_inline_page_mode(
             } else {
                 compile_inline_definition(&page, &elements, id, control, resources.is_some())?
             };
-            if definition.tag == "cem-element" || definitions.contains_key(&definition.tag) {
+            if matches!(definition.tag.as_str(), "cem-element" | "cem-application" | "browser-policy")
+                || definitions.contains_key(&definition.tag)
+            {
                 return Err(fail(
                     "cem.ssr.declaration_identity_conflict",
                     "Inline declaration tags must be unique in their native registry",
@@ -818,7 +822,7 @@ impl InlinePageCoordinator {
                 continue;
             }
             let mut child_depth = depth;
-            if n.name.as_ref().is_some_and(|name| {
+            if !is_application_boundary_markup(tree, id) && n.name.as_ref().is_some_and(|name| {
                 name.namespace_uri == HTML_NAMESPACE_URI && name.local_name.contains('-')
             }) {
                 let tag = n.name.as_ref().unwrap().local_name.clone();
@@ -1323,6 +1327,10 @@ impl InlinePageCoordinator {
                     Some(instance),
                 )
             })?;
+        let tree = application.tree();
+        let target = application.output_target();
+        let protected = application_network::within_application(tree, target);
+        application_network::validate(pass.page(), tree, target, protected, control)?;
         for participant in &mut self.participants {
             for id in [
                 &mut participant.host,
@@ -1363,9 +1371,16 @@ impl InlinePageCoordinator {
             let target = application
                 .output_for_source(declaration)
                 .ok_or_else(missing)?;
-            let children = &application.tree().node(target).unwrap().children;
+            let children = &tree.node(target).unwrap().children;
             self.declaration_styles
                 .insert(tag.clone(), children[children.len() - count..].to_vec());
+        }
+        if let Some(styles) = self.declaration_styles.get(&tag) {
+            for &style in styles {
+                if protected || application_network::within_application(tree, style) {
+                    application_network::validate(pass.page(), tree, style, true, control)?;
+                }
+            }
         }
         for definition in self.definitions.values_mut() {
             definition.declaration = application
@@ -1487,6 +1502,13 @@ impl InlinePageCoordinator {
         })
     }
 }
+fn is_application_boundary_markup(tree: &RetainedCemTree, id: AstNodeId) -> bool {
+    html(tree, id, "cem-application")
+        || (html(tree, id, "browser-policy")
+            && tree.node(id).and_then(|node| node.parent)
+                .is_some_and(|parent| html(tree, parent, "cem-application")))
+}
+
 fn html(tree: &RetainedCemTree, id: u32, tag: &str) -> bool {
     tree.node(id)
         .and_then(|n| n.name.as_ref())

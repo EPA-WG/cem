@@ -84,6 +84,7 @@ pub mod parser;
 pub mod render;
 pub mod ssr_preparation;
 pub mod ssr_island;
+mod ssr_application_network;
 mod ssr_css;
 pub mod ssr_render;
 pub mod ssr_stylesheets;

@@ -5,7 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { chromium, firefox } from 'playwright';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const temp = await mkdtemp(path.join(os.tmpdir(), 'cem-canonical-resume-'));
@@ -23,8 +23,66 @@ async function renderSource(source, content, versions, extra = []) {
         '--template-entrypoint', 'ssr:render-page', '--to-content-type', 'text/html', '--out', output,
         ...['page-url=https://ssr.example.test/', `consumer-versions=${versions}`, 'max-depth=8',
             'max-instances=8', 'max-render-passes=8', 'max-resources=16', 'max-bytes=1048576',
-            'wall-ms=60000', 'cpu-ms=10000'].flatMap(value => ['--param', value]), ...extra]);
+            'wall-ms=60000', 'cpu-ms=10000'].flatMap(value => ['--param', value]), ...extra], { stdio: 'pipe' });
     return readFile(output, 'utf8');
+}
+const guardedDeclaration = content =>
+    '<cem-element tag="x-guard" version="1.9.0" scope="guard"><template id="x-guard" type="text/cem-ml">'
+    + content + '</template></cem-element>';
+const guardedStyle = css => '{style @scope=guard |' + '```' + css + '```' + '}';
+const app = content => '<cem-application id="guarded" private><browser-policy></browser-policy>' + content + '</cem-application>';
+const deniedPath = '/denied-application-network/';
+async function verifyApplicationNetworkSsr(origin, engines, deniedReads) {
+    for (const [engine, browser] of engines) {
+        for (const hostType of ['light DOM', 'iframe']) {
+            const detail = engine + ' ' + hostType;
+            const framed = hostType === 'iframe';
+            const page = await browser.newPage();
+            const requests = [];
+            try {
+                page.on('request', request => {
+                    if (new URL(request.url()).pathname.startsWith(deniedPath)) requests.push(request.url());
+                });
+                await page.goto(origin + (framed ? '/guarded-frame.html' : '/guarded.html'));
+                const frame = framed ? page.frames().find(frame => new URL(frame.url()).pathname === '/guarded.html') : page.mainFrame();
+                const article = frame.locator('cem-application x-guard article');
+                assert.equal(await article.isVisible(), true, detail);
+                assert.equal(await article.textContent(), 'Safe first paint', detail);
+                assert.equal(await article.evaluate(node => getComputedStyle(node).color), 'rgb(17, 34, 51)', detail);
+                await article.screenshot(); // Paint before importing any application runtime.
+                assert.deepEqual(requests, [], detail + ' before hydration');
+                assert.deepEqual(deniedReads, [], detail + ' before hydration');
+                const resumed = await frame.evaluate(async () => {
+                    const host = document.querySelector('x-guard');
+                    const declaration = document.querySelector('cem-element');
+                    const article = host.querySelector('article');
+                    const island = host.firstElementChild;
+                    const { CemElementRuntime } = await import('/packages/cem-elements/dist/lib/cem-elements.js');
+                    const runtime = new CemElementRuntime({
+                        processingWorkerFactory: () => { throw new Error('Use main-thread runtime'); },
+                    });
+                    runtime.install(window);
+                    runtime.registerDeclaration(declaration);
+                    await runtime.whenDeclarationSettled(declaration);
+                    await runtime.whenRenderSettled(host);
+                    return {
+                        retained: host.querySelector('article') === article,
+                        hydrated: !island.hasAttribute('data-cem-ssr-profile'),
+                        diagnostics: runtime.diagnosticsFor(host).map(d => d.code),
+                        dormant: document.querySelector('#dormant').content.querySelector('object').getAttribute('data'),
+                    };
+                });
+                assert.deepEqual(resumed, {
+                    retained: true, hydrated: true, diagnostics: [], dormant: deniedPath + 'template.html',
+                }, detail);
+                await article.screenshot();
+                assert.deepEqual(requests, [], detail + ' after hydration');
+                assert.deepEqual(deniedReads, [], detail + ' after hydration');
+            } finally {
+                await page.close();
+            }
+        }
+    }
 }
 let server, remoteServer, browser, finishCrossPage;
 try {
@@ -142,8 +200,42 @@ try {
         'x-authored=1.9.0', ['--data-content-type', 'application/vnd.cem.page+cem']);
     const markdownPage = await renderSource(path.join(temp, 'source.cem.md'),
         `# Native page\n\n\`\`\`cem-ml\n${authored}\n\`\`\`\n`, 'x-authored=1.9.0');
+    const guardHost = '<x-guard></x-guard>';
+    const guarded = await render(
+        guardedDeclaration(guardedStyle('article { color: rgb(17, 34, 51) }') + '{article | Safe first paint}')
+        + app(guardHost + '<template id="dormant"><object data="' + deniedPath + 'template.html"></object></template>'),
+        'x-guard=1.9.0');
+    assert.match(guarded, /<article>Safe first paint<\/article>/);
+    assert.match(guarded, /data-cem-ssr-profile=/);
+    const refusedByImport = /cem\.html\.external_resource_rejected/;
+    const refusedByApplication = /cem\.ssr\.application_network_publication/;
+    const unsafeMarkup = [
+        ['<img src="' + deniedPath + 'image.png">', refusedByImport],
+        ['<picture><source srcset="' + deniedPath + 'responsive.png"><img alt=""></picture>', refusedByImport],
+        ['<iframe srcdoc="&lt;img src=' + deniedPath + 'frame.png&gt;"></iframe>', refusedByApplication],
+        ['<form><button>Submit</button></form>', refusedByApplication],
+        ['<form method="dialog"><button formmethod="get">Submit</button></form>', refusedByApplication],
+        ['<div><template shadowrootmode="open"><object data="' + deniedPath + 'shadow.html"></object></template></div>', refusedByApplication],
+        ['<noscript><object data="' + deniedPath + 'noscript.html"></object></noscript>', /cem\.ssr\.page_profile_unsupported/],
+        ['<style>.x::before{content:"/*";background:image("' + deniedPath + 'masked.png");/* */}</style>', refusedByApplication],
+    ];
+    const deniedPages = [
+        ...unsafeMarkup.map(([markup, code]) => [guardedDeclaration('{article | Safe}') + app(guardHost + markup), code]),
+        [guardedDeclaration('{img @src="#generated"}') + app(guardHost), refusedByApplication],
+        [guardedDeclaration(guardedStyle('article { background-image: image("' + deniedPath + 'style.png") }')
+            + '{article | Safe}') + guardHost + app(guardHost), refusedByApplication],
+    ];
+    for (const [body, code] of deniedPages) {
+        await rm(output, { force: true });
+        await assert.rejects(render(body, 'x-guard=1.9.0'), error => {
+            assert.match(error.stderr.toString(), code, body);
+            return true;
+        });
+        await assert.rejects(readFile(output), { code: 'ENOENT' });
+    }
     const authoredPages = ['/cem.html', '/cem-markdown.html'];
     const pages = new Map([
+        ['/guarded.html', guarded], ['/guarded-frame.html', '<!doctype html><iframe src="/guarded.html"></iframe>'],
         ['/ssr.html', html], ['/nested.html', nested], ['/direct.html', direct], ['/styled.html', styled],
         ['/foreign.html', foreign], ['/source.html', cemSource], ['/forms.html', forms], ['/grouped-forms.html', groupedForms],
         ['/projected-forms.html', projectedForms], ['/projected-local.html', standaloneProjectedForm],
@@ -157,9 +249,15 @@ try {
     assert.match(nested, /<article><em\b[^>]*\bslot="heading"[^>]*>Nested input<\/em><\/article>/);
     assert.equal((styled.match(/data-cem-style-key="cem-ssr-closed-css-1-/g) ?? []).length, 2);
     assert.match(styled, /data-cem-instance-style="0"/);
+    const deniedReads = [];
     server = http.createServer(async (req, res) => {
         try {
             const pathname = new URL(req.url, 'http://localhost').pathname;
+            if (pathname.startsWith(deniedPath)) {
+                deniedReads.push(pathname);
+                res.writeHead(404).end();
+                return;
+            }
             if (pages.has(pathname)) {
                 res.setHeader('Content-Type', 'text/html; charset=utf-8');
                 const html = pages.get(pathname);
@@ -179,6 +277,13 @@ try {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const origin = `http://127.0.0.1:${server.address().port}`;
     browser = await chromium.launch({ headless: true, executablePath: process.env.CEM_CHROME });
+    const otherBrowser = await firefox.launch({ headless: true });
+    try {
+        await verifyApplicationNetworkSsr(origin, [['Chromium', browser], ['Firefox', otherBrowser]], deniedReads);
+    } finally {
+        await otherBrowser.close();
+    }
+    console.log('Application SSR: Chromium and Firefox, light DOM and same-origin iframes, zero blocked requests before or during canonical hydration');
     const requests = [], errors = [];
     const cases = ['compatible', 'missing', 'malformed', 'incompatible', 'unknown-schema', 'unknown-profile', 'tampered-range', 'stale', 'duplicate'];
     for (const scenario of cases) {

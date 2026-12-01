@@ -327,10 +327,13 @@ for the current native work and the conditional diagnostic items on recurrence.
     Verified in Chromium and Firefox in light DOM and same-origin iframes with
     `nx run cem-elements:test:application-network`.
     [Network entry point inventory](cem-application-api-firewall-design.md#network-entry-point-inventory)
-  - [ ] Enforce network policy before the browser parses server-rendered application
-    markup. Keep active URLs inert in SSR output and prove zero requests on first paint
-    and during hydration in both browsers. Then close the remaining preview, module
-    cache and worker resource paths identified in the inventory.
+  - [x] Enforce network policy before publishing server-rendered application
+    markup. Refuse unmanaged live URLs and styles, keep dormant template
+    resources inert, and verify zero requests to blocked destinations on first
+    paint and during canonical hydration in light DOM and same-origin iframes
+    in Chromium and Firefox with `nx run cem-elements:test:ssr-canonical-hydration`.
+  - [ ] Close the remaining preview, module cache and worker resource paths
+    identified in the [network entry point inventory](cem-application-api-firewall-design.md#network-entry-point-inventory).
   - [ ] Add explicit rights-limited delegation before forwarding any upstream browser group
     to grandchildren. Specify and verify the separate database and cross-origin adapters.
   - The two-editor Save As gate also covers grant revocation and receipts after editor

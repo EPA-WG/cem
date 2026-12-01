@@ -955,7 +955,7 @@ fn validate(
         if html(tree, id, "template") || html(tree, id, "cem-element") {
             continue;
         }
-        if n.name.as_ref().is_some_and(|name| {
+        if !super::is_application_boundary_markup(tree, id) && n.name.as_ref().is_some_and(|name| {
             name.namespace_uri == HTML_NAMESPACE_URI && name.local_name.contains('-')
         }) && (!hosts.contains_key(&id) || !seen.insert(id))
         {
