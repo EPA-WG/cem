@@ -1,10 +1,12 @@
 import { decodePortableState, encodePortableState, portableDenied, portableName, portableProfile, PortableRollbackFailure,
     type CemApplicationInstanceIdentity, type CemPortableApplicationProfile, type PortableProfile, type PortableState } from './application-portable-state.js';
 import type { CemCheckpointPublicationCoordinator } from './checkpoint-publication.js';
-import { MAX_WORKSPACE_CHECKPOINT_BYTES, type CemCommitReceipt, type CemCheckpointOwnerReceipt } from './committed-checkpoint.js';
-import initializeNativeRuntime, { sealCommittedCheckpoint } from './internal/runtime-support/native-runtime.js';
+import { MAX_WORKSPACE_CHECKPOINT_BYTES } from './committed-checkpoint.js';
+import { MAX_OFFLOAD_APPLICATIONS, isPortableDeclarationIdentity, offloadDigest, offloadTreeDigest, readOffloadedTree, validateOffloadCheckpoint,
+    type CemOffloadedOwnerSnapshot, type CemOffloadedApplicationTree, type CemOffloadedTreeEntry, type CemOffloadedTreeMember } from './application-offload-artifact.js';
+import initializeNativeRuntime from './internal/runtime-support/native-runtime.js';
 import { commandLocaleAvailable, commandLocaleLifecycleChanged } from './command-locale-publication.js';
-import { applicationExecutableOwners, applicationResources, hasApplicationChildren } from './application-resources.js';
+import { applicationExecutableOwners, applicationResources, applicationTreeChildren, hasApplicationChildren } from './application-resources.js';
 
 type Scalar = string | number | boolean;
 type Parameters = Readonly<Record<string, Scalar>>;
@@ -53,18 +55,18 @@ export interface CemOffloadedApplication {
     readonly digest: string;
 }
 
-export interface CemOffloadedOwnerSnapshot {
-    readonly receipt: Readonly<CemCheckpointOwnerReceipt>;
-    readonly island: string;
+export interface CemApplicationTreeMount {
+    readonly boundary: Element;
+    readonly profile: CemPortableApplicationProfile;
+    prepare(owners: readonly CemOffloadedOwnerSnapshot[]): ReadonlyMap<string, Element> | Promise<ReadonlyMap<string, Element>>;
 }
 
-async function offloadDigest(application: Uint8Array, checkpoint: Uint8Array) {
-    const bytes = new Uint8Array(4 + application.length + checkpoint.length);
-    new DataView(bytes.buffer).setUint32(0, application.length);
-    bytes.set(application, 4);
-    bytes.set(checkpoint, 4 + application.length);
-    const digest = await crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+export interface CemApplicationRegistration {
+    readonly identity: CemApplicationInstanceIdentity;
+    exportCommand(name: string, schema: Schema, run: Endpoint['run']): { revoke(): void };
+    allowParentService(name: string, schema: Schema, run: Endpoint['run']): { revoke(): void };
+    childCommand(name: string): CemApplicationCommandRoute;
+    parentService(name: string): CemApplicationCommandRoute;
 }
 
 interface Child extends CemCommandAdmission {
@@ -93,6 +95,27 @@ interface Edge {
 
 const denied = () => new DOMException('Application command unavailable', 'NotAllowedError');
 interface Crossing { path: Resources[]; current(): boolean; signal?: AbortSignal }
+interface ManagerState {
+    readonly children: ReadonlyMap<string, Child>;
+    register(id: string, boundary: Element, profile?: PortableProfile, original?: PortableState, paused?: boolean): CemApplicationRegistration;
+    closeChild(id: string, child: Child): void;
+    notify(): void;
+}
+
+function confirmRestoredOwners(boundary: Element, owners: readonly CemOffloadedOwnerSnapshot[], restored: ReadonlyMap<string, Element>) {
+    const census = applicationExecutableOwners(boundary)?.owners;
+    if (restored.size !== owners.length || census?.size !== restored.size) throw portableDenied('restore coverage');
+    const seen = new Set<Element>();
+    for (const { receipt } of owners) {
+        const element = restored.get(receipt.instanceId);
+        if (!element || seen.has(element) || !boundary.contains(element)) throw portableDenied('restore coverage');
+        const declaration = census.get(element);
+        const identity = isPortableDeclarationIdentity(receipt.declarationIdentity) ? declaration?.registration : declaration?.declaration;
+        if (identity !== receipt.declarationIdentity) throw portableDenied('restore declaration');
+        seen.add(element);
+    }
+}
+
 interface CommandHost {
     edges: WeakMap<CemApplicationCommandRoute, Edge>;
     registrations: WeakMap<Resources, Registration>;
@@ -100,6 +123,9 @@ interface CommandHost {
     pendingInstances: Map<string, number>;
     pending: WeakMap<Resources, number>;
     managers: WeakMap<Resources, ReturnType<typeof commandManager>>;
+    managerStates: WeakMap<Resources, ManagerState>;
+    offloading: WeakSet<Child>;
+    treeTransitions: WeakSet<Resources>;
     crossing?: Crossing;
 }
 
@@ -190,7 +216,7 @@ function hostFor(resources: Resources): CommandHost {
     while (root.parent) root = root.parent;
     const owner = root as Resources & { [commandHost]?: CommandHost };
     if (!owner[commandHost]) Object.defineProperty(owner, commandHost, { value: {
-        edges: new WeakMap(), registrations: new WeakMap(), managers: new WeakMap(), instances: new Map(), pendingInstances: new Map(), pending: new WeakMap(),
+        edges: new WeakMap(), registrations: new WeakMap(), managers: new WeakMap(), instances: new Map(), pendingInstances: new Map(), pending: new WeakMap(), managerStates: new WeakMap(), offloading: new WeakSet(), treeTransitions: new WeakSet(),
     } satisfies CommandHost });
     return owner[commandHost]!;
 }
@@ -209,24 +235,29 @@ export function createCemApplicationCommandManager(container: Element) {
     const parent = boundaryResources(container);
     const host = hostFor(parent);
     let manager = host.managers.get(parent);
-    if (!manager) { manager = commandManager(host, parent); host.managers.set(parent, manager); }
+    if (!manager) { manager = commandManager(host, parent, container); host.managers.set(parent, manager); }
     return manager;
 }
 
-function commandManager(host: CommandHost, parent: Resources) {
+function commandManager(host: CommandHost, parent: Resources, container: Element) {
     const children = new Map<string, Child>(), listeners = new Set<() => void>();
     let selected: string | undefined;
     function notify() { for (const listener of listeners) listener(); }
+    function treeTransitioning(resources: Resources): boolean {
+        for (let app: Resources | null = resources; app; app = app.parent) if (host.treeTransitions.has(app)) return true;
+        return false;
+    }
     function closeChild(id: string, child: Child) {
+        if (children.get(id) !== child) return;
         children.delete(id);
         host.instances.delete(child.identity.instanceId);
         child.closed = true;
-        child.resources.setExecutionRunning(false);
-        child.exports.clear(); child.services.clear(); child.unlink(); child.advance();
+        child.exports.clear(); child.services.clear(); child.unlink();
         if (selected === id) selected = undefined;
+        try { child.resources.setExecutionRunning(false); } finally { child.advance(); }
     }
     function manage(command: 'app.activate' | 'app.start' | 'app.pause' | 'app.close' | 'app.next' | 'app.previous', id?: string) {
-        if (!parent.live()) return false;
+        if (!parent.live() || treeTransitioning(parent)) return false;
         if (command === 'app.next' || command === 'app.previous') {
             const order = [...children].filter(([, child]) => child.running()).map(([key]) => key);
             if (!order.length) return false;
@@ -237,7 +268,7 @@ function commandManager(host: CommandHost, parent: Resources) {
             if (!id) return false;
             const child = children.get(id);
             // The host must be able to retire a removed frame before reusing its instance ID.
-            if (!child || child.restoring || (command !== 'app.close' && (!child.resources.live() || !child.ancestorsRunning()))) return false;
+            if (!child || child.restoring || treeTransitioning(child.resources) || (command !== 'app.close' && (!child.resources.live() || !child.ancestorsRunning()))) return false;
             switch (command) {
                 case 'app.close':
                     closeChild(id, child);
@@ -263,7 +294,7 @@ function commandManager(host: CommandHost, parent: Resources) {
         if (!child?.profile || child.restoring || (pinned && pinned !== child)) throw portableDenied('registration');
         const profile = child.profile;
         const consent = operation === 'offload' ? profile.allowOffload?.() : profile.allow(operation);
-        if (consent !== true || children.get(id) !== child || !child.resources.live() ||
+        if (consent !== true || children.get(id) !== child || !child.resources.live() || treeTransitioning(child.resources) ||
             !child.ancestorsRunning() || child.applicationId !== child.authoredId || hasApplicationChildren(child.root) || host.pending.get(child.resources) ||
             profile.journal?.hasUnsettledOperation(id)) throw portableDenied('admission');
         return { child, profile };
@@ -280,11 +311,11 @@ function commandManager(host: CommandHost, parent: Resources) {
 
     function encodeApplication(child: Child, profile: PortableProfile) {
         const { state } = child.resources.portableBrowserState(profile, false);
-        return encodePortableState({ owner, authoredId: child.authoredId, registrationId: child.registrationId, definition: profile.definition,
+        return encodePortableState({ owner: JSON.stringify(child.resources.parent!.path), authoredId: child.authoredId, registrationId: child.registrationId, definition: profile.definition,
             version: profile.version, ...child.identity, state });
     }
 
-    const offloading = new WeakSet<Child>();
+    const offloading = host.offloading;
     async function offload(id: string, publication: CemCheckpointPublicationCoordinator,
         retain: (snapshot: CemOffloadedApplication) => boolean | Promise<boolean>) {
         const { child, profile } = portableChild(id, 'offload');
@@ -335,37 +366,225 @@ function commandManager(host: CommandHost, parent: Resources) {
         const application = new Uint8Array(snapshot.application);
         const digest = snapshot.digest;
         if (await offloadDigest(application, checkpoint) !== digest) throw portableDenied('checkpoint digest');
-        await initializeNativeRuntime();
-        let receipt: CemCommitReceipt;
-        let owners: readonly CemOffloadedOwnerSnapshot[];
-        try {
-            const text = new TextDecoder('utf-8', { fatal: true }).decode(checkpoint);
-            // This versioned native checkpoint DTO leaves owner islands opaque
-            // until the trusted definition's mount adapter consumes them.
-            const body = JSON.parse(text) as { receipt: CemCommitReceipt; owners: { instanceId: string; island: string }[] };
-            receipt = body.receipt;
-            if (!receipt.owners.length || receipt.nativeRuntimes?.length ||
-                receipt.operations.some(operation => !['acknowledged', 'not-applied'].includes(operation.outcome)) ||
-                text !== sealCommittedCheckpoint(text, JSON.stringify(receipt))) throw portableDenied('checkpoint');
-            const islands = new Map(body.owners.map(owner => [owner.instanceId, owner.island]));
-            owners = Object.freeze(receipt.owners.map(owner => Object.freeze({
-                receipt: Object.freeze({ ...owner }), island: islands.get(owner.instanceId)!,
-            })));
-        } catch { throw portableDenied('checkpoint'); }
+        const owners = await validateOffloadCheckpoint(checkpoint);
         return instantiate(id, boundary, application, profile, false, async () => {
             const restored = await prepare(checkpoint, owners);
-            return () => {
-                const census = applicationExecutableOwners(boundary)?.owners;
-                if (restored.size !== receipt.owners.length || census?.size !== restored.size) throw portableDenied('restore coverage');
-                const seen = new Set<Element>();
-                for (const owner of receipt.owners) {
-                    const element = restored.get(owner.instanceId);
-                    if (!element || seen.has(element) || !boundary.contains(element) ||
-                        census.get(element)?.declaration !== owner.declarationIdentity) throw portableDenied('restore coverage');
-                    seen.add(element);
+            return () => confirmRestoredOwners(boundary, owners, restored);
+        });
+    }
+
+    const managerState: ManagerState = { children, register, closeChild, notify };
+    host.managerStates.set(parent, managerState);
+
+    // Transaction commit/cleanup must finish even if a trusted lifecycle observer throws.
+    function publishTreeChange(operation: () => void) {
+        try { operation(); } catch (error) { reportError(error); }
+    }
+
+    interface TreeNode {
+        child: Child;
+        manager: ManagerState;
+        parent: number | null;
+    }
+
+    function collectTree(id: string): TreeNode[] {
+        const root = children.get(id);
+        if (!root?.ancestorsRunning() || !parent.executionEpoch().current() || treeTransitioning(root.resources)) throw portableDenied('tree owner');
+        const nodes: TreeNode[] = [];
+        const add = (child: Child, manager: ManagerState, parentIndex: number | null) => {
+            if (nodes.length >= MAX_OFFLOAD_APPLICATIONS || child.closed || !child.resources.live() ||
+                child.applicationId !== child.authoredId) throw portableDenied('tree coverage');
+            const index = nodes.length;
+            nodes.push({ child, manager, parent: parentIndex });
+            const boundaries = applicationTreeChildren(child.root);
+            const inner = host.managerStates.get(child.resources);
+            if (boundaries.length !== (inner?.children.size ?? 0)) throw portableDenied('tree coverage');
+            const registrations = new Map(Array.from(inner?.children.values() ?? [], next => [next.root, next]));
+            for (const boundary of boundaries) {
+                const next = registrations.get(boundary);
+                if (!inner || !next || next.resources.parent !== child.resources) throw portableDenied('tree coverage');
+                add(next, inner, index);
+            }
+        };
+        add(root, managerState, null);
+        return nodes;
+    }
+
+    async function offloadTree(id: string, publications: ReadonlyMap<Element, CemCheckpointPublicationCoordinator>,
+        retain: (snapshot: CemOffloadedApplicationTree) => boolean | Promise<boolean>) {
+        const nodes = collectTree(id);
+        if (nodes.length !== publications.size || nodes.some(({ child }) => offloading.has(child))) throw portableDenied('tree checkpoint coverage');
+        for (const { child } of nodes) offloading.add(child);
+        try {
+            const pins = nodes.map(({ child }) => {
+                const publication = publications.get(child.root);
+                if (!child.profile || !publication) throw portableDenied('tree checkpoint coverage');
+                return { child, profile: child.profile, publication, epoch: child.epoch, paused: child.paused };
+            });
+            const confirmTopology = () => {
+                const current = collectTree(id);
+                if (current.length !== nodes.length || current.some((node, index) =>
+                    node.child !== nodes[index].child || node.parent !== nodes[index].parent) ||
+                    pins.some(({ child, epoch, paused }) => child.restoring || child.epoch !== epoch ||
+                        child.paused !== paused || host.pending.get(child.resources))) throw portableDenied('stale offload tree');
+            };
+            const confirmAdmission = () => {
+                if (pins.some(({ child, profile }) => profile.allowOffload?.() !== true ||
+                    profile.journal?.hasUnsettledOperation(child.registrationId))) throw portableDenied('tree consent or unsettled operation');
+                confirmTopology();
+            };
+            confirmAdmission();
+            const handoffs = pins.map(({ child, publication }) => publication.applicationHandoff(child.root));
+            await initializeNativeRuntime();
+            confirmAdmission();
+            const browserState = pins.map(({ child, profile }) => JSON.stringify(child.resources.portableBrowserState(profile, false).state));
+            const entries: CemOffloadedTreeEntry[] = [];
+            let bytes = 0;
+            for (const [i, { child, profile, paused }] of pins.entries()) {
+                const application = encodeApplication(child, profile);
+                const checkpoint = handoffs[i].retain();
+                bytes += application.byteLength + checkpoint.byteLength;
+                if (bytes > MAX_WORKSPACE_CHECKPOINT_BYTES) throw portableDenied('tree size');
+                entries.push(Object.freeze({ parent: nodes[i].parent, id: child.registrationId, authoredId: child.authoredId, paused,
+                    application, checkpoint }));
+            }
+            Object.freeze(entries);
+            await Promise.all(entries.map(entry => validateOffloadCheckpoint(entry.checkpoint, true)));
+            const digest = await offloadTreeDigest(entries);
+            const confirm = () => {
+                confirmAdmission();
+                if (pins.some(({ child, profile }, i) => !handoffs[i].current() ||
+                    browserState[i] !== JSON.stringify(child.resources.portableBrowserState(profile, false).state)))
+                    throw portableDenied('stale offload tree');
+                confirmTopology();
+            };
+            confirm();
+            if (await retain(Object.freeze({ version: 'cem-application-offload-tree/1', entries, digest })) !== true)
+                throw portableDenied('host handoff');
+            confirm();
+
+            const root = nodes[0].child.resources;
+            host.treeTransitions.add(root);
+            try {
+                // Closing the root first fences every descendant before any DOM is removed.
+                for (const { child, manager } of nodes) publishTreeChange(() => manager.closeChild(child.registrationId, child));
+                // Disconnect each owned DOM subtree while its document is still alive.
+                for (const { child } of [...nodes].reverse()) {
+                    child.root.remove();
+                    child.root.replaceChildren();
+                }
+                for (const { publication } of pins) publishTreeChange(() => publication.dispose());
+            } finally { host.treeTransitions.delete(root); }
+            for (const manager of new Set(nodes.map(node => node.manager))) publishTreeChange(manager.notify);
+        } finally {
+            for (const { child } of nodes) offloading.delete(child);
+        }
+    }
+
+    async function restoreOffloadedTree(id: string, boundary: Element, artifact: CemOffloadedApplicationTree,
+        mount: (member: CemOffloadedTreeMember, container: Element, root?: Element) => CemApplicationTreeMount | Promise<CemApplicationTreeMount>):
+        Promise<ReadonlyMap<Element, CemApplicationRegistration>> {
+        const { entries, owners } = await readOffloadedTree(artifact);
+        if (entries[0].id !== id || entries[0].authoredId !== boundary.id) throw portableDenied('tree identity');
+        const root = boundaryResources(boundary);
+        if (root.parent !== parent || !parent.executionEpoch().current() || children.has(id) || treeTransitioning(root) ||
+            host.registrations.get(root)?.child || applicationExecutableOwners(boundary)?.owners.size ||
+            hasApplicationChildren(boundary) || boundary.querySelector('iframe')) throw portableDenied('tree destination');
+
+        const staged: { node: TreeNode; profile: PortableProfile; saved: PortableState; restored?: ReadonlyMap<string, Element> }[] = [];
+        const registrations = new Map<Element, CemApplicationRegistration>();
+        const undo: (() => void)[] = [];
+        host.treeTransitions.add(root);
+        try {
+            // Stage even the first mount callback with the root epoch closed.
+            root.setExecutionRunning(false);
+            for (const [index, entry] of entries.entries()) {
+                const outer = entry.parent === null ? container : staged[entry.parent].node.child.root;
+                const parentResources = entry.parent === null ? parent : staged[entry.parent].node.child.resources;
+                const member = Object.freeze({ parent: entry.parent, id: entry.id, authoredId: entry.authoredId, paused: entry.paused });
+                const plan = await mount(member, outer, index === 0 ? boundary : undefined);
+                const destination = plan.boundary;
+                if ((index === 0 && destination !== boundary) || destination.id !== entry.authoredId ||
+                    applicationExecutableOwners(destination)?.owners.size || hasApplicationChildren(destination) ||
+                    destination.querySelector('iframe')) throw portableDenied('tree destination');
+                const resources = boundaryResources(destination);
+                if (resources.parent !== parentResources || host.registrations.get(resources)?.child) throw portableDenied('tree destination');
+                createCemApplicationCommandManager(outer);
+                const manager = host.managerStates.get(parentResources)!;
+                const profile = portableProfile(plan.profile);
+                if (profile.allow('load') !== true) throw portableDenied('tree consent');
+                const saved = await decodePortableState(entry.application, profile, JSON.stringify(parentResources.path));
+                if (saved.registrationId !== entry.id || saved.authoredId !== entry.authoredId ||
+                    profile.name !== undefined && saved.name !== profile.name ||
+                    profile.journal?.hasUnsettledOperation(entry.id) || host.pendingInstances.has(saved.instanceId))
+                    throw portableDenied('tree identity');
+                if (!resources.live() || !parent.executionEpoch().current() || profile.allow('load') !== true)
+                    throw portableDenied('tree admission');
+                const registration = manager.register(entry.id, destination, profile, saved, true);
+                const child = manager.children.get(entry.id)!;
+                const stage = { node: { child, manager, parent: entry.parent }, profile, saved, restored: undefined as ReadonlyMap<string, Element> | undefined };
+                staged.push(stage);
+                registrations.set(destination, registration);
+                stage.restored = new Map(await plan.prepare(owners[index]));
+            }
+
+            const expected = staged.map(() => new Set<Element>());
+            for (const { node: { child, parent: index } } of staged) if (index !== null) expected[index].add(child.root);
+            const confirm = () => {
+                if (!parent.executionEpoch().current() || !staged[0].node.child.ancestorsRunning())
+                    throw portableDenied('tree owner');
+                for (const [index, { node: { child, manager }, profile, restored }] of staged.entries()) {
+                    if (!child.resources.live() || child.applicationId !== entries[index].authoredId ||
+                        manager.children.get(child.registrationId) !== child || profile.allow('load') !== true ||
+                        profile.journal?.hasUnsettledOperation(child.registrationId) ||
+                        host.pendingInstances.has(child.identity.instanceId)) throw portableDenied('tree admission');
+                    const children = applicationTreeChildren(child.root);
+                    if (children.length !== expected[index].size || children.some(next => !expected[index].has(next)) ||
+                        (host.managerStates.get(child.resources)?.children.size ?? 0) !== expected[index].size)
+                        throw portableDenied('tree restore coverage');
+                    confirmRestoredOwners(child.root, owners[index], restored!);
                 }
             };
-        });
+            confirm();
+            const apply = staged.map(({ node: { child }, profile, saved }) =>
+                child.resources.portableBrowserState(profile, false).prepare(saved.state));
+            for (const write of apply) undo.push(write());
+
+            // Prepare descendants behind the inherited root fence. Open only that
+            // root fence once every child and private state transaction is ready.
+            for (const [index, { node: { child } }] of staged.entries()) {
+                if (index !== 0) {
+                    child.paused = entries[index].paused;
+                    child.restoring = false;
+                    child.resources.setExecutionRunning(!child.paused);
+                }
+                child.advance();
+            }
+            confirm();
+        } catch (error) {
+            let rollbackFailed = error instanceof PortableRollbackFailure;
+            for (const revert of undo.reverse()) {
+                try { revert(); } catch { rollbackFailed = true; }
+            }
+            for (const { node: { child, manager } } of staged)
+                publishTreeChange(() => manager.closeChild(child.registrationId, child));
+            for (const { node: { child: { root: target } } } of [...staged].reverse()) {
+                if (target !== boundary) { target.remove(); target.replaceChildren(); }
+            }
+            boundary.remove();
+            boundary.replaceChildren();
+            host.treeTransitions.delete(root);
+            for (const manager of new Set(staged.map(stage => stage.node.manager))) publishTreeChange(manager.notify);
+            if (rollbackFailed) throw new PortableRollbackFailure('Application tree rollback failed');
+            throw error;
+        }
+        const restoredRoot = staged[0].node.child;
+        restoredRoot.paused = entries[0].paused;
+        restoredRoot.restoring = false;
+        host.treeTransitions.delete(root);
+        publishTreeChange(() => root.setExecutionRunning(!restoredRoot.paused));
+        for (const manager of new Set(staged.map(stage => stage.node.manager))) publishTreeChange(manager.notify);
+        return registrations;
     }
 
     async function load(id: string, bytes: Uint8Array) {
@@ -402,7 +621,7 @@ function commandManager(host: CommandHost, parent: Resources) {
         const decoded = await decodePortableState(bytes, profile, owner);
         const resources = boundaryResources(boundary);
         const source = host.instances.get(decoded.instanceId)?.deref();
-        if (!parent.executionEpoch().current() || resources.parent !== parent || hasApplicationChildren(boundary) ||
+        if (!parent.executionEpoch().current() || resources.parent !== parent || treeTransitioning(resources) || hasApplicationChildren(boundary) ||
             (prepare && (boundary.querySelector('iframe') || applicationExecutableOwners(boundary)?.owners.size)) ||
             host.registrations.get(resources)?.child || profile.allow(action) !== true ||
             host.pendingInstances.has(decoded.instanceId) || profile.journal?.hasUnsettledOperation(decoded.registrationId) ||
@@ -438,7 +657,7 @@ function commandManager(host: CommandHost, parent: Resources) {
         return registration;
     }
 
-    function register(id: string, boundary: Element, profile?: PortableProfile, original?: PortableState, paused = false) {
+    function register(id: string, boundary: Element, profile?: PortableProfile, original?: PortableState, paused = false): CemApplicationRegistration {
         const resources = boundaryResources(boundary);
         if (!id || children.has(id) || resources.parent !== parent) throw denied();
         const instanceId = original?.instanceId ?? crypto.randomUUID();
@@ -513,9 +732,10 @@ function commandManager(host: CommandHost, parent: Resources) {
             });
         },
         register(id: string, boundary: Element, profile?: CemPortableApplicationProfile) {
+            if (treeTransitioning(boundaryResources(boundary))) throw portableDenied('tree staging');
             return register(id, boundary, profile && portableProfile(profile));
         },
-        save, load, offload, restoreOffloaded,
+        save, load, offload, restoreOffloaded, offloadTree, restoreOffloadedTree,
         restore: (id: string, boundary: Element, bytes: Uint8Array, profile: CemPortableApplicationProfile) =>
             instantiate(id, boundary, bytes, profile, false),
         clone: (id: string, boundary: Element, bytes: Uint8Array, profile: CemPortableApplicationProfile) =>

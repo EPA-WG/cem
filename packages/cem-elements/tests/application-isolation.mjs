@@ -16,6 +16,7 @@ import { verifyStorageFilters } from './application-storage-filters.mjs';
 import { verifyBrowserPolicy, verifyBrowserServiceDelegation } from './application-browser-policy.mjs';
 
 import { verifyApplicationProviderRestore } from './application-provider-restore.mjs';
+import { verifyApplicationTreeOffload } from './application-tree-offload.mjs';
 import { verifyApplicationOffload } from './application-offload.mjs';
 import { verifyPortableApplication } from './application-portable-state.mjs';
 import { verifyAncestorStop } from './ancestor-stop-fence.mjs';
@@ -37,6 +38,7 @@ for (const engine of [chromium, firefox]) {
             try {
                 await context.route(origin + '/**', serve);
                 await verifyApplicationProviderRestore(context, origin, mode, mountEditor);
+                await verifyApplicationTreeOffload(context, origin, mode, mountEditor);
                 await verifyApplicationOffload(context, origin, mode, mountEditor);
                 await verifyPortableApplication(context, origin, mode, mountEditor);
                 await verifyAncestorStop(context, origin, mode, mountEditor);

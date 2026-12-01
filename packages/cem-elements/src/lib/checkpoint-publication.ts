@@ -163,6 +163,8 @@ export class CemCheckpointPublicationCoordinator {
         if (application) this.application = new WeakRef(application);
     }
 
+    get applicationScoped(): boolean { return !!this.application; }
+
     get maxBytes(): number { return this.store.maxBytes; }
 
     get lastError(): string | undefined { return this.error; }

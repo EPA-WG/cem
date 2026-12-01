@@ -406,9 +406,15 @@ for the current native work and the conditional diagnostic items on recurrence.
   iframes with `nx run cem-elements:test:application-isolation`.
   [Recreating provider-backed controls](../packages/cem-components/docs/application.md#recreating-provider-backed-controls)
 
-- [ ] **Offload and restore a nested application tree.** Require current
-  checkpoints for every child and verify atomic restoration under fresh grants.
-  [Shared-runtime offload](../packages/cem-components/docs/application.md#application-offload-on-a-shared-runtime)
+- [x] **Offload and restore a nested application tree.** Require a current
+  checkpoint and settled effects for every registered app. The fixture rejects
+  omitted descendants, unregistered children, and edits made during host
+  handoff. It verifies rollback after a grandchild write fails, complete
+  draft restoration, a child that stays paused, and new command and storage
+  grants without replay. Unrelated apps keep running. Verified in Chromium and
+  Firefox with light DOM and nested same-origin iframes using
+  `nx run cem-elements:test:application-isolation`.
+  [Atomic tree offload and restore](../packages/cem-components/docs/application.md#atomic-tree-offload-and-restore)
 
 - [x] **Deliver versioned localized text resources.** Pin the v1 message vocabulary,
   declarative `locate` and `text-key` binding, and read-only `locate(lang)` view.

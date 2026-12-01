@@ -1141,9 +1141,46 @@ A failed mount discards the staged boundary so the host can retry from the retai
 artifact. The new epoch receives only current grants. Saved focus, active status
 and invocation history never trigger actions on restore.
 
-This profile covers leaf applications whose state the container's registered
-adapter understands. Whole-heap recovery remains a separate transaction.
-Embedded application trees require their own atomic capture and restore.
+The single-application API covers a leaf whose state the container's registered
+adapter understands. The tree API extends it to registered descendants.
+Whole-heap recovery remains a separate transaction.
+
+#### Atomic tree offload and restore
+
+A trusted container calls `manager.offloadTree(id, publications, retain)` with
+one current application-scoped checkpoint coordinator per boundary. Every
+registered descendant must match the live embedding tree, including apps reached
+through same-origin iframes. Each participating app needs a checkpointable CEM
+owner set. Unmanaged children, opaque frames, frames without a participating
+app, missing consent, and unsettled effects prevent release.
+
+The container retains one `cem-application-offload-tree/1` artifact. It binds
+the parent indexes, owner-local IDs, independent pause states, private state and
+checkpoints in one digest. Each new checkpoint identifies its declaration by
+stable registration identity so that the host can recreate an iframe and
+verify the declaration in its new document. The tree is limited to 64 apps
+and 4 MiB including the manifest. After the host acknowledges retention, the
+manager rechecks the whole tree and every checkpoint. Only then does it close
+the root fence and disconnect the owners before removing their frames.
+An unrelated app may keep using the shared runtime throughout the handoff.
+
+For `manager.restoreOffloadedTree(id, boundary, artifact, mount)`, the host
+supplies an empty replacement root. The manager validates the artifact and
+closes its execution fence before the first mount callback. The callback receives
+the saved member descriptor, its new enclosing boundary, and the existing root
+for the first member. It returns a destination boundary, its current profile,
+and a prepare callback that maps checkpoint owner IDs to recreated CEM
+instances. The host issues current grants on the fresh boundaries. The manager
+checks the complete topology, identities and owner coverage before applying
+any private state. If an apply fails, it undoes the earlier writes and removes
+the staged tree. A rollback failure reports an error with the application
+fenced so the host can recover from the retained artifact.
+
+After all preparation succeeds, the manager opens the root execution fence.
+Independently paused descendants stay paused. Locale and provider admission
+still apply to each fresh epoch. Old command routes, service handles, focus and
+active-app claims expire. The restore result maps new boundaries to their
+registrations so the host can install current command routes.
 
 #### Recreating provider-backed controls
 

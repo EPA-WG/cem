@@ -1,4 +1,4 @@
-import type { CemOffloadedOwnerSnapshot } from './application-command-manager.js';
+import { isPortableDeclarationIdentity, type CemOffloadedOwnerSnapshot } from './application-offload-artifact.js';
 import { watchCommandLocaleAvailability } from './command-locale-publication.js';
 import { applicationModuleAuthority, snapshotApplicationNetwork, type ApplicationModuleAuthority } from './internal/runtime-support/application-module-authority.js';
 import { applicationCssIsNetworkFree, checkApplicationAttribute, checkApplicationPreviewFrameAttribute, guardApplicationFrames, guardApplicationPlan } from './internal/runtime-support/application-publication-policy.js';
@@ -3388,9 +3388,11 @@ export class CemElementRuntime {
         if (wrapper.content.childNodes.length !== 1 || island?.localName !== 'template' || validateDataIslandStructure(island)) throw refuse();
         const metadata = readIslandRecordSection(island, DATA_ISLAND_SECTIONS.hydration);
         const { receipt } = source;
+        const declarationMatches = isPortableDeclarationIdentity(receipt.declarationIdentity)
+            ? receipt.declarationIdentity === compiled.registrationIdentity
+            : receipt.declarationIdentity === compiled.artifactId && metadata.templateArtifactId === compiled.artifactId;
         if (metadata.version !== '1.0.0-checkpoint.1' || metadata.instanceId !== receipt.instanceId ||
-            metadata.dataRevision !== receipt.dataRevision || metadata.producedTag !== compiled.producedTag ||
-            metadata.templateArtifactId !== compiled.artifactId || receipt.declarationIdentity !== compiled.artifactId ||
+            metadata.dataRevision !== receipt.dataRevision || metadata.producedTag !== compiled.producedTag || !declarationMatches ||
             metadata.scopePolicyStamp !== this.scopePolicyStamp || metadata.privacyPolicyStamp !== this.privacyPolicyStamp ||
             metadata.nativeAttributes !== undefined || metadata.nativeSlices !== undefined) throw refuse();
 
@@ -3440,9 +3442,16 @@ export class CemElementRuntime {
             this.renderInstance(instance, compiled);
         });
         const unwatch = restore.owner.watchExecution(changed);
-        const unwatchLocale = watchCommandLocaleAvailability(restore.owner, changed);
+        const localeWatches: (() => void)[] = [];
+        for (let owner: RecreatedProviderControl['owner'] | null = restore.owner; owner; owner = owner.parent)
+            localeWatches.push(watchCommandLocaleAvailability(owner, changed));
         const stopScope = onCemDeclarationScopeDispose(compiled.declarationScope, () => restore.stopWatching?.());
-        restore.stopWatching = () => { unwatch(); unwatchLocale(); stopScope(); restore.stopWatching = undefined; };
+        restore.stopWatching = () => {
+            unwatch();
+            for (const unwatchLocale of localeWatches) unwatchLocale();
+            stopScope();
+            restore.stopWatching = undefined;
+        };
         if (this.recreatedControlCurrent(instance, restore)) epoch = restore.owner.executionEpoch().signal;
     }
 
@@ -4189,7 +4198,8 @@ export class CemElementRuntime {
         owner.published = receipt => {
             publishedRevision = receipt.dataRevision;
             publishedControls = this.checkpointFingerprint(instance, compiled);
-            published(receipt);
+            published(coordinator.applicationScoped && compiled.registrationIdentity
+                ? { ...receipt, declarationIdentity: compiled.registrationIdentity } : receipt);
         };
         const input = (event?: Event) => {
             if (event && isCemParameterEvent(event)) return;
@@ -4284,7 +4294,7 @@ export class CemElementRuntime {
     private connectProducedInstance(instance: HTMLElement, compiled: CompiledDeclaration): void {
         this.connectRecreatedProviderControl(instance, compiled);
         if (!this.applicationExecutableOwners.has(instance)) {
-            const untrack = trackApplicationExecutableOwner(instance, compiled.artifactId, this.checkpointPublicationFor(instance));
+            const untrack = trackApplicationExecutableOwner(instance, compiled.artifactId, compiled.registrationIdentity, this.checkpointPublicationFor(instance));
             if (untrack) this.applicationExecutableOwners.set(instance, untrack);
         }
         if (this.frozenSerializedInstances.has(instance)) {

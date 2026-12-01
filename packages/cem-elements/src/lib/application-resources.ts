@@ -61,14 +61,17 @@ function nearest(node: Element | null, doc: Document): Boundary | null {
 
 /** Count application slots across layout wrappers. A same-origin frame contributes its
  * root slots at its placement. Stop at each app so equal IDs under other owners are local. */
-function childBoundaries(root: Document | Element): Boundary[] {
+function childBoundaries(root: Document | Element, strict = false, frameDepth = 0): Boundary[] {
     const children: Boundary[] = [];
     const enclosing = root.nodeType === 1 ? root : null;
     for (const element of root.querySelectorAll(applicationBoundary + ', iframe')) {
         if ((element.parentElement?.closest(applicationBoundary) ?? null) !== enclosing) continue;
         if (element.localName === 'iframe') {
             const doc = (element as HTMLIFrameElement).contentDocument;
-            if (doc && !offlinePreviewDocuments.has(doc)) children.push(...childBoundaries(doc));
+            const roots = doc && !offlinePreviewDocuments.has(doc) && (!strict || frameDepth < 64)
+                ? childBoundaries(doc, strict, frameDepth + 1) : [];
+            if (strict && !roots.length) throw portableDenied('unrepresented iframe');
+            children.push(...roots);
         } else children.push(element);
     }
     return children;
@@ -309,16 +312,24 @@ class ApplicationResources {
                 const applied: typeof edits = [];
                 const write = (slot: typeof edits[number], value: string | null) =>
                     value === null ? slot.partition.removeItem(slot.key) : slot.partition.setItem(slot.key, value);
-                try {
-                    for (const slot of edits) { write(slot, slot.next); applied.push(slot); }
-                    if (location && next.location !== address) location.write('history.replaceState', next.location!);
-                } catch (error) {
-                    // Native keyed writes are atomic. Undo only completed writes in reverse order.
+                const addressChanged = location && next.location !== address;
+                const undo = () => {
                     let restored = true;
+                    if (addressChanged && location.href !== address) {
+                        try { location.write('history.replaceState', address!); } catch { restored = false; }
+                    }
                     for (const slot of applied.reverse()) {
                         try { write(slot, slot.value); } catch { restored = false; }
                     }
+                    applied.length = 0;
                     if (!restored) throw new PortableRollbackFailure('Application state rollback failed');
+                };
+                try {
+                    for (const slot of edits) { write(slot, slot.next); applied.push(slot); }
+                    if (addressChanged) location.write('history.replaceState', next.location!);
+                    return undo;
+                } catch (error) {
+                    undo();
                     throw error;
                 }
             };
@@ -398,22 +409,26 @@ export function applicationResources(instance: Element): ApplicationResources | 
 // enrollment. Same-origin frames can have a separate copy of this module.
 const executableOwners = Symbol.for('cem.elements.applicationExecutableOwners.v1');
 interface ExecutableOwnerCensus {
-    readonly owners: Map<Element, { declaration: string; publication?: object }>;
+    readonly owners: Map<Element, { declaration: string; registration: string | null; publication?: object }>;
     revision: number;
 }
 type ExecutionBoundary = Element & { [executableOwners]?: ExecutableOwnerCensus };
 
-export function trackApplicationExecutableOwner(instance: Element, declaration: string, publication?: object): (() => void) | undefined {
+export function trackApplicationExecutableOwner(instance: Element, declaration: string, registration: string | null, publication?: object): (() => void) | undefined {
     const root: ExecutionBoundary | null = nearest(instance, instance.ownerDocument);
     if (!root) return;
     const census = root[executableOwners] ??= { owners: new Map(), revision: 0 };
-    census.owners.set(instance, { declaration, publication });
+    census.owners.set(instance, { declaration, registration, publication });
     census.revision++;
     return () => { if (census.owners.delete(instance)) census.revision++; };
 }
 
 export function applicationExecutableOwners(root: ExecutionBoundary): ExecutableOwnerCensus | undefined {
     return root[executableOwners];
+}
+
+export function applicationTreeChildren(boundary: Element): readonly Element[] {
+    return childBoundaries(boundary, true);
 }
 
 export function hasApplicationChildren(boundary: Element) {
