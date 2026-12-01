@@ -28097,13 +28097,14 @@ mod tests {
             .map(|descriptor| descriptor.id.as_str())
             .collect::<BTreeSet<_>>();
 
-        assert_eq!(ids.len(), 13);
+        assert_eq!(ids.len(), 14);
         for id in [
             "cem-ml-to-dom-projection-rust",
             "cem-ml-to-ast-projection-rust",
             "cem-ml-to-events-projection-rust",
             "html-to-cem-dom-projection-rust",
             "xml-to-cem-dom-projection-rust",
+            "yaml-typed-import-to-cem-output",
             "markdown-to-html-rust",
             "cem-dom-projection-to-html-cemt",
             "cem-dom-projection-to-xml-cemt",

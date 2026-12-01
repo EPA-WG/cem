@@ -1706,9 +1706,32 @@ fn convert_cem_tree_stream_with_cemt_pipeline(
     captured_spans: Option<&mut Vec<OutputSpan>>,
 ) -> Result<Value, Vec<Diagnostic>> {
     let pipeline = cemt_output_pipeline_for_scope(direct_cem_output_pipeline(), target_scope);
+    let (content, source_map, output_spans) =
+        write_cem_tree_stream(context, stream, &pipeline, diagnostic_uri)?;
+    if let Some(spans) = captured_spans {
+        *spans = output_spans.clone();
+    }
+    Ok(json!({
+        "kind": if cem_output_pipeline_is_html(&pipeline) { "html" } else { "cem" },
+        "content": content,
+        "sourceMap": source_map
+            .and_then(|source_map| serde_json::to_value(source_map).ok())
+            .unwrap_or(Value::Null),
+        "outputSpans": serde_json::to_value(output_spans).unwrap_or_else(|_| json!([])),
+    }))
+}
+
+type WrittenCemTree = (String, Option<SourceMapStack>, Vec<OutputSpan>);
+
+fn write_cem_tree_stream(
+    context: Option<&EngineContext>,
+    stream: projection::CemTreeAstStream,
+    pipeline: &ConversionOutputPipeline,
+    diagnostic_uri: Option<&str>,
+) -> Result<WrittenCemTree, Vec<Diagnostic>> {
     let pipeline_execution = execute_cem_tree_output_pipeline_with_context(
         context,
-        &pipeline,
+        pipeline,
         stream,
         None,
         Vec::new(),
@@ -1737,24 +1760,29 @@ fn convert_cem_tree_stream_with_cemt_pipeline(
         ));
         return Err(diagnostics);
     };
-    // The typed writer owns final-newline policy, including newlines inside
-    // HTML source previews. Do not append source syntax outside its artifact.
-    let content = output.to_owned();
-    if let Some(spans) = captured_spans {
-        *spans = pipeline_execution.output_spans.clone();
-    }
-    let source_map = pipeline_execution
-        .source_map
-        .and_then(|source_map| serde_json::to_value(source_map).ok())
-        .unwrap_or(Value::Null);
-    let output_spans =
-        serde_json::to_value(pipeline_execution.output_spans).unwrap_or_else(|_| json!([]));
-    Ok(json!({
-        "kind": if cem_output_pipeline_is_html(&pipeline) { "html" } else { "cem" },
-        "content": content,
-        "sourceMap": source_map,
-        "outputSpans": output_spans,
-    }))
+    // The typed writer owns final-newline policy, including HTML source previews.
+    Ok((
+        output.to_owned(),
+        pipeline_execution.source_map,
+        pipeline_execution.output_spans,
+    ))
+}
+
+fn imported_data_cem_stream(
+    native: Arc<LoadedInputAstStream>,
+    source_content_type: &str,
+    adapter_id: &str,
+    source_uri: &str,
+) -> Result<projection::CemTreeAstStream, Diagnostic> {
+    let tree = crate::import::retain_lifecycle(native).map_err(|message| Diagnostic {
+        uri: Some(source_uri.to_owned()),
+        code: format!("cem.lifecycle.{adapter_id}_typed_import_failed"),
+        severity: Severity::Fatal,
+        message,
+        ..Diagnostic::default()
+    })?;
+    Ok(projection::imported_data_cem_tree_nodes(tree, source_content_type)
+        .with_original_source_uri(source_uri))
 }
 
 /// Export the admitted generic-data vocabulary without reparsing external syntax.
@@ -1765,20 +1793,17 @@ fn convert_loaded_data_ast_to_cem_output(
     source_content_type: &str,
     adapter_id: &str,
 ) -> Result<(Value, PrimaryBytes), Vec<Diagnostic>> {
-    let tree = crate::import::retain_lifecycle(Arc::new(native)).map_err(|message| {
-        vec![Diagnostic {
-            uri: Some(request.input.uri.clone()),
-            code: format!("cem.lifecycle.{adapter_id}_typed_import_failed"),
-            severity: Severity::Fatal,
-            message,
-            ..Diagnostic::default()
-        }]
-    })?;
+    let stream = imported_data_cem_stream(
+        Arc::new(native),
+        source_content_type,
+        adapter_id,
+        &input_uri(&request.input, context),
+    )
+    .map_err(|diagnostic| vec![diagnostic])?;
     let mut spans = Vec::new();
     let primary = convert_cem_tree_stream_with_cemt_pipeline(
         Some(context),
-        projection::imported_data_cem_tree_nodes(tree, source_content_type)
-            .with_original_source_uri(&input_uri(&request.input, context)),
+        stream,
         &request.target_scope,
         Some(&request.input.uri),
         Some(&mut spans),
@@ -3923,6 +3948,40 @@ fn transform_data_artifact_from_output(
     ))
 }
 
+fn graph_converter_representation_error(
+    conversion: &TransformGraphConversion,
+    input: &TransformTemplateDataArtifact,
+    format: &str,
+) -> Diagnostic {
+    Diagnostic {
+        uri: input.uri.clone(),
+        code: "cem.transform_runtime.convert_representation_unsupported".to_owned(),
+        severity: Severity::Fatal,
+        message: format!(
+            "convert node `{}` requires a {format} lifecycle AST, got `{}`",
+            conversion.id,
+            input.body.representation_id()
+        ),
+        node: Some(format!("convert:{}", conversion.id)),
+        ..Diagnostic::default()
+    }
+}
+
+fn import_xml_dom(
+    owner: Arc<LoadedInputAstStream>,
+    uri: Option<&str>,
+) -> Result<Arc<CemDocument>, Diagnostic> {
+    crate::import::element_tree::retain_element_lifecycle(owner)
+        .map(|imported| imported.tree.ast_owner().clone())
+        .map_err(|message| Diagnostic {
+            uri: uri.map(str::to_owned),
+            code: "cem.lifecycle.xml_typed_import_failed".to_owned(),
+            severity: Severity::Fatal,
+            message,
+            ..Diagnostic::default()
+        })
+}
+
 fn convert_transform_graph_artifact(
     context: &EngineContext,
     conversion: &TransformGraphConversion,
@@ -3992,6 +4051,32 @@ fn convert_transform_graph_artifact(
             return None;
         }
     };
+
+    if rust_symbol == "XmlDomProjectionConverter" {
+        let TransformArtifactBody::Lifecycle(owner) = &input.body else {
+            diagnostics.push(graph_converter_representation_error(conversion, input, "XML"));
+            return None;
+        };
+        if !matches!(owner.as_ref(), LoadedInputAstStream::XmlDocument(_)) {
+            diagnostics.push(graph_converter_representation_error(conversion, input, "XML"));
+            return None;
+        }
+        let document = import_xml_dom(Arc::clone(owner), input.uri.as_deref())
+            .map_err(|diagnostic| diagnostics.push(diagnostic))
+            .ok()?;
+        return Some((
+            TransformTemplateDataArtifact::new(
+                conversion.id.clone(),
+                input.uri.clone(),
+                Some(conversion.target.clone()),
+                TransformArtifactBody::DomProjection(document),
+            ),
+            TransformOutputMetadata {
+                generated: true,
+                ..Default::default()
+            },
+        ));
+    }
 
     if rust_symbol == "Html5RecoveryConverter" {
         let document = match &input.body {
@@ -4219,6 +4304,32 @@ fn convert_transform_graph_artifact(
     }
 
     let (content, source_map, output_spans) = match (rust_symbol, &input.body) {
+        ("YamlGenericCemConverter", TransformArtifactBody::Lifecycle(owner))
+            if matches!(owner.as_ref(), LoadedInputAstStream::YamlDocument(_)) =>
+        {
+            let uri = input.uri.as_deref().unwrap_or(&conversion.id);
+            let stream = imported_data_cem_stream(Arc::clone(owner), YAML_CONTENT_TYPE, "yaml", uri)
+                .map_err(|diagnostic| diagnostics.push(diagnostic))
+                .ok()?;
+            let pipeline = cemt_output_pipeline_for_scope(
+                direct_cem_output_pipeline(),
+                &conversion.target_scope,
+            );
+            if cem_output_pipeline_is_html(&pipeline) {
+                diagnostics.push(direct_cem_output_pipeline_diagnostic(
+                    Some(uri),
+                    "A graph YAML-to-CEM conversion requires a CEM writer artifact",
+                ));
+                return None;
+            }
+            write_cem_tree_stream(Some(context), stream, &pipeline, Some(uri))
+                .map_err(|errors| diagnostics.extend(errors))
+                .ok()?
+        }
+        ("YamlGenericCemConverter", _) => {
+            diagnostics.push(graph_converter_representation_error(conversion, input, "YAML"));
+            return None;
+        }
         ("MarkdownHtmlConverter", TransformArtifactBody::Lifecycle(stream)) => {
             match stream.as_ref() {
                 LoadedInputAstStream::MarkdownDocument(document) => {
@@ -4489,6 +4600,23 @@ fn transform_graph_export_primary(
             target_scope,
             !matches!(style_projection, TransformGraphHtmlStyleProjection::Inline),
         )?;
+    }
+    if let (TransformArtifactBody::DomProjection(document), Some(target)) = (&artifact.body, target) {
+        let schema = target.schema.as_deref();
+        let binary_target = match target.content_type.as_deref().map(content_type_essence) {
+            Some(essence) => essence == CEM_DOM_PROJECTION_CONTENT_TYPE
+                && schema.is_none_or(|schema| schema == CEM_DOM_PROJECTION_SCHEMA_URI),
+            None => schema == Some(CEM_DOM_PROJECTION_SCHEMA_URI),
+        };
+        if binary_target {
+            let projection = projection::dom_binary_projection_artifact(document);
+            return Ok((
+                projection.to_metadata_json(),
+                Some(primary_bytes_from_binary_artifact(&projection)),
+                metadata.source_map.clone(),
+                metadata.output_spans.clone(),
+            ));
+        }
     }
     if let TransformArtifactBody::Encoded(encoded) = &artifact.body {
         if encoded.encoding == TransformEncoding::Binary {
@@ -13428,6 +13556,29 @@ impl CemMlEngine for RealCemMlEngine {
                             ..Diagnostic::default()
                         });
                         primary = Some(Value::Null);
+                        return;
+                    }
+                    native @ LoadedInputAstStream::XmlDocument(_)
+                        if matches!(to_format, LayerFormat::DomBin | LayerFormat::DomJson) =>
+                    {
+                        primary = Some(Value::Null);
+                        if has_hard_transform_diagnostic(&diagnostics) {
+                            return;
+                        }
+                        let document = match import_xml_dom(Arc::new(native), Some(&request.input.uri)) {
+                            Ok(document) => document,
+                            Err(diagnostic) => {
+                                diagnostics.push(diagnostic);
+                                return;
+                            }
+                        };
+                        primary = Some(if to_format == LayerFormat::DomBin {
+                            let artifact = projection::dom_binary_projection_artifact(&document);
+                            primary_bytes = Some(primary_bytes_from_binary_artifact(&artifact));
+                            artifact.to_metadata_json()
+                        } else {
+                            projection::dom_json(&document)
+                        });
                         return;
                     }
                     LoadedInputAstStream::XmlDocument(document_value) => {

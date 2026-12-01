@@ -126,4 +126,17 @@
         @expected-result="fail"
         @expected-diagnostics="cem.yaml.unsafe_tag"
     }
+
+    {converter
+        @id="yaml-typed-import-to-cem-output"
+        @implementation="rust"
+        @rust-symbol="YamlGenericCemConverter"
+        @streamable=false
+        @lossiness="syntax-normalized"
+        @implicit=true
+        @readiness="ready"
+        @cost=80 |
+        {from @content-type="application/yaml" @schema="https://cem.dev/ns/data/yaml/1"}
+        {to @content-type="application/cem" @schema="https://cem.dev/ns/cem-ml/1"}
+    }
 }

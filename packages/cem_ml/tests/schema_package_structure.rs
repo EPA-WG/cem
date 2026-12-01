@@ -88,6 +88,7 @@ const DEFERRED_CROSS_PACKAGE_CONVERTER_EDGES: &[(&str, &str, &str, &str)] = &[
         "cem-dom-projection",
     ),
     ("markdown", "markdown-to-html-rust", "markdown", "html"),
+    ("yaml", "yaml-typed-import-to-cem-output", "yaml", "cem-ml"),
     (
         "xml",
         "xml-to-cem-dom-projection-rust",

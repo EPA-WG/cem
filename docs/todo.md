@@ -788,13 +788,17 @@ These historical investigations remain behind presentation functionality.
 
 ## Deferred Roadmap Work
 
-- [ ] Evaluate graph-converter parity before expanding bootstrap conversion
-      stages: native graph YAML-to-generic-CEM currently reports
-      `cem.transform_runtime.convert_edge_unavailable`; XML-to-DOM projection
-      selects `XmlDomProjectionConverter` but reports
-      `cem.transform_runtime.convert_execution_unsupported`. Standalone YAML
-      conversion works. Keep the verified XML-to-native-template pipeline
-      preset usable and preserve the shared typed import boundary.
+- [x] Verify native graph-converter parity before expanding bootstrap conversion
+      stages. YAML-to-generic-CEM resolves through the YAML package and uses the
+      standalone typed data importer and CEM writer. XML-to-DOM uses the literal
+      XML importer and publishes the canonical binary or a DOM JSON view.
+      The [CLI parity fixture](../packages/cem_ml_cli/tests/graph_converter_parity.rs)
+      checks byte-identical CEM and DOM binary output, equivalent DOM JSON,
+      namespaces and XML node kinds, schema-only converter targets, and refusal
+      without overwriting prior output for invalid sources. The
+      [bootstrap CLI suite](../packages/cem_ml_cli/tests/project_bootstrap.rs)
+      also verifies the XML-to-native-template preset with original and
+      relocated sources and the planned multi-input pipeline.
 
 The Edge/SSR host fixtures belong to Phase 3.5 after the browser substrate is
 stable. Moving `@epa-wg/custom-element` into the monorepo and deciding final

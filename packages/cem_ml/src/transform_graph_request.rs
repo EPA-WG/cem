@@ -1597,12 +1597,12 @@ impl<'a> TransformGraphRequestLowerer<'a> {
         for (index, primary_variant) in primary_variants.into_iter().enumerate() {
             engine::ensure_operation_active(self.control)?;
             let conversion_id = variant_id(&node.id, index, count);
-            let target_scope = resource_scope(
-                self.config_uri,
-                None,
-                node.content_type.clone(),
-                node.schema.clone(),
-            );
+            // A convert node targets a format, independently of the graph file's syntax.
+            let target_scope = ScopeConfig {
+                default_content_type: node.content_type.clone(),
+                schema: node.schema.clone(),
+                ..ScopeConfig::default()
+            };
             let target = target_scope.format_identity_option().ok_or_else(|| {
                 config_error(
                     self.config_uri,
