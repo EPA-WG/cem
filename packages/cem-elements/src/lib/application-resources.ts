@@ -5,15 +5,14 @@ import { bindApplicationDatabase, deleteApplicationDatabase, planApplicationData
 export type { CemApplicationIndexedDatabase, CemIndexedDatabaseGrant, CemIndexedDatabaseIndex, CemIndexedDatabaseMutation } from './internal/runtime-support/application-indexed-db.js';
 import { createCookieJar, denyCookie, type CemApplicationCookieJar, type CemCookie } from './internal/runtime-support/application-cookie-jar.js';
 export type { CemApplicationCookieJar, CemCookie, CemCookieChange, CemCookieIdentity } from './internal/runtime-support/application-cookie-jar.js';
-import type { StorageLayer } from './internal/runtime-support/application-storage-policy.js';
 import { checkNetwork, denyNetwork } from './internal/runtime-support/application-network-policy.js';
 import { ApplicationBrowserPolicy, bindGroupStorage, bindLocation, LogicalLocation,
-    type ApplicationLocation, type BrowserGroup, type CemBrowserServiceGrant } from './internal/runtime-support/application-browser-policy.js';
+    type ApplicationLocation, type BrowserGroup, type BrowserServiceStorageLayers, type CemBrowserServiceDelegation, type CemBrowserServiceGrant } from './internal/runtime-support/application-browser-policy.js';
 import { sessionSharedStore } from './internal/runtime-support/session-shared-store.js';
 import { durableSharedStore } from './internal/runtime-support/durable-shared-store.js';
 import { bindSharedStore, type CemApplicationSharedStore, type SharedStoreProvider } from './internal/runtime-support/shared-store.js';
 import { pageLocalStorage, privateStorage, type CemApplicationStorage, type ResourceStorage } from './internal/runtime-support/browser-storage.js';
-export type { ApplicationLocation, CemBrowserServiceGrant } from './internal/runtime-support/application-browser-policy.js';
+export type { ApplicationLocation, CemBrowserServiceDelegation, CemBrowserServiceGrant } from './internal/runtime-support/application-browser-policy.js';
 export type { CemApplicationSharedStore, CemSharedStoreValue, CemSharedStoreChange } from './internal/runtime-support/shared-store.js';
 export type { CemApplicationStorage, ResourceStorage } from './internal/runtime-support/browser-storage.js';
 
@@ -113,10 +112,10 @@ class ApplicationResources {
     get location(): ApplicationLocation | undefined {
         const binding = this.policy.resolve('location');
         if (!binding) return this.privateLocation;
-        const signal = binding.lifetime.signal;
+        const signal = binding.signal;
         if (this.sharedLocation?.signal !== signal) this.sharedLocation = { signal,
             view: bindLocation(binding.group.location, binding.grant.location === 'read-write',
-                () => this.live() && !signal.aborted, signal) };
+                () => this.live() && binding.current(), signal) };
         return this.sharedLocation.view;
     }
 
@@ -158,11 +157,11 @@ class ApplicationResources {
         const family = kind === 'local' ? 'local-storage' : 'session-storage';
         const binding = this.policy.resolve(family);
         if (binding) {
-            const signal = binding.lifetime.signal;
+            const signal = binding.signal;
             let cached = this.sharedStorageViews.get(kind);
             if (cached?.signal !== signal) {
                 cached = { signal, view: bindGroupStorage(binding.group.storage(kind),
-                    binding.grant[family] === 'read-write', () => this.live() && !signal.aborted,
+                    binding.grant[family] === 'read-write', () => this.live() && binding.current(),
                     [...(binding.storageLayers[family] ?? []), ...this.policy.storage.filters(family)], signal) };
                 this.sharedStorageViews.set(kind, cached);
             }
@@ -377,16 +376,33 @@ export function getCemApplicationCookieJar(application: Element, scope: string):
     return requireApplication(application).cookieGrants.get(scope)?.jar ?? denyCookie();
 }
 
-/** Publish an issuer-owned virtual group to one direct child. Aliases and origins carry no authority. */
-export function grantCemApplicationBrowserServices(owner: Element, recipient: Element, grant: CemBrowserServiceGrant): { revoke(): void } {
+function browserServiceChild(owner: Element, recipient: Element) {
     const issuer = requireApplication(owner);
     const target = requireApplication(recipient);
     if (target.parent !== issuer) throw new DOMException('A browser service export requires the direct container', 'NotAllowedError');
-    const storageLayers: Partial<Record<'local-storage' | 'session-storage', readonly StorageLayer[]>> = {};
+    return { issuer, target };
+}
+
+function browserServiceExports(issuer: ApplicationResources, recipient: Element,
+    rights: CemBrowserServiceDelegation): BrowserServiceStorageLayers {
+    const layers: BrowserServiceStorageLayers = {};
     for (const family of ['local-storage', 'session-storage'] as const) {
-        if (grant[family]) storageLayers[family] = issuer.policy.storage.exports(family, recipient.id, grant.scope ?? null);
+        if (rights[family]) layers[family] = issuer.policy.storage.exports(family, recipient.id, rights.scope ?? null);
     }
-    return target.policy.export(grant, id => issuer.browserGroup(id), storageLayers);
+    return layers;
+}
+
+/** Publish an issuer-owned virtual group to one direct child. */
+export function grantCemApplicationBrowserServices(owner: Element, recipient: Element, grant: CemBrowserServiceGrant): { revoke(): void } {
+    const { issuer, target } = browserServiceChild(owner, recipient);
+    return target.policy.export(grant, id => issuer.browserGroup(id), browserServiceExports(issuer, recipient, grant), issuer.live);
+}
+
+/** Forward the live upstream group without selecting or reconstructing a provider. */
+export function delegateCemApplicationBrowserServices(owner: Element, recipient: Element,
+    rights: CemBrowserServiceDelegation): { revoke(): void } {
+    const { issuer, target } = browserServiceChild(owner, recipient);
+    return issuer.policy.forward(target.policy, rights, browserServiceExports(issuer, recipient, rights), issuer.live);
 }
 
 /** Trusted host operation. A root ceiling is supplied out of band. Child exports

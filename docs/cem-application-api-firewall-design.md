@@ -296,6 +296,18 @@ Enumeration and notifications include only keys with both read and the
 corresponding operation granted. The IndexedDB backend for durable named
 stores stays inside that provider.
 
+**Implemented browser group forwarding.** The trusted host can place a
+per-service `delegate` ceiling on a grant for location, local storage or
+session storage. `delegateCemApplicationBrowserServices` forwards the
+issuer's original upstream provider to a mounted direct child with its own
+scope alias. Each hop intersects the upstream storage layers, the issuer's
+filters and the matching export. The child's filters apply on access. A grant
+replacement or revocation invalidates every downstream binding issued from
+that generation, including subscriptions. A downstream binding requires a
+fresh forwarding call after replacement. Browser group forwarding carries
+only these three services. IndexedDB and cross-origin providers have separate
+authority contracts.
+
 **Implemented IndexedDB policy.** The trusted host grants a logical database,
 scope and fixed list of out-of-line-key object stores with
 `grantCemApplicationIndexedDatabase`. A shared grant requires a direct child

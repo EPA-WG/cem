@@ -287,9 +287,9 @@ reviewer.revoke();
 
 The browser adapter admits `read` (read and observe) and `read-write` (also
 navigate, or set/remove keys). Group storage exposes the synchronous keyed
-Web Storage interface. For write-only access, key filters, independent
-subscription rights or versioned concurrent writes, bind an existing named
-store. Both interfaces can coexist on one app. Each browser group has its own
+Web Storage interface. Key and operation filters in `browser-policy` can
+narrow it. Named stores provide write-only access and versioned concurrent
+writes. Both interfaces can coexist on one app. Each browser group has its own
 logical route and local/session key spaces under the issuing app. Host account
 and browser storage boundaries still apply. The group ID remains stable across
 an alias change. Local storage persists across page sessions, session storage
@@ -298,17 +298,42 @@ follows the tab and a logical route lasts for the mounted issuer.
 Replacing or revoking an export fences retained handles and their future
 notifications. Already delivered values remain known to the recipient. A host
 can remount the affected view to show the new binding immediately. A nested
-container can issue its own groups to its children. Forwarding an upstream
-service requires a separate, rights-limited delegation contract.
+container can issue its own groups to its children or explicitly forward a
+live upstream group to a direct child. Set a per-service `delegate` ceiling
+on the incoming grant to allow forwarding.
+
+```js
+const upstream = grantCemApplicationBrowserServices(shell, editor, {
+    scope: 'workspace',
+    groupId: 'project-17',
+    location: 'read-write',
+    'local-storage': 'read-write',
+    delegate: { location: 'read', 'local-storage': 'read' }
+});
+const previewGrant = delegateCemApplicationBrowserServices(editor, preview, {
+    scope: 'preview',
+    location: 'read',
+    'local-storage': 'read'
+});
+upstream.revoke(); // The preview grant is also revoked.
+```
+
+Each hop selects rights within its incoming ceiling. Omitting a service from
+`delegate` gives the recipient use only. A forwarding call can include a
+smaller `delegate` ceiling for a further hop. The downstream scope is the
+recipient's alias for the original provider. Storage operations must match the
+original export, the forwarders' filters and exports, and the recipient's
+filters. Replacing an upstream grant revokes its descendants. The host
+issues fresh downstream grants explicitly.
 
 **Implementation status.** The browser runtime reads the declaration once at
 app admission. Set it before mounting resource consumers. Multiple presets,
 duplicate policy children, unknown service declarations and invalid values
 fail admission. Use a new app instance for a different authored policy.
-Host grants can change during a mount. Virtual cookie jars, database adapters,
-network credentials, upstream delegation and cross-origin provider bridges
-remain follow-up work. A raw script in a same-origin document retains the
-browser authority of that document.
+Host grants can change during a mount. Cookie jars, IndexedDB, Cache Storage
+and network access use their own grants. IndexedDB delegation and cross-origin
+provider bridges remain separate work. A raw script in a same-origin document
+retains the browser authority of that document.
 
 Exercise the profiles, overrides, denied requests and replacement grants in
 the [interactive application example](../../../examples/web/cem-application/index.html).

@@ -95,7 +95,8 @@ export { grantCemApplicationIndexedDatabase, getCemApplicationIndexedDatabase, g
 export { grantCemApplicationCookieJar, getCemApplicationCookieJar, seedCemApplicationCookie,
     type CemApplicationCookieJar, type CemCookie, type CemCookieChange, type CemCookieIdentity } from './lib/application-resources.js';
 
-export { grantCemApplicationNetwork, grantCemApplicationBrowserServices, type CemBrowserServiceGrant, getCemApplicationStorage, getCemApplicationSharedStore, grantCemApplicationSharedStore,
+export { grantCemApplicationNetwork, grantCemApplicationBrowserServices, delegateCemApplicationBrowserServices,
+    type CemBrowserServiceGrant, type CemBrowserServiceDelegation, getCemApplicationStorage, getCemApplicationSharedStore, grantCemApplicationSharedStore,
     type CemApplicationStorage, type CemApplicationSharedStore, type CemSharedStoreGrant, type CemSharedStoreValue, type CemSharedStoreChange } from './lib/application-resources.js';
 
 export { openCemApplicationWebSocket, type CemApplicationSocketEvents } from './lib/application-websocket.js';

@@ -6,18 +6,31 @@ import { ApplicationStoragePolicy, denyStorage, isStorageDeclaration, permitsSto
 import type { ResourceStorage } from './browser-storage.js';
 
 type Isolation = 'private' | 'shared';
-type StorageLayers = Partial<Record<'local-storage' | 'session-storage', readonly StorageLayer[]>>;
+export type BrowserServiceStorageLayers = Partial<Record<'local-storage' | 'session-storage', readonly StorageLayer[]>>;
 type Family = 'location' | 'local-storage' | 'session-storage';
 const families: Family[] = ['location', 'local-storage', 'session-storage'];
 
 /** Both profiles include live reads. Writing a shared route means navigating the virtual group URL. */
 export type CemBrowserServiceAccess = 'read' | 'read-write';
-export interface CemBrowserServiceGrant {
-    readonly groupId: string;
+type Rights = Readonly<Partial<Record<Family, CemBrowserServiceAccess>>>;
+
+export interface CemBrowserServiceDelegation extends Rights {
     readonly scope?: string;
-    readonly location?: CemBrowserServiceAccess;
-    readonly 'local-storage'?: CemBrowserServiceAccess;
-    readonly 'session-storage'?: CemBrowserServiceAccess;
+    /** Per-service ceiling for further forwarding. Omitted rights are use only. */
+    readonly delegate?: Rights;
+}
+
+export interface CemBrowserServiceGrant extends CemBrowserServiceDelegation {
+    readonly groupId: string;
+}
+
+interface BrowserServiceBinding {
+    readonly grant: CemBrowserServiceDelegation;
+    readonly group: BrowserGroup;
+    readonly storageLayers: BrowserServiceStorageLayers;
+    readonly signal: AbortSignal;
+    readonly revoke: () => void;
+    current(): boolean;
 }
 
 export interface ApplicationLocation {
@@ -63,6 +76,30 @@ function name(value: unknown): value is string {
     return typeof value === 'string' && !!value && value === value.trim();
 }
 
+function permits(ceiling: CemBrowserServiceAccess | undefined, requested: CemBrowserServiceAccess): boolean {
+    return ceiling === 'read-write' || ceiling === requested;
+}
+
+function validateGrant(grant: CemBrowserServiceDelegation, scope: string | null): void {
+    if ((grant.scope !== undefined && !name(grant.scope)) || (grant.scope ?? null) !== scope
+        || !families.some(key => grant[key] !== undefined)
+        || Object.keys(grant).some(key => key !== 'scope' && key !== 'delegate' && !families.includes(key as Family)))
+        throw new TypeError('Invalid browser service grant or recipient scope');
+    for (const key of families) {
+        const access = grant[key];
+        if (access !== undefined && access !== 'read' && access !== 'read-write')
+            throw new TypeError('Invalid browser service access');
+    }
+    if (grant.delegate !== undefined) {
+        if (!grant.delegate || typeof grant.delegate !== 'object' || Array.isArray(grant.delegate))
+            throw new TypeError('Invalid browser service delegation ceiling');
+        for (const [key, access] of Object.entries(grant.delegate)) {
+            if (!families.includes(key as Family) || (access !== 'read' && access !== 'read-write')
+                || !permits(grant[key as Family], access)) throw new TypeError('Invalid browser service delegation ceiling');
+        }
+    }
+}
+
 /** One declaration snapshot per admission. Group handles belong to one recipient and one grant generation. */
 export class ApplicationBrowserPolicy {
     readonly network: ApplicationNetworkPolicy;
@@ -78,7 +115,7 @@ export class ApplicationBrowserPolicy {
     readonly pageProjection: boolean;
     private readonly overrides = new Map<Family, Isolation>();
     private readonly previouslyGranted = new Set<Family>();
-    private binding?: { grant: CemBrowserServiceGrant; group: BrowserGroup; storageLayers: StorageLayers; lifetime: AbortController };
+    private binding?: BrowserServiceBinding;
 
     constructor(root: Element) {
         const presets = ['private', 'shared', 'isolation'].filter(key => root.hasAttribute(key));
@@ -112,31 +149,55 @@ export class ApplicationBrowserPolicy {
         this.pageProjection = !preset && !this.overrides.has('location');
     }
 
-    export(grant: CemBrowserServiceGrant, group: (id: string) => BrowserGroup, storageLayers: StorageLayers) {
-        if (!name(grant.groupId) || (grant.scope !== undefined && !name(grant.scope))
-            || (grant.scope ?? null) !== this.scope || !families.some(key => grant[key] !== undefined)
-            || Object.keys(grant).some(key => key !== 'scope' && key !== 'groupId' && !families.includes(key as Family)))
-            throw new TypeError('Invalid browser service grant or recipient scope');
+    export(grant: CemBrowserServiceGrant, group: (id: string) => BrowserGroup,
+        storageLayers: BrowserServiceStorageLayers, issuerLive: () => boolean) {
+        const { groupId, ...rights } = grant;
+        if (!name(groupId)) throw new TypeError('Invalid browser service group');
+        validateGrant(rights, this.scope);
+        return this.install(rights, group(groupId), storageLayers, issuerLive);
+    }
+
+    forward(target: ApplicationBrowserPolicy, rights: CemBrowserServiceDelegation,
+        exports: BrowserServiceStorageLayers, issuerLive: () => boolean) {
+        validateGrant(rights, target.scope);
+        const upstream = this.binding;
+        if (!upstream?.current() || !issuerLive()) denied();
         for (const key of families) {
-            const access = grant[key];
-            if (access !== undefined && access !== 'read' && access !== 'read-write')
-                throw new TypeError('Invalid browser service access');
+            const access = rights[key];
+            if (access !== undefined && (this.isPrivate(key) || !permits(upstream.grant.delegate?.[key], access)
+                || (target.overrides.get(key) ?? target.profile) !== 'shared')) denied();
         }
-        const binding = { grant: { ...grant }, group: group(grant.groupId), storageLayers, lifetime: new AbortController() };
+        const layers: BrowserServiceStorageLayers = {};
+        for (const key of ['local-storage', 'session-storage'] as const) {
+            if (rights[key]) layers[key] = [...(upstream.storageLayers[key] ?? []),
+                ...this.storage.filters(key), ...(exports[key] ?? [])];
+        }
+        return target.install(rights, upstream.group, layers, () => issuerLive() && upstream.current(), upstream.signal);
+    }
+
+    private install(grant: CemBrowserServiceDelegation, group: BrowserGroup, storageLayers: BrowserServiceStorageLayers,
+        issuerLive: () => boolean, upstream?: AbortSignal) {
+        const lifetime = new AbortController();
+        const signal = upstream ? AbortSignal.any([upstream, lifetime.signal]) : lifetime.signal;
+        const binding: BrowserServiceBinding = {
+            grant: { ...grant, delegate: grant.delegate && { ...grant.delegate } }, group, storageLayers, signal,
+            current: () => !signal.aborted && issuerLive(),
+            revoke: () => lifetime.abort(),
+        };
         const previous = this.binding;
         this.binding = binding;
         for (const key of families) if (grant[key]) this.previouslyGranted.add(key);
-        previous?.lifetime.abort();
+        previous?.revoke();
         return { revoke: () => {
             if (this.binding === binding) this.binding = undefined;
-            binding.lifetime.abort();
+            binding.revoke();
         } };
     }
 
     /** A withdrawn family stays unavailable. Ordinary shared defaults use private services for unexported families. */
     resolve(key: Family) {
         if (this.isPrivate(key)) return undefined;
-        if (this.binding?.grant[key]) return this.binding;
+        if (this.binding?.grant[key] && this.binding.current()) return this.binding;
         return denied();
     }
 

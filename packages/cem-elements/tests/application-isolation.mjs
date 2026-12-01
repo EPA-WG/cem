@@ -13,7 +13,7 @@ import { verifyApplicationCache } from './application-cache-storage.mjs';
 import { verifyApplicationIndexedDatabase } from './application-indexed-db.mjs';
 import { verifyApplicationCookies } from './application-cookies.mjs';
 import { verifyStorageFilters } from './application-storage-filters.mjs';
-import { verifyBrowserPolicy } from './application-browser-policy.mjs';
+import { verifyBrowserPolicy, verifyBrowserServiceDelegation } from './application-browser-policy.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const origin = 'http://127.0.0.1';
@@ -33,6 +33,7 @@ for (const engine of [chromium, firefox]) {
                 await verifyPrivateSessions(context, origin + '/private-session', mode, mountEditor);
                 await verify(context, mode);
                 await verifyBrowserPolicy(context, origin, mode);
+                await verifyBrowserServiceDelegation(context, origin, mode);
                 console.log(engine.name(), mode, 'passed');
             } catch (error) {
                 failures.push(new Error(engine.name() + ' ' + mode, { cause: error }));
