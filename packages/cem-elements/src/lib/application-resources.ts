@@ -1,3 +1,5 @@
+import { createCookieJar, denyCookie, type CemApplicationCookieJar, type CemCookie } from './internal/runtime-support/application-cookie-jar.js';
+export type { CemApplicationCookieJar, CemCookie, CemCookieChange, CemCookieIdentity } from './internal/runtime-support/application-cookie-jar.js';
 import type { StorageLayer } from './internal/runtime-support/application-storage-policy.js';
 import { checkNetwork, denyNetwork } from './internal/runtime-support/application-network-policy.js';
 import { ApplicationBrowserPolicy, bindGroupStorage, bindLocation, LogicalLocation,
@@ -70,6 +72,15 @@ class ApplicationResources {
     get sharedWriterId(): string { return this.writerId ??= crypto.randomUUID(); }
     private readonly sessionProviders = new Map<string, SharedStoreProvider>();
     readonly sharedStores = new Map<string, { issuer: ApplicationResources; store: CemApplicationSharedStore; lifetime: AbortController }>();
+
+    private readonly jars = new Map<string, ReturnType<typeof createCookieJar>>();
+    readonly cookieGrants = new Map<string, { jar: CemApplicationCookieJar; lifetime: AbortController }>();
+
+    cookieProvider(id: string) {
+        let jar = this.jars.get(id);
+        if (!jar) { jar = createCookieJar(); this.jars.set(id, jar); }
+        return jar;
+    }
 
     private readonly groups = new Map<string, BrowserGroup>();
     private readonly privateLocation?: ApplicationLocation;
@@ -223,6 +234,39 @@ export function applicationResources(instance: Element): ApplicationResources | 
 function requireApplication(application: Element): ApplicationResources {
     if (!application.matches(applicationBoundary) || !application.isConnected) throw Error('cem.application.boundary-required');
     return admit(application);
+}
+
+/** Trusted host admission of one memory-backed cookie jar. An alias is local to the recipient. */
+export function grantCemApplicationCookieJar(owner: Element, recipient: Element,
+    grant: { jarId: string; scope: string }): { revoke(): void } {
+    const issuer = requireApplication(owner), target = requireApplication(recipient);
+    const { scope, jarId } = grant;
+    if (typeof scope !== 'string' || !scope || typeof jarId !== 'string' || !jarId) throw new TypeError('Invalid cookie jar grant');
+    const shared = issuer !== target, filters = target.policy.cookies.filters;
+    if (shared ? target.parent !== issuer || target.policy.cookieIsolation !== 'shared' || target.policy.scope !== scope
+        : target.policy.cookieIsolation !== 'private' || !filters.length) denyCookie();
+    const layers = shared ? [issuer.policy.cookies.exportFor(recipient.id, scope), ...filters] : filters;
+    const provider = issuer.cookieProvider(jarId);
+    const lifetime = new AbortController();
+    const live = () => target.live() && issuer.live() && target.cookieGrants.get(scope)?.jar === jar;
+    const jar: CemApplicationCookieJar = provider.bind(layers, live, lifetime.signal);
+    const prior = target.cookieGrants.get(scope);
+    target.cookieGrants.set(scope, { jar, lifetime });
+    prior?.lifetime.abort();
+    return Object.freeze({ revoke() {
+        if (target.cookieGrants.get(scope)?.jar === jar) target.cookieGrants.delete(scope);
+        lifetime.abort();
+    } });
+}
+
+/** Trusted host input for its own jar. HttpOnly cookies are invisible to application handles. */
+export function seedCemApplicationCookie(owner: Element, jarId: string, cookie: CemCookie, httpOnly = false): void {
+    if (typeof jarId !== 'string' || !jarId || typeof httpOnly !== 'boolean') throw new TypeError('Invalid cookie jar input');
+    requireApplication(owner).cookieProvider(jarId).seed(cookie, httpOnly);
+}
+
+export function getCemApplicationCookieJar(application: Element, scope: string): CemApplicationCookieJar {
+    return requireApplication(application).cookieGrants.get(scope)?.jar ?? denyCookie();
 }
 
 /** Publish an issuer-owned virtual group to one direct child. Aliases and origins carry no authority. */

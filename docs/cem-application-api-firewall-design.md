@@ -214,8 +214,8 @@ a mask matches one nonempty segment. A terminal `**` includes all descendants
 and the prefix key itself. Named-store `clear` requires a selector-free
 `clear` rule in every declared layer and a whole-store read/write host grant.
 Enumeration and notifications include only keys with both read and the
-corresponding operation granted. The cookie jar, raw IndexedDB and Cache
-Storage still require their dedicated application adapters. The IndexedDB
+corresponding operation granted. Raw IndexedDB and Cache Storage still require
+their dedicated application adapters. The IndexedDB
 backend for durable named stores stays inside that provider.
 
 **Cookie scope.** Select the virtual jar first. Apply the host grammar above
@@ -230,6 +230,29 @@ when the app currently displays the blue project. Refuse an operation whose
 delivery scope the adapter cannot establish. Keep HttpOnly values opaque to
 CEM readers, including through enumeration and change events.
 [Cookie domain and path matching](https://www.rfc-editor.org/rfc/rfc6265.html#section-5.1)
+
+The implemented virtual jar is memory-backed and scoped to the granting
+application and host-selected jar ID. Distinct jar IDs are separate partitions.
+The trusted host installs a binding with
+`grantCemApplicationCookieJar(owner, recipient, { jarId, scope })`. A shared
+binding needs a direct child opted into `cookies=shared` and a matching export
+and scope. A private binding needs an explicit same-app grant and a local
+filter. The application gets only its bound handle via
+`getCemApplicationCookieJar(application, scope)`. Bindings and cookies are
+discarded with their owning instance. Trusted host code can provision values,
+including opaque HttpOnly entries, through `seedCemApplicationCookie`.
+
+Read and subscribe require a matching URL and cookie identity. Enumeration and
+subscriptions each need their own operation in addition to read. A write or
+removal requires a terminal recursive path rule to cover every descendant of
+the cookie path. Domain cookies additionally require a recursive host rule
+whose suffix is a strict ancestor of the cookie domain. Secure cookies are
+available only at HTTPS URLs. Writes are synchronous and queued notifications
+recheck the grant before delivery. Revocation preserves already committed
+writes. The adapter uses virtual identities and does not attach request
+credentials or ingest response cookies. Network integration needs its own
+credential authority and eligibility checks, including public-suffix and
+request-context rules.
 
 **Operations spanning two APIs.** A credentialed request needs the network grant
 and authority to attach credentials for that destination. A cookie received

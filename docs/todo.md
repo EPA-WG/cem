@@ -288,16 +288,21 @@ for the current native work and the conditional diagnostic items on recurrence.
     keys, filtered enumeration and subscriptions, write-only keys, whole-store clear and
     revocation before a queued write. Run `nx run cem-elements:test:application-isolation`
     in Chromium and Firefox in light DOM and same-origin iframe hosts.
-  - [ ] Implement the virtual cookie jar, IndexedDB and Cache Storage adapters and verify
-    their per-API resource filters. Cover masked paths and keys, enumeration, write-only
-    privacy, bulk operations and revocation at commit or delivery.
+  - [x] Implement and verify the virtual cookie jar and its application-level filters.
+    The browser checks cover URL and cookie identity, full host and path scope on writes,
+    write-only and HttpOnly opacity, filtered enumeration and queued notification revocation.
+    Verified in Chromium and Firefox in light DOM and same-origin iframes with
+    `nx run cem-elements:test:application-isolation`.
+  - [ ] Implement the application-facing IndexedDB and Cache Storage adapters and verify
+    their per-API resource filters. Cover typed keys and request paths, enumeration,
+    write-only privacy, bulk operations and revocation at commit or delivery.
     [Data API requirements](cem-application-api-firewall-design.md#cookies-storage-and-other-apis)
   - [ ] Inventory every CEM element and adapter that can initiate network I/O, including
     indirect browser loads. Require the owning application's full grant stack at every
     network entry point. Verify a denied destination receives zero requests and that
     revocation stops future delivery. [Firewall design and acceptance cases](cem-application-api-firewall-design.md)
   - [ ] Add explicit rights-limited delegation before forwarding any upstream browser group
-    to grandchildren. Specify and verify the separate cookie, database and cross-origin adapters.
+    to grandchildren. Specify and verify the separate database and cross-origin adapters.
   - The two-editor Save As gate also covers grant revocation and receipts after editor
     replacement. Ancestor stop fences, portable save/load/clone and physical offload remain open.
     [Implementation order](../packages/cem-components/docs/application.md#missing-capabilities-and-implementation-order)

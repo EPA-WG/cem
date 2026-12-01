@@ -1,3 +1,4 @@
+import { ApplicationCookiePolicy, isCookieDeclaration } from './application-cookie-jar.js';
 import { ApplicationNetworkPolicy, isNetworkDeclaration } from './application-network-policy.js';
 import { ApplicationStoragePolicy, denyStorage, isStorageDeclaration, permitsStorage, type StorageLayer, type StorageOperation } from './application-storage-policy.js';
 import type { ResourceStorage } from './browser-storage.js';
@@ -64,6 +65,8 @@ function name(value: unknown): value is string {
 export class ApplicationBrowserPolicy {
     readonly network: ApplicationNetworkPolicy;
     readonly storage: ApplicationStoragePolicy;
+    readonly cookies: ApplicationCookiePolicy;
+    readonly cookieIsolation: Isolation;
     readonly profile: Isolation;
     readonly scope: string | null;
     readonly pageProjection: boolean;
@@ -83,12 +86,14 @@ export class ApplicationBrowserPolicy {
         const policy = policies[0];
         this.network = new ApplicationNetworkPolicy(policy);
         this.storage = new ApplicationStoragePolicy(policy);
+        this.cookies = new ApplicationCookiePolicy(policy);
+        this.cookieIsolation = policy?.hasAttribute('cookies') ? isolation(policy.getAttribute('cookies')) : this.profile;
         this.scope = policy?.getAttribute('scope') ?? null;
         if (this.scope !== null && !name(this.scope)) throw new TypeError('Invalid browser-policy scope');
         if (policy) {
-            if (Array.from(policy.children).some(node => node.namespaceURI !== policy.namespaceURI || (!isNetworkDeclaration(node) && !isStorageDeclaration(node)))) throw new TypeError('Unsupported browser-policy child');
+            if (Array.from(policy.children).some(node => node.namespaceURI !== policy.namespaceURI || (!isNetworkDeclaration(node) && !isStorageDeclaration(node) && !isCookieDeclaration(node)))) throw new TypeError('Unsupported browser-policy child');
             for (const attr of policy.attributes) {
-                if (attr.name === 'scope' || attr.namespaceURI === 'http://www.w3.org/2000/xmlns/') continue;
+                if (attr.name === 'scope' || attr.name === 'cookies' || attr.namespaceURI === 'http://www.w3.org/2000/xmlns/') continue;
                 const family = families.find(key => key === attr.name);
                 if (!family) throw new TypeError('Unknown browser-policy service: ' + attr.name);
                 this.overrides.set(family, isolation(attr.value));

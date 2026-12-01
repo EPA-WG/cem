@@ -85,6 +85,9 @@ export { createCemBrowserSaveAs, createCemDownloadCopy } from './lib/browser-doc
 export { createCemApplicationCommandManager, type CemApplicationCommandManager, type CemApplicationCommandRoute } from './lib/application-command-manager.js';
 export { connectCemApplicationCommand, type CemApplicationCommandOptions, type CemApplicationCommandResult, type CemCommandDocument, type CemCommandObservation, type CemDocumentCommandOwner, type CemDocumentWrite, type CemWriteReceipt } from './lib/application-command.js';
 
+export { grantCemApplicationCookieJar, getCemApplicationCookieJar, seedCemApplicationCookie,
+    type CemApplicationCookieJar, type CemCookie, type CemCookieChange, type CemCookieIdentity } from './lib/application-resources.js';
+
 export { grantCemApplicationNetwork, grantCemApplicationBrowserServices, type CemBrowserServiceGrant, getCemApplicationStorage, getCemApplicationSharedStore, grantCemApplicationSharedStore,
     type CemApplicationStorage, type CemApplicationSharedStore, type CemSharedStoreGrant, type CemSharedStoreValue, type CemSharedStoreChange } from './lib/application-resources.js';
 

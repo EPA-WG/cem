@@ -32,7 +32,7 @@ export function matchesGlobSegment(mask: string, text: string): boolean {
     return position <= text.length - last.length;
 }
 
-function hostMatcher(mask: string) {
+export function hostMatcher(mask: string) {
     // URL supplies IDNA normalization for literals. Reject URL syntax in a host field.
     if (!mask || /[\s\\/@%?#]/u.test(mask)) invalid();
     mask = mask.toLowerCase().replace(/\.$/, '');
@@ -64,9 +64,9 @@ function hostMatcher(mask: string) {
     };
 }
 
-function ambiguousPath(path: string) { return /%(?:2f|5c|25|00)/i.test(path); }
+export function ambiguousPath(path: string) { return /%(?:2f|5c|25|00)/i.test(path); }
 
-function pathMatcher(mask: string) {
+export function pathMatcher(mask: string) {
     if (!mask.startsWith('/') || /[\\?#\s]/.test(mask) || ambiguousPath(mask)
         || new URL('https://example.invalid' + mask).pathname !== mask) invalid();
     const segments = mask.slice(1).split('/');
