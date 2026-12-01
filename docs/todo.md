@@ -362,7 +362,11 @@ for the current native work and the conditional diagnostic items on recurrence.
     filters, read/write ceilings, provider identity, nested revocation and replacement
     in Chromium and Firefox in light DOM and same-origin iframes with
     `nx run cem-elements:test:application-isolation`.
-  - [ ] Specify and verify IndexedDB delegation and cross-origin provider adapters separately.
+  - [x] Specify and verify rights-limited IndexedDB delegation. Check store, operation,
+    primary-key and index ceilings, atomic rollback on ancestor revocation, and
+    native generation changes in Chromium and Firefox in light DOM and
+    same-origin iframes. Run `nx run cem-elements:test:application-isolation`.
+  - [ ] Specify and verify cross-origin provider adapters.
   - The two-editor Save As gate also covers grant revocation and receipts after editor
     replacement. Ancestor stop fences, portable save/load/clone and physical offload remain open.
     [Implementation order](../packages/cem-components/docs/application.md#missing-capabilities-and-implementation-order)

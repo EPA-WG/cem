@@ -331,8 +331,9 @@ app admission. Set it before mounting resource consumers. Multiple presets,
 duplicate policy children, unknown service declarations and invalid values
 fail admission. Use a new app instance for a different authored policy.
 Host grants can change during a mount. Cookie jars, IndexedDB, Cache Storage
-and network access use their own grants. IndexedDB delegation and cross-origin
-provider bridges remain separate work. A raw script in a same-origin document
+and network access use their own grants. IndexedDB forwarding pins the
+original provider and native generation. Cross-origin provider bridges
+remain separate work. A raw script in a same-origin document
 retains the browser authority of that document.
 
 Exercise the profiles, overrides, denied requests and replacement grants in

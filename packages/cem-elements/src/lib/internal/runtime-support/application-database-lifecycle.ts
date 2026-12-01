@@ -43,12 +43,13 @@ export function databaseLifecycle(host: Window, name: string) {
                 if (!current()) unavailable();
                 return initialize();
             });
-            let generation: DatabaseGeneration | undefined;
+            let generation: DatabaseGeneration | undefined = existing?.phase === 'active' ? existing : undefined;
+            let settled = false;
             const ready = admitted.then(state => {
                 if (state.phase !== 'active' || !current()) unavailable();
                 generation = state;
                 return state;
-            });
+            }).finally(() => { settled = true; });
             void ready.catch(() => {}); // Admission failure becomes visible when the handle is used.
             function live() {
                 if (!generation || !current()) return false;
@@ -57,6 +58,7 @@ export function databaseLifecycle(host: Window, name: string) {
             }
             return {
                 live,
+                canDelegate: () => current() && (existing || generation || settled ? live() : true),
                 async run<T>(task: (generation: DatabaseGeneration) => Promise<T>) {
                     const bound = await ready;
                     return locks.request(slot, { mode: 'shared' }, () => {

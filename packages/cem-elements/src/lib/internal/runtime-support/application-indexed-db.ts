@@ -1,11 +1,30 @@
 import { DatabaseUpgradeAborted, type DatabaseAdmission } from './application-database-lifecycle.js';
 import { keyMatcher } from './application-storage-policy.js';
 
-type Operation = 'get' | 'put' | 'delete' | 'scan' | 'count' | 'clear' | 'index-scan' | 'index-count';
+const storeOperations = ['get', 'put', 'delete', 'scan', 'count', 'clear'] as const;
+const indexOperations = ['index-scan', 'index-count'] as const;
+type Operation = (typeof storeOperations)[number] | (typeof indexOperations)[number];
+
+export interface ApplicationDatabaseCeiling {
+    hasStore(store: string): boolean;
+    permits(store: string, index: string | undefined, operation: Operation): boolean;
+}
+export interface CemIndexedDatabaseDelegationRight {
+    readonly store: string;
+    readonly index?: string;
+    readonly operations: readonly Operation[];
+}
+export interface CemIndexedDatabaseDelegation {
+    readonly fromScope: string;
+    readonly scope: string;
+    readonly stores: readonly string[];
+    /** Optional ceiling for a further hop. Missing rights are use only. */
+    readonly delegate?: readonly CemIndexedDatabaseDelegationRight[];
+}
 interface IndexPosition { readonly name: string; readonly key?: IDBValidKey }
 type CompareKeys = (a: IDBValidKey, b: IDBValidKey) => number;
 export type ApplicationDatabaseRule = (operation: Operation, database: string, store: string, compare: CompareKeys, key?: IDBValidKey, index?: IndexPosition) => boolean;
-type Layer = readonly ApplicationDatabaseRule[];
+export type ApplicationDatabaseLayer = readonly ApplicationDatabaseRule[];
 export type CemIndexedDatabaseMutation =
     | { readonly type: 'put'; readonly store: string; readonly key: IDBValidKey; readonly value: unknown }
     | { readonly type: 'delete'; readonly store: string; readonly key: IDBValidKey }
@@ -33,6 +52,7 @@ export interface CemIndexedDatabaseGrant {
     /** Host-owned, out-of-line-key object stores in the initial schema. */
     readonly stores: readonly string[];
     readonly indexes?: readonly CemIndexedDatabaseIndex[];
+    readonly delegate?: readonly CemIndexedDatabaseDelegationRight[];
 }
 
 function invalid(): never { throw new TypeError('Invalid application IndexedDB policy or request'); }
@@ -105,7 +125,7 @@ function selector(element: Element, prefix = '') {
             (lower === undefined || compare(key, lower) >= 0) && (upper === undefined || compare(key, upper) <= 0));
 }
 
-function rules(element: Element): Layer {
+function rules(element: Element): ApplicationDatabaseLayer {
     return Array.from(element.children, node => {
         if (node.localName !== 'allow' || node.namespaceURI !== element.namespaceURI || node.childElementCount) invalid();
         attributes(node, ['database', 'store', 'operations', 'key', 'key-mask', 'key-type', 'lower', 'upper',
@@ -113,7 +133,7 @@ function rules(element: Element): Layer {
         const database = node.getAttribute('database'), store = node.getAttribute('store'), index = node.getAttribute('index');
         const rights = node.getAttribute('operations')?.trim().split(/\s+/);
         const matches = selector(node), matchesIndex = selector(node, 'index-');
-        const accepted = index === null ? ['get', 'put', 'delete', 'scan', 'count', 'clear'] : ['index-scan', 'index-count'];
+        const accepted: readonly string[] = index === null ? storeOperations : indexOperations;
         if (!database || !store || index === '' || (index === null && matchesIndex)
             || !rights?.every(op => accepted.includes(op)) || (matches && rights.includes('clear'))) invalid();
         return (op, db, table, compare, key, position) => rights.includes(op) && database === db && store === table &&
@@ -128,8 +148,8 @@ export function isDatabaseDeclaration(node: Element) {
 }
 
 export class ApplicationDatabasePolicy {
-    readonly filters: readonly Layer[];
-    private readonly offers: { to: string; scope: string; layer: Layer }[];
+    readonly filters: readonly ApplicationDatabaseLayer[];
+    private readonly offers: { to: string; scope: string; layer: ApplicationDatabaseLayer }[];
     constructor(policy?: Element) {
         const nodes = Array.from(policy?.children ?? []).filter(isDatabaseDeclaration);
         const filters = nodes.filter(node => node.localName === 'filter');
@@ -150,6 +170,34 @@ export class ApplicationDatabasePolicy {
     }
 }
 
+export function snapshotDatabaseStores(input: readonly string[]): readonly string[] {
+    if (!Array.isArray(input) || !input.length) invalid();
+    const stores = Array.from(input);
+    if (stores.some(store => typeof store !== 'string' || !store) || new Set(stores).size !== stores.length) invalid();
+    return stores;
+}
+
+export function databaseDelegationCeiling(stores: readonly string[], indexes: readonly CemIndexedDatabaseIndex[],
+    input: readonly CemIndexedDatabaseDelegationRight[] | undefined, upstream?: ApplicationDatabaseCeiling): ApplicationDatabaseCeiling {
+    if (input !== undefined && !Array.isArray(input)) invalid();
+    const rules = Array.from(input ?? [], rule => {
+        const { store, index } = rule;
+        const accepted: readonly string[] = index === undefined ? storeOperations : indexOperations;
+        if (Object.keys(rule).some(key => key !== 'store' && key !== 'index' && key !== 'operations')
+            || !stores.includes(store) || (index !== undefined && !indexes.some(item => item.store === store && item.name === index))
+            || !Array.isArray(rule.operations) || !rule.operations.length) invalid();
+        const operations: Operation[] = Array.from(rule.operations);
+        if (operations.some(operation => !accepted.includes(operation))) invalid();
+        if (upstream && operations.some(operation => !upstream.permits(store, index, operation))) denyDatabase();
+        return { store, index, operations };
+    });
+    return {
+        hasStore: store => rules.some(rule => rule.store === store),
+        permits: (store, index, operation) => rules.some(rule =>
+            rule.store === store && rule.index === index && rule.operations.includes(operation)),
+    };
+}
+
 function snapshotIndexes(stores: readonly string[], input: readonly CemIndexedDatabaseIndex[] | undefined) {
     if (input !== undefined && !Array.isArray(input)) invalid();
     const seen = new Set<string>();
@@ -165,6 +213,13 @@ function snapshotIndexes(stores: readonly string[], input: readonly CemIndexedDa
         seen.add(id);
         return { store, name, keyPath: path as string | string[], multiEntry };
     });
+}
+
+export function snapshotApplicationDatabaseDefinition(definition: CemIndexedDatabaseGrant): CemIndexedDatabaseGrant {
+    const { database, scope } = definition;
+    if (typeof database !== 'string' || !database || typeof scope !== 'string' || !scope) invalid();
+    const stores = snapshotDatabaseStores(definition.stores);
+    return { database, scope, stores, indexes: snapshotIndexes(stores, definition.indexes) };
 }
 
 type IndexDefinition = ReturnType<typeof snapshotIndexes>[number];
@@ -273,7 +328,7 @@ export function deleteApplicationDatabase(factory: IDBFactory, name: string, blo
 }
 
 export function bindApplicationDatabase(factory: IDBFactory, name: string, definition: CemIndexedDatabaseGrant,
-    layers: readonly Layer[], current: () => boolean, signal: AbortSignal, admission?: DatabaseAdmission): CemApplicationIndexedDatabase & { keys(store: string): Promise<readonly IDBValidKey[]> } {
+    layers: readonly ApplicationDatabaseLayer[], current: () => boolean, signal: AbortSignal, admission?: DatabaseAdmission): CemApplicationIndexedDatabase & { keys(store: string): Promise<readonly IDBValidKey[]> } {
     const { database } = definition, stores = Object.freeze([...definition.stores]);
     const indexes = snapshotIndexes(stores, definition.indexes);
     const compare = factory.cmp.bind(factory);

@@ -10,7 +10,7 @@ import { verifySubscriptions } from './named-store-subscriptions.mjs';
 
 import { verifyDatabaseMaintenance } from './application-db-maintenance.mjs';
 import { verifyApplicationCache } from './application-cache-storage.mjs';
-import { verifyApplicationIndexedDatabase } from './application-indexed-db.mjs';
+import { verifyApplicationIndexedDatabase, verifyIndexedDatabaseDelegation } from './application-indexed-db.mjs';
 import { verifyApplicationCookies } from './application-cookies.mjs';
 import { verifyStorageFilters } from './application-storage-filters.mjs';
 import { verifyBrowserPolicy, verifyBrowserServiceDelegation } from './application-browser-policy.mjs';
@@ -28,6 +28,7 @@ for (const engine of [chromium, firefox]) {
                 await verifyDatabaseMaintenance(context, origin, mode, mountEditor);
                 await verifyApplicationCache(context, origin, mode, mountEditor);
                 await verifyApplicationIndexedDatabase(context, origin, mode, mountEditor);
+                await verifyIndexedDatabaseDelegation(context, origin, mode, mountEditor);
                 await verifyApplicationCookies(context, origin, mode, mountEditor);
                 await verifyStorageFilters(context, origin, mode, mountEditor);
                 await verifyPrivateSessions(context, origin + '/private-session', mode, mountEditor);

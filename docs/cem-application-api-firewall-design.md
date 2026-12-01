@@ -305,8 +305,8 @@ filters and the matching export. The child's filters apply on access. A grant
 replacement or revocation invalidates every downstream binding issued from
 that generation, including subscriptions. A downstream binding requires a
 fresh forwarding call after replacement. Browser group forwarding carries
-only these three services. IndexedDB and cross-origin providers have separate
-authority contracts.
+only these three services. IndexedDB uses the delegation contract below.
+Cross-origin provider adapters remain separate work.
 
 **Implemented IndexedDB policy.** The trusted host grants a logical database,
 scope and fixed list of out-of-line-key object stores with
@@ -345,6 +345,39 @@ Counts include only entries that would be visible to the corresponding index
 operation, including repeated entries for a multi-entry index. Unique indexes
 are excluded because a uniqueness conflict can disclose an unreadable row
 through a write-only grant.
+
+**IndexedDB delegation.** A trusted host can attach a `delegate` ceiling to
+an IndexedDB data grant. Each entry names a store and its forwardable
+operations. Index operations require an exact index name. Omitted rights
+are available only for direct use where the app's policy permits them.
+
+```js
+grantCemApplicationIndexedDatabase(shell, editor, {
+    database: 'workspace',
+    scope: 'records',
+    stores: ['drafts', 'audit'],
+    delegate: [{ store: 'drafts', operations: ['get', 'scan', 'count'] }]
+});
+delegateCemApplicationIndexedDatabase(editor, preview, {
+    fromScope: 'records',
+    scope: 'draft-preview',
+    stores: ['drafts']
+});
+```
+
+A forwarding call selects a live incoming alias and a subset of its
+delegable stores. The mounted direct child opts into shared IndexedDB and
+has a matching authored export from its immediate container. The effective
+rules intersect every upstream export, filter and delegation ceiling with
+the new export and recipient filter. Primary-key and index selectors
+continue to apply independently. An optional downstream `delegate` ceiling
+can narrow a further hop.
+
+The delegated handle uses the original physical database, schema and native
+generation. Ancestor revocation or replacement fences descendants and aborts
+transactions before commit. A native schema change or deletion retires the
+entire generation. Fresh grants at each hop are required to use a replacement
+generation. Maintenance uses its own host authority.
 
 **Schema upgrades and database deletion.** Any application data grant can
 initialize its host-defined schema on first use. Reissuing a grant with a
