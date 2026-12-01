@@ -3,7 +3,8 @@
 **Adopted design · 2026-11-27.** Stable resource IDs resolve to a locale-specific
 view inside the owning application. The two-editor Save As flow verifies French
 label overrides and coordinated shortcut publication for that scenario. The
-general resolver and catalog formats are specified here. [Application design](application.md)
+version 1 catalog reader and declarative text binding use the same retained
+import boundary in light DOM and iframe hosts. [Application design](application.md)
 · [Command design](command.md) · [Verification](#caching-ssr-and-implementation-acceptance)
 
 **Insulation revision — 2026-11-24:** app contexts and mutable preferences are
@@ -258,10 +259,10 @@ its effective language, fallback chain and generation identity. It may require
 async resource loading. It does not silently mutate the active application.
 `cem-application` publishes a prepared view through the transaction below.
 
-The conceptual resource lookup inside that view is
-`resource(commandId, field, messageArguments?)`. This notation describes the
-contract, not an added CEM-QL function or invocation syntax. The implementation
-must expose a concise declarative native binding before component adoption.
+A command maps a stable command ID and presentation field to a message key.
+The prepared view resolves that key as `view.resource(key, arguments)`.
+The declarative equivalent is `text-key` with any `text-arg-*` values. This
+binding projects text from the owning application's view.
 
 Choose the highest-precedence applicable preference source first, within
 host/ancestor restrictions:
@@ -377,6 +378,90 @@ the button by its accessible name and checked its English language tag in the
 server-produced markup. CEM projection, native accessibility metadata, spoken
 output and package/feature/field failures remain implementation acceptance
 cases.
+
+## Version 1 message catalogs and text binding
+
+The trusted mount calls `bindCemApplicationLocalization(app, options)` with a
+loader for the app's admitted sources. The loader returns bytes and an original
+source URI. Source references are explicit manifest inputs. The binder only
+loads the negotiated locale, its declared fallbacks and the default. The
+optional environment function supplies an ordered preference list for `auto`.
+A host override can supply the controlling preference. Child apps each install
+their own binding under their own admission.
+
+```html
+<cem-application id="editor">
+  <cem-localization version="1" default-lang="en" locate="fr-CA" format-locale="de-DE">
+    <catalog lang="en" type="text/cem-ml" src="messages.en.cem"></catalog>
+    <catalog lang="fr" type="application/yaml" src="messages.fr.yaml"></catalog>
+    <catalog lang="fr-CA" fallback="fr" type="text/csv" src="messages.fr-CA.csv"
+             column-key="Message" column-text="Translation"></catalog>
+  </cem-localization>
+  <button type="button" text-key="files.open" text-arg-count="1234" text-accessible></button>
+</cem-application>
+```
+
+`locate="fr-CA"` requests and publishes a locale. A missing `locate` or
+`locate="auto"` opts into the admitted environment. The host calls
+`controller.locate(lang)` to prepare an independent read-only view without
+publishing it and calls `view.close()` to release it. The view includes its
+effective language, fallback chain and generation. `controller.resource(key,
+arguments)` uses the published view. A missing message returns no value.
+An explicitly empty message returns a value with empty text and its own
+language and original source node.
+
+A `text-key` binds the text of a supported HTML leaf element, such as a
+button, label span or paragraph. Each `text-arg-name` supplies one argument.
+Numbers use canonical decimal notation. `text-optional` permits missing or
+empty text. Required text needs a nonempty message in the resolved view.
+`text-accessible` additionally owns the target's `aria-label` and formats
+numbers in the message's language. The binding projects effective `lang`
+and `dir` on the app and actual message `lang` and `dir` on each leaf.
+Catalog entries default to `dir="ltr"` and can declare `dir="rtl"`.
+
+### Native catalog vocabulary
+
+Each CEM-ML source contains one `resources` group with `version=1` and
+`lang`. JSON and YAML sources are a single object with numeric `version: 1`,
+string `lang`, and the `messages` array. Rows have a stable `key` and
+a string `text`. In CEM-ML use the body of a `message` or its `text`
+attribute. A CSV catalog uses the manifest for its version and language.
+It uses an explicit header and `column-*` mappings. Required mappings are
+`key` and `text`. Optional mappings are `args`, `kind`, `selector`
+and `case`. An empty translation cell is an explicit empty value. An absent
+row follows fallback.
+
+```cem
+@doc cem-ml 1
+{resources @version=1 @lang=en |
+    {message @key=file.menu | File}
+    {message @key=files.open @args="count:number" @kind=cardinal @selector=count @case=one | Open [[count]] file}
+    {message @key=files.open @args="count:number" @kind=cardinal @selector=count @case=other | Open [[count]] files}
+}
+```
+
+`args` is a space-separated list such as `count:number mode:string`.
+Use `[[name]]` to interpolate a declared argument. Omit `kind` for plain
+text. `cardinal` and `ordinal` use a numeric `selector` and CLDR category
+cases. `select` uses a string selector and stable case IDs. All variants of a
+message agree on the signature and include `other`. Translations retain the
+default message's argument types and selector. Replace a complete message
+as a unit. Each variant retains its source document, native source key and line.
+The native import boundary maps all four formats to this vocabulary. The
+JavaScript binding receives the selected message only and formats it with
+`Intl`. Text is assigned as literal text.
+
+A new request aborts earlier loads and the binding checks the request and the
+app admission again before publication. The initial `controller.ready`
+and later `controller.refresh()` resolve to whether publication succeeded.
+Invalid inputs preserve the last coherent projection. The host supplies lifecycle
+notifications to suspend loading while the app is stopped and reconcile the
+latest request on resume.
+Matching SSR text is adopted in place. A winning publication emits one
+`cem-localechange` event after all local text targets update. Call
+`controller.dispose()` when unmounting to release requests and native catalog
+owners. General command and shortcut participation in this publication remains
+tracked separately.
 
 ## Environment theme variations
 
@@ -505,7 +590,9 @@ Verify coherent recovery or unavailable affected routes, with no replay.
 Use complete messages with named, typed arguments. Plural/select alternatives
 are structured resource data with a required fallback branch. Locale-sensitive
 plural rules, dates, numbers, lists, units and collation should use admitted
-platform `Intl`/Unicode data or a pinned native equivalent. The message vocabulary and its version still need a decision before implementation.
+platform `Intl`/Unicode data or a pinned native equivalent. The v1 catalog
+profile binds string and number arguments and uses platform plural rules.
+Date, rich text and other formatter profiles need their own vocabulary extensions.
 Never concatenate translated fragments such as Save + document + failed.
 
 Default message output is text, escaped at the output boundary. Rich messages

@@ -376,11 +376,24 @@ for the current native work and the conditional diagnostic items on recurrence.
     replacement. Ancestor stop fences, portable save/load/clone and physical offload remain open.
     [Implementation order](../packages/cem-components/docs/application.md#missing-capabilities-and-implementation-order)
 
-- [ ] **Complete localized resource delivery.** Pin the versioned message vocabulary and
-  the declarative binding for `locate(lang)` and resource lookup. Verify equivalent
-  CEM-ML, JSON, YAML and mapped CSV lookup, fallback and stale catalog handling, and
-  locale/shortcut publication during hydration and in stopped apps. Record the spoken
-  fallback-label result in the existing check above. [Localization acceptance](../packages/cem-components/docs/localization.md#caching-ssr-and-implementation-acceptance)
+- [x] **Deliver versioned localized text resources.** Pin the v1 message vocabulary,
+  declarative `locate` and `text-key` binding, and read-only `locate(lang)` view.
+  The browser fixture verifies CEM-ML, JSON, YAML and mapped CSV lookup parity and
+  native source provenance. It checks declared fallbacks, empty and missing text,
+  plurals and selects, rejected and stale catalogs, adoption of matching SSR text,
+  and deferred loading while paused with a single publication on resume. Verified
+  in Chromium and Firefox in light DOM and same-origin iframes with
+  `nx run cem-elements:test:application-isolation`. Native tests verify source
+  coordinates and refusal of executable nodes. The spoken mixed-locale count and
+  return to French are recorded above, with the Firefox live-form voice retest open.
+  [Message and binding design](../packages/cem-components/docs/localization.md#version-1-message-catalogs-and-text-binding)
+
+- [ ] **Connect localized resource publication to general command and shortcut dispatch.**
+  Adopt the winning catalog generation in resource-bound controls, open parameter
+  forms and the shortcut registry. Verify canonical hydration and stopped-app
+  activation before reopening dispatch, and cover superseded acknowledgments,
+  grant revocation and projection recovery.
+  [Locale publication and command dispatch](../packages/cem-components/docs/localization.md#locale-publication-and-command-dispatch)
 
 ### Resource-backed command verification
 

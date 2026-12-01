@@ -102,3 +102,5 @@ export { grantCemApplicationNetwork, grantCemApplicationBrowserServices, delegat
 export { openCemApplicationWebSocket, type CemApplicationSocketEvents } from './lib/application-websocket.js';
 export { grantCemApplicationCrossOriginProvider, connectCemApplicationCrossOriginProvider,
     type CemCrossOriginProviderGrant, type CemCrossOriginProviderConnection } from './lib/application-resources.js';
+export { bindCemApplicationLocalization, type CemLocalizationOptions, type CemLocalizationSource,
+    type CemLocalizedView, type CemLocalizedMessage } from './lib/application-localization.js';

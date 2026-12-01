@@ -265,6 +265,10 @@ function bind<K extends keyof typeof legacy>(name: K): typeof legacy[K] {
     }) as unknown as typeof legacy[K];
 }
 
+export const importResourceCatalogV1 = bind('importResourceCatalogV1');
+export const validateResourceTranslationV1 = bind('validateResourceTranslationV1');
+export const projectResourceMessageV1 = bind('projectResourceMessageV1');
+export const disposeResourceCatalogV1 = bind('disposeResourceCatalogV1');
 export const closeCommandNativeAdmission = bind('closeCommandNativeAdmission');
 export const commandNativeResourceInventory = bind('commandNativeResourceInventory');
 export const prepareCommandNativeRetirement = bind('prepareCommandNativeRetirement');
@@ -349,6 +353,7 @@ const sharedEntrypoints = [
     'beginDomPayloadCapture', 'appendDomPayloadNode', 'finishDomPayloadCapture', 'disposeDomPayloadCapture',
     'finishDomLiteralNamespaceCapture', 'admitCanonicalSsrHost', 'admitCapturedCanonicalSsrHost', 'verifyCanonicalSsrDeclaration',
     'importCemDocumentValue', 'exportCemJsonValue', 'importNativeValueArtifact',
+    'importResourceCatalogV1', 'validateResourceTranslationV1', 'projectResourceMessageV1', 'disposeResourceCatalogV1',
     'importReferenceReloadBundle', 'parseReferenceSource', 'prepareNativeCapabilitySession',
     'prepareNativeDatalist', 'publishNativeDatalist', 'nativeCapabilitySessionLength',
     'nativeSuggestionRowControls', 'exportNativeCapabilityView', 'renderNativeCapabilityTemplate',
@@ -368,7 +373,7 @@ const cleanupEntrypoints = [
     'disposeDomPayloadCapture',
     'releaseTemplateStylesheets', 'disposeTemplate', 'disposeNativeCapabilitySession',
     'releaseNativeSuggestions', 'disposeReferenceSource', 'disposeNativeValueArtifact',
-    'disposeCemDocument', 'disposeXsltComponent', 'disposeCemtXPathFunctions',
+    'disposeCemDocument', 'disposeXsltComponent', 'disposeCemtXPathFunctions', 'disposeResourceCatalogV1',
 ] as const satisfies readonly CemFallbackNativeEntrypoint[];
 
 

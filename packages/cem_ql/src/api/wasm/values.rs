@@ -24,7 +24,7 @@ thread_local! {
     static OUTPUT: RefCell<Option<(u32, Vec<u8>)>> = const { RefCell::new(None) };
     static NEXT: RefCell<u32> = const { RefCell::new(0) };
 }
-fn next_id() -> Result<u32, String> {
+pub(super) fn next_id() -> Result<u32, String> {
     NEXT.with(|next| {
         let mut next = next.borrow_mut();
         *next = next

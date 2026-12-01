@@ -22,6 +22,7 @@ use crate::template_artifact::{
 
 mod stylesheets;
 mod values;
+mod localization;
 mod xpath_functions;
 mod render_reuse;
 mod xslt_bundle;
@@ -733,6 +734,7 @@ pub fn resource_inventory_entries() -> Vec<cem_ml::runtime_inventory::RegistryIn
     entries.extend(xpath_functions::resource_inventory_entries());
     entries.extend(xslt_bundle::resource_inventory_entries());
     entries.extend(values::resource_inventory_entries());
+    entries.push(localization::inventory());
     entries
 }
 

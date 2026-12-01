@@ -20,6 +20,7 @@ use crate::{
 use std::sync::Arc;
 
 pub mod documents;
+pub mod resource_catalog;
 pub mod projection;
 pub mod element_tree;
 pub mod inline_css;
