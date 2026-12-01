@@ -634,11 +634,26 @@ the [declarative UI principle](declarative-ui-principle.md) and
       ordered draft sequences and the draft stays opt-in.
       [Browser and Orca evidence](archive/aria-atspi-orca-2026-12-01.md)
 
-- [ ] Complete the remaining Windows and macOS/iOS rows of the pinned ARIA
-      matrix. Record actual versions, relation exposure, details navigation and
-      error-message announcements with NVDA/JAWS and VoiceOver. Use the
-      [persistent fixtures](cem-element-aria-reference-profile.md#repeatable-chromium-accessibility-tree-probe)
-      to compare native exports and literal controls for both profiles.
+- [x] Verify both pinned ARIA profiles with Edge and Firefox plus NVDA on
+      Windows. The 24 headed cases cover worker and fallback, both invalid
+      states and the two Draft target orders. Edge dropped repeated relations
+      and Firefox preserved them. NVDA's details cycle followed the exposed
+      targets and its focus announcement read the first error only while
+      invalid. Native and literal controls matched.
+      [Windows and NVDA evidence](archive/aria-ia2-nvda-2026-12-01.md)
+
+- [ ] Verify both pinned ARIA profiles with JAWS on a configured Windows host.
+      Record the browser, OS and JAWS versions, exposed relations, details
+      navigation, and valid and invalid announcements for native and
+      literal controls. On 2026-12-01, Windows Sandbox failed to start on
+      the available host before the JAWS installer ran.
+      [Persistent fixtures](cem-element-aria-reference-profile.md#repeatable-chromium-accessibility-tree-probe)
+
+- [ ] Verify both pinned ARIA profiles with Safari and VoiceOver on macOS and
+      iOS. Record the versions, exposed relations, details navigation and
+      valid and invalid announcements for native and literal controls.
+      An Apple test host is still needed.
+      [Persistent fixtures](cem-element-aria-reference-profile.md#repeatable-chromium-accessibility-tree-probe)
 
 ## Autocomplete and suggestions design for CEM inputs
 

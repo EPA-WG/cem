@@ -63,8 +63,9 @@ OS relations and screen-reader output for **both** `aria-details` and
 | Chromium 148, Linux; worker and fallback | Single target exported | Ordered/repeated targets exported | Automated DOM attributes and target IDs |
 | Chromium 148, Linux; SSR hydration | Profile retained; mismatch rerenders | Profile retained; mismatch rerenders | Automated resume and fresh native export |
 | Chromium 148.0.7778.96, Ubuntu 26.04/WSL2; CDP, worker and fallback (2026-11-05) | Single target exposed | Ordered/repeated and reversed targets exposed | Internal AX tree; error-message relation exposed only while invalid; OS/AT untested |
-| Firefox + NVDA, Windows | Not tested | Not tested | Accessibility relations and navigation remain to verify |
-| Chromium/Edge + JAWS/NVDA, Windows | Not tested | Not tested | Error announcements, relation order and repetitions remain to verify |
+| Firefox 150.0.2 + NVDA 2026.3.1, Windows 11 | Single target exposed. Error text announced only while invalid | IAccessible2 and `NVDA+d` kept order and repeats. Focus speech read the first error while invalid | Worker and fallback. Firefox exposed the error relation in both states |
+| Edge 158.0.4370.45 + NVDA 2026.3.1, Windows 11 | Single target exposed. Error relation and announcement only while invalid | IAccessible2 dropped repeats. `NVDA+d` cycled the distinct targets in order. Focus speech read the first error while invalid | Worker and fallback |
+| Chromium/Edge + JAWS, Windows | Not tested | Not tested | Relation exposure, details navigation and error announcements remain to verify |
 | Safari + VoiceOver, macOS/iOS | Not tested | Not tested | Details navigation and error-message exposure remain to verify |
 | Chromium 148.0.7778.96 + Orca 50.3, Ubuntu 26.04/WSL2 | Single target exposed. Error relation and announcement only while invalid | AT-SPI kept distinct targets in authored order and dropped repeats. Orca spoke the distinct error messages in variable order | Worker and fallback. Details indication announced. Separate details-target navigation unverified |
 | Firefox 150.0.2 + Orca 50.3, Ubuntu 26.04/WSL2 | Single target exposed. Error relation in both states, with announcement only while invalid | AT-SPI kept order and repeats. Orca spoke the distinct error messages in variable order | Worker and fallback. Details indication announced. Separate details-target navigation unverified |
@@ -73,6 +74,11 @@ The [2026-12-01 Linux evidence](archive/aria-atspi-orca-2026-12-01.md)
 records both invalid states, the literal-control comparison and exact
 Orca error-message orders. All 24 pages exposed equivalent AT-SPI relations
 for the CEM and literal controls.
+
+The [2026-12-01 Windows evidence](archive/aria-ia2-nvda-2026-12-01.md)
+records IAccessible2 targets, NVDA's four-step details cycle, and its
+focus-time error announcements for both invalid states and both rendering
+modes. Native and literal controls matched in all 24 pages.
 
 The pinned [draft details contract](https://www.w3.org/TR/2026/WD-wai-aria-1.3-20260604/#aria-details)
 allows accessibility APIs that cannot represent multiple relations to expose
@@ -132,9 +138,14 @@ acceptance result or overwrite the automated report. Stop with Ctrl+C.
 
 Record one result per browser/OS/AT/profile/mode combination. Tab to each
 **Profile field**, check its name, use the AT's details-navigation command and
-record the target order and any repeated-target behavior. With invalid state
+record the target order and any repeated-target behavior. NVDA cycles its
+annotation summaries with `NVDA+d`. JAWS 2027 uses `Insert+Shift+D` for
+elements with details. With invalid state
 true, record the actual error announcement and navigation; repeat with the
 corresponding false-state URL. Compare with the literal control and retain
 failures or inconclusive results. Include exact versions, date, source revision,
 URL parameters, commands/keys, speech or relation observations and evidence.
 An absent announcement does not justify removing the native DOM relationship.
+
+[NVDA annotations guide](https://api.nvaccess.org/documentation/userGuide.html#Annotations)
+[JAWS 2027 details shortcut](https://support.freedomscientific.com/downloads/jaws/JAWSWhatsNew)
