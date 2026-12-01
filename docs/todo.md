@@ -216,13 +216,22 @@ for the current native work and the conditional diagnostic items on recurrence.
   assertions cover both presentations in Chromium and Firefox in light DOM
   and iframes. [Message formatting](../packages/cem-components/docs/localization.md#per-message-language-and-formatting)
 
-- [ ] **Verify the voice of native form fields after a live locale switch.**
-  The form now publishes the resolved label language on the field and native
-  label. The browser tests confirm `lang=en` on the next field after the
-  French-to-English switch. Firefox with Orca 50.3 still selected French
-  for “Content type” and “Choose a format”. The trace showed no language
-  in the AT-SPI text attributes for the combo box's embedded offset.
-  Focus and the draft stayed in place and the whole form did not repeat.
+- [x] **Diagnose the native form voice after a live locale switch.** The
+  browser checks confirm `lang=en` on the field and its native label after
+  switching the open form from French to English. Chrome for Testing
+  148.0.7778.96 with Orca 50.3 used English for the next “Content type”
+  label in the same open form. In Firefox 150.0.2 with Orca 50.3, both “Content type” and “Choose a format” still used French.
+  AT-SPI supplied no language on the combo box's embedded text offset and
+  Firefox reported the old French locale. Closing and reopening the same
+  form in English exposed `language=en` on that offset and Orca selected
+  English (Great Britain). The live switch retained focus and the draft
+  and did not repeat the entire form.
+  [Mozilla’s AT-SPI language cache issue](https://bugzilla.mozilla.org/show_bug.cgi?id=2068657)
+
+- [ ] **Retest the Firefox and Orca live locale switch when Firefox refreshes
+  AT-SPI language metadata.** While focus stays on the current field, switch
+  the form locale, then move to the next field. Verify its English voice
+  and confirm that the draft and focus survive the switch.
 
 - [ ] **Verify general virtual-application isolation and lifecycle.** Exercise the guarded
   storage, URL and provider APIs in light DOM and iframe hosts against the `embed-page`

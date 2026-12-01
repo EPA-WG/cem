@@ -580,4 +580,8 @@ Implementation acceptance covers the following cases.
   deterministic sources/artifacts and no execution of translated resource data.
 - SSR/hydration generation reconciliation, owner release and no event replay.
 
-The mixed-locale count and the return to French are verified with Orca and eSpeak NG. Verification of the next native field’s voice after a live locale switch remains open. [Application acceptance checklist](../../../docs/todo.md#cem-application-acceptance)
+The mixed-locale count and the return to French are verified with Orca and eSpeak NG. Firefox exposed stale language metadata to Orca after a live locale switch.
+A newly opened form in the target language exposed the expected metadata.
+Chromium and Orca used the new language on the existing field.
+Recheck the live switch once Firefox updates its accessibility language cache.
+[Mozilla’s AT-SPI language cache issue](https://bugzilla.mozilla.org/show_bug.cgi?id=2068657) [Application acceptance checklist](../../../docs/todo.md#cem-application-acceptance)
