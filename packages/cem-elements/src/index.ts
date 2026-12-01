@@ -100,3 +100,5 @@ export { grantCemApplicationNetwork, grantCemApplicationBrowserServices, delegat
     type CemApplicationStorage, type CemApplicationSharedStore, type CemSharedStoreGrant, type CemSharedStoreValue, type CemSharedStoreChange } from './lib/application-resources.js';
 
 export { openCemApplicationWebSocket, type CemApplicationSocketEvents } from './lib/application-websocket.js';
+export { grantCemApplicationCrossOriginProvider, connectCemApplicationCrossOriginProvider,
+    type CemCrossOriginProviderGrant, type CemCrossOriginProviderConnection } from './lib/application-resources.js';

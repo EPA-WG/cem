@@ -1,9 +1,11 @@
+import { connectProvider, offerProvider, providerOrigin, type ProviderCall, type ProviderOperation } from './internal/runtime-support/cross-origin-provider.js';
+import { ApplicationStoragePolicy } from './internal/runtime-support/application-storage-policy.js';
 import { databaseLifecycle, type DatabaseAdmission } from './internal/runtime-support/application-database-lifecycle.js';
 import { bindApplicationCache, denyCache, type CemApplicationCache, type CemApplicationCacheGrant } from './internal/runtime-support/application-cache-storage.js';
 export type { CemApplicationCache, CemApplicationCacheGrant, CemCacheMutation, CemCacheRequest } from './internal/runtime-support/application-cache-storage.js';
 import { bindApplicationDatabase, databaseDelegationCeiling, deleteApplicationDatabase, planApplicationDatabaseUpgrade,
     denyDatabase, snapshotApplicationDatabaseDefinition, snapshotDatabaseStores, type ApplicationDatabaseCeiling,
-    type ApplicationDatabaseLayer, type CemApplicationIndexedDatabase, type CemIndexedDatabaseDelegation,
+    ApplicationDatabasePolicy, type ApplicationDatabaseLayer, type CemApplicationIndexedDatabase, type CemIndexedDatabaseDelegation,
     type CemIndexedDatabaseGrant } from './internal/runtime-support/application-indexed-db.js';
 export type { CemApplicationIndexedDatabase, CemIndexedDatabaseDelegation, CemIndexedDatabaseDelegationRight,
     CemIndexedDatabaseGrant, CemIndexedDatabaseIndex, CemIndexedDatabaseMutation } from './internal/runtime-support/application-indexed-db.js';
@@ -14,7 +16,7 @@ import { ApplicationBrowserPolicy, bindGroupStorage, bindLocation, LogicalLocati
     type ApplicationLocation, type BrowserGroup, type BrowserServiceStorageLayers, type CemBrowserServiceDelegation, type CemBrowserServiceGrant } from './internal/runtime-support/application-browser-policy.js';
 import { sessionSharedStore } from './internal/runtime-support/session-shared-store.js';
 import { durableSharedStore } from './internal/runtime-support/durable-shared-store.js';
-import { bindSharedStore, type CemApplicationSharedStore, type SharedStoreProvider } from './internal/runtime-support/shared-store.js';
+import { bindSharedStore, type CemApplicationSharedStore, type CemSharedStoreChange, type SharedStoreProvider } from './internal/runtime-support/shared-store.js';
 import { pageLocalStorage, privateStorage, type CemApplicationStorage, type ResourceStorage } from './internal/runtime-support/browser-storage.js';
 export type { ApplicationLocation, CemBrowserServiceDelegation, CemBrowserServiceGrant } from './internal/runtime-support/application-browser-policy.js';
 export type { CemApplicationSharedStore, CemSharedStoreValue, CemSharedStoreChange } from './internal/runtime-support/shared-store.js';
@@ -379,19 +381,26 @@ export function delegateCemApplicationIndexedDatabase(owner: Element, recipient:
         || Object.keys(definition).some(key => !['fromScope', 'scope', 'stores', 'delegate'].includes(key)))
         throw new TypeError('Invalid application database delegation');
     const stores = snapshotDatabaseStores(definition.stores);
+    if (target.parent !== issuer || target.policy.databaseIsolation !== 'shared' || target.policy.scope !== scope) denyDatabase();
+    const { upstream, layers } = forwardedDatabase(issuer, recipient.id, fromScope, scope, stores);
+    const ceiling = databaseDelegationCeiling(stores, upstream.provider.definition.indexes ?? [], definition.delegate, upstream.ceiling);
+    return installDatabaseGrant(target, scope, stores, upstream.provider, [...layers, ...target.policy.databases.filters],
+        ceiling, upstream.current, upstream.signal);
+}
+
+function forwardedDatabase(issuer: ApplicationResources, recipient: string, fromScope: string, scope: string, stores: readonly string[]) {
     const upstream = issuer.databaseGrants.get(fromScope);
     if (!upstream?.current() || !upstream.provider.admission.canDelegate()
-        || target.parent !== issuer || target.policy.databaseIsolation !== 'shared' || target.policy.scope !== scope
         || stores.some(store => !upstream.stores.includes(store) || !upstream.ceiling.hasStore(store))) denyDatabase();
-    const ceiling = databaseDelegationCeiling(stores, upstream.provider.definition.indexes ?? [], definition.delegate, upstream.ceiling);
     const limits: ApplicationDatabaseLayer = [
         (operation, _database, store, _compare, _key, index) => stores.includes(store) && upstream.ceiling.permits(store, index?.name, operation),
     ];
-    const layers = [...upstream.layers, limits, issuer.policy.databases.exportFor(recipient.id, scope), ...target.policy.databases.filters];
-    return installDatabaseGrant(target, scope, stores, upstream.provider, layers, ceiling, upstream.current, upstream.signal);
+    return { upstream, layers: [...upstream.layers, limits, issuer.policy.databases.exportFor(recipient, scope)] };
 }
 
 export function getCemApplicationIndexedDatabase(application: Element, scope: string): CemApplicationIndexedDatabase {
+    const remote = providerConnections.get(application)?.get(providerKey('indexed-db', scope));
+    if (remote) return remote.facade as CemApplicationIndexedDatabase;
     const binding = requireApplication(application).databaseGrants.get(scope);
     return binding?.current() ? binding.database : denyDatabase();
 }
@@ -507,6 +516,17 @@ export interface CemSharedStoreGrant {
     readonly keys?: readonly string[];
 }
 
+function snapshotSharedStoreGrant(grant: CemSharedStoreGrant): CemSharedStoreGrant {
+    const { storeId, scope, read, write, keys, subscribe = false, kind = 'local' } = grant;
+    if (typeof storeId !== 'string' || !storeId || typeof scope !== 'string' || !scope
+        || (kind !== 'local' && kind !== 'session')
+        || typeof read !== 'boolean' || typeof write !== 'boolean' || (!read && !write)
+        || typeof subscribe !== 'boolean' || (subscribe && !read)
+        || (keys !== undefined && (!Array.isArray(keys) || !keys.every(key => typeof key === 'string'))))
+        throw new TypeError('Invalid shared store grant');
+    return { storeId, scope, read, write, keys: keys && [...keys], subscribe, kind };
+}
+
 function encloses(issuer: ApplicationResources, recipient: ApplicationResources): boolean {
     for (let app: ApplicationResources | null = recipient; app; app = app.parent) {
         if (app === issuer) return true;
@@ -519,13 +539,7 @@ function encloses(issuer: ApplicationResources, recipient: ApplicationResources)
 export function grantCemApplicationSharedStore(owner: Element, recipient: Element, grant: CemSharedStoreGrant): { revoke(): void } {
     const issuer = requireApplication(owner);
     const target = requireApplication(recipient);
-    const { storeId, scope, read, write, keys, subscribe = false, kind = 'local' } = grant;
-    if (typeof storeId !== 'string' || !storeId || typeof scope !== 'string' || !scope
-        || (kind !== 'local' && kind !== 'session')
-        || typeof read !== 'boolean' || typeof write !== 'boolean' || (!read && !write)
-        || typeof subscribe !== 'boolean' || (subscribe && !read)
-        || (keys !== undefined && (!Array.isArray(keys) || !keys.every(key => typeof key === 'string'))))
-        throw new TypeError('Invalid shared store grant');
+    const { storeId, scope, read, write, keys, subscribe = false, kind = 'local' } = snapshotSharedStoreGrant(grant);
     const current = target.sharedStores.get(scope);
     if (!encloses(issuer, target) || (current && !encloses(issuer, current.issuer)))
         throw new DOMException('Shared store grant requires the owning application', 'NotAllowedError');
@@ -549,6 +563,8 @@ export function grantCemApplicationSharedStore(owner: Element, recipient: Elemen
 
 /** Look up the named grant on this exact application, including across a same-origin frame. */
 export function getCemApplicationSharedStore(application: Element, scope: string): CemApplicationSharedStore {
+    const remote = providerConnections.get(application)?.get(providerKey('named-store', scope));
+    if (remote) return remote.facade as CemApplicationSharedStore;
     const binding = requireApplication(application).sharedStores.get(scope);
     if (!binding) throw new DOMException('Shared store scope has no grant', 'NotAllowedError');
     return binding.store;
@@ -568,4 +584,167 @@ export function resolveLocalStorage(consumer: Element): ResourceStorage | null {
         const app = applicationResources(consumer);
         return app ? app.storage('local') : pageLocalStorage(consumer.ownerDocument.defaultView);
     } catch { return null; }
+}
+
+export type CemCrossOriginProviderGrant = { readonly origin: string; readonly recipient: string } & (
+    { readonly api: 'named-store' } & CemSharedStoreGrant |
+    { readonly api: 'indexed-db'; readonly fromScope: string; readonly scope: string; readonly stores: readonly string[] }
+);
+
+export interface CemCrossOriginProviderConnection {
+    readonly api: 'named-store' | 'indexed-db';
+    readonly scope: string;
+    readonly parentOrigin: string;
+    readonly signal?: AbortSignal;
+}
+
+const providerKey = (api: string, scope: string) => JSON.stringify([api, scope]);
+const providerConnections = new WeakMap<Element, Map<string, {
+    facade: CemApplicationSharedStore | CemApplicationIndexedDatabase;
+}>>();
+const sharedMethods = ['getItem', 'read', 'keys', 'setItem', 'removeItem', 'clear'] as const;
+const databaseMethods = ['get', 'scan', 'count', 'scanIndex', 'countIndex', 'write'] as const;
+const bridgeDenied = () => new DOMException('Cross-origin application provider denied', 'NotAllowedError');
+const bridgeName = (value: unknown): value is string => typeof value === 'string' && !!value && value.length <= 256;
+
+function providerMethods<T, K extends keyof T & string>(service: T, names: readonly K[]): Map<string, ProviderOperation> {
+    return new Map(names.map(name => [name, args => Reflect.apply(service[name] as (...params: unknown[]) => unknown, service, args)]));
+}
+
+/** Local filter declarations travel as data. Compile a layer with the existing policy parser on the host. */
+function remotePolicy(document: Document, api: string, filters: unknown): Element {
+    const policy = document.createElement('div');
+    const rules = (pairs: unknown, node: Element) => {
+        if (!Array.isArray(pairs) || pairs.length > 16) throw bridgeDenied();
+        for (const pair of pairs) {
+            if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== 'string' ||
+                !/^[a-z][a-z-]*$/.test(pair[0]) || typeof pair[1] !== 'string' || node.hasAttribute(pair[0])) throw bridgeDenied();
+            node.setAttribute(pair[0], pair[1]);
+        }
+    };
+    if (!Array.isArray(filters) || filters.length > 16) throw bridgeDenied();
+    for (const declaration of filters) {
+        if (!Array.isArray(declaration) || declaration.length !== 2 || !Array.isArray(declaration[1]) ||
+            declaration[1].length > 64) throw bridgeDenied();
+        const filter = policy.appendChild(document.createElement('filter'));
+        rules(declaration[0], filter);
+        if (filter.getAttribute('api') !== api) throw bridgeDenied();
+        for (const rule of declaration[1]) rules(rule, filter.appendChild(document.createElement('allow')));
+    }
+    return policy;
+}
+
+function guestFilters(root: Element, api: string) {
+    const attrs = (node: Element) => Array.from(node.attributes, attribute => [attribute.name, attribute.value]);
+    const policy = Array.from(root.children).find(node => node.localName === 'browser-policy' && node.namespaceURI === root.namespaceURI);
+    return Array.from(policy?.children ?? []).filter(node => node.localName === 'filter' && node.getAttribute('api') === api)
+        .map(node => [attrs(node), Array.from(node.children, attrs)]);
+}
+
+/** Offer one terminal provider alias to a directly owned, already loaded foreign frame. */
+export function grantCemApplicationCrossOriginProvider(owner: Element, frame: HTMLIFrameElement,
+    definition: CemCrossOriginProviderGrant): { revoke(): void } {
+    const issuer = requireApplication(owner);
+    const { api, recipient, scope } = definition;
+    const origin = providerOrigin(definition.origin);
+    const view = frame.ownerDocument.defaultView;
+    const current = () => issuer.live() && frame.isConnected && frame.ownerDocument === issuer.document
+        && nearest(frame.parentElement, issuer.document) === owner;
+    if (frame.localName !== 'iframe' || !view || view !== globalThis.window || !frame.contentWindow || !current() || origin === view.origin ||
+        !bridgeName(recipient) || !bridgeName(scope)) throw bridgeDenied();
+    providerOrigin(view.origin);
+    const address = { api, recipient, scope };
+    if (api === 'indexed-db') {
+        if (!bridgeName(definition.fromScope)) throw bridgeDenied();
+        const { upstream, layers } = forwardedDatabase(issuer, recipient, definition.fromScope, scope,
+            snapshotDatabaseStores(definition.stores));
+        const { admission, window, name, definition: schema } = upstream.provider;
+        const databaseCurrent = () => current() && upstream.current() && admission.canDelegate();
+        return offerProvider(frame, origin, address, databaseCurrent, (signal, _emit, filters) => {
+            const policy = new ApplicationDatabasePolicy(remotePolicy(issuer.document, api, filters));
+            const database = bindApplicationDatabase(window.indexedDB, name, schema, [...layers, ...policy.filters],
+                () => databaseCurrent() && !signal.aborted, signal, admission);
+            return providerMethods(database, databaseMethods);
+        }, upstream.signal);
+    }
+    if (api !== 'named-store') throw bridgeDenied();
+    const { kind = 'local', storeId, keys, read, write, subscribe = false } = snapshotSharedStoreGrant(definition);
+    const exported = issuer.policy.storage.exports(api, recipient, scope, kind, true);
+    const provider = issuer.sharedProvider(kind, storeId);
+    return offerProvider(frame, origin, address, current, (signal, emit, filters) => {
+        const policy = new ApplicationStoragePolicy(remotePolicy(issuer.document, api, filters));
+        const store = bindSharedStore(provider, { scope, read, write, subscribe, signal, writer: crypto.randomUUID() },
+            keys && new Set(keys), () => current() && !signal.aborted, [...exported, ...policy.filters(api, scope, kind)]);
+        const methods = providerMethods(store, sharedMethods);
+        const subscriptions = new Map<number, () => void>();
+        signal.addEventListener('abort', () => subscriptions.clear(), { once: true });
+        methods.set('subscribe', async ([id]) => {
+            if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0 ||
+                subscriptions.has(id) || subscriptions.size >= 16) throw bridgeDenied();
+            const stop = await store.subscribe(change => emit(id, change));
+            if (signal.aborted) stop();
+            else subscriptions.set(id, stop);
+        });
+        methods.set('unsubscribe', ([id]) => {
+            if (typeof id !== 'number') throw bridgeDenied();
+            subscriptions.get(id)?.();
+            subscriptions.delete(id);
+        });
+        return methods;
+    });
+}
+
+function providerFacade<K extends string>(call: ProviderCall, methods: readonly K[]) {
+    return Object.fromEntries(methods.map(method => [method, (...args: unknown[]) => call(method, ...args)]));
+}
+
+/** Join one host offer. The two async provider getters resolve the resulting facade by local alias. */
+export async function connectCemApplicationCrossOriginProvider(application: Element, options: CemCrossOriginProviderConnection):
+    Promise<{ dispose(): void }> {
+    const { api, scope, signal } = options;
+    const parentOrigin = providerOrigin(options.parentOrigin);
+    const recipient = application.id, document = application.ownerDocument, view = document.defaultView;
+    const current = () => application.isConnected && application.ownerDocument === document && application.id === recipient
+        && document.getElementById(recipient) === application && !application.parentElement?.closest(applicationBoundary);
+    if (!view || view !== globalThis.window || view.parent === view || view.frameElement || parentOrigin === view.origin
+        || application.localName !== applicationBoundary || !bridgeName(recipient)
+        || !bridgeName(scope) || !current() || (api !== 'named-store' && api !== 'indexed-db')) throw bridgeDenied();
+    providerOrigin(view.origin);
+    if (Array.from(document.querySelectorAll('[id]')).some(node => node !== application && node.id === recipient)) throw bridgeDenied();
+    const policy = new ApplicationBrowserPolicy(application);
+    if (api === 'indexed-db' && (policy.databaseIsolation !== 'shared' || policy.scope !== scope)) throw bridgeDenied();
+    const key = providerKey(api, scope), connections = providerConnections.get(application) ?? new Map();
+    if (connections.has(key)) throw bridgeDenied();
+    providerConnections.set(application, connections);
+    const listeners = new Map<number, (change: CemSharedStoreChange) => void>();
+    let subscription = 0;
+    const endpoint = await connectProvider(view, parentOrigin, { api, recipient, scope }, guestFilters(application, api),
+        (id, value) => {
+            try { listeners.get(id)?.(Object.freeze(value as CemSharedStoreChange)); } catch (error) { reportError(error); }
+        }, current, signal);
+    if (endpoint.signal.aborted || !current() || connections.has(key)) {
+        endpoint.dispose();
+        throw bridgeDenied();
+    }
+    const facade = api === 'indexed-db' ? providerFacade(endpoint.call, databaseMethods) as unknown as CemApplicationIndexedDatabase :
+        {
+            ...providerFacade(endpoint.call, sharedMethods),
+            async subscribe(listener: (change: CemSharedStoreChange) => void) {
+                if (typeof listener !== 'function') throw new TypeError('Expected a shared store change listener');
+                const id = ++subscription;
+                listeners.set(id, listener);
+                try { await endpoint.call('subscribe', id); }
+                catch (error) { listeners.delete(id); throw error; }
+                return () => {
+                    if (listeners.delete(id)) void endpoint.call('unsubscribe', id).catch(() => endpoint.dispose());
+                };
+            },
+        } as unknown as CemApplicationSharedStore;
+    const entry = { facade: Object.freeze(facade) };
+    connections.set(key, entry);
+    endpoint.signal.addEventListener('abort', () => {
+        if (connections.get(key) === entry) connections.delete(key);
+        listeners.clear();
+    }, { once: true });
+    return Object.freeze({ dispose: endpoint.dispose });
 }

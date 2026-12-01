@@ -15,12 +15,18 @@ import { verifyApplicationCookies } from './application-cookies.mjs';
 import { verifyStorageFilters } from './application-storage-filters.mjs';
 import { verifyBrowserPolicy, verifyBrowserServiceDelegation } from './application-browser-policy.mjs';
 
+import { verifyCrossOriginProviders } from './application-cross-origin.mjs';
+
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const origin = 'http://127.0.0.1';
 const failures = [];
 for (const engine of [chromium, firefox]) {
     const browser = await engine.launch();
     try {
+        try {
+            await verifyCrossOriginProviders(browser);
+            console.log(engine.name(), 'cross-origin iframe passed');
+        } catch (error) { failures.push(new Error(engine.name() + ' cross-origin iframe', { cause: error })); }
         for (const mode of ['light', 'iframe']) {
             const context = await browser.newContext();
             try {

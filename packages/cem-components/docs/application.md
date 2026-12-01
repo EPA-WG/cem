@@ -104,9 +104,11 @@ substitute for app service virtualization.
 For hybrid code, every app-visible service still needs the admitted facade;
 unrestricted same-page JavaScript that can reach the host's native objects is
 outside that profile. This is not permission to add JavaScript to production
-`cem-components`. Cross-origin adapters use admitted messages/ports for the same
-manager/services rather than exposing raw host objects. Parent overrides remain
-policy/context inputs; they do not require arbitrary access to child memory.
+`cem-components`. Cross-origin named-store and IndexedDB facades use explicit,
+rights-limited grants over a message port. Parent overrides remain policy and
+context inputs. The cross-origin application manager and command bridge still
+need a transport contract.
+[Cross-origin provider grant contract](../../../docs/cem-application-api-firewall-design.md#cross-origin-provider-grant-contract).
 
 ### Insulation parity reference: `embed-page`
 
@@ -332,9 +334,10 @@ duplicate policy children, unknown service declarations and invalid values
 fail admission. Use a new app instance for a different authored policy.
 Host grants can change during a mount. Cookie jars, IndexedDB, Cache Storage
 and network access use their own grants. IndexedDB forwarding pins the
-original provider and native generation. Cross-origin provider bridges
-remain separate work. A raw script in a same-origin document
-retains the browser authority of that document.
+original provider and native generation. Cross-origin named-store and IndexedDB
+grants follow the provider adapter contract. A raw script in a same-origin
+document retains the browser authority of that document.
+[Provider adapter contract](../../../docs/cem-application-api-firewall-design.md#cross-origin-provider-grant-contract).
 
 Exercise the profiles, overrides, denied requests and replacement grants in
 the [interactive application example](../../../examples/web/cem-application/index.html).

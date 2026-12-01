@@ -366,7 +366,12 @@ for the current native work and the conditional diagnostic items on recurrence.
     primary-key and index ceilings, atomic rollback on ancestor revocation, and
     native generation changes in Chromium and Firefox in light DOM and
     same-origin iframes. Run `nx run cem-elements:test:application-isolation`.
-  - [ ] Specify and verify cross-origin provider adapters.
+  - [x] Specify and verify cross-origin provider adapters for named stores and IndexedDB.
+    Covered exact origins and frame identity, rights and key filters, subscription
+    delivery, atomic rollback on upstream revocation, and fresh grants after navigation.
+    Verified with cross-origin iframes in Chromium and Firefox using
+    `nx run cem-elements:test:application-isolation`.
+    [Grant contract](cem-application-api-firewall-design.md#cross-origin-provider-grant-contract)
   - The two-editor Save As gate also covers grant revocation and receipts after editor
     replacement. Ancestor stop fences, portable save/load/clone and physical offload remain open.
     [Implementation order](../packages/cem-components/docs/application.md#missing-capabilities-and-implementation-order)

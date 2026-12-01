@@ -75,10 +75,10 @@ export class ApplicationStoragePolicy {
             (rule.scope === null || rule.scope === scope) && (rule.lifetime === null || rule.lifetime === kind)).map(rule => rule.layer);
     }
 
-    exports(family: StorageFamily, id: string, scope: string | null, kind?: 'local' | 'session') {
-        if (!id) return [];
+    exports(family: StorageFamily, id: string, scope: string | null, kind?: 'local' | 'session', required = false) {
+        if (!id && !required) return [];
         const offers = this.declarations.filter(rule => rule.family === family && rule.to === id);
-        if (!offers.length) return [];
+        if (!offers.length && !required) return [];
         const matching = offers.filter(rule => rule.scope === scope && (rule.lifetime === null || rule.lifetime === kind));
         if (!matching.length) denyStorage();
         return matching.map(rule => rule.layer);

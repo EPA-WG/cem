@@ -306,7 +306,7 @@ replacement or revocation invalidates every downstream binding issued from
 that generation, including subscriptions. A downstream binding requires a
 fresh forwarding call after replacement. Browser group forwarding carries
 only these three services. IndexedDB uses the delegation contract below.
-Cross-origin provider adapters remain separate work.
+Cross-origin adapters use the separate, asynchronous provider contract below.
 
 **Implemented IndexedDB policy.** The trusted host grants a logical database,
 scope and fixed list of out-of-line-key object stores with
@@ -550,9 +550,95 @@ against two loopback endpoints in Chromium and Firefox, in light DOM and
 same-origin frame hosts. Run `nx run cem-elements:test:application-network`.
 The complete consumer inventory, browser-initiated subresources in rendered DOM
 and CSS, native EventSource, worker and SSR grant propagation, and cross-origin
-app bridges remain implementation work. Existing page-level code outside a
+network bridges remain implementation work. Existing page-level code outside a
 mounted application continues to use its host's page policy. Cookie and
 storage resource masks remain at the design stage.
+
+## Cross-origin provider grant contract
+
+A cross-origin iframe starts with no host providers. A trusted host offers one
+terminal alias after the iframe's initial load. The offer names a directly
+owned iframe, an exact HTTP(S) origin, a recipient app ID, a service family and
+an app-local scope alias. Each side calls its runtime in its own document.
+The guest connects from a uniquely named root
+`cem-application` and supplies the exact parent origin. The app ID selects a
+recipient within the frame. The browser origin and that specific frame's
+WindowProxy authenticate the request. Documents and scripts at the same
+granted origin are part of the same trust principal.
+
+```js
+// Host, after the child iframe loads.
+const lease = grantCemApplicationCrossOriginProvider(host, iframe, {
+  api: 'named-store',
+  origin: 'https://editor.example',
+  recipient: 'editor',
+  scope: 'drafts',
+  storeId: 'workspace',
+  kind: 'session',
+  read: true,
+  write: false,
+  subscribe: true,
+});
+
+// Guest. The connection may wait for the host offer.
+const connection = await connectCemApplicationCrossOriginProvider(editor, {
+  api: 'named-store',
+  scope: 'drafts',
+  parentOrigin: 'https://host.example',
+});
+const drafts = getCemApplicationSharedStore(editor, 'drafts');
+```
+
+- **Named stores.** The host selects the original provider, lifetime, and
+  read, write, subscription and optional key rights. A matching host
+  `export api="named-store" to="editor" scope="drafts"` is required.
+  The guest runtime contributes any matching local filters. Each operation
+  is evaluated against the intersection. Write-only bindings retain opaque
+  results and cannot use version-conditional writes. Subscription setup and
+  delivery retain the underlying grant's key-visibility and ordering rules.
+- **IndexedDB.** The offer specifies `api: 'indexed-db'`, `fromScope` and
+  `stores` instead of named-store rights. The issuer must hold a live
+  IndexedDB binding with an explicit delegation ceiling for those stores.
+  The offer retains the original database and native generation. The
+  upstream layers, delegation ceiling, matching host export and guest
+  filters all apply. The guest declares `indexed-db="shared"` with the
+  offered scope and resolves it through `getCemApplicationIndexedDatabase`.
+  The facade exposes the existing asynchronous data operations, including
+  atomic mutation batches. Maintenance and further delegation are outside
+  the grant.
+
+The guest can request discovery before or after the host offers a grant.
+The host's versioned invitation carries a fresh challenge for that offer.
+The guest verifies the parent window and origin, then returns the challenge
+and transfers one end of a `MessageChannel` to the exact parent origin.
+The host verifies the source window, origin, service, recipient, alias and
+challenge. It answers through that port and consumes the offer. Guest-supplied filters can only add restrictions
+to the host's checks. The port carries allowlisted service calls, sanitized
+error categories and authorized subscription events. Requests run in order.
+Each connection allows up to 16 outstanding calls and 16 subscriptions.
+Structured-clone payloads are limited to primitives, plain objects, arrays,
+dates and binary buffers or views. Each payload allows up to 16 levels of nesting, 4,096 visited values and keys,
+and 256 KiB of string and binary content. A handshake or call timeout after
+10 seconds closes the connection. [HTML cross-document and
+channel messaging](https://html.spec.whatwg.org/multipage/web-messaging.html).
+
+`lease.revoke()` or `connection.dispose()` retires the connection and its
+subscriptions. Replacing the offer, removing or changing the frame, a
+subsequent frame load, page exit, or IndexedDB ancestor revocation also
+retires the binding. The host checks liveness before execution and before
+posting replies or changes. Messages posted while the grant was live can
+still arrive before the close notification. A request that already committed can lose its acknowledgment when the
+connection closes. The guest must reconcile through an authorized readable
+binding before retrying an uncertain mutation. A later load or replacement
+needs a fresh offer and connection.
+
+Version 1 covers these two asynchronous provider facades. Cross-origin
+declarative provider discovery, synchronous browser services, Cache Storage
+responses and streams, and the application manager and command bridge require
+their own contracts. The cross-origin wire never exposes native browser
+handles or grants ambient access to the host's services. The cross-origin
+browser check runs against independent loopback origins in Chromium and
+Firefox with `nx run cem-elements:test:application-isolation`.
 
 ## Implementation acceptance
 
