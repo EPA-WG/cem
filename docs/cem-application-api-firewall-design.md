@@ -48,7 +48,8 @@ execution boundary. [HTTP resource design](cem-elements-http-request-design.md#1
 | GraphQL preview factories and WASM | The deployment grant pins the factory and WASM. An application-owned preview uses a host-preloaded factory and its embedding app's pinned grant stack for WASM and GraphQL. Revocation aborts transport and disposes the frame controller. | Keep the preview transport and sandbox checks in the browser gate. |
 | Live resource-map and artifact preview frames | Host capabilities publish script-free, CSP-restricted frames from supplied bytes. Live preview resource lookup stops at the frame boundary. Artifact CSS and images use the mount's own byte set. | Verify additional preview types before exposing them inside an application. |
 | SSR resource proofs | The native SSR proof reader and browser adoption have explicit resource profiles. | Carry the owning application's full stack through proof reads. |
-| Packaged runtime modules, fallback WASM and processing workers | Framework bootstrap uses host-selected build assets. | Keep app-selected resources separate and carry the app grant to workers and server-side loaders. |
+| Packaged runtime modules and fallback or worker WASM | Framework bootstrap uses host-selected build assets. | Keep deployment bootstrap separate from app-selected sources. |
+| App-selected processing worker resources | The page host acquires resources under the initiating app's grant. Workers receive admitted bytes, dependency closures and instance-bound document handles. The host checks authority at dispatch, on fallback and before publication. | Keep the queue and late-reply checks in the browser gate. |
 | Host-written DOM, browser-ambient requests and arbitrary executable code | The runtime guards its own publications and transports. | Document the host's parser and execution boundary, including the controls needed for hybrid apps. |
 
 A native element can initiate a request as soon as a URL is assigned, even
@@ -90,6 +91,15 @@ results. Another grant pair must load its own dependency graph before it
 can reuse an equivalent retained compilation. If the graph changes, the
 existing declaration identity refuses reuse. Revocation closes a pending load
 and fences publication. A replacement grant starts a new acquisition.
+
+Processing workers return declarative resource controls to the embedding
+runtime. The host resolves and fetches a control under the original application
+grant. It rechecks the grant just before sending document bytes or a render
+request through the worker queue. The worker validates document handles against
+the consuming instance and processing scope. A late acknowledgment cannot make
+a revoked document usable. The host releases documents from the retired grant,
+discards late render output and publishes a revoked resource state. Fallback
+execution uses the same host-side checks.
 
 ## Declaration and delegation
 

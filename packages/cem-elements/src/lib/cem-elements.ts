@@ -1191,6 +1191,7 @@ type LocationReadDeclaration = LocationElementDeclaration & { sliceName: string 
 interface ActiveHttpResource {
     owner?: ReturnType<typeof applicationResources>;
     grantSignal?: AbortSignal;
+    stopGrantWatch?: () => void;
     document?: CemProcessingDocumentHandle;
     host?: CemProcessingHost;
     key: string;
@@ -5118,7 +5119,7 @@ export class CemElementRuntime {
                     source: createCemProcessingTextSource(compiled.cemMlSource ?? ''), sourceRef: compiled.sourceRef,
                     resolverIdentity: compiled.resolverIdentity, scopePolicyStamp: this.scopePolicyStamp, sourceMapMode: 'dev',
                     hostBindings, ...(moduleClosure ? { moduleClosure } : {}),
-                }).result;
+                }, authority?.current).result;
                 authority?.current();
                 artifact = result.artifact;
                 compiled.retainedStyleModuleIdentity = moduleClosureIdentity(moduleClosure);
@@ -5329,7 +5330,7 @@ export class CemElementRuntime {
     private retainProcessingArtifact(compiled: CompiledDeclaration, input: CemProcessingCompileInput,
         authority?: ApplicationModuleAuthority): Promise<ProcessingArtifactEntry> {
         authority?.current();
-        const compile = async () => ({ result: await this.processingHost(compiled).compile(input).result, input });
+        const compile = async () => ({ result: await this.processingHost(compiled).compile(input, authority?.current).result, input });
         if (!authority) return compile();
         const identity = JSON.stringify([moduleClosureIdentity(input.moduleClosure), input.xpathFunctionLibrary, input.xslt]);
         const admitted = this.admittedModuleCompiles.get(compiled);
@@ -5593,12 +5594,14 @@ export class CemElementRuntime {
                 ...(snapshot.renderAttempt === undefined ? {} : { renderAttempt: snapshot.renderAttempt }),
             };
             const host = this.processingHost(compiled);
+            const resources = this.httpRenderResources(instance, snapshot);
+            const current = () => { authority?.current(); resources.current(); };
             let result = await this.submitProcessingRender(instance, host, token, {
                 artifact: compile.artifact,
                 revision,
                 snapshot,
                 data,
-                documents: this.httpDocumentBindings(instance, snapshot),
+                documents: resources.documents,
                 nativeAttributes: snapshot.nativeAttributes,
                 nativeSlices: snapshot.nativeSlices,
                 nativePayload: snapshot.nativePayload,
@@ -5606,7 +5609,7 @@ export class CemElementRuntime {
                 scopeUid: this.currentScopeUid(instance, compiled),
                 payloadStylesInstalled: !!this.retainedStylesheets,
                 previousRenderPlan: this.processingRenderPlans.get(instance) ?? null,
-            });
+            }, current);
             if (this.renderTokens.get(instance) !== token) {
                 return false;
             }
@@ -5633,7 +5636,7 @@ export class CemElementRuntime {
                     token,
                     result.elementPlacementUses,
                     this.prepareHostAttributeCommit(instance, compiled, island, snapshot, token, result.hostAttributeUpdates, result.hostAttributeCommit, committedRevision),
-                    authority?.current,
+                    current,
                 );
             } catch (error) {
                 if (!(error instanceof CemPatchCommitError) || error.status !== 'aborted') {
@@ -5648,7 +5651,7 @@ export class CemElementRuntime {
                     revision: committedRevision,
                     snapshot: recoverySnapshot,
                     data: wasmTemplateData(recoverySnapshot, compiled.declaredAttributes),
-                    documents: this.httpDocumentBindings(instance, recoverySnapshot),
+                    documents: resources.documents,
                     nativeAttributes: recoverySnapshot.nativeAttributes,
                     nativeSlices: recoverySnapshot.nativeSlices,
                     nativePayload: recoverySnapshot.nativePayload,
@@ -5656,7 +5659,7 @@ export class CemElementRuntime {
                     scopeUid: this.currentScopeUid(instance, compiled),
                     payloadStylesInstalled: !!this.retainedStylesheets,
                     previousRenderPlan: null,
-                });
+                }, current);
                 if (this.renderTokens.get(instance) !== token) {
                     return false;
                 }
@@ -5683,7 +5686,7 @@ export class CemElementRuntime {
                     token,
                     result.elementPlacementUses,
                     this.prepareHostAttributeCommit(instance, compiled, island, snapshot, token, result.hostAttributeUpdates, result.hostAttributeCommit, committedRevision),
-                    authority?.current,
+                    current,
                 );
             }
             this.publishSuggestionRows(instance, result, token);
@@ -5728,6 +5731,8 @@ export class CemElementRuntime {
             const data = processing ? wasmTemplateData(snapshot, compiled.declaredAttributes) : {};
             const compile = processing ? await this.ensureProcessingArtifact(instance, compiled, Object.keys(data), authority) : undefined;
             if (!current()) throw new Error('superseded CSS/DOM render');
+            const resourceInputs = this.httpRenderResources(instance, snapshot);
+            const currentResources = () => { authority?.current(); resourceInputs.current(); };
             const context = this.ensureModuleUrlContext(instance, compiled).wire;
             for (;;) {
                 const registry = stylesheetSources.prepareReplacement({ element: instance,
@@ -5770,11 +5775,11 @@ export class CemElementRuntime {
                     }
                     const result = compile ? await this.submitProcessingRender(instance, this.processingHost(compiled), token, {
                         artifact: compile.artifact, revision, snapshot: { ...snapshot, renderAttempt: revision.renderAttempt }, data,
-                        documents: this.httpDocumentBindings(instance, snapshot), nativeAttributes: snapshot.nativeAttributes,
+                        documents: resourceInputs.documents, nativeAttributes: snapshot.nativeAttributes,
                         nativeSlices: snapshot.nativeSlices, nativePayload: snapshot.nativePayload, nativeValueLimits: this.nativeValueLimits,
                         scopeUid: this.currentScopeUid(instance, compiled), payloadStylesInstalled: true,
                         previousRenderPlan: full ? null : this.processingRenderPlans.get(instance) ?? null,
-                    }) : { frames: diffRenderPlansToPatchFrames(full ? null : this.committedRenderPlans.get(instance) ?? null,
+                    }, currentResources) : { frames: diffRenderPlansToPatchFrames(full ? null : this.committedRenderPlans.get(instance) ?? null,
                         domPlan as RenderPlan), diagnostics: [], hostAttributeUpdates: [], resourceControls: [], nextRenderPlan: undefined };
                     authority?.current();
                     if (!current()) throw new Error('superseded CSS/DOM render');
@@ -5793,7 +5798,7 @@ export class CemElementRuntime {
                     return { entries, registryConnection: registry, instanceStyles: styles, patch,
                         publish: commit => this.publishElementPlacements(instance, token, 'elementPlacementUses' in result ? result.elementPlacementUses ?? [] : [],
                             () => {
-                                authority?.current();
+                                currentResources();
                                 return hostPublication ? hostPublication.publish(commit, result => result.status === 'applied') : commit();
                             }),
                         signal: controller.signal, currentRevision: () => revision,
@@ -5919,6 +5924,7 @@ export class CemElementRuntime {
         host: CemProcessingHost,
         token: number,
         input: CemProcessingRenderDiffInput,
+        current?: () => void,
     ): Promise<CemProcessingRenderDiffResult> {
         const references = await this.prepareElementReferenceInputs(instance, input.snapshot, token);
         if (this.renderTokens.get(instance) !== token || !instance.isConnected) throw new Error('Reference invocation was superseded or disposed');
@@ -5945,11 +5951,13 @@ export class CemElementRuntime {
                 const compilation = this.nativeSuggestionsCompilations.get(instance);
                 if (compilation?.input.registrationIdentity !== compiled.registrationIdentity) throw new Error('Native suggestions require the canonical compilation inputs');
                 compilation.authority?.current();
+                current?.();
                 const { artifact: _artifact, ...render } = input;
                 const result = await binding.renderComponent({
                     compile: compilation.input,
                     render: { ...render, ...(references ? { elementReferenceInputs: references } : {}) },
                 });
+                current?.();
                 const rows = await binding.rowPlacements(result);
                 if (!binding.valid || this.renderTokens.get(instance) !== token || !instance.isConnected) throw new Error('Native component frame was superseded');
                 this.preparedSuggestionRows.set(result, { binding, rows });
@@ -5957,7 +5965,7 @@ export class CemElementRuntime {
             }
             this.nativeSuggestionsBindings.get(instance)?.release(); this.nativeSuggestionsBindings.delete(instance);
         }
-        const job = host.renderDiff({ ...input, ...(references ? { elementReferenceInputs: references } : {}) });
+        const job = host.renderDiff({ ...input, ...(references ? { elementReferenceInputs: references } : {}) }, current);
         const active = { host, jobId: job.jobId, token };
         this.processingRenderJobs.set(instance, active);
         try {
@@ -8469,6 +8477,7 @@ export class CemElementRuntime {
     }
 
     private releaseHttpResource(active: ActiveHttpResource): void {
+        active.stopGrantWatch?.(); active.stopGrantWatch = undefined;
         active.checkpointSource = undefined;
         active.controller.abort();
         const native = this.httpNativeBinding(active);
@@ -8476,13 +8485,28 @@ export class CemElementRuntime {
         this.checkpointHttpBindings.delete(active); active.document = undefined;
     }
 
-    private httpDocumentBindings(instance: HTMLElement, snapshot: DataIslandSnapshot) {
-        return Object.entries(this.instanceStates.get(instance)?.httpResources ?? {}).flatMap(([slice, active]) => {
+    private httpRenderResources(instance: HTMLElement, snapshot: DataIslandSnapshot) {
+        const resources = this.instanceStates.get(instance)?.httpResources ?? {};
+        const loaded = Object.entries(resources).flatMap(([slice, active]) => {
             const envelope = snapshot.slices[slice] as CemHttpResourceEnvelope | undefined;
-            const native = this.httpNativeBinding(active);
-            return native.document && envelope?.state === 'loaded' && envelope.resourceRevision === active.revision
-                ? [{ slice, handle: native.document }] : [];
+            const handle = this.httpNativeBinding(active).document;
+            return envelope?.state === 'loaded' && envelope.resourceRevision === active.revision
+                ? [{ slice, active, handle }] : [];
         });
+        return {
+            documents: loaded.flatMap(({ slice, handle }) => handle ? [{ slice, handle }] : []),
+            current: () => {
+                if (!loaded.length) return;
+                const owner = applicationResources(instance);
+                for (const { slice, active, handle } of loaded) {
+                    active.grantSignal?.throwIfAborted();
+                    if (!instance.isConnected || resources[slice] !== active || active.controller.signal.aborted
+                        || owner !== active.owner || owner?.policy.network.binding?.signal !== active.grantSignal
+                        || this.httpNativeBinding(active).document !== handle)
+                        throw Error('HTTP resource authority changed before worker use');
+                }
+            },
+        };
     }
 
     private startHttpRequestResource(
@@ -8632,17 +8656,26 @@ export class CemElementRuntime {
                 instanceId: this.instanceId(instance),
                 scopePolicyStamp: this.scopePolicyStamp,
             };
-            if (method !== 'HEAD') {
-                const source = { bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
-                    contentType: loaded.response.contentType ?? request.expectedContentType ?? '', sourceUri: loaded.response.url || request.resolvedUrl };
+            const current = () => {
+                request.signal.throwIfAborted();
+                lease?.current();
                 const active = this.instanceStates.get(instance)?.httpResources[declaration.sliceName];
-                if (this.checkpointPublication && active) active.checkpointSource = source;
+                if (!this.isActiveHttpResource(instance, declaration.sliceName, key, revision)
+                    || applicationResources(instance) !== active?.owner) throw Error('HTTP resource owner changed');
+            };
+            const source = method === 'HEAD' ? undefined : {
+                bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+                contentType: loaded.response.contentType ?? request.expectedContentType ?? '',
+                sourceUri: loaded.response.url || request.resolvedUrl,
+            };
+            current();
+            if (source) {
                 try {
-                    await host.document({ action: 'retain', handle,
-                        ...source,
-                    }).result;
+                    await host.document({ action: 'retain', handle, ...source }, current).result;
                 } catch (error) {
-                    if (!this.isActiveHttpResource(instance, declaration.sliceName, key, revision)) return;
+                    // The processing host releases unsuccessful imports.
+                    // Report revocation through the original lease.
+                    current();
                     this.updateHttpResourceAndRerender(instance, compiled, declaration.sliceName, revision, {
                         declaration, revision, state: 'failed', request: requestMetadata,
                         response: loaded.response, sourceId, data: null,
@@ -8652,19 +8685,34 @@ export class CemElementRuntime {
                     });
                     return;
                 }
+                try { current(); }
+                catch (error) {
+                    void host.document({ action: 'release', handle }).result.catch(() => undefined);
+                    throw error;
+                }
             }
-            if (request.signal.aborted || (lease && !lease.ownsConsumer()) || !this.isActiveHttpResource(instance, declaration.sliceName, key, revision)) {
-                if (method !== 'HEAD') void host.document({ action: 'release', handle }).result.catch(() => undefined);
-                request.signal.throwIfAborted();
-                return;
+            const active = this.instanceStates.get(instance)!.httpResources[declaration.sliceName];
+            if (source) {
+                active.document = handle;
+                active.host = host;
+                if (this.checkpointPublication) active.checkpointSource = source;
             }
-            const active = this.instanceStates.get(instance)?.httpResources[declaration.sliceName];
-            if (!active) {
-                if (method !== 'HEAD') void host.document({ action: 'release', handle }).result.catch(() => undefined);
-                return;
+            if (lease) {
+                const signal = lease.signal;
+                const revoke = () => {
+                    if (!this.isActiveHttpResource(instance, declaration.sliceName, key, revision)) return;
+                    this.releaseHttpResource(active);
+                    this.updateHttpResourceAndRerender(instance, compiled, declaration.sliceName, revision, {
+                        declaration, revision, state: 'failed',
+                        request: unresolvedHttpRequestMetadata(declaration, this.scopePolicyStamp, this.currentScopeUid(instance, compiled)),
+                        data: null,
+                        diagnostics: [resourceDiagnostic('cem-element.network_grant_revoked', 'HTTP resource grant was revoked',
+                            compiled.producedTag, 'warning', declaration.sourceMapRef)],
+                    });
+                };
+                signal.addEventListener('abort', revoke, { once: true });
+                active.stopGrantWatch = () => signal.removeEventListener('abort', revoke);
             }
-            lease?.current();
-            if (method !== 'HEAD') { active.document = handle; active.host = host; }
             this.updateHttpResourceAndRerender(instance, compiled, declaration.sliceName, revision, {
                 declaration, revision, state: 'loaded', request: requestMetadata,
                 response: loaded.response, sourceId, data: null, diagnostics: [],

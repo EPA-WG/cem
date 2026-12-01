@@ -343,7 +343,12 @@ for the current native work and the conditional diagnostic items on recurrence.
     independent acquisitions, transitive denial, ancestor revocation, and
     reacquisition in Chromium and Firefox in light DOM and same-origin iframes.
     Run `nx run cem-elements:test:application-network`.
-  - [ ] Verify app-selected worker resource authority across the worker boundary.
+  - [x] Verify app-selected worker resource authority across the worker boundary.
+    Keep fetching in the host and recheck the original grant at worker dispatch
+    and publication. Verify denied requests, revocation while document bytes are
+    queued, late import and render replies, cleanup, and fresh admission with
+    real processing workers in Chromium and Firefox in light DOM and same-origin
+    iframes. Run `nx run cem-elements:test:application-network`.
   - [ ] Verify retained stylesheet resource cache reuse and SSR proof reads
     against the consuming application in the
     [network entry point inventory](cem-application-api-firewall-design.md#network-entry-point-inventory).

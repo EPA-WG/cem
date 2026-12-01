@@ -195,13 +195,14 @@ class CemProcessingWorkerTransport {
         this.failureListeners.add(listener); return () => { this.failureListeners.delete(listener); };
     }
 
-    async request(request: CemProcessingRequestEnvelope): Promise<CemProcessingSuccessEnvelope> {
+    async request(request: CemProcessingRequestEnvelope, current?: () => void): Promise<CemProcessingSuccessEnvelope> {
         await this.ready;
         if (this.failed) {
             throw new CemProcessingWorkerTransportError('execution', 'the CEM processing worker transport failed');
         }
         if (this.terminated) throw new Error('cem.runtime.generation.retired');
         if (this.pending.has(request.jobId)) throw new Error('cem.processing_host.duplicate_job');
+        current?.();
         return new Promise<CemProcessingSuccessEnvelope>((resolve, reject) => {
             this.pending.set(request.jobId, { operation: request.operation, resolve, reject });
             try {
@@ -404,7 +405,7 @@ interface CemProcessingWorkerConnection {
     readonly checkpointDomain: CemNativeCheckpointDomain;
     onFailure?(listener: () => void): () => void;
     readonly ready: Promise<CemProcessingReadyEnvelope>;
-    request(request: CemProcessingRequestEnvelope): Promise<CemProcessingSuccessEnvelope>;
+    request(request: CemProcessingRequestEnvelope, current?: () => void): Promise<CemProcessingSuccessEnvelope>;
     checkpointControl?(input: CemProcessingCheckpointControlInput): Promise<string>;
     packageBinding?(): CemSchemaAssetTransportRuntime;
     terminate(): void;
@@ -449,6 +450,7 @@ class CemProcessingJobCancelledError extends Error {
 }
 
 interface PooledWorkerRequest {
+    current?: () => void;
     request: CemProcessingRequestEnvelope;
     scopePolicyStamp: string;
     resolve(response: CemProcessingSuccessEnvelope): void;
@@ -473,7 +475,8 @@ interface CemProcessingWorkerLease {
     addTraceObserver(observer: ((event: CemProcessingSchedulingTraceEvent) => void) | undefined): void;
     request(
         request: CemProcessingRequestEnvelope,
-        scopePolicyStamp: string
+        scopePolicyStamp: string,
+        current?: () => void,
     ): Promise<CemProcessingSuccessEnvelope>;
     cancelQueued(targetJobId: number, scopePolicyStamp: string): void;
     record(
@@ -525,7 +528,7 @@ class CemProcessingWorkerSlot {
             && pending.request.payload.action === 'release') {
             this.pool.record(owner, 'enqueue', pending.request, pending.scopePolicyStamp);
             this.pool.record(owner, 'dispatch', pending.request, pending.scopePolicyStamp);
-            void this.transport.request(pending.request).then(pending.resolve, pending.reject);
+            void this.transport.request(pending.request, pending.current).then(pending.resolve, pending.reject);
             return;
         }
         try {
@@ -586,7 +589,7 @@ class CemProcessingWorkerSlot {
                 }
                 this.pool.record(owner, 'dispatch', entry.value.request, entry.value.scopePolicyStamp);
                 try {
-                    entry.value.resolve(await this.transport.request(entry.value.request));
+                    entry.value.resolve(await this.transport.request(entry.value.request, entry.value.current));
                 } catch (error) {
                     entry.value.reject(error);
                 }
@@ -643,12 +646,12 @@ class CemProcessingWorkerPool {
                     owner.observers.add(next);
                 }
             },
-            request: (request, scopePolicyStamp) => new Promise((resolve, reject) => {
+            request: (request, scopePolicyStamp, current) => new Promise((resolve, reject) => {
                 if (released || owner.released) {
                     reject(new Error('the CEM processing root was released'));
                     return;
                 }
-                slot.enqueue(owner, { request, scopePolicyStamp, resolve, reject });
+                slot.enqueue(owner, { request, scopePolicyStamp, current, resolve, reject });
             }),
             cancelQueued: (targetJobId, scopePolicyStamp) => {
                 slot.cancelQueued(owner, targetJobId, scopePolicyStamp);
@@ -1020,14 +1023,14 @@ class RootCemProcessingHost implements CemProcessingHost {
         return { jobId: job.jobId, result };
     }
 
-    document(input: CemProcessingDocumentInput): CemProcessingJob<CemProcessingDocumentResult> {
+    document(input: CemProcessingDocumentInput, current?: () => void): CemProcessingJob<CemProcessingDocumentResult> {
         if (this.disposed) return this.disposedJob();
         const refused = this.admissionRefusal<CemProcessingDocumentResult>(input.action === 'release'); if (refused) return refused;
         const failCleanup = nativeCheckpointFailureFence(this.checkpointClient);
         input = structuredClone(input);
         const key = JSON.stringify(input.handle);
         if (input.action === 'retain') this.documentInputs.set(key, input);
-        const job = this.submit('document', input);
+        const job = this.submit('document', input, false, undefined, current);
         return { jobId: job.jobId, result: job.result.then(result => {
             if (input.action === 'retain' && !job.nativeCurrent()) throw new Error('Document execution generation changed; reacquire source');
             if (input.action === 'release') this.documentInputs.delete(key);
@@ -1043,13 +1046,13 @@ class RootCemProcessingHost implements CemProcessingHost {
         }) };
     }
 
-    compile(input: CemProcessingCompileInput): CemProcessingJob<CemProcessingCompileResult> {
+    compile(input: CemProcessingCompileInput, current?: () => void): CemProcessingJob<CemProcessingCompileResult> {
         if (this.disposed) return this.disposedJob();
         const refused = this.admissionRefusal<CemProcessingCompileResult>(); if (refused) return refused;
         try { input = ownCemProcessingCompileInput(input); }
         catch (error) { return { jobId: this.sequence.next(), result: Promise.reject(error) }; }
         const key = compileInputKey(input.scopePolicyStamp, input.templateArtifactId);
-        const job = this.submit('compile', input);
+        const job = this.submit('compile', input, false, undefined, current);
         return { ...job, result: job.result.then(result => {
             // Publish only accepted inputs. A failed replacement must not poison
             // preflight/fallback replay of an already committed artifact.
@@ -1061,7 +1064,7 @@ class RootCemProcessingHost implements CemProcessingHost {
         }) };
     }
 
-    renderDiff(input: CemProcessingRenderDiffInput): CemProcessingJob<CemProcessingRenderDiffResult> {
+    renderDiff(input: CemProcessingRenderDiffInput, current?: () => void): CemProcessingJob<CemProcessingRenderDiffResult> {
         if (this.disposed) return this.disposedJob();
         const refused = this.admissionRefusal<CemProcessingRenderDiffResult>(); if (refused) return refused;
         // Direct host render clients must also be represented in coverage.
@@ -1088,7 +1091,7 @@ class RootCemProcessingHost implements CemProcessingHost {
         const preflight = compileInput
             ? createCemProcessingRequestEnvelope(this.sequence, 'compile', compileInput)
             : undefined;
-        return this.submit('render-diff', input, false, preflight);
+        return this.submit('render-diff', input, false, preflight, current);
     }
 
     cancel(input: CemProcessingCancelInput): CemProcessingJob<CemProcessingCancelResult> {
@@ -1165,7 +1168,8 @@ class RootCemProcessingHost implements CemProcessingHost {
         operation: TOperation,
         payload: Parameters<typeof createCemProcessingRequestEnvelope<TOperation>>[2],
         cancellationAccepted = false,
-        preflight?: CemProcessingRequestEnvelope<'compile'>
+        preflight?: CemProcessingRequestEnvelope<'compile'>,
+        current?: () => void,
     ): NativeProcessingJob<OperationResult<TOperation>> {
         let execution: { generation: string | undefined; mode: 'worker' | 'main-thread' } | undefined;
         const entering = () => { if (this.fresh && !this.fresh.current()) throw new Error('cem.runtime.allocation.closed'); execution = { generation: nativeCheckpointGeneration(this.checkpointClient), mode: this.mode }; };
@@ -1187,20 +1191,22 @@ class RootCemProcessingHost implements CemProcessingHost {
             await this.ready;
             const work = async () => {
                 this.assertNotCancelled(request);
+                current?.();
                 if (this.fallbackSelected) {
                     entering();
                     this.recordPendingFallback(request, scopePolicyStamp);
                     return this.addPendingTransitionDiagnostic(
-                        await this.executeMainThreadWithArtifact(request, cancellationAccepted)
+                        await this.executeMainThreadWithArtifact(request, cancellationAccepted, current)
                     );
                 }
                 try {
                     if (preflight) {
-                        await this.lease.request(preflight, preflight.payload.scopePolicyStamp);
+                        await this.lease.request(preflight, preflight.payload.scopePolicyStamp, current);
                         this.assertNotCancelled(request);
                     }
                     entering();
-                    const response = await this.lease.request(request, scopePolicyStamp);
+                    const response = await this.lease.request(request, scopePolicyStamp, current);
+                    current?.();
                     if (request.operation === 'stylesheet' && response.operation === 'stylesheet'
                         && 'loadId' in response.result && (this.disposed || this.jobs.isCancelled(request.jobId))) {
                         await this.lease.request(createCemProcessingRequestEnvelope(this.sequence, 'stylesheet', {
@@ -1245,7 +1251,7 @@ class RootCemProcessingHost implements CemProcessingHost {
                     }
                     const retry = createCemProcessingRequestEnvelope(this.sequence, operation, payload);
                     entering();
-                    const retried = await this.executeMainThreadWithArtifact(retry, cancellationAccepted);
+                    const retried = await this.executeMainThreadWithArtifact(retry, cancellationAccepted, current);
                     this.assertNotCancelled(request);
                     return this.addPendingTransitionDiagnostic(retried);
                 }
@@ -1266,8 +1272,10 @@ class RootCemProcessingHost implements CemProcessingHost {
 
     private async executeMainThreadWithArtifact<TOperation extends CemProcessingOperation>(
         request: CemProcessingRequestEnvelope<TOperation>,
-        cancellationAccepted = false
+        cancellationAccepted = false,
+        current?: () => void,
     ): Promise<OperationResult<TOperation>> {
+        current?.();
         if (request.operation === 'render-diff' || request.operation === 'stylesheet' && request.payload.action === 'begin') {
             const input = this.compileInputs.get(
                 compileInputKey(
@@ -1282,10 +1290,14 @@ class RootCemProcessingHost implements CemProcessingHost {
             for (const binding of request.operation === 'render-diff' ? request.payload.documents ?? [] : []) {
                 const document = this.documentInputs.get(JSON.stringify(binding.handle));
                 if (!document) throw new Error('the main-thread fallback is missing the retained document bytes');
+                current?.();
                 await this.engine.document(document);
             }
         }
-        return this.executeMainThread(request, cancellationAccepted);
+        current?.();
+        const result = await this.executeMainThread(request, cancellationAccepted);
+        current?.();
+        return result;
     }
 
     private async executeMainThread<TOperation extends CemProcessingOperation>(

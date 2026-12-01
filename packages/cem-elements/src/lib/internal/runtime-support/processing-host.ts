@@ -724,9 +724,10 @@ export interface CemProcessingHost {
     value(input: CemProcessingValueInput): CemProcessingJob<CemProcessingValueResult>;
     nativeSession(input: CemProcessingNativeSessionInput): CemProcessingJob<CemProcessingNativeSessionResult>;
     stylesheet(input: CemProcessingStylesheetInput): CemProcessingJob<CemProcessingStylesheetResult>;
-    document(input: CemProcessingDocumentInput): CemProcessingJob<CemProcessingDocumentResult>;
-    compile(input: CemProcessingCompileInput): CemProcessingJob<CemProcessingCompileResult>;
-    renderDiff(input: CemProcessingRenderDiffInput): CemProcessingJob<CemProcessingRenderDiffResult>;
+    /** The host-only guard throws if authority has expired before dispatch or delivery. */
+    document(input: CemProcessingDocumentInput, current?: () => void): CemProcessingJob<CemProcessingDocumentResult>;
+    compile(input: CemProcessingCompileInput, current?: () => void): CemProcessingJob<CemProcessingCompileResult>;
+    renderDiff(input: CemProcessingRenderDiffInput, current?: () => void): CemProcessingJob<CemProcessingRenderDiffResult>;
     cancel(input: CemProcessingCancelInput): CemProcessingJob<CemProcessingCancelResult>;
     dispose(input: CemProcessingDisposeInput): CemProcessingJob<CemProcessingDisposeResult>;
 }

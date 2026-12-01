@@ -6,6 +6,7 @@ import { chromium, firefox } from 'playwright';
 import { WebSocketServer } from 'ws';
 
 const hits = [];
+const heldWorkerBodies = new Map();
 let previewStreamClosed;
 let pauseModule;
 let moduleMessage = 'Authorized module';
@@ -31,6 +32,15 @@ function endpoint() {
         }
         hits.push([url.hostname, url.port, req.method, url.pathname]);
         res.setHeader('Access-Control-Allow-Origin', '*');
+        if (url.pathname.startsWith('/worker/')) {
+            const value = url.pathname.split('/').at(-1).replace('.json', '');
+            const send = () => res.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'application/json' })
+                .end(JSON.stringify({ label: value + ' value' }));
+            const pending = heldWorkerBodies.get(url.pathname);
+            if (pending) { heldWorkerBodies.delete(url.pathname); pending(send); }
+            else send();
+            return;
+        }
         if (url.pathname === '/blue/entry.cemt') {
             return res.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'text/cem-ml' }).end(
                 '{module | {import @as=leaf @src="./member.cemt"}{template @name=message @visibility=public | {call @from=leaf @template=message}}}');
@@ -102,6 +112,7 @@ try {
                     await verify(page, mode, ports);
                     await verifyPreview(page, mode, ports[0]);
                     await verifyModuleCache(page, mode, ports[0]);
+                    await verifyWorkerResources(page, mode, ports[0]);
                     console.log(engine.name(), mode, 'passed');
                 } finally { await page.close(); }
             }
@@ -523,8 +534,18 @@ async function verifyModuleCache(page, mode, port) {
             grant('reader');
         };
         issue();
+        let workerSawClosure = false;
         const runtime = installCemElementRuntime(doc.defaultView, {
-            processingWorkerFactory() { throw Error('Use owned fallback'); },
+            processingWorkerFactory({ scriptUrl, name, type }) {
+                const worker = new Worker(scriptUrl, { name, type });
+                const post = worker.postMessage.bind(worker);
+                worker.postMessage = message => {
+                    if (message.operation === 'compile' && message.payload.moduleClosure?.modules.length === 2)
+                        workerSawClosure = true;
+                    post(message);
+                };
+                return worker;
+            },
             loadSrcDocument() { throw Error('Application module reached the page loader'); },
         });
         const register = async (tag, parent) => {
@@ -541,6 +562,7 @@ async function verifyModuleCache(page, mode, port) {
         };
         await register('module-cache-check', container);
         window.moduleTest = {
+            workerSawClosure: () => workerSawClosure,
             grant, issue, revoke: () => rootGrant.revoke(),
             registerRestricted: () => register('restricted-module-check', apps.get('partial')),
             async render(id, tag = 'module-cache-check') {
@@ -573,6 +595,7 @@ async function verifyModuleCache(page, mode, port) {
     held.finish();
     assert.deepEqual(await page.evaluate(() => Promise.all([window.firstModule, window.secondModule])), [authorized, authorized]);
     assert.equal(await page.evaluate(() => window.moduleTest.render('reader')), authorized);
+    assert.equal(await page.evaluate(() => window.moduleTest.workerSawClosure()), true);
     assert.deepEqual(paths(), [entry, member, entry, member], 'One grant shares both pending work and compiled output');
     await page.evaluate(() => window.moduleTest.grant('partial'));
     assert.match(await page.evaluate(() => window.moduleTest.render('partial')), /network.*denied/i);
@@ -606,4 +629,182 @@ async function verifyModuleCache(page, mode, port) {
     } finally {
         moduleMessage = authorized;
     }
+}
+
+async function verifyWorkerResources(page, mode, port) {
+    await page.goto('http://127.0.0.1:' + port);
+    await page.evaluate(async ({ mode, port }) => {
+        const { grantCemApplicationNetwork, installCemElementRuntime } = await import('/runtime/index.js');
+        const root = document.createElement('cem-application');
+        root.id = 'worker-owner';
+        const exportTo = (id, delegate = false) => '<export api="network" to="' + id + '" delegate="' + delegate
+            + '"><allow transport="http" scheme="http" host="127.0.0.1" port="' + port
+            + '" path="/worker/**" methods="GET"></allow></export>';
+        root.innerHTML = '<browser-policy>' + exportTo('reader') + exportTo('other') + '</browser-policy>';
+        document.querySelector('main').append(root);
+        let doc = document;
+        if (mode === 'iframe') {
+            const frame = document.createElement('iframe');
+            const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+            frame.src = '/frame';
+            root.append(frame);
+            await loaded;
+            doc = frame.contentDocument;
+        }
+        const container = mode === 'iframe' ? doc.body : root;
+        const consumers = new Map();
+        for (const id of ['reader', 'other', 'denied']) {
+            const app = doc.createElement('cem-application');
+            app.id = id;
+            container.append(app);
+            consumers.set(id, app);
+        }
+        const ceiling = doc.createElement('template');
+        ceiling.innerHTML = exportTo('worker-owner', true);
+        let rootGrant, otherGrant;
+        const issue = () => {
+            rootGrant = grantCemApplicationNetwork(null, root, ceiling.content.firstElementChild);
+            grantCemApplicationNetwork(root, consumers.get('reader'));
+            otherGrant = grantCemApplicationNetwork(root, consumers.get('other'));
+        };
+        issue();
+        const retained = [], released = [], renderedDocuments = [];
+        const workerJobs = new Map(), releases = new Map();
+        const views = new Map();
+        let holdPath, holdStage, reply, queuedDocuments = 0;
+        const runtime = installCemElementRuntime(doc.defaultView, {
+            processingWorkerFactory({ scriptUrl, name, type }) {
+                const worker = new Worker(scriptUrl, { name, type });
+                const forward = worker.postMessage.bind(worker);
+                worker.postMessage = message => {
+                    if (message.direction === 'request' && message.operation === 'document') {
+                        const payload = message.payload;
+                        if (payload.action === 'retain') {
+                            const record = { path: new URL(payload.sourceUri).pathname, id: payload.handle.documentKey };
+                            retained.push(record);
+                            if (holdStage === 'retain' && record.path === holdPath) workerJobs.set(message.jobId, record.path);
+                        } else releases.set(message.jobId, payload.handle.documentKey);
+                    }
+                    if (message.direction === 'request' && message.operation === 'render-diff') {
+                        const documents = (message.payload.documents ?? []).map(({ handle }) => handle.documentKey);
+                        renderedDocuments.push(...documents);
+                        if (holdStage === 'render' && retained.some(record => record.path === holdPath && documents.includes(record.id)))
+                            workerJobs.set(message.jobId, holdPath);
+                    }
+                    forward(message);
+                };
+                worker.addEventListener('message', event => {
+                    const releasedId = releases.get(event.data.jobId);
+                    if (releasedId) {
+                        releases.delete(event.data.jobId);
+                        if (event.data.outcome === 'success' && event.data.result.retained === false) released.push(releasedId);
+                    }
+                    if (!workerJobs.delete(event.data.jobId)) return;
+                    event.stopImmediatePropagation();
+                    reply = () => worker.dispatchEvent(new MessageEvent('message', { data: event.data }));
+                });
+                return worker;
+            },
+            onProcessingTrace(event) { if (event.kind === 'enqueue' && event.operation === 'document') queuedDocuments++; },
+            loadHttpResource() { throw Error('Scoped worker resource reached the page loader'); },
+        });
+        const declaration = doc.createElement('cem-element');
+        declaration.setAttribute('tag', 'worker-resource-check');
+        const template = doc.createElement('template');
+        template.id = 'worker-resource-check';
+        template.setAttribute('type', 'text/cem-ml');
+        template.content.append(doc.createTextNode([
+            '{attribute @name=resource}',
+            '{http-request @slice=catalog @url="{$resource}" @method=GET @content-type="application/json"}',
+            '{output | {$datadom.slices.catalog.state}}',
+            '{p | {$datadom.slices.catalog.data.children.children.children.children.value}}',
+        ].join('\n')));
+        declaration.append(template);
+        container.append(declaration);
+        runtime.registerDeclaration(declaration);
+        await runtime.whenDeclarationSettled(declaration);
+        window.workerResources = {
+            issue, revoke: () => rootGrant.revoke(), revokeOther: () => otherGrant.revoke(),
+            inspect: () => ({ retained, released, renderedDocuments, queuedDocuments, held: !!reply }),
+            hold(path, stage) { holdPath = path; holdStage = stage; },
+            deliver() { const send = reply; reply = undefined; holdPath = undefined; send(); },
+            add(label, owner) {
+                const instance = doc.createElement('worker-resource-check');
+                instance.setAttribute('resource', '/worker/' + label + '.json');
+                consumers.get(owner).append(instance);
+                views.set(label, instance);
+            },
+            status(label) {
+                const instance = views.get(label);
+                return { state: instance.querySelector('output')?.textContent, value: instance.querySelector('p')?.textContent, diagnostics: runtime.diagnosticsFor(instance) };
+            },
+        };
+    }, { mode, port });
+    const before = hits.length;
+    const path = label => '/worker/' + label + '.json';
+    const inspect = () => page.evaluate(() => window.workerResources.inspect());
+    const add = (label, owner) => page.evaluate(([label, owner]) => window.workerResources.add(label, owner), [label, owner]);
+    const status = (label, state, value = null) => page.waitForFunction(([label, state, value]) => {
+        const result = window.workerResources.status(label);
+        return result.state === state && (result.value || null) === value;
+    }, [label, state, value], { timeout: 10000 }).catch(async error => {
+        throw Error(JSON.stringify(await page.evaluate(label => window.workerResources.status(label), label)), { cause: error });
+    });
+    const withheld = label => new Promise(resolve => {
+        heldWorkerBodies.set(path(label), resolve);
+        const timeout = setTimeout(() => resolve(() => { throw Error('No request for ' + label); }), 5000);
+        timeout.unref();
+    });
+    const holdReply = (label, stage = 'retain') => page.evaluate(([path, stage]) => window.workerResources.hold(path, stage), [path(label), stage]);
+    const waitReply = () => page.waitForFunction(() => window.workerResources.inspect().held, undefined, { timeout: 10000 });
+    const deliver = () => page.evaluate(() => window.workerResources.deliver());
+
+    await add('warm', 'reader');
+    await status('warm', 'loaded', 'warm value');
+    const warm = (await inspect()).retained.find(record => record.path === path('warm'));
+    assert.ok(warm && (await inspect()).renderedDocuments.includes(warm.id), 'A real worker consumes the admitted document');
+    await add('denied', 'denied');
+    await status('denied', 'failed');
+    assert.deepEqual(hits.slice(before).map(entry => entry[3]), [path('warm')]);
+
+    const busy = withheld('busy'), queued = withheld('queued');
+    await holdReply('busy');
+    await add('busy', 'reader');
+    await add('queued', 'other');
+    const [sendBusy, sendQueued] = await Promise.all([busy, queued]);
+    sendBusy();
+    await waitReply();
+    const queuedBefore = (await inspect()).queuedDocuments;
+    sendQueued();
+    await page.waitForFunction(previous => window.workerResources.inspect().queuedDocuments > previous, queuedBefore, { timeout: 10000 });
+    await page.evaluate(() => window.workerResources.revokeOther());
+    await deliver();
+    await status('queued', 'failed');
+    await status('busy', 'loaded', 'busy value');
+    assert.ok(!(await inspect()).retained.some(record => record.path === path('queued')), 'Revoked queued bytes never cross the worker boundary');
+
+    await holdReply('late');
+    await add('late', 'reader');
+    await waitReply();
+    const late = (await inspect()).retained.find(record => record.path === path('late'));
+    assert.ok(late, 'The late document already reached the worker');
+    await page.evaluate(() => window.workerResources.revoke());
+    await deliver();
+    await status('late', 'failed');
+    await status('warm', 'failed');
+    await page.waitForFunction(ids => ids.every(id => window.workerResources.inspect().released.includes(id)), [warm.id, late.id], { timeout: 10000 });
+    assert.ok(!(await inspect()).renderedDocuments.includes(late.id), 'A late acknowledgment cannot authorize rendering');
+    await page.evaluate(() => window.workerResources.issue());
+    await add('fresh', 'reader');
+    await status('fresh', 'loaded', 'fresh value');
+    await holdReply('frames', 'render');
+    await add('frames', 'reader');
+    await waitReply();
+    const frames = (await inspect()).retained.find(record => record.path === path('frames'));
+    assert.ok(frames && (await inspect()).renderedDocuments.includes(frames.id), 'The worker prepared frames using the granted data');
+    await page.evaluate(() => window.workerResources.revoke());
+    await deliver();
+    await status('frames', 'failed');
+    await page.waitForFunction(id => window.workerResources.inspect().released.includes(id), frames.id, { timeout: 10000 });
+    assert.deepEqual(hits.slice(before).map(entry => entry[3]).sort(), ['busy', 'frames', 'fresh', 'late', 'queued', 'warm'].map(path).sort());
 }
