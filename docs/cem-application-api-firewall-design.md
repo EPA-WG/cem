@@ -41,7 +41,8 @@ execution boundary. [HTTP resource design](cem-elements-http-request-design.md#1
 | --- | --- | --- |
 | Declarative HTTP and repository query controls, application HTTP adapter, GraphQL requests and subscriptions | The application consumer pins its grant, checks each resolved request, and fences delivery on revocation. | Prove the inventory against all element declarations and integration adapters, including SSR routes. |
 | Application WebSockets | A dedicated grant binds transport and destination and closes the connection on revocation. | Keep browser redirect behavior covered by the transport policy. |
-| External declarations, compiled metadata and templates, template imports, XPath function libraries | Browser acquisition checks the declaring app. Application external declarations and native bytes use guarded transports. | Prove owner-aware reuse for shared module and stylesheet caches when the declaring application differs from the consuming application. |
+| External declarations and compiled metadata | Browser acquisition checks the declaring app. Application external declarations and native bytes use guarded transports. | Carry consumer authority through retained resource proof paths. |
+| Template and XSLT imports, XPath function libraries | Each load checks the declaring and consuming apps. Pending acquisition and compilation lookup are keyed by the original grant pair. A different pair independently admits the full dependency graph before reusing the same declaration's native compilation. | Keep transitive import and revocation coverage in the browser gate. |
 | Retained stylesheet imports and installation, legacy declaration CSS, instance styles, and inline CSS | Retained browser reads check the grant. Before CSS publication inside an app, reject unmanaged resource syntax such as `url()`, string-based image functions, escaped CSS and residual imports. | Add a mediated asset path for fonts and images. Native SSR checks instance and shared declaration styles before publication. |
 | Browser DOM loads from HTML and SVG, including images, responsive sources, media, frames, scripts, prefetch, navigation and forms | Runtime render plans and native patches reject unmanaged resource-bearing markup before mutation. Network-free form markup defaults to `method=dialog` so a native submit cannot navigate. A separate CEM command handler can receive that submit event. | Native SSR refuses unmanaged active markup before publication. Add mediated adapters for native capabilities that need external resources. |
 | GraphQL preview factories and WASM | The deployment grant pins the factory and WASM. An application-owned preview uses a host-preloaded factory and its embedding app's pinned grant stack for WASM and GraphQL. Revocation aborts transport and disposes the frame controller. | Keep the preview transport and sandbox checks in the browser gate. |
@@ -81,6 +82,14 @@ deployment supplies already-loaded factory bindings for scoped previews
 because a browser module import can load its own dependency graph. Resource-map
 and artifact previews remain available without a network grant.
 [HTML module loading](https://html.spec.whatwg.org/multipage/webappapis.html#fetch-an-external-module-script-graph)
+
+Template dependency resolution uses the declaration's module map. The
+declaration and the calling instance each supply their own network authority.
+Instances using the same grant pair can reuse pending loads or settled
+results. Another grant pair must load its own dependency graph before it
+can reuse an equivalent retained compilation. If the graph changes, the
+existing declaration identity refuses reuse. Revocation closes a pending load
+and fences publication. A replacement grant starts a new acquisition.
 
 ## Declaration and delegation
 

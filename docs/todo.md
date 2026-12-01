@@ -338,8 +338,14 @@ for the current native work and the conditional diagnostic items on recurrence.
     during streaming and after publication. The loopback endpoint checks run
     in Chromium and Firefox in light DOM and same-origin iframes with
     `nx run cem-elements:test:application-network`.
-  - [ ] Verify owner-aware module cache and in-flight load reuse, then close
-    worker resources and SSR proof reads in the
+  - [x] Verify template module cache and in-flight load reuse. Pin the declaring
+    and consuming app grants on each import edge. Check same-grant reuse,
+    independent acquisitions, transitive denial, ancestor revocation, and
+    reacquisition in Chromium and Firefox in light DOM and same-origin iframes.
+    Run `nx run cem-elements:test:application-network`.
+  - [ ] Verify app-selected worker resource authority across the worker boundary.
+  - [ ] Verify retained stylesheet resource cache reuse and SSR proof reads
+    against the consuming application in the
     [network entry point inventory](cem-application-api-firewall-design.md#network-entry-point-inventory).
   - [ ] Add explicit rights-limited delegation before forwarding any upstream browser group
     to grandchildren. Specify and verify the separate database and cross-origin adapters.

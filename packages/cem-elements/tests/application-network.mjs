@@ -7,6 +7,8 @@ import { WebSocketServer } from 'ws';
 
 const hits = [];
 let previewStreamClosed;
+let pauseModule;
+let moduleMessage = 'Authorized module';
 const emptyWasm = Buffer.from('0061736d01000000', 'hex');
 const previewDeclaration = await readFile(new URL('../../cem-components/src/components/cem-media-preview/cem-media-preview.xhtml', import.meta.url), 'utf8');
 const sockets = new WebSocketServer({ noServer: true });
@@ -29,6 +31,21 @@ function endpoint() {
         }
         hits.push([url.hostname, url.port, req.method, url.pathname]);
         res.setHeader('Access-Control-Allow-Origin', '*');
+        if (url.pathname === '/blue/entry.cemt') {
+            return res.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'text/cem-ml' }).end(
+                '{module | {import @as=leaf @src="./member.cemt"}{template @name=message @visibility=public | {call @from=leaf @template=message}}}');
+        }
+        if (url.pathname === '/blue/member.cemt') {
+            res.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'text/cem-ml' });
+            const finish = () => res.end('{module | {template @name=message @visibility=public | {p | ' + moduleMessage + '}}}');
+            if (pauseModule) {
+                res.flushHeaders();
+                const paused = pauseModule;
+                pauseModule = undefined;
+                paused({ finish, closed: new Promise(resolve => res.on('close', resolve)) });
+            } else finish();
+            return;
+        }
         if (url.pathname === '/preview/runtime.wasm') {
             return res.writeHead(200, { 'content-type': 'application/wasm' }).end(emptyWasm);
         }
@@ -84,6 +101,7 @@ try {
                     await page.goto('http://127.0.0.1:' + ports[0]);
                     await verify(page, mode, ports);
                     await verifyPreview(page, mode, ports[0]);
+                    await verifyModuleCache(page, mode, ports[0]);
                     console.log(engine.name(), mode, 'passed');
                 } finally { await page.close(); }
             }
@@ -464,4 +482,128 @@ async function verifyPreview(page, mode, port) {
     })]);
     expected.push(['GET', '/preview/runtime/stream']);
     expectHits(expected);
+}
+
+async function verifyModuleCache(page, mode, port) {
+    await page.goto('http://127.0.0.1:' + port);
+    await page.evaluate(async ({ mode, port }) => {
+        const { grantCemApplicationNetwork, installCemElementRuntime } = await import('/runtime/index.js');
+        const rule = path => '<allow transport="http" scheme="http" host="127.0.0.1" port="' + port
+            + '" path="' + path + '" methods="GET"></allow>';
+        const exportTo = (id, delegate = false) => '<export api="network" to="' + id + '" delegate="' + delegate
+            + '">' + rule('/blue/**') + '</export>';
+        const root = document.createElement('cem-application');
+        root.id = 'module-owner';
+        root.innerHTML = '<browser-policy>' + ['reader', 'partial', 'independent'].map(id => exportTo(id)).join('') + '</browser-policy>';
+        document.querySelector('main').append(root);
+        let doc = document;
+        if (mode === 'iframe') {
+            const frame = document.createElement('iframe');
+            const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+            frame.src = '/frame';
+            root.append(frame);
+            await loaded;
+            doc = frame.contentDocument;
+        }
+        const container = mode === 'iframe' ? doc.body : root;
+        const apps = new Map();
+        for (const id of ['reader', 'partial', 'independent']) {
+            const app = doc.createElement('cem-application');
+            app.id = id;
+            if (id === 'partial') app.innerHTML = '<browser-policy><filter api="network">' + rule('/blue/entry.cemt') + '</filter></browser-policy>';
+            container.append(app);
+            apps.set(id, app);
+        }
+        const trusted = document.createElement('template');
+        trusted.innerHTML = exportTo('module-owner', true);
+        let rootGrant;
+        const grant = id => grantCemApplicationNetwork(root, apps.get(id));
+        const issue = () => {
+            rootGrant = grantCemApplicationNetwork(null, root, trusted.content.firstElementChild);
+            grant('reader');
+        };
+        issue();
+        const runtime = installCemElementRuntime(doc.defaultView, {
+            processingWorkerFactory() { throw Error('Use owned fallback'); },
+            loadSrcDocument() { throw Error('Application module reached the page loader'); },
+        });
+        const register = async (tag, parent) => {
+            const declaration = doc.createElement('cem-element');
+            declaration.setAttribute('tag', tag);
+            const template = doc.createElement('template');
+            template.id = tag;
+            template.setAttribute('type', 'text/cem-ml');
+            template.content.append(doc.createTextNode('{import @as=entry @src="/blue/entry.cemt"}{call @from=entry @template=message}'));
+            declaration.append(template);
+            parent.append(declaration);
+            runtime.registerDeclaration(declaration);
+            await runtime.whenDeclarationSettled(declaration);
+        };
+        await register('module-cache-check', container);
+        window.moduleTest = {
+            grant, issue, revoke: () => rootGrant.revoke(),
+            registerRestricted: () => register('restricted-module-check', apps.get('partial')),
+            async render(id, tag = 'module-cache-check') {
+                const instance = doc.createElement(tag);
+                apps.get(id).append(instance);
+                await runtime.whenRenderSettled(instance);
+                const outcome = instance.querySelector('p')?.textContent ?? runtime.diagnosticsFor(instance).map(d => d.message).join('\n');
+                instance.remove();
+                return outcome;
+            },
+        };
+    }, { mode, port });
+    const before = hits.length;
+    const paths = () => hits.slice(before).map(entry => entry[3]);
+    const entry = '/blue/entry.cemt', member = '/blue/member.cemt';
+    const authorized = 'Authorized module';
+    const pending = new Promise(resolve => { pauseModule = resolve; });
+    await page.evaluate(() => {
+        window.firstModule = window.moduleTest.render('reader');
+        window.secondModule = window.moduleTest.render('reader');
+    });
+    const held = await Promise.race([pending, new Promise((_, reject) => {
+        setTimeout(() => reject(Error('Module import never reached the held member')), 5000).unref();
+    })]);
+    assert.match(await page.evaluate(() => window.moduleTest.render('partial')), /network.*denied/i);
+    assert.deepEqual(paths(), [entry, member], 'An ungranted sibling cannot join the pending compile');
+    await page.evaluate(() => window.moduleTest.grant('independent'));
+    assert.equal(await page.evaluate(() => window.moduleTest.render('independent')), authorized);
+    assert.deepEqual(paths(), [entry, member, entry, member], 'Another grant uses its own acquisition while the first is pending');
+    held.finish();
+    assert.deepEqual(await page.evaluate(() => Promise.all([window.firstModule, window.secondModule])), [authorized, authorized]);
+    assert.equal(await page.evaluate(() => window.moduleTest.render('reader')), authorized);
+    assert.deepEqual(paths(), [entry, member, entry, member], 'One grant shares both pending work and compiled output');
+    await page.evaluate(() => window.moduleTest.grant('partial'));
+    assert.match(await page.evaluate(() => window.moduleTest.render('partial')), /network.*denied/i);
+    assert.deepEqual(paths(), [entry, member, entry, member, entry], 'A sibling needs permission for the transitive member');
+    const beforeRestricted = paths().length;
+    await page.evaluate(() => window.moduleTest.registerRestricted());
+    assert.match(await page.evaluate(() => window.moduleTest.render('reader', 'restricted-module-check')), /network.*denied/i);
+    const restrictedRequests = paths().slice(beforeRestricted);
+    assert.ok(restrictedRequests.length && restrictedRequests.every(path => path === entry),
+        'A broader consumer cannot expand a sibling declaration grant');
+    const beforeRevocation = paths().length;
+
+    await page.evaluate(() => { window.moduleTest.revoke(); window.moduleTest.issue(); });
+    const revokedLoad = new Promise(resolve => { pauseModule = resolve; });
+    await page.evaluate(() => { window.revokedModule = window.moduleTest.render('reader'); });
+    const revoked = await revokedLoad;
+    await page.evaluate(() => window.moduleTest.revoke());
+    assert.match(await page.evaluate(() => window.revokedModule), /abort|revok/i);
+    await Promise.race([revoked.closed, new Promise((_, reject) => {
+        setTimeout(() => reject(Error('Revoked module stream stayed open')), 5000).unref();
+    })]);
+    assert.match(await page.evaluate(() => window.moduleTest.render('reader')), /abort|revoked|network.*denied/i);
+    await page.evaluate(() => window.moduleTest.issue());
+    assert.equal(await page.evaluate(() => window.moduleTest.render('reader')), authorized);
+    assert.deepEqual(paths().slice(beforeRevocation), [entry, member, entry, member]);
+    moduleMessage = 'Changed module';
+    try {
+        await page.evaluate(() => { window.moduleTest.revoke(); window.moduleTest.issue(); });
+        assert.match(await page.evaluate(() => window.moduleTest.render('reader')), /Module dependencies changed/);
+        assert.deepEqual(paths().slice(beforeRevocation), [entry, member, entry, member, entry, member]);
+    } finally {
+        moduleMessage = authorized;
+    }
 }

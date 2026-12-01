@@ -1,3 +1,4 @@
+import { applicationModuleAuthority, type ApplicationModuleAuthority } from './internal/runtime-support/application-module-authority.js';
 import { applicationCssIsNetworkFree, checkApplicationAttribute, checkApplicationPreviewFrameAttribute, guardApplicationFrames, guardApplicationPlan } from './internal/runtime-support/application-publication-policy.js';
 import { applicationNetworkLease, applicationResources, resolveLocalStorage, type ApplicationLocation, type ResourceStorage } from './application-resources.js';
 import { isCemParameterElement, isCemParameterEvent } from './command-parameters.js';
@@ -998,8 +999,29 @@ interface CompiledDeclaration {
     domStyleAdoption?: Promise<void>;
     domStyleArtifact?: CemProcessingCompileResult['artifact'];
     retainedStylePreparation?: Promise<void>;
+    retainedStyleModuleIdentity?: string;
     diagnostics: CemElementDiagnostic[];
     behavior?: CemProducedElementBehavior;
+}
+
+interface ProcessingArtifactEntry {
+    result: CemProcessingCompileResult;
+    input?: CemProcessingCompileInput;
+}
+
+function moduleClosureIdentity(closure: CemMlTemplateModuleClosure | undefined): string | undefined {
+    if (!closure) return undefined;
+    const { parameterContract: _bindings, modules, ...dependencies } = closure;
+    return JSON.stringify({ ...dependencies, modules: modules.map(({ source: _source, ...identity }) => identity) });
+}
+
+function hasModuleDependencies(compiled: CompiledDeclaration): boolean {
+    return compiled.xpathFunctionsRef !== null || compiled.xsltSource !== null
+        || hasStaticTemplateImport(compiled.cemMlSource ?? '');
+}
+
+function moduleAuthorityFor(compiled: CompiledDeclaration, instance: HTMLElement): ApplicationModuleAuthority | undefined {
+    return hasModuleDependencies(compiled) ? applicationModuleAuthority(compiled.declarationElement, instance) : undefined;
 }
 
 interface CemBrowserRegistrationMarker {
@@ -1917,7 +1939,8 @@ export class CemElementRuntime {
     private readonly legacyConversions = new WeakMap<CompiledDeclaration, Promise<void>>();
     private readonly checkpointNativeSources = new WeakMap<HTMLElement, readonly CemCheckpointNativeSourceProof[]>();
     private readonly checkpointNativeInstances = new WeakMap<HTMLElement, () => void>();
-    private readonly processingArtifacts = new WeakMap<CompiledDeclaration, Promise<CemProcessingCompileResult>>();
+    private readonly admittedModuleCompiles = new WeakMap<CompiledDeclaration, { identity: string; pending: Promise<ProcessingArtifactEntry> }>();
+    private readonly processingArtifacts = new WeakMap<CompiledDeclaration, WeakMap<object, Promise<ProcessingArtifactEntry>>>();
     private readonly processingRenderPlans = new WeakMap<HTMLElement, CemProcessingRenderPlanHandle>();
     private readonly canonicalSsrStateful = new WeakSet<HTMLElement>();
     private readonly processingRenderJobs = new WeakMap<HTMLElement, ActiveProcessingRenderJob>();
@@ -1956,7 +1979,7 @@ export class CemElementRuntime {
     private readonly preparedSuggestionRows = new WeakMap<CemProcessingRenderDiffResult, { binding: CemNativeSuggestionsBinding; rows: readonly { native: CemNativeSuggestionRow; renderNodeId: string }[] }>();
     private readonly committedSuggestionRows = new WeakMap<HTMLElement, CemRenderedSuggestions>();
     private readonly nativeSuggestionsBindings = new WeakMap<HTMLElement, CemNativeSuggestionsBinding>();
-    private readonly nativeSuggestionsCompilations = new WeakMap<CompiledDeclaration, Promise<CemProcessingCompileInput>>();
+    private readonly nativeSuggestionsCompilations = new WeakMap<HTMLElement, { input: CemProcessingCompileInput; authority?: ApplicationModuleAuthority }>();
     private readonly placementCoordinator?: CemElementPlacementCoordinator;
     private readonly placementInputs = new WeakMap<HTMLElement, { token: number; inputs: CemElementReferenceInputs }>();
     private readonly checkpointReferenceIntent = new WeakMap<HTMLElement, NonNullable<CemCheckpointRuntimeState['references']>>();
@@ -3812,10 +3835,11 @@ export class CemElementRuntime {
                 if (!supported(runtime))
                     throw new Error('cem.checkpoint.resume.unsupported');
                 const state = this.instanceStates.get(instance);
-                const compilation = this.nativeSuggestionsCompilations.get(compiled);
-                if (!state || !compilation) throw new Error('cem.checkpoint.resume.compilation');
+                const compilation = this.nativeSuggestionsCompilations.get(instance);
+                if (!state || compilation?.input.registrationIdentity !== compiled.registrationIdentity) throw new Error('cem.checkpoint.resume.compilation');
                 const storageCurrent = this.checkpointTextStorageGuard(instance);
-                const source = structuredClone(await compilation);
+                compilation.authority?.current();
+                const source = structuredClone(compilation.input);
                 const cssSource = { ...source, templateArtifactId: `${compiled.artifactId}:retained-css` };
                 const previous = this.processingHost(compiled);
                 const prepared = await prepareCemCheckpointProcessing(context, { scope: compiled.declarationScope,
@@ -4517,7 +4541,8 @@ export class CemElementRuntime {
             || this.localSuggestionsEnabled || this.checkpointPublication) throw new Error('cem.ssr.resume_stateful_profile');
         const data = wasmTemplateData(snapshot, compiled.declaredAttributes);
         const nativePayload = await this.renderSupport(compiled.declarationScope).captureDomPayload(payload, this.nativeValueLimits);
-        const { artifact } = await this.ensureProcessingArtifact(compiled, Object.keys(data));
+        const authority = moduleAuthorityFor(compiled, host);
+        const { artifact } = await this.ensureProcessingArtifact(host, compiled, Object.keys(data), authority);
         const revision = {
             instanceId: snapshot.instanceId,
             dataRevision: snapshot.dataRevision,
@@ -4530,6 +4555,7 @@ export class CemElementRuntime {
             artifact, revision, snapshot, data, nativePayload, nativeValueLimits: this.nativeValueLimits,
             previousRenderPlan: null, scopeUid: this.currentScopeUid(host, compiled), payloadStylesInstalled: !!this.retainedStylesheets,
         }).result;
+        authority?.current();
         if (result.resourceControls.length || result.elementPlacementUses?.length || result.suggestionPlacements?.length
             || result.diagnostics.some(d => d.severity === 'error' || d.severity === 'fatal')
             || result.hostAttributeUpdates.some(update => host.getAttribute(update.name) !== update.value)) {
@@ -4550,6 +4576,7 @@ export class CemElementRuntime {
         this.checkpointOwners.delete(instance);
         this.checkpointPublishedTokens.delete(instance);
         this.localSuggestionsInstances.delete(instance);
+        this.nativeSuggestionsCompilations.delete(instance);
         this.nativeSuggestionsBindings.get(instance)?.release();
         this.nativeSuggestionsBindings.delete(instance);
         this.committedSuggestionRows.delete(instance);
@@ -4764,6 +4791,10 @@ export class CemElementRuntime {
                 this.stylesheetReady.add(instance);
                 this.renderInstance(instance, compiled, formRefreshPass);
                 await this.renderSettled.get(instance);
+            }).catch(error => {
+                if (this.renderTokens.get(instance) !== token || !instance.isConnected) return;
+                this.recordDiagnostics(instance, [renderDiagnostic('cem-element.stylesheet_adoption_failed',
+                    error instanceof Error ? error.message : String(error), compiled.producedTag)]);
             });
             this.renderSettled.set(instance, pending);
             return;
@@ -4942,9 +4973,11 @@ export class CemElementRuntime {
             if (this.renderTokens.get(instance) !== token || !instance.isConnected) return;
             const source = compiled.cemMlSource ?? '';
             const data = wasmTemplateData(snapshot, compiled.declaredAttributes);
-            const moduleClosure = await this.preflightDeclarationModules(compiled, Object.keys(data));
+            const authority = moduleAuthorityFor(compiled, instance);
+            const moduleClosure = await this.preflightDeclarationModules(compiled, Object.keys(data), authority);
             const elementReferenceInputs = await this.prepareElementReferenceInputs(instance, snapshot, token);
             if (this.renderTokens.get(instance) !== token || !instance.isConnected) return;
+            authority?.current();
             const result = await this.renderSupport(compiled.declarationScope).processCemMlTemplate({
                 elementReferenceInputs,
                 linkBaseUrl: compiled.linkBaseUrl ?? undefined,
@@ -4970,6 +5003,7 @@ export class CemElementRuntime {
             if (this.renderTokens.get(instance) !== token) {
                 return; // a newer render superseded this one mid-flight
             }
+            authority?.current();
             if (result.diagnostics.length > 0) {
                 this.recordDiagnostics(
                     instance,
@@ -4993,7 +5027,7 @@ export class CemElementRuntime {
             this.recordGeneratedRenderPlanDiagnostics(instance, scoped.renderPlan, compiled.producedTag);
             const island = this.ensureDataIsland(instance);
             await this.commitRenderPlan(instance, compiled, island, scoped.renderPlan, token, result.elementPlacementUses,
-                this.prepareHostAttributeCommit(instance, compiled, island, snapshot, token, result.hostAttributeUpdates, result.hostAttributeCommit));
+                this.prepareHostAttributeCommit(instance, compiled, island, snapshot, token, result.hostAttributeUpdates, result.hostAttributeCommit), authority?.current);
         } catch (error) {
             if (this.renderTokens.get(instance) !== token) {
                 return;
@@ -5072,7 +5106,9 @@ export class CemElementRuntime {
                 // CSS source ownership must not prime the render cache before instance bindings exist.
                 const hostBindings = [...compiled.declaredAttributes.map(attribute => attribute.name),
                     ...compiled.declaredSlices.map(slice => slice.name), 'datadom', 'island', 'instanceID'];
-                const moduleClosure = await this.preflightDeclarationModules(compiled, hostBindings);
+                const authority = moduleAuthorityFor(compiled, compiled.declarationElement);
+                const moduleClosure = await this.preflightDeclarationModules(compiled, hostBindings, authority);
+                authority?.current();
                 if (!compiled.stylesheets.length && !moduleClosure) return;
                 const result = await this.processingHost(compiled).compile(compiled.pinnedDeclaration
                     ? this.pinnedDeclarationInput(compiled, `${compiled.artifactId}:retained-css`)
@@ -5083,7 +5119,9 @@ export class CemElementRuntime {
                     resolverIdentity: compiled.resolverIdentity, scopePolicyStamp: this.scopePolicyStamp, sourceMapMode: 'dev',
                     hostBindings, ...(moduleClosure ? { moduleClosure } : {}),
                 }).result;
+                authority?.current();
                 artifact = result.artifact;
+                compiled.retainedStyleModuleIdentity = moduleClosureIdentity(moduleClosure);
                 if (moduleClosure) this.recordDiagnostics(compiled.declarationElement,
                     result.diagnostics.map(diagnostic => declarationRuntimeSupportDiagnostic(diagnostic, compiled.producedTag)));
                 compiled.stylesheets = result.stylesheets ?? [];
@@ -5122,6 +5160,22 @@ export class CemElementRuntime {
 
     private async ensureRetainedStylesheets(instance: HTMLElement, compiled: CompiledDeclaration): Promise<void> {
         this.verifiedSsrStylesheetContexts.delete(instance);
+        const authority = moduleAuthorityFor(compiled, instance);
+        if (authority?.scoped && hasStaticTemplateImport(compiled.cemMlSource ?? '')) {
+            let closure: CemMlTemplateModuleClosure | undefined;
+            if (this.usesProcessingHost(compiled)) {
+                const snapshot = this.readInstanceSnapshot(instance);
+                const bindings = Object.keys(wasmTemplateData(snapshot, compiled.declaredAttributes));
+                await this.ensureProcessingArtifact(instance, compiled, bindings, authority);
+                closure = this.nativeSuggestionsCompilations.get(instance)?.input.moduleClosure;
+            } else {
+                closure = await this.preflightDeclarationModules(compiled, [], authority);
+            }
+            await this.prepareRetainedStylesheets(compiled);
+            authority.current();
+            if (moduleClosureIdentity(closure) !== compiled.retainedStyleModuleIdentity)
+                throw new Error('Module dependencies changed for the retained declaration stylesheet');
+        }
         let connection = this.stylesheetConnections.get(instance);
         if (!connection || connection.signal.aborted) {
             connection = stylesheetRegistry(instance.ownerDocument).connect({ element: instance, declaration: compiled,
@@ -5230,23 +5284,31 @@ export class CemElementRuntime {
         })();
     }
 
-    private ensureProcessingArtifact(
+    private async ensureProcessingArtifact(
+        instance: HTMLElement,
         compiled: CompiledDeclaration,
         renderBindings: readonly string[],
+        authority?: ApplicationModuleAuthority,
     ): Promise<CemProcessingCompileResult> {
-        let pending = this.processingArtifacts.get(compiled);
+        authority?.current();
+        let entries = this.processingArtifacts.get(compiled);
+        if (!entries) this.processingArtifacts.set(compiled, entries = new WeakMap());
+        const key = authority?.key ?? compiled;
+        let pending = entries.get(key);
         if (!pending) {
             const registrationIdentity = compiled.registrationIdentity;
-            if (!registrationIdentity) {
-                return Promise.reject(new Error('a canonical CEM-ML declaration requires a registration identity'));
-            }
-            pending = this.compileProcessingArtifact(compiled, registrationIdentity, renderBindings).catch((error: unknown) => {
-                this.processingArtifacts.delete(compiled);
+            if (!registrationIdentity) throw new Error('a canonical CEM-ML declaration requires a registration identity');
+            const cache = entries;
+            pending = this.compileProcessingArtifact(compiled, registrationIdentity, renderBindings, authority).catch((error: unknown) => {
+                cache.delete(key);
                 throw error;
             });
-            this.processingArtifacts.set(compiled, pending);
+            entries.set(key, pending);
         }
-        return pending;
+        const { result, input } = await pending;
+        authority?.current();
+        if (input) this.nativeSuggestionsCompilations.set(instance, { input, authority });
+        return result;
     }
 
     private pinnedDeclarationInput(compiled: CompiledDeclaration, templateArtifactId = compiled.artifactId): CemProcessingCompileInput {
@@ -5264,15 +5326,33 @@ export class CemElementRuntime {
             } } };
     }
 
+    private retainProcessingArtifact(compiled: CompiledDeclaration, input: CemProcessingCompileInput,
+        authority?: ApplicationModuleAuthority): Promise<ProcessingArtifactEntry> {
+        authority?.current();
+        const compile = async () => ({ result: await this.processingHost(compiled).compile(input).result, input });
+        if (!authority) return compile();
+        const identity = JSON.stringify([moduleClosureIdentity(input.moduleClosure), input.xpathFunctionLibrary, input.xslt]);
+        const admitted = this.admittedModuleCompiles.get(compiled);
+        if (admitted) {
+            if (admitted.identity !== identity) throw new Error('Module dependencies changed for the retained declaration');
+            return admitted.pending;
+        }
+        // Each grant resolves and loads the full graph before reaching this
+        // cache. Equivalent graphs may share the declaration's native handle.
+        const pending = compile().catch(error => { this.admittedModuleCompiles.delete(compiled); throw error; });
+        this.admittedModuleCompiles.set(compiled, { identity, pending });
+        return pending;
+    }
+
     private async compileProcessingArtifact(
         compiled: CompiledDeclaration,
         registrationIdentity: string,
         renderBindings: readonly string[],
-    ): Promise<CemProcessingCompileResult> {
+        authority?: ApplicationModuleAuthority,
+    ): Promise<ProcessingArtifactEntry> {
         if (compiled.pinnedDeclaration) {
             const input = this.pinnedDeclarationInput(compiled);
-            this.nativeSuggestionsCompilations.set(compiled, Promise.resolve(input));
-            return this.processingHost(compiled).compile(input).result;
+            return { result: await this.processingHost(compiled).compile(input).result, input };
         }
         const source = compiled.cemMlSource ?? '';
         const sourceMapMode = 'dev' as const;
@@ -5283,27 +5363,28 @@ export class CemElementRuntime {
             'suggestions',
         ];
         if (compiled.xsltSource !== null && compiled.xsltOptions !== null) {
-            const modules = await this.renderSupport(compiled.declarationScope).preflightXsltModules(compiled.xsltSource, this.declarationModuleLoader(compiled));
-            const result = await this.processingHost(compiled).compile({
+            const modules = await this.renderSupport(compiled.declarationScope).preflightXsltModules(compiled.xsltSource, this.declarationModuleLoader(compiled, authority));
+            const { result } = await this.retainProcessingArtifact(compiled, {
                 linkBaseUrl: compiled.linkBaseUrl ?? undefined,
                 language: 'xslt', producedTag: compiled.producedTag, templateArtifactId: compiled.artifactId,
                 registrationIdentity, source: createCemProcessingTextSource(compiled.xsltSource),
                 sourceRef: compiled.sourceRef, resolverIdentity: compiled.resolverIdentity,
                 scopePolicyStamp: this.scopePolicyStamp, sourceMapMode, hostBindings,
                 xslt: { sourceUri: compiled.resourceBaseUrl, options: { ...compiled.xsltOptions, modules }, controlPolicy: this.controlInputPolicy },
-            }).result;
+            }, authority);
+            authority?.current();
             compiled.stylesheets = result.stylesheets ?? [];
             compiled.stylesheetsReady = true;
             this.installDeclarationStylesheets(compiled);
             this.recordDiagnostics(compiled.declarationElement, result.diagnostics.map((diagnostic) =>
                 declarationRuntimeSupportDiagnostic(diagnostic, compiled.producedTag)));
-            return result;
+            return { result };
         }
-        const moduleClosure = await this.preflightDeclarationModules(compiled, hostBindings);
-        const xpathFunctionLibrary = await this.preflightXPathFunctionLibrary(compiled);
+        const moduleClosure = await this.preflightDeclarationModules(compiled, hostBindings, authority);
+        const xpathFunctionLibrary = await this.preflightXPathFunctionLibrary(compiled, authority);
         const payloadKey = await this.renderSupport(compiled.declarationScope).cemMlTemplateArtifactPayloadKey(source, sourceMapMode);
         let precompiledArtifact: CemProcessingArtifactBinaryTransfer | undefined;
-        if (!moduleClosure && this.artifactRegistry?.getArtifact) {
+        if (!moduleClosure && !xpathFunctionLibrary && this.artifactRegistry?.getArtifact) {
             try {
                 const loaded = await this.artifactRegistry.getArtifact(CEM_TEMPLATE_ARTIFACT_NAMESPACE, payloadKey);
                 precompiledArtifact = loaded === undefined ? undefined : { ...loaded, bytes: loaded.bytes.slice(0) };
@@ -5335,10 +5416,11 @@ export class CemElementRuntime {
             ...(moduleClosure === undefined ? {} : { moduleClosure }),
             ...(xpathFunctionLibrary === undefined ? {} : { xpathFunctionLibrary }),
             ...(precompiledArtifact === undefined ? {} : { precompiledArtifact }),
-            ...(moduleClosure || this.artifactRegistry?.putArtifact === undefined ? {} : { exportCompiledArtifact: true as const }),
+            ...(moduleClosure || xpathFunctionLibrary || this.artifactRegistry?.putArtifact === undefined ? {} : { exportCompiledArtifact: true as const }),
         };
-        this.nativeSuggestionsCompilations.set(compiled, Promise.resolve(canonicalInput));
-        const result = await this.processingHost(compiled).compile(canonicalInput).result;
+        const entry = await this.retainProcessingArtifact(compiled, canonicalInput, authority);
+        const { result } = entry;
+        authority?.current();
         if (moduleClosure && !result.diagnostics.some((diagnostic) => diagnostic.severity === 'error' || diagnostic.severity === 'fatal')) {
             compiled.stylesheets = result.stylesheets ?? [];
             compiled.stylesheetsReady = true;
@@ -5372,11 +5454,11 @@ export class CemElementRuntime {
                 ]);
             }
         }
-        return result;
+        return entry;
     }
 
     private async preflightXPathFunctionLibrary(
-        compiled: CompiledDeclaration,
+        compiled: CompiledDeclaration, authority?: ApplicationModuleAuthority,
     ): Promise<CemXPathFunctionLibrarySource | undefined> {
         const specifier = compiled.xpathFunctionsRef;
         if (specifier === null) return undefined;
@@ -5384,7 +5466,7 @@ export class CemElementRuntime {
             throw new Error('xpath-functions requires a nonempty reference on a CEM-ML template');
         }
         const declaration = compiled.declarationElement;
-        const lease = applicationNetworkLease(declaration);
+        const lease = authority ? authority.transport() : applicationNetworkLease(declaration);
         const context = this.ensureModuleUrlContext(declaration, compiled);
         const request: CemModuleUrlResolutionRequest = {
             purpose: 'template-import', authoredSpecifier: specifier,
@@ -5396,6 +5478,7 @@ export class CemElementRuntime {
             : this.resolveModuleUrlOption
               ? await this.resolveModuleUrlOption(specifier, declaration.ownerDocument, compiled.resourceBaseUrl, compiled.resourceBaseUrl)
               : await resolveBrowserModuleUrl(context, specifier, undefined, this.renderSupport(compiled.declarationScope).resolveCemModuleUrl);
+        authority?.current();
         const uri = resolvedModuleUrlString(typeof resolved === 'string' ? resolved : resolved.resolvedUrl);
         const resolverPolicyStamp = `${compiled.resolverIdentity}:${this.scopePolicyStamp}`;
         assertCemDeclarationScopeActive(compiled.declarationScope);
@@ -5414,6 +5497,7 @@ export class CemElementRuntime {
                 const loaded = await this.loadSrcDocument(uri, declaration.ownerDocument, lease);
                 const source = typeof loaded === 'string' ? loaded
                     : await readTextStream(loaded.body, XPATH_LIBRARY_MAX_SOURCE_BYTES);
+                authority?.current();
                 assertCemDeclarationScopeActive(compiled.declarationScope);
                 const sourceUri = typeof loaded === 'string' ? uri : new URL(loaded.resolvedUrl, uri).href;
                 const sourcePolicy = typeof loaded === 'string' ? resolverPolicyStamp
@@ -5429,14 +5513,15 @@ export class CemElementRuntime {
     }
 
     private async preflightDeclarationModules(
-        compiled: CompiledDeclaration, hostBindings: readonly string[],
+        compiled: CompiledDeclaration, hostBindings: readonly string[], authority?: ApplicationModuleAuthority,
     ): Promise<CemMlTemplateModuleClosure | undefined> {
         const source = compiled.cemMlSource ?? '';
         if (!hasStaticTemplateImport(source)) return undefined;
-        return this.renderSupport(compiled.declarationScope).preflightCemMlTemplateModules(source, this.declarationModuleLoader(compiled), hostBindings);
+        return this.renderSupport(compiled.declarationScope).preflightCemMlTemplateModules(source, this.declarationModuleLoader(compiled, authority), hostBindings);
     }
 
-    private declarationModuleLoader(compiled: CompiledDeclaration): CemMlTemplateModuleLoader {
+    private declarationModuleLoader(compiled: CompiledDeclaration,
+        authority = applicationModuleAuthority(compiled.declarationElement, compiled.declarationElement)): CemMlTemplateModuleLoader {
         const declaration = compiled.declarationElement;
         const parent = this.ensureModuleUrlContext(declaration, compiled);
         const contexts = new Map<string, CemBrowserModuleUrlContext>();
@@ -5444,6 +5529,7 @@ export class CemElementRuntime {
             rootUrl: compiled.resourceBaseUrl,
             resolverPolicyStamp: `${compiled.resolverIdentity}:${this.scopePolicyStamp}`,
             resolve: async (specifier, referrerUrl, moduleMap) => {
+                authority.current();
                 const context = createBrowserModuleUrlContext(
                     contexts.get(referrerUrl) ?? parent,
                     `${compiled.artifactId}:import:${referrerUrl}`, referrerUrl,
@@ -5460,12 +5546,15 @@ export class CemElementRuntime {
                       ? await this.resolveModuleUrlOption(specifier, declaration.ownerDocument, referrerUrl, referrerUrl)
                       : await resolveBrowserModuleUrl(context, specifier, undefined, this.renderSupport(compiled.declarationScope).resolveCemModuleUrl);
                 const url = resolvedModuleUrlString(typeof resolved === 'string' ? resolved : resolved.resolvedUrl);
+                authority.current();
                 contexts.set(url, context);
                 return url;
             },
             load: async (url) => {
-                const loaded = await this.loadSrcDocument(url, declaration.ownerDocument, applicationNetworkLease(declaration));
-                return typeof loaded === 'string' ? loaded : readTextStream(loaded.body);
+                const loaded = await this.loadSrcDocument(url, declaration.ownerDocument, authority.transport());
+                const text = typeof loaded === 'string' ? loaded : await readTextStream(loaded.body);
+                authority.current();
+                return text;
             },
         };
     }
@@ -5489,7 +5578,8 @@ export class CemElementRuntime {
             snapshot.nativePayload = await this.captureNativePayload(instance, compiled);
             if (this.renderTokens.get(instance) !== token || !instance.isConnected) return false;
             const data = wasmTemplateData(snapshot, compiled.declaredAttributes);
-            const compile = await this.ensureProcessingArtifact(compiled, Object.keys(data));
+            const authority = moduleAuthorityFor(compiled, instance);
+            const compile = await this.ensureProcessingArtifact(instance, compiled, Object.keys(data), authority);
             if (this.renderTokens.get(instance) !== token) {
                 return false;
             }
@@ -5543,11 +5633,13 @@ export class CemElementRuntime {
                     token,
                     result.elementPlacementUses,
                     this.prepareHostAttributeCommit(instance, compiled, island, snapshot, token, result.hostAttributeUpdates, result.hostAttributeCommit, committedRevision),
+                    authority?.current,
                 );
             } catch (error) {
                 if (!(error instanceof CemPatchCommitError) || error.status !== 'aborted') {
                     throw error;
                 }
+                authority?.current();
                 const renderAttempt = (snapshot.renderAttempt ?? 0) + 1;
                 const recoverySnapshot = { ...snapshot, renderAttempt };
                 committedRevision = { ...revision, renderAttempt };
@@ -5591,6 +5683,7 @@ export class CemElementRuntime {
                     token,
                     result.elementPlacementUses,
                     this.prepareHostAttributeCommit(instance, compiled, island, snapshot, token, result.hostAttributeUpdates, result.hostAttributeCommit, committedRevision),
+                    authority?.current,
                 );
             }
             this.publishSuggestionRows(instance, result, token);
@@ -5626,13 +5719,14 @@ export class CemElementRuntime {
             && !compiled.declarationScope.disposed && this.renderTokens.get(instance) === token;
         let resources: readonly CemProcessingResourceControl[] = [];
         let loadFailed = false;
+        const authority = moduleAuthorityFor(compiled, instance);
         const processing = this.usesProcessingHost(compiled);
         const prepare = async (full: boolean): Promise<PreparedCssDomPublication> => {
             if (!current()) throw new Error('superseded CSS/DOM render');
             if (processing && !snapshot.nativePayload) snapshot.nativePayload = await this.captureNativePayload(instance, compiled);
             if (!current()) throw new Error('superseded CSS/DOM render');
             const data = processing ? wasmTemplateData(snapshot, compiled.declaredAttributes) : {};
-            const compile = processing ? await this.ensureProcessingArtifact(compiled, Object.keys(data)) : undefined;
+            const compile = processing ? await this.ensureProcessingArtifact(instance, compiled, Object.keys(data), authority) : undefined;
             if (!current()) throw new Error('superseded CSS/DOM render');
             const context = this.ensureModuleUrlContext(instance, compiled).wire;
             for (;;) {
@@ -5651,6 +5745,7 @@ export class CemElementRuntime {
                     portableClosed: this.portableSsrInstanceStyles.has(instance) });
                 try {
                     const [declarationCss, instanceCss] = await Promise.all([registry.ready, styles.ready]);
+                    authority?.current();
                     if (!current()) throw new Error('superseded CSS/DOM render');
                     this.recordDiagnostics(instance, [
                         ...declarationCss.diagnostics.map(d => ({ ...d, source: 'declaration' as const, tag: instance.localName })),
@@ -5681,6 +5776,7 @@ export class CemElementRuntime {
                         previousRenderPlan: full ? null : this.processingRenderPlans.get(instance) ?? null,
                     }) : { frames: diffRenderPlansToPatchFrames(full ? null : this.committedRenderPlans.get(instance) ?? null,
                         domPlan as RenderPlan), diagnostics: [], hostAttributeUpdates: [], resourceControls: [], nextRenderPlan: undefined };
+                    authority?.current();
                     if (!current()) throw new Error('superseded CSS/DOM render');
                     this.recordDiagnostics(instance, result.diagnostics.filter(d => this.validateGeneratedIds
                         || !d.code.startsWith('cem.render_plan.generated_')).map(d => runtimeSupportDiagnostic(d, compiled.producedTag)));
@@ -5696,7 +5792,10 @@ export class CemElementRuntime {
                         result.hostAttributeUpdates, 'hostAttributeCommit' in result ? result.hostAttributeCommit : undefined, revision);
                     return { entries, registryConnection: registry, instanceStyles: styles, patch,
                         publish: commit => this.publishElementPlacements(instance, token, 'elementPlacementUses' in result ? result.elementPlacementUses ?? [] : [],
-                            () => hostPublication ? hostPublication.publish(commit, result => result.status === 'applied') : commit()),
+                            () => {
+                                authority?.current();
+                                return hostPublication ? hostPublication.publish(commit, result => result.status === 'applied') : commit();
+                            }),
                         signal: controller.signal, currentRevision: () => revision,
                         onPublished: connection => {
                             if (!connection || !current()) throw new Error('superseded runtime publication');
@@ -5843,11 +5942,12 @@ export class CemElementRuntime {
                 const compiled = this.declarationForInstance(instance);
                 if (!compiled || compiled.mode !== 'cem-ml' || !binding.valid) throw new Error('Live suggestions require a current canonical component frame');
                 if (input.documents?.length) throw new Error('Live owner routing requires materialized resource inputs');
-                const compilation = this.nativeSuggestionsCompilations.get(compiled);
-                if (!compilation) throw new Error('Native suggestions require the canonical compilation inputs');
+                const compilation = this.nativeSuggestionsCompilations.get(instance);
+                if (compilation?.input.registrationIdentity !== compiled.registrationIdentity) throw new Error('Native suggestions require the canonical compilation inputs');
+                compilation.authority?.current();
                 const { artifact: _artifact, ...render } = input;
                 const result = await binding.renderComponent({
-                    compile: await compilation,
+                    compile: compilation.input,
                     render: { ...render, ...(references ? { elementReferenceInputs: references } : {}) },
                 });
                 const rows = await binding.rowPlacements(result);
@@ -5918,6 +6018,7 @@ export class CemElementRuntime {
         token: number,
         uses: readonly CemElementPlacementUse[] = [],
         hostPublication?: PreparedHostAttributePublication,
+        current?: () => void,
     ): Promise<void> {
         if (this.restrictedPreview) validateLivePreviewFrames(frames);
         const marker = (node: SerializedNode): boolean => node.kind === 'element'
@@ -5927,7 +6028,10 @@ export class CemElementRuntime {
                 : (op.op === 'reconcileChildren' || op.op === 'reconcileRoots') ? op.children.some(child => marker(child.node))
                     : 'node' in op && marker(op.node.node)));
         if (!uses.length && addsPlacement) throw new Error('Foreign placement patch needs fresh native admission');
-        return this.publishElementPlacements(instance, token, uses, () => this.commitProcessingFramesUnchecked(instance, compiled, island, frames, resourceControls, revision, token, hostPublication)).then(() => {
+        return this.publishElementPlacements(instance, token, uses, () => {
+            current?.();
+            return this.commitProcessingFramesUnchecked(instance, compiled, island, frames, resourceControls, revision, token, hostPublication);
+        }).then(() => {
             if (this.checkpointPublication && this.renderTokens.get(instance) === token) this.checkpointPublishedTokens.set(instance, token);
         });
     }
@@ -8864,11 +8968,15 @@ export class CemElementRuntime {
         token: number,
         uses: readonly CemElementPlacementUse[] = [],
         hostPublication?: PreparedHostAttributePublication,
+        current?: () => void,
     ): Promise<void> {
         if (this.restrictedPreview) validateLivePreviewNodes(renderPlan.nodes);
         if (applicationResources(instance)) renderPlan = guardApplicationPlan(renderPlan, instance.ownerDocument, compiled.behavior === CEM_LIVE_PREVIEW_CAPABILITY);
         if (!uses.length && placementRoutes(renderPlan).length) throw new Error('Foreign placement plan needs fresh native admission');
-        return this.publishElementPlacements(instance, token, uses, () => this.commitRenderPlanUnchecked(instance, compiled, island, renderPlan, token, hostPublication)).then(() => {
+        return this.publishElementPlacements(instance, token, uses, () => {
+            current?.();
+            return this.commitRenderPlanUnchecked(instance, compiled, island, renderPlan, token, hostPublication);
+        }).then(() => {
             if (this.checkpointPublication && this.renderTokens.get(instance) === token) this.checkpointPublishedTokens.set(instance, token);
         });
     }
