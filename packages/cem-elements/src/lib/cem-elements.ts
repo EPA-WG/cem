@@ -1,3 +1,5 @@
+import type { CemOffloadedOwnerSnapshot } from './application-command-manager.js';
+import { watchCommandLocaleAvailability } from './command-locale-publication.js';
 import { applicationModuleAuthority, snapshotApplicationNetwork, type ApplicationModuleAuthority } from './internal/runtime-support/application-module-authority.js';
 import { applicationCssIsNetworkFree, checkApplicationAttribute, checkApplicationPreviewFrameAttribute, guardApplicationFrames, guardApplicationPlan } from './internal/runtime-support/application-publication-policy.js';
 import { applicationNetworkLease, applicationResources, resolveLocalStorage, trackApplicationExecutableOwner, type ApplicationLocation, type ResourceStorage } from './application-resources.js';
@@ -8,7 +10,7 @@ import { type CemApplicationHttpHop, HttpResourceError, openCemHttpResource as d
 import { CemRecoveryStatusObserver } from './recovery-status.js';
 import { prepareCemProviderHandoff, type CemProviderHandoff } from './checkpoint-provider-handoff.js';
 import { isCemCredentialControl, prepareCemEditorProviderHandoff } from './form-control-capability.js';
-import { prepareCemCheckpointProcessing, preparedCheckpointProcessing, type CemResumedProcessingOwner } from './checkpoint-processing.js';
+import { CemCheckpointWriteSuppression, prepareCemCheckpointProcessing, preparedCheckpointProcessing, type CemResumedProcessingOwner } from './checkpoint-processing.js';
 import { revokeCemCheckpointResume, type CemCheckpointResumeAdapter, type CemCheckpointResumeContext } from './checkpoint-resume.js';
 import * as defaultRenderSupport from './internal/runtime-support/cem-ql-render.js';
 import { nativeCheckpointIdentity, nativeCheckpointSubscribe, nativeCheckpointAssertAdmission, nativeCheckpointSourceProof, type CemCheckpointNativeSourceProof } from './internal/runtime-support/checkpoint-domain.js';
@@ -1878,6 +1880,17 @@ export function createCemEdgeSsrBrowserRequestEnvelope(
     } as CemEdgeSsrRenderUpdateInput);
 }
 
+interface RecreatedProviderControl {
+    readonly owner: NonNullable<ReturnType<typeof applicationResources>>;
+    readonly drafts: Readonly<Record<string, string | number | boolean | null>>;
+    readonly writes: CemCheckpointWriteSuppression;
+    readonly storageWrites: Map<string, number>;
+    sequence: number;
+    inputEpoch?: AbortSignal;
+    inputStorage?: ResourceStorage | null;
+    stopWatching?: () => void;
+}
+
 export class CemElementRuntime {
     readonly declarationTag: string;
     readonly scopePolicyStamp: string;
@@ -1942,6 +1955,7 @@ export class CemElementRuntime {
     private readonly declarationSettled = new WeakMap<object, Promise<void>>();
     /** Dedupes the async engine lowering of a legacy-xslt declaration across its instances. */
     private readonly legacyConversions = new WeakMap<CompiledDeclaration, Promise<void>>();
+    private readonly recreatedProviderControls = new WeakMap<HTMLElement, RecreatedProviderControl>();
     private readonly checkpointNativeSources = new WeakMap<HTMLElement, readonly CemCheckpointNativeSourceProof[]>();
     private readonly applicationExecutableOwners = new WeakMap<HTMLElement, () => void>();
     private readonly checkpointNativeInstances = new WeakMap<HTMLElement, () => void>();
@@ -3356,6 +3370,82 @@ export class CemElementRuntime {
         }
     }
 
+    /** Stage scalar draft slices for a new app owner. Provider values and event payloads are reacquired. */
+    async prepareOffloadedProviderControl(instance: HTMLElement, boundary: Element,
+        source: CemOffloadedOwnerSnapshot, draftSlices: readonly string[]): Promise<void> {
+        const owner = applicationResources(boundary);
+        const compiled = this.declarationForInstance(instance);
+        const fresh = () => owner?.live() && owner.executionEpoch().signal.aborted && !instance.isConnected &&
+            !this.instanceStates.has(instance) && !this.recreatedProviderControls.has(instance) &&
+            this.declarationForInstance(instance) === compiled && !compiled?.declarationScope.disposed;
+        const refuse = () => new Error('cem.checkpoint.offload.provider-control');
+        if (boundary.localName !== 'cem-application' || boundary.ownerDocument !== instance.ownerDocument ||
+            !owner || !compiled || compiled.behavior || !fresh() || instance.childNodes.length ||
+            source.island.length > 1024 * 1024 || draftSlices.length > 64) throw refuse();
+        const wrapper = instance.ownerDocument.createElement('template');
+        wrapper.innerHTML = source.island;
+        const island = wrapper.content.firstElementChild as HTMLTemplateElement | null;
+        if (wrapper.content.childNodes.length !== 1 || island?.localName !== 'template' || validateDataIslandStructure(island)) throw refuse();
+        const metadata = readIslandRecordSection(island, DATA_ISLAND_SECTIONS.hydration);
+        const { receipt } = source;
+        if (metadata.version !== '1.0.0-checkpoint.1' || metadata.instanceId !== receipt.instanceId ||
+            metadata.dataRevision !== receipt.dataRevision || metadata.producedTag !== compiled.producedTag ||
+            metadata.templateArtifactId !== compiled.artifactId || receipt.declarationIdentity !== compiled.artifactId ||
+            metadata.scopePolicyStamp !== this.scopePolicyStamp || metadata.privacyPolicyStamp !== this.privacyPolicyStamp ||
+            metadata.nativeAttributes !== undefined || metadata.nativeSlices !== undefined) throw refuse();
+
+        const { controls, capability = null } = readIslandRecordSection(island, DATA_ISLAND_SECTIONS.formData);
+        const { checkpointRuntime } = readIslandRecordSection(island, DATA_ISLAND_SECTIONS.resources);
+        if (!isPlainRecord(checkpointRuntime)) throw refuse();
+        const host = this.processingHost(compiled);
+        const [validated] = await Promise.all([
+            checkpointProcessingControl(host, { action: 'runtime', text: JSON.stringify({ ...checkpointRuntime, capability }) }),
+            checkpointProcessingControl(host, { action: 'controls', text: JSON.stringify(controls) }),
+        ]);
+        const state = JSON.parse(validated) as CemCheckpointRuntimeState;
+        if (state.capability || state.manualListbox || state.standaloneDatalist || state.nativePublication ||
+            state.references || state.placements?.length || state.resources.some(resource =>
+                !['local-storage', 'location', 'http'].includes(resource.kind) ||
+                resource.kind === 'http' && (resource.sourcePolicy || !['GET', 'HEAD'].includes(resource.method ?? '')))) throw refuse();
+        const slices = readIslandRecordSection(island, DATA_ISLAND_SECTIONS.slices);
+        const names = new Set(draftSlices);
+        const providerSlices = new Set(state.resources.map(resource => resource.name));
+        const drafts: RecreatedProviderControl['drafts'] = Object.fromEntries(Array.from(names, name => {
+            const value = slices[name];
+            if (!Object.hasOwn(slices, name) || providerSlices.has(name) ||
+                !(value === null || typeof value === 'string' || typeof value === 'boolean' ||
+                    typeof value === 'number' && Number.isFinite(value))) throw refuse();
+            return [name, value];
+        }));
+        if (!fresh() || names.size !== draftSlices.length || instance.childNodes.length) throw refuse();
+        const sequence = receipt.acceptedEventSequence;
+        this.recreatedProviderControls.set(instance, { owner, drafts, sequence,
+            writes: new CemCheckpointWriteSuppression(sequence, state.writers), storageWrites: new Map() });
+    }
+
+    private recreatedControlCurrent(instance: HTMLElement, restore: RecreatedProviderControl): boolean {
+        try { return applicationResources(instance) === restore.owner && restore.owner.executionEpoch().current(); }
+        catch { return false; }
+    }
+
+    private connectRecreatedProviderControl(instance: HTMLElement, compiled: CompiledDeclaration): void {
+        const restore = this.recreatedProviderControls.get(instance);
+        if (!restore || restore.stopWatching || compiled.declarationScope.disposed) return;
+        let epoch: AbortSignal | undefined;
+        const changed = () => queueMicrotask(() => {
+            if (!restore.stopWatching || !instance.isConnected || !this.recreatedControlCurrent(instance, restore)) return;
+            const current = restore.owner.executionEpoch().signal;
+            if (current === epoch) return;
+            epoch = current;
+            this.renderInstance(instance, compiled);
+        });
+        const unwatch = restore.owner.watchExecution(changed);
+        const unwatchLocale = watchCommandLocaleAvailability(restore.owner, changed);
+        const stopScope = onCemDeclarationScopeDispose(compiled.declarationScope, () => restore.stopWatching?.());
+        restore.stopWatching = () => { unwatch(); unwatchLocale(); stopScope(); restore.stopWatching = undefined; };
+        if (this.recreatedControlCurrent(instance, restore)) epoch = restore.owner.executionEpoch().signal;
+    }
+
     private checkpointPublicationFor(element: Element): CemCheckpointPublicationCoordinator | undefined {
         const publication = this.applicationCheckpointPublication?.(element) ?? this.checkpointPublication;
         return publication?.enrolls(element) ? publication : undefined;
@@ -3389,6 +3479,10 @@ export class CemElementRuntime {
     }
 
     private checkpointWriteAllowed(instance: HTMLElement, writer?: number, trigger?: string): boolean {
+        const recreated = this.recreatedProviderControls.get(instance);
+        if (recreated) return this.recreatedControlCurrent(instance, recreated) &&
+            recreated.inputEpoch === recreated.owner.executionEpoch().signal &&
+            recreated.writes.consume(recreated.sequence, writer, trigger);
         const restored = this.checkpointResumedProcessing.get(instance);
         if (!restored) return true;
         if (!restored.context.active()) return false;
@@ -3396,6 +3490,9 @@ export class CemElementRuntime {
     }
     private writeCheckpointStorage(instance: HTMLElement, storage: ResourceStorage, key: string, raw: string | null): void {
         if (storage !== resolveLocalStorage(instance) || !this.checkpointWriteAllowed(instance)) return;
+        const restore = this.recreatedProviderControls.get(instance);
+        if (restore && (restore.inputStorage !== storage || restore.storageWrites.get(key) === restore.sequence)) return;
+        if (restore) restore.storageWrites.set(key, restore.sequence);
         const acknowledge = this.beginCheckpointEffect(instance);
         if (raw === null) storage.removeItem(key);
         else storage.setItem(key, raw);
@@ -4185,6 +4282,7 @@ export class CemElementRuntime {
     }
 
     private connectProducedInstance(instance: HTMLElement, compiled: CompiledDeclaration): void {
+        this.connectRecreatedProviderControl(instance, compiled);
         if (!this.applicationExecutableOwners.has(instance)) {
             const untrack = trackApplicationExecutableOwner(instance, compiled.artifactId, this.checkpointPublicationFor(instance));
             if (untrack) this.applicationExecutableOwners.set(instance, untrack);
@@ -4651,6 +4749,7 @@ export class CemElementRuntime {
     }
 
     private disconnectProducedInstance(instance: HTMLElement): void {
+        this.recreatedProviderControls.get(instance)?.stopWatching?.();
         this.applicationExecutableOwners.get(instance)?.();
         this.applicationExecutableOwners.delete(instance);
         this.verifiedSsrStylesheetStops.get(instance)?.retire();
@@ -4825,6 +4924,8 @@ export class CemElementRuntime {
 
     private renderInstance(instance: HTMLElement, compiled: CompiledDeclaration, formRefreshPass = 0): void {
         if (!instance.isConnected || compiled.declarationScope.disposed) return;
+        const restore = this.recreatedProviderControls.get(instance);
+        if (restore && !this.recreatedControlCurrent(instance, restore)) return;
         this.nativeCheckedPreservations.set(instance, captureNativeCheckedEdits(instance.ownerDocument));
         // Invalidate in-flight publication as soon as state changes, even though
         // the replacement snapshot will be captured in the next task.
@@ -4864,6 +4965,8 @@ export class CemElementRuntime {
         // Resource events can arrive after disconnect and still update retained
         // state. Reconnection owns the next render and stylesheet consumer.
         if (!instance.isConnected || compiled.declarationScope.disposed) return;
+        const restore = this.recreatedProviderControls.get(instance);
+        if (restore && !this.recreatedControlCurrent(instance, restore)) return;
         const island = this.ensureDataIsland(instance);
         if (this.frozenSerializedInstances.has(instance)) {
             this.renderSettled.set(instance, Promise.resolve());
@@ -6715,6 +6818,8 @@ export class CemElementRuntime {
             locationResources: {},
             resourceRevisions: resourceRevisionsFromSnapshot(hydrationSnapshot),
         };
+        const restoredDrafts = this.recreatedProviderControls.get(instance)?.drafts;
+        if (restoredDrafts) state.slices = { ...state.slices, ...restoredDrafts };
         resetUnretainedHttpEnvelopes(state.slices);
         const observer = island.ownerDocument.defaultView?.MutationObserver;
         if (observer) {
@@ -7496,6 +7601,7 @@ export class CemElementRuntime {
         compiled: CompiledDeclaration,
         declaration: RepositoryQueryDeclaration,
     ): Promise<void> {
+        if (this.recreatedProviderControls.has(instance)) return Promise.resolve();
         const island = this.ensureDataIsland(instance);
         const state = this.ensureInstanceState(instance, compiled, island);
         const key = repositoryQueryResourceKey(declaration);
@@ -7765,6 +7871,7 @@ export class CemElementRuntime {
         compiled: CompiledDeclaration,
         declaration: StorageStatusDeclaration,
     ): Promise<void> {
+        if (this.recreatedProviderControls.has(instance)) return Promise.resolve();
         const island = this.ensureDataIsland(instance);
         const state = this.ensureInstanceState(instance, compiled, island);
         const key = storageStatusResourceKey(declaration);
@@ -8032,6 +8139,8 @@ export class CemElementRuntime {
         compiled: CompiledDeclaration,
         declaration: LocalStorageDeclaration,
     ): void {
+        const restore = this.recreatedProviderControls.get(instance);
+        if (restore && (declaration.storageType !== 'text' || !this.recreatedControlCurrent(instance, restore))) return;
         const storage = this.restrictedPreview ? null : resolveLocalStorage(instance);
         if (!storage) {
             this.recordDiagnostics(instance, [
@@ -8079,7 +8188,9 @@ export class CemElementRuntime {
         let nextRawValue: string | null;
         let needsRerender = false;
 
-        if (declaration.initialValue !== undefined) {
+        const writeAllowed = !restore || restore.inputEpoch === restore.owner.executionEpoch().signal &&
+            restore.inputStorage === storage && restore.storageWrites.get(declaration.key) !== restore.sequence;
+        if (declaration.initialValue !== undefined && writeAllowed) {
             nextValue = localStorageStringToValue(
                 declaration.storageType,
                 declaration.initialValue,
@@ -8099,8 +8210,13 @@ export class CemElementRuntime {
             if (!resourceValuesEqual(sliceValue, active.lastValue)) {
                 nextValue = sliceValue;
                 nextRawValue = localStorageValueToString(declaration.storageType, nextValue);
-                this.writeCheckpointStorage(instance, storage, declaration.key, nextRawValue);
-                source = 'slice-write';
+                if (writeAllowed) this.writeCheckpointStorage(instance, storage, declaration.key, nextRawValue);
+                else {
+                    nextRawValue = storage.getItem(declaration.key);
+                    nextValue = localStorageStringToValue(declaration.storageType, nextRawValue, instance.ownerDocument);
+                    needsRerender = !resourceValuesEqual(sliceValue, nextValue);
+                }
+                source = writeAllowed ? 'slice-write' : 'initial-read';
                 this.writeLocalStorageSlice(state, declaration, nextValue, nextRawValue, source, active);
             } else {
                 nextValue = active.lastValue;
@@ -8605,6 +8721,7 @@ export class CemElementRuntime {
         compiled: CompiledDeclaration,
         declaration: HttpRequestDeclaration,
     ): Promise<void> {
+        if (this.recreatedProviderControls.has(instance) && !['GET', 'HEAD'].includes(declaration.method.toUpperCase())) return Promise.resolve();
         const island = this.ensureDataIsland(instance);
         const state = this.ensureInstanceState(instance, compiled, island);
         const key = httpRequestCacheKey({
@@ -8946,7 +9063,15 @@ export class CemElementRuntime {
         catch { return; }
         const island = this.ensureDataIsland(instance);
         const state = this.ensureInstanceState(instance, compiled, island);
+        const restore = this.recreatedProviderControls.get(instance);
         const sliceValue = nativeValue ? null : evaluateSliceEventValue(expression, event, state.slices);
+        if (restore && sliceNames.some(name => Object.hasOwn(restore.drafts, name) &&
+            (nativeValue || !resourceValuesEqual(state.slices[name], sliceValue)))) {
+            const freshEdit = !nativeValue && event.isTrusted && ['input', 'change'].includes(event.type);
+            if (freshEdit) restore.sequence++;
+            restore.inputEpoch = freshEdit ? restore.owner.executionEpoch().signal : undefined;
+            restore.inputStorage = freshEdit ? resolveLocalStorage(instance) : undefined;
+        }
         let changed = false;
         for (const sliceName of sliceNames) {
             if (nativeValue) state.nativeSlices[sliceName] = { name: sliceName, value: nativeValue, attribute: 'slice-value' };

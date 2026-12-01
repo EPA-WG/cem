@@ -1,7 +1,7 @@
 import { decodePortableState, encodePortableState, portableDenied, portableName, portableProfile, PortableRollbackFailure,
     type CemApplicationInstanceIdentity, type CemPortableApplicationProfile, type PortableProfile, type PortableState } from './application-portable-state.js';
 import type { CemCheckpointPublicationCoordinator } from './checkpoint-publication.js';
-import { MAX_WORKSPACE_CHECKPOINT_BYTES, type CemCommitReceipt } from './committed-checkpoint.js';
+import { MAX_WORKSPACE_CHECKPOINT_BYTES, type CemCommitReceipt, type CemCheckpointOwnerReceipt } from './committed-checkpoint.js';
 import initializeNativeRuntime, { sealCommittedCheckpoint } from './internal/runtime-support/native-runtime.js';
 import { commandLocaleAvailable, commandLocaleLifecycleChanged } from './command-locale-publication.js';
 import { applicationExecutableOwners, applicationResources, hasApplicationChildren } from './application-resources.js';
@@ -51,6 +51,11 @@ export interface CemOffloadedApplication {
     readonly application: Uint8Array;
     readonly checkpoint: Uint8Array;
     readonly digest: string;
+}
+
+export interface CemOffloadedOwnerSnapshot {
+    readonly receipt: Readonly<CemCheckpointOwnerReceipt>;
+    readonly island: string;
 }
 
 async function offloadDigest(application: Uint8Array, checkpoint: Uint8Array) {
@@ -320,7 +325,8 @@ function commandManager(host: CommandHost, parent: Resources) {
 
     async function restoreOffloaded(id: string, boundary: Element, snapshot: CemOffloadedApplication,
         profile: CemPortableApplicationProfile,
-        prepare: (checkpoint: Uint8Array) => ReadonlyMap<string, Element> | Promise<ReadonlyMap<string, Element>>) {
+        prepare: (checkpoint: Uint8Array, owners: readonly CemOffloadedOwnerSnapshot[]) =>
+            ReadonlyMap<string, Element> | Promise<ReadonlyMap<string, Element>>) {
         if (snapshot?.version !== 'cem-application-offload/1' || !ArrayBuffer.isView(snapshot.checkpoint) ||
             !snapshot.checkpoint.byteLength || snapshot.checkpoint.byteLength > MAX_WORKSPACE_CHECKPOINT_BYTES ||
             !ArrayBuffer.isView(snapshot.application) || !snapshot.application.byteLength ||
@@ -331,17 +337,23 @@ function commandManager(host: CommandHost, parent: Resources) {
         if (await offloadDigest(application, checkpoint) !== digest) throw portableDenied('checkpoint digest');
         await initializeNativeRuntime();
         let receipt: CemCommitReceipt;
+        let owners: readonly CemOffloadedOwnerSnapshot[];
         try {
             const text = new TextDecoder('utf-8', { fatal: true }).decode(checkpoint);
             // This versioned native checkpoint DTO leaves owner islands opaque
             // until the trusted definition's mount adapter consumes them.
-            receipt = (JSON.parse(text) as { receipt: CemCommitReceipt }).receipt;
+            const body = JSON.parse(text) as { receipt: CemCommitReceipt; owners: { instanceId: string; island: string }[] };
+            receipt = body.receipt;
             if (!receipt.owners.length || receipt.nativeRuntimes?.length ||
                 receipt.operations.some(operation => !['acknowledged', 'not-applied'].includes(operation.outcome)) ||
                 text !== sealCommittedCheckpoint(text, JSON.stringify(receipt))) throw portableDenied('checkpoint');
+            const islands = new Map(body.owners.map(owner => [owner.instanceId, owner.island]));
+            owners = Object.freeze(receipt.owners.map(owner => Object.freeze({
+                receipt: Object.freeze({ ...owner }), island: islands.get(owner.instanceId)!,
+            })));
         } catch { throw portableDenied('checkpoint'); }
         return instantiate(id, boundary, application, profile, false, async () => {
-            const restored = await prepare(checkpoint);
+            const restored = await prepare(checkpoint, owners);
             return () => {
                 const census = applicationExecutableOwners(boundary)?.owners;
                 if (restored.size !== receipt.owners.length || census?.size !== restored.size) throw portableDenied('restore coverage');

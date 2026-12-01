@@ -1143,8 +1143,30 @@ and invocation history never trigger actions on restore.
 
 This profile covers leaf applications whose state the container's registered
 adapter understands. Whole-heap recovery remains a separate transaction.
-Embedded application trees and general adapters for restoring provider-backed
-controls across DOM recreation require further work.
+Embedded application trees require their own atomic capture and restore.
+
+#### Recreating provider-backed controls
+
+The restore callback also receives the verified owner records. For a plain CEM
+control, the definition adapter can call
+`runtime.prepareOffloadedProviderControl(instance, boundary, owner, draftSlices)`
+before mounting the new instance. It names the scalar draft slices to seed,
+and the component binds its recreated input to those slices. The runtime checks
+the saved declaration and policy stamps and validates the checkpoint metadata.
+Provider slices, imported native values, and saved event payloads stay out
+of the recreated instance. Focus and selection follow the new mount.
+
+This profile supports HTTP reads, text local storage and logical location.
+The container issues current grants on the new boundary before it starts.
+The control waits for the new execution epoch to become ready before rendering.
+Provider reads and subscriptions resolve through the new boundary. If a grant
+narrows, a denied resource has no old response to display. Storage and location
+writes require a fresh trusted edit to an explicitly restored draft slice.
+The original writer trigger remains consumed, and text storage checks that
+the edit still belongs to the same execution epoch and storage grant.
+Provider notifications, synthetic edits and initial renders never authorize a
+write. The adapter mounts any command routes separately under their current
+grants.
 
 ## Invocation orchestration
 

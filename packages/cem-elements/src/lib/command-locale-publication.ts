@@ -16,10 +16,17 @@ export interface LocaleCommandParticipant {
 type Participant = { projection: LocaleCommandParticipant; lifetime: AbortController };
 
 const localeSlot = Symbol.for('cem.application.command-locale.v1');
-type LocalizedOwner = Owner & { [localeSlot]?: CommandLocalePublication };
+const localeWatchers = Symbol.for('cem.application.command-locale-watchers.v1');
+type LocalizedOwner = Owner & { [localeSlot]?: CommandLocalePublication; [localeWatchers]?: Set<() => void> };
+
+export function watchCommandLocaleAvailability(owner: LocalizedOwner, changed: () => void): () => void {
+    const watchers = owner[localeWatchers] ??= new Set();
+    watchers.add(changed);
+    return () => { watchers.delete(changed); };
+}
 
 export function commandLocalePublication(owner: LocalizedOwner) {
-    return owner[localeSlot] ??= new CommandLocalePublication();
+    return owner[localeSlot] ??= new CommandLocalePublication(() => { for (const changed of owner[localeWatchers] ?? []) changed(); });
 }
 
 export function commandLocaleAvailable(owner: LocalizedOwner, epoch?: AbortSignal) {
@@ -37,6 +44,8 @@ export class CommandLocalePublication {
     private participants = new Set<Participant>();
     onJoin?: () => void;
 
+    constructor(private readonly availabilityChanged?: () => void) {}
+
     available(epoch?: AbortSignal) { return !!this.admitted && (!epoch || this.admitted.epoch === epoch) && this.admitted.current(); }
 
     register(projection: LocaleCommandParticipant) {
@@ -52,7 +61,10 @@ export class CommandLocalePublication {
 
     fence() { this.admitted = undefined; this.notify(); }
     commit(current: () => boolean, epoch: AbortSignal) { this.admitted = { current, epoch }; this.notify(); }
-    notify() { for (const { projection } of this.participants) projection.changed(); }
+    notify() {
+        for (const { projection } of this.participants) projection.changed();
+        this.availabilityChanged?.();
+    }
 
     prepare(publication: LocaleCommandPublication) {
         const plans = Array.from(this.participants, entry => {

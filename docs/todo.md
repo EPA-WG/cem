@@ -398,10 +398,16 @@ for the current native work and the conditional diagnostic items on recurrence.
     replacement.
     [Implementation order](../packages/cem-components/docs/application.md#missing-capabilities-and-implementation-order)
 
-- [ ] **Extend physical-offload restore adapters.** Verify restoration of
-  provider-backed controls across DOM recreation with fresh grants and no replay,
-  then verify a full embedded application tree with current checkpoints for
-  each child and an atomic restore.
+- [x] **Restore provider-backed controls across DOM recreation.** Restore a scalar
+  edit while fresh grants reload HTTP and text storage data. Cover narrowed
+  HTTP access, retired handles, live storage updates and zero replay of
+  commands, writes, or input events. A real new edit can write under the
+  current grant. Verified in Chromium and Firefox in light DOM and same-origin
+  iframes with `nx run cem-elements:test:application-isolation`.
+  [Recreating provider-backed controls](../packages/cem-components/docs/application.md#recreating-provider-backed-controls)
+
+- [ ] **Offload and restore a nested application tree.** Require current
+  checkpoints for every child and verify atomic restoration under fresh grants.
   [Shared-runtime offload](../packages/cem-components/docs/application.md#application-offload-on-a-shared-runtime)
 
 - [x] **Deliver versioned localized text resources.** Pin the v1 message vocabulary,
