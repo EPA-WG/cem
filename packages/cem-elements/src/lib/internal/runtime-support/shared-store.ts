@@ -112,7 +112,7 @@ export function bindSharedStore(provider: SharedStoreProvider,
         check();
         try {
             const result = await provider.transact(reading ? 'readonly' : 'readwrite', check, work);
-            if (reading) check();
+            check();
             return result;
         } catch (error) {
             check();

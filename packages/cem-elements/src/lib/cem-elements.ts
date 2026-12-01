@@ -1191,6 +1191,7 @@ type LocationReadDeclaration = LocationElementDeclaration & { sliceName: string 
 interface ActiveHttpResource {
     owner?: ReturnType<typeof applicationResources>;
     grantSignal?: AbortSignal;
+    execution?: ReturnType<NonNullable<ReturnType<typeof applicationResources>>['executionEpoch']>;
     stopGrantWatch?: () => void;
     document?: CemProcessingDocumentHandle;
     host?: CemProcessingHost;
@@ -8569,6 +8570,7 @@ export class CemElementRuntime {
                 const owner = applicationResources(instance);
                 for (const { slice, active, handle } of loaded) {
                     active.grantSignal?.throwIfAborted();
+                    if (active.execution?.current() === false) throw Error('HTTP resource app epoch retired');
                     if (!instance.isConnected || resources[slice] !== active || active.controller.signal.aborted
                         || owner !== active.owner || owner?.policy.network.binding?.signal !== active.grantSignal
                         || this.httpNativeBinding(active).document !== handle)
@@ -8595,7 +8597,9 @@ export class CemElementRuntime {
         let owner: ReturnType<typeof applicationResources> | undefined;
         try { owner = applicationResources(instance); } catch { /* Admission failure is published by the request below. */ }
         const grantSignal = owner?.policy.network.binding?.signal;
-        if (active?.key === key && active.owner === owner && active.grantSignal === grantSignal) {
+        const execution = owner?.executionEpoch();
+        if (execution?.current() === false) return Promise.resolve();
+        if (active?.key === key && active.owner === owner && active.grantSignal === grantSignal && active.execution === execution) {
             return active.settled;
         }
         if (active) this.releaseHttpResource(active);
@@ -8619,7 +8623,7 @@ export class CemElementRuntime {
         this.scheduleResourceRerender(instance, compiled, declaration.sliceName, revision);
 
         const settled = this.runHttpRequestResource(instance, compiled, declaration, key, revision, controller);
-        state.httpResources[declaration.sliceName] = { key, revision, controller, settled, owner, grantSignal };
+        state.httpResources[declaration.sliceName] = { key, revision, controller, settled, owner, grantSignal, execution };
         return settled;
     }
 
@@ -8769,8 +8773,9 @@ export class CemElementRuntime {
             if (lease) {
                 const signal = lease.signal;
                 const revoke = () => {
-                    if (!this.isActiveHttpResource(instance, declaration.sliceName, key, revision)) return;
+                    if (this.instanceStates.get(instance)?.httpResources[declaration.sliceName] !== active) return;
                     this.releaseHttpResource(active);
+                    if (!this.isActiveHttpResource(instance, declaration.sliceName, key, revision)) return;
                     this.updateHttpResourceAndRerender(instance, compiled, declaration.sliceName, revision, {
                         declaration, revision, state: 'failed',
                         request: unresolvedHttpRequestMetadata(declaration, this.scopePolicyStamp, this.currentScopeUid(instance, compiled)),
@@ -8904,7 +8909,7 @@ export class CemElementRuntime {
 
     private isActiveHttpResource(instance: HTMLElement, sliceName: string, key: string, revision: number): boolean {
         const active = this.instanceStates.get(instance)?.httpResources[sliceName];
-        return Boolean(active && active.key === key && active.revision === revision && instance.isConnected);
+        return Boolean(active && active.key === key && active.revision === revision && instance.isConnected && active.execution?.current() !== false);
     }
 
     private writeSlicesFromEvent(
@@ -8917,6 +8922,8 @@ export class CemElementRuntime {
         nativeValue?: NativeCemValue,
     ): void {
         if (isCemParameterEvent(event)) return;
+        try { if (applicationResources(instance)?.executionEpoch().current() === false) return; }
+        catch { return; }
         const island = this.ensureDataIsland(instance);
         const state = this.ensureInstanceState(instance, compiled, island);
         const sliceValue = nativeValue ? null : evaluateSliceEventValue(expression, event, state.slices);

@@ -12,6 +12,7 @@ export interface CemApplicationCommandRoute {
 interface ServiceCall {
     readonly invocationId: string;
     readonly parameters: Parameters;
+    readonly signal: AbortSignal;
     current(): boolean;
     forward(route: CemApplicationCommandRoute, parameters?: Parameters): Promise<Result>;
 }
@@ -58,7 +59,7 @@ interface Edge {
 }
 
 const denied = () => new DOMException('Application command unavailable', 'NotAllowedError');
-interface Crossing { path: Resources[]; current(): boolean }
+interface Crossing { path: Resources[]; current(): boolean; signal?: AbortSignal }
 interface CommandHost {
     edges: WeakMap<CemApplicationCommandRoute, Edge>;
     registrations: WeakMap<Resources, Registration>;
@@ -81,13 +82,16 @@ async function deliver(host: CommandHost, edge: Edge | undefined, values: Parame
     const result = (status: Status) => Object.freeze({ invocationId, status });
     if (!edge?.endpoint || edge.source !== path.at(-1) || path.includes(edge.destination) || path.length > 8) return result('unavailable');
     let pending = true;
-    const current = () => pending && from.current() && edge.current();
+    const signals = [edge.source.executionEpoch().signal, edge.destination.executionEpoch().signal];
+    if (from.signal) signals.push(from.signal);
+    const signal = AbortSignal.any(signals);
+    const current = () => pending && !signal.aborted && from.current() && edge.current();
     if (!current()) return result('unavailable');
     try {
         const parameters = parametersFor(values, edge.endpoint.schema);
         if (!parameters || !current()) return result('unavailable');
-        const next = { path: [...path, edge.destination], current };
-        const call = Object.freeze({ invocationId: crypto.randomUUID(), current, parameters,
+        const next = { path: [...path, edge.destination], current, signal };
+        const call = Object.freeze({ invocationId: crypto.randomUUID(), current, parameters, signal,
             forward: (route: CemApplicationCommandRoute, args: Parameters = {}) => deliver(host, host.edges.get(route), args, next),
         });
         // Synchronous reentry is part of this invocation. Async forwarding retains its own path.
@@ -95,7 +99,13 @@ async function deliver(host: CommandHost, edge: Edge | undefined, values: Parame
         let work: Status | Promise<Status>;
         try { host.crossing = next; work = edge.endpoint.run(call); }
         finally { host.crossing = previous; }
-        const status = await work;
+        const status = await new Promise<Status>((resolve, reject) => {
+            const stop = () => resolve('unavailable');
+            if (signal.aborted) stop();
+            else signal.addEventListener('abort', stop, { once: true });
+            // Consume late settlement so a stopped service cannot report into the new epoch.
+            void Promise.resolve(work).then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
+        });
         if (!current()) return result('unavailable');
         return result(status === 'succeeded' || status === 'unavailable' ? status : 'failed');
     } catch { return result(current() ? 'failed' : 'unavailable'); }
@@ -169,17 +179,17 @@ function commandManager(host: CommandHost, parent: Resources) {
             if (!child || (command !== 'app.close' && (!child.resources.live() || !child.ancestorsRunning()))) return false;
             switch (command) {
                 case 'app.close':
-                    children.delete(id); child.closed = true;
+                    children.delete(id); child.closed = true; child.resources.setExecutionRunning(false);
                     child.exports.clear(); child.services.clear(); child.unlink(); child.advance();
                     if (selected === id) selected = undefined;
                     break;
                 case 'app.pause':
-                    if (!child.paused) { child.paused = true; child.advance(); }
+                    if (!child.paused) { child.paused = true; child.resources.setExecutionRunning(false); child.advance(); }
                     if (selected === id) selected = undefined;
                     break;
                 case 'app.start':
                 case 'app.activate':
-                    if (child.paused) { child.paused = false; child.advance(); }
+                    if (child.paused) { child.paused = false; child.resources.setExecutionRunning(true); child.advance(); }
                     if (command === 'app.activate') selected = id;
                     break;
                 default: return false;
@@ -227,7 +237,7 @@ function commandManager(host: CommandHost, parent: Resources) {
                 unlink() { for (const ancestor of ancestors) ancestor.slot.listeners.delete(parentChanged); },
             };
             for (const ancestor of ancestors) ancestor.slot.listeners.add(parentChanged);
-            children.set(id, child); slot.child = child; child.advance();
+            children.set(id, child); slot.child = child; resources.setExecutionRunning(true); child.advance();
             function grant(table: Map<string, Endpoint>, name: string, schema: Schema, run: Endpoint['run']) {
                 if (!child.running() || !name || table.has(name) || typeof run !== 'function' ||
                     Object.values(schema).some(type => !['string', 'number', 'boolean'].includes(type))) throw denied();
@@ -239,8 +249,8 @@ function commandManager(host: CommandHost, parent: Resources) {
                 const endpoint = child.running() ? table.get(name) : undefined;
                 const epoch = child.epoch;
                 return pin(host, { source: upward ? resources : parent, destination: upward ? parent : resources, endpoint,
-                    current: () => child.running() && child.epoch === epoch && commandLocaleAvailable(parent) &&
-                        commandLocaleAvailable(resources) && table.get(name) === endpoint });
+                    current: () => child.running() && child.epoch === epoch && resources.executionEpoch().current() &&
+                        commandLocaleAvailable(parent) && commandLocaleAvailable(resources) && table.get(name) === endpoint });
             }
             return {
                 exportCommand: (name: string, schema: Schema, run: Endpoint['run']) => grant(child.exports, name, schema, run),

@@ -1,3 +1,4 @@
+import { applicationResources } from './application-resources.js';
 import { isCemParameterEvent } from './command-parameters.js';
 import type { CemElementRuntime } from './cem-elements.js';
 import type { CemCheckpointOperation } from './checkpoint-publication.js';
@@ -66,7 +67,7 @@ export function bindCemHostCommands(element: Element, options: {
     const report = (error: unknown) => { if (active) options.report(error); };
 
     const invoke = (event: Event) => {
-        if (!current() || event.defaultPrevented || isCemParameterEvent(event)) return;
+        if (!active || !element.isConnected || event.defaultPrevented || isCemParameterEvent(event)) return;
         let control: Element | undefined;
         for (const target of event.composedPath()) {
             if (target === element) break;
@@ -84,6 +85,11 @@ export function bindCemHostCommands(element: Element, options: {
         if (!command) return;
         const handler = commands.get(command);
         if (!handler || control.hasAttribute('disabled')) return;
+        let execution;
+        try { execution = applicationResources(control)?.executionEpoch(); }
+        catch { event.preventDefault(); return; }
+        if (execution?.current() === false) { event.preventDefault(); return; }
+        if (!current()) return;
         const commandControl = control;
         const anchor = event.type === 'click' ? event.composedPath().find((target): target is Element =>
             isDomInstance(target, 'Element') && commandControl.contains(target) && target.matches('a[href], area[href]')) : undefined;
@@ -99,7 +105,7 @@ export function bindCemHostCommands(element: Element, options: {
             const value = event.type === 'cem-tree-activate' || event.type === 'cem-tree-toggle' || event.type === 'cem-disclosure-toggle' || event.type === 'cem-tab' || event.type === 'cem-preview-navigate' ? activationValue(event) : controlValue(event.target, control) ?? (anchor ? control.getAttribute('value') ?? anchor.getAttribute('href') : null);
             // Input capture (FormData listeners, custom control getters or
             // payload proxy traps) can revoke authority before delivery.
-            if (!current() || !element.contains(control) || options.ownsControl?.(control) === false
+            if (!current() || execution?.current() === false || !element.contains(control) || options.ownsControl?.(control) === false
                 || event.defaultPrevented && event.type !== 'submit'
                 || control.hasAttribute('disabled') || commands.get(command) !== handler
                 || binding(control, event.type) !== command) return;
@@ -113,7 +119,7 @@ export function bindCemHostCommands(element: Element, options: {
             // same trusted event stack as the native control activation.
             const result = handler(request);
             if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
-                void Promise.resolve(result).then(() => { if (active) operation?.acknowledge(); }, report);
+                void Promise.resolve(result).then(() => { if (active) operation?.acknowledge(); }, error => { if (execution?.current() !== false) report(error); });
             } else if (active) operation?.acknowledge();
         } catch (error) {
             report(error);

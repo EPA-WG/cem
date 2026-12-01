@@ -372,12 +372,19 @@ for the current native work and the conditional diagnostic items on recurrence.
     Verified with cross-origin iframes in Chromium and Firefox using
     `nx run cem-elements:test:application-isolation`.
     [Grant contract](cem-application-api-firewall-design.md#cross-origin-provider-grant-contract)
-  - [ ] Verify ancestor stop fences. Pause a container while a descendant has
-    pending work, then verify descendant command routes and guarded services stay
-    fenced until the correct app epoch is ready. Cover light DOM and same-origin
-    iframes in Chromium and Firefox.
+  - [x] Verify ancestor stop fences. A container pause retires descendants' command
+    routes, browser service handles, subscriptions and network leases. The fixture
+    covers late command and HTTP replies, WebSocket closure, IndexedDB rollback,
+    a child that stays independently paused, and a current-epoch locale barrier
+    before fresh access. Verified in Chromium and Firefox in light DOM and
+    same-origin iframes with `nx run cem-elements:test:application-isolation`.
+    [Stop and resume contract](../packages/cem-components/docs/application.md#ancestor-stops-for-guarded-services)
+  - [ ] Verify portable application save/load/clone. Restore portable state under a
+    fresh epoch, preserve the original identity on load, and verify a clone has
+    independent instance identity and storage. Reject stale handles and invocations.
+    [Instance identity, save, load, clone and offload](../packages/cem-components/docs/application.md#instance-identity-save-load-clone-and-offload)
   - The two-editor Save As gate also covers grant revocation and receipts after editor
-    replacement. Portable save/load/clone and physical offload remain open.
+    replacement. Physical offload remains open.
     [Implementation order](../packages/cem-components/docs/application.md#missing-capabilities-and-implementation-order)
 
 - [x] **Deliver versioned localized text resources.** Pin the v1 message vocabulary,

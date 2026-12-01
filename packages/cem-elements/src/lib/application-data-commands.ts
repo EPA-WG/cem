@@ -134,7 +134,7 @@ export function bindCemApplicationDataCommands(application: Element, view: Eleme
         try { return applicationResources(node) === owner; }
         catch { return false; }
     }
-    const current = () => active && owner.live() && owns(view) && commandLocaleAvailable(owner) && (options.admission?.running() ?? true);
+    const current = () => active && owner.executionEpoch().current() && owns(view) && commandLocaleAvailable(owner) && (options.admission?.running() ?? true);
     function publish(invocationId: string, status: Status) {
         if (!current()) return;
         try { options.result(Object.freeze({ invocationId, status })); } catch { /* An observer cannot resettle a command. */ }
@@ -143,6 +143,7 @@ export function bindCemApplicationDataCommands(application: Element, view: Eleme
     for (const [name, handler] of handlers) commands[name] = async request => {
         const invocationId = crypto.randomUUID();
         const epoch = options.admission?.epoch;
+        const execution = owner.executionEpoch();
         let status: Status = 'unavailable';
         try {
             const parameters = decode(request, handler.fields);
@@ -154,7 +155,7 @@ export function bindCemApplicationDataCommands(application: Element, view: Eleme
             const name = (error as DOMException | null)?.name;
             status = name === 'NotAllowedError' || name === 'InvalidStateError' || name === 'AbortError' ? 'unavailable' : 'failed';
         }
-        if (options.admission?.epoch === epoch) publish(invocationId, status);
+        if (execution.current() && options.admission?.epoch === epoch) publish(invocationId, status);
     };
     const unbind = bindCemHostCommands(view, { commands, current, ownsControl: owns, report: () => {
         publish(crypto.randomUUID(), 'failed');

@@ -1,3 +1,4 @@
+import { commandLocaleAvailable } from './command-locale-publication.js';
 import { connectProvider, offerProvider, providerOrigin, type ProviderCall, type ProviderOperation } from './internal/runtime-support/cross-origin-provider.js';
 import { ApplicationStoragePolicy } from './internal/runtime-support/application-storage-policy.js';
 import { databaseLifecycle, type DatabaseAdmission } from './internal/runtime-support/application-database-lifecycle.js';
@@ -93,7 +94,7 @@ interface DatabaseProvider {
 }
 
 interface DatabaseBinding {
-    readonly database: CemApplicationIndexedDatabase;
+    readonly database: () => CemApplicationIndexedDatabase;
     readonly provider: DatabaseProvider;
     readonly stores: readonly string[];
     readonly layers: readonly ApplicationDatabaseLayer[];
@@ -103,17 +104,76 @@ interface DatabaseBinding {
     current(): boolean;
 }
 
+interface ApplicationEpoch {
+    readonly signal: AbortSignal;
+    readonly restarted: boolean;
+    current(): boolean;
+}
+
+function requireEpoch(epoch: ApplicationEpoch) {
+    if (!epoch.current()) throw new DOMException('Application execution is unavailable', 'InvalidStateError');
+}
+
+/** Keep a provider grant across stops while expiring every issued access handle. */
+function epochService<T>(owner: ApplicationResources, signal: AbortSignal | undefined,
+    bind: (epoch: ApplicationEpoch, signal: AbortSignal) => T): () => T {
+    let cached: { epoch: ApplicationEpoch; handle: T } | undefined;
+    return () => {
+        const epoch = owner.executionEpoch();
+        requireEpoch(epoch);
+        if (cached?.epoch !== epoch) cached = { epoch, handle: bind(epoch, signal ? AbortSignal.any([signal, epoch.signal]) : epoch.signal) };
+        return cached.handle;
+    };
+}
+
 class ApplicationResources {
-    private readonly stores = new Map<'local' | 'session', ResourceStorage>();
+    private readonly stores = new Map<'local' | 'session', () => ResourceStorage>();
+    private execution = new AbortController();
+    private readonly executionListeners = new Set<() => void>();
+    private restarted = false;
+    private inherited?: ApplicationEpoch;
+    private effective?: { local: AbortController; epoch: ApplicationEpoch };
+
+    setExecutionRunning(running: boolean) {
+        if (running === !this.execution.signal.aborted) return;
+        if (running) { this.restarted = true; this.execution = new AbortController(); }
+        else this.execution.abort();
+        for (const listener of this.executionListeners) listener();
+    }
+
+    watchExecution(listener: () => void) {
+        const owners: ApplicationResources[] = [];
+        for (let owner: ApplicationResources | null = this; owner; owner = owner.parent) {
+            owners.push(owner);
+            owner.executionListeners.add(listener);
+        }
+        return () => { for (const owner of owners) owner.executionListeners.delete(listener); };
+    }
+
+    executionEpoch(): ApplicationEpoch {
+        const parent = this.parent?.executionEpoch(), local = this.execution;
+        if (this.effective?.local !== local || this.inherited !== parent) {
+            this.inherited = parent;
+            const signal = parent ? AbortSignal.any([parent.signal, local.signal]) : local.signal;
+            const restarted = this.restarted || !!parent?.restarted;
+            let ready = !restarted;
+            this.effective = { local, epoch: { signal, restarted, current: () => {
+                if (signal.aborted || this.execution !== local || !this.live() || (parent && !parent.current())) return false;
+                ready ||= commandLocaleAvailable(this, signal);
+                return ready;
+            } } };
+        }
+        return this.effective.epoch;
+    }
     private writerId?: string;
     get sharedWriterId(): string { return this.writerId ??= crypto.randomUUID(); }
     private readonly sessionProviders = new Map<string, SharedStoreProvider>();
-    readonly sharedStores = new Map<string, { issuer: ApplicationResources; store: CemApplicationSharedStore; lifetime: AbortController }>();
+    readonly sharedStores = new Map<string, { issuer: ApplicationResources; store: () => CemApplicationSharedStore; lifetime: AbortController }>();
 
     private readonly jars = new Map<string, ReturnType<typeof createCookieJar>>();
-    readonly cacheGrants = new Map<string, { cache: CemApplicationCache; lifetime: AbortController }>();
+    readonly cacheGrants = new Map<string, { cache: () => CemApplicationCache; lifetime: AbortController }>();
     readonly databaseGrants = new Map<string, DatabaseBinding>();
-    readonly cookieGrants = new Map<string, { jar: CemApplicationCookieJar; lifetime: AbortController }>();
+    readonly cookieGrants = new Map<string, { jar: () => CemApplicationCookieJar; lifetime: AbortController }>();
 
     cookieProvider(id: string) {
         let jar = this.jars.get(id);
@@ -122,25 +182,28 @@ class ApplicationResources {
     }
 
     private readonly groups = new Map<string, BrowserGroup>();
-    private readonly privateLocation?: ApplicationLocation;
-    private sharedLocation?: { signal: AbortSignal; view: ApplicationLocation };
-    private readonly sharedStorageViews = new Map<'local' | 'session', { signal: AbortSignal; view: ResourceStorage }>();
+    private readonly privateLocation?: () => ApplicationLocation;
+    private sharedLocation?: { signal: AbortSignal; view: () => ApplicationLocation };
+    private readonly sharedStorageViews = new Map<'local' | 'session', { signal: AbortSignal; view: () => ResourceStorage }>();
 
     constructor(readonly document: Document, readonly parent: ApplicationResources | null,
         readonly path: readonly Segment[], readonly policy: ApplicationBrowserPolicy, pageApp: boolean,
         readonly live: () => boolean) {
-        if (!(pageApp && policy.pageProjection)) this.privateLocation = bindLocation(
-            new LogicalLocation(initialAddress(document)), true, () => live() && policy.isPrivate('location'));
+        if (!(pageApp && policy.pageProjection)) {
+            const location = new LogicalLocation(initialAddress(document));
+            this.privateLocation = epochService(this, undefined, (epoch, signal) =>
+                bindLocation(location, true, () => epoch.current() && policy.isPrivate('location'), signal));
+        }
     }
 
     get location(): ApplicationLocation | undefined {
         const binding = this.policy.resolve('location');
-        if (!binding) return this.privateLocation;
+        if (!binding) { requireEpoch(this.executionEpoch()); return this.privateLocation?.(); }
         const signal = binding.signal;
         if (this.sharedLocation?.signal !== signal) this.sharedLocation = { signal,
-            view: bindLocation(binding.group.location, binding.grant.location === 'read-write',
-                () => this.live() && binding.current(), signal) };
-        return this.sharedLocation.view;
+            view: epochService(this, signal, (epoch, accessSignal) => bindLocation(binding.group.location,
+                binding.grant.location === 'read-write', () => epoch.current() && binding.current(), accessSignal)) };
+        return this.sharedLocation.view();
     }
 
     browserGroup(id: string): BrowserGroup {
@@ -184,21 +247,21 @@ class ApplicationResources {
             const signal = binding.signal;
             let cached = this.sharedStorageViews.get(kind);
             if (cached?.signal !== signal) {
-                cached = { signal, view: bindGroupStorage(binding.group.storage(kind),
-                    binding.grant[family] === 'read-write', () => this.live() && binding.current(),
-                    [...(binding.storageLayers[family] ?? []), ...this.policy.storage.filters(family)], signal) };
+                cached = { signal, view: epochService(this, signal, (epoch, accessSignal) => bindGroupStorage(binding.group.storage(kind),
+                    binding.grant[family] === 'read-write', () => epoch.current() && binding.current(),
+                    [...(binding.storageLayers[family] ?? []), ...this.policy.storage.filters(family)], accessSignal)) };
                 this.sharedStorageViews.set(kind, cached);
             }
-            return cached.view;
+            return cached.view();
         }
         let store = this.stores.get(kind);
         if (!store) {
-            const current = () => this.live() && this.policy.isPrivate(family);
-            const provider = this.partition(kind, JSON.stringify(this.path), current);
-            store = bindGroupStorage(provider, true, current, this.policy.storage.filters(family));
+            const provider = this.partition(kind, JSON.stringify(this.path), this.live);
+            store = epochService(this, undefined, (epoch, signal) =>
+                bindGroupStorage(provider, true, () => epoch.current() && this.policy.isPrivate(family), this.policy.storage.filters(family), signal));
             this.stores.set(kind, store);
         }
-        return store;
+        return store();
     }
 
     private partition(kind: 'local' | 'session', namespace: string, live: () => boolean) {
@@ -290,7 +353,8 @@ export function grantCemApplicationCache(owner: Element, recipient: Element,
     const name = 'cem.application.cache/1:' + JSON.stringify([issuer.path, cache]);
     const lifetime = new AbortController();
     const live = () => target.live() && issuer.live() && target.cacheGrants.get(scope)?.cache === binding;
-    const binding: CemApplicationCache = bindApplicationCache(factory, name, cache, layers, live, lifetime.signal);
+    const binding: () => CemApplicationCache = epochService(target, lifetime.signal, (epoch, signal) =>
+        bindApplicationCache(factory, name, cache, layers, () => live() && epoch.current(), signal));
     const prior = target.cacheGrants.get(scope);
     target.cacheGrants.set(scope, { cache: binding, lifetime });
     prior?.lifetime.abort();
@@ -301,7 +365,7 @@ export function grantCemApplicationCache(owner: Element, recipient: Element,
 }
 
 export function getCemApplicationCache(application: Element, scope: string): CemApplicationCache {
-    return requireApplication(application).cacheGrants.get(scope)?.cache ?? denyCache();
+    return requireApplication(application).cacheGrants.get(scope)?.cache() ?? denyCache();
 }
 
 function databaseName(issuer: ApplicationResources, database: string) {
@@ -342,9 +406,12 @@ function installDatabaseGrant(target: ApplicationResources, scope: string, store
     let binding: DatabaseBinding;
     const current = () => !signal.aborted && target.live() && issuerLive() && target.databaseGrants.get(scope) === binding;
     const admission = provider.admission ?? databaseLifecycle(provider.window, provider.name).admit(current);
-    const { keys: _keys, ...methods } = bindApplicationDatabase(provider.window.indexedDB,
-        provider.name, provider.definition, layers, current, signal, admission);
-    binding = { database: Object.freeze(methods), provider: { ...provider, admission }, stores, layers, ceiling,
+    const database = epochService(target, signal, (epoch, accessSignal) => {
+        const { keys: _keys, ...methods } = bindApplicationDatabase(provider.window.indexedDB,
+            provider.name, provider.definition, layers, () => current() && epoch.current(), accessSignal, admission);
+        return Object.freeze(methods);
+    });
+    binding = { database, provider: { ...provider, admission }, stores, layers, ceiling,
         signal, current, revoke: () => lifetime.abort() };
     const prior = target.databaseGrants.get(scope);
     target.databaseGrants.set(scope, binding);
@@ -402,7 +469,7 @@ export function getCemApplicationIndexedDatabase(application: Element, scope: st
     const remote = providerConnections.get(application)?.get(providerKey('indexed-db', scope));
     if (remote) return remote.facade as CemApplicationIndexedDatabase;
     const binding = requireApplication(application).databaseGrants.get(scope);
-    return binding?.current() ? binding.database : denyDatabase();
+    return binding?.current() ? binding.database() : denyDatabase();
 }
 
 /** Trusted host admission of one memory-backed cookie jar. An alias is local to the recipient. */
@@ -418,7 +485,7 @@ export function grantCemApplicationCookieJar(owner: Element, recipient: Element,
     const provider = issuer.cookieProvider(jarId);
     const lifetime = new AbortController();
     const live = () => target.live() && issuer.live() && target.cookieGrants.get(scope)?.jar === jar;
-    const jar: CemApplicationCookieJar = provider.bind(layers, live, lifetime.signal);
+    const jar: () => CemApplicationCookieJar = epochService(target, lifetime.signal, (epoch, signal) => provider.bind(layers, () => live() && epoch.current(), signal));
     const prior = target.cookieGrants.get(scope);
     target.cookieGrants.set(scope, { jar, lifetime });
     prior?.lifetime.abort();
@@ -435,7 +502,7 @@ export function seedCemApplicationCookie(owner: Element, jarId: string, cookie: 
 }
 
 export function getCemApplicationCookieJar(application: Element, scope: string): CemApplicationCookieJar {
-    return requireApplication(application).cookieGrants.get(scope)?.jar ?? denyCookie();
+    return requireApplication(application).cookieGrants.get(scope)?.jar() ?? denyCookie();
 }
 
 function browserServiceChild(owner: Element, recipient: Element) {
@@ -488,13 +555,15 @@ export function applicationNetworkLease(consumer: Element) {
     if (!owner) return null;
     const grant = owner.policy.network.binding;
     if (!grant) return denyNetwork();
-    const ownsConsumer = () => consumer.isConnected && applicationResources(consumer) === owner;
+    const epoch = owner.executionEpoch();
+    const signal = AbortSignal.any([grant.signal, epoch.signal]);
+    const ownsConsumer = () => epoch.current() && consumer.isConnected && applicationResources(consumer) === owner;
     const current = () => {
-        grant.signal.throwIfAborted();
+        signal.throwIfAborted();
         if (!ownsConsumer()) denyNetwork();
     };
     current();
-    return { signal: grant.signal, current, ownsConsumer,
+    return { signal, current, ownsConsumer,
         check(url: URL, method: string, credentials: RequestCredentials, following = false, transport: 'http' | 'websocket' = 'http') {
             current();
             checkNetwork(grant, { url, method, credentials, transport }, following);
@@ -550,9 +619,10 @@ export function grantCemApplicationSharedStore(owner: Element, recipient: Elemen
     const provider = issuer.sharedProvider(kind, storeId);
     const bound = () => target.sharedStores.get(scope)?.store === store;
     const lifetime = new AbortController();
-    const store: CemApplicationSharedStore = bindSharedStore(provider,
-        { read, write, subscribe, scope, writer: target.sharedWriterId, signal: lifetime.signal },
-        keys && new Set(keys), () => bound() && target.live() && issuer.live(), layers);
+    const keySet = keys && new Set(keys);
+    const store: () => CemApplicationSharedStore = epochService(target, lifetime.signal, (epoch, signal) => bindSharedStore(provider,
+        { read, write, subscribe, scope, writer: target.sharedWriterId, signal },
+        keySet, () => bound() && epoch.current() && issuer.live(), layers));
     target.sharedStores.set(scope, { issuer, store, lifetime });
     current?.lifetime.abort();
     return Object.freeze({ revoke() {
@@ -567,7 +637,7 @@ export function getCemApplicationSharedStore(application: Element, scope: string
     if (remote) return remote.facade as CemApplicationSharedStore;
     const binding = requireApplication(application).sharedStores.get(scope);
     if (!binding) throw new DOMException('Shared store scope has no grant', 'NotAllowedError');
-    return binding.store;
+    return binding.store();
 }
 
 /** Resolve a store for a host-admitted service at the application boundary.
@@ -648,7 +718,8 @@ export function grantCemApplicationCrossOriginProvider(owner: Element, frame: HT
     const { api, recipient, scope } = definition;
     const origin = providerOrigin(definition.origin);
     const view = frame.ownerDocument.defaultView;
-    const current = () => issuer.live() && frame.isConnected && frame.ownerDocument === issuer.document
+    const epoch = issuer.executionEpoch();
+    const current = () => epoch.current() && frame.isConnected && frame.ownerDocument === issuer.document
         && nearest(frame.parentElement, issuer.document) === owner;
     if (frame.localName !== 'iframe' || !view || view !== globalThis.window || !frame.contentWindow || !current() || origin === view.origin ||
         !bridgeName(recipient) || !bridgeName(scope)) throw bridgeDenied();
@@ -665,7 +736,7 @@ export function grantCemApplicationCrossOriginProvider(owner: Element, frame: HT
             const database = bindApplicationDatabase(window.indexedDB, name, schema, [...layers, ...policy.filters],
                 () => databaseCurrent() && !signal.aborted, signal, admission);
             return providerMethods(database, databaseMethods);
-        }, upstream.signal);
+        }, AbortSignal.any([upstream.signal, epoch.signal]));
     }
     if (api !== 'named-store') throw bridgeDenied();
     const { kind = 'local', storeId, keys, read, write, subscribe = false } = snapshotSharedStoreGrant(definition);
@@ -691,7 +762,7 @@ export function grantCemApplicationCrossOriginProvider(owner: Element, frame: HT
             subscriptions.delete(id);
         });
         return methods;
-    });
+    }, epoch.signal);
 }
 
 function providerFacade<K extends string>(call: ProviderCall, methods: readonly K[]) {

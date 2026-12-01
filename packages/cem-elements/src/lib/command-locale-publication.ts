@@ -22,8 +22,8 @@ export function commandLocalePublication(owner: LocalizedOwner) {
     return owner[localeSlot] ??= new CommandLocalePublication();
 }
 
-export function commandLocaleAvailable(owner: LocalizedOwner) {
-    return owner[localeSlot]?.available() ?? true;
+export function commandLocaleAvailable(owner: LocalizedOwner, epoch?: AbortSignal) {
+    return owner[localeSlot]?.available(epoch) ?? true;
 }
 
 export function commandLocaleLifecycleChanged(owner: LocalizedOwner) {
@@ -33,11 +33,11 @@ export function commandLocaleLifecycleChanged(owner: LocalizedOwner) {
 }
 
 export class CommandLocalePublication {
-    private admitted?: () => boolean;
+    private admitted?: { current(): boolean; epoch: AbortSignal };
     private participants = new Set<Participant>();
     onJoin?: () => void;
 
-    available() { return this.admitted?.() ?? false; }
+    available(epoch?: AbortSignal) { return !!this.admitted && (!epoch || this.admitted.epoch === epoch) && this.admitted.current(); }
 
     register(projection: LocaleCommandParticipant) {
         const entry = { projection, lifetime: new AbortController() };
@@ -51,7 +51,7 @@ export class CommandLocalePublication {
     }
 
     fence() { this.admitted = undefined; this.notify(); }
-    commit(current: () => boolean) { this.admitted = current; this.notify(); }
+    commit(current: () => boolean, epoch: AbortSignal) { this.admitted = { current, epoch }; this.notify(); }
     notify() { for (const { projection } of this.participants) projection.changed(); }
 
     prepare(publication: LocaleCommandPublication) {

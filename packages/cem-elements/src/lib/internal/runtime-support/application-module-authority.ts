@@ -3,19 +3,29 @@ import { denyNetwork } from './application-network-policy.js';
 
 const unscoped = {};
 const pairs = new WeakMap<object, WeakMap<object, object>>();
+const leases = new WeakMap<AbortSignal, WeakMap<object, object>>();
+
+function epochKey(epoch: AbortSignal, grant: object) {
+    let grants = leases.get(epoch);
+    if (!grants) leases.set(epoch, grants = new WeakMap());
+    let key = grants.get(grant);
+    if (!key) grants.set(grant, key = {});
+    return key;
+}
 
 export function snapshotApplicationNetwork(element: Element) {
     const owner = applicationResources(element);
     const grant = owner?.policy.network.binding;
+    const epoch = owner?.executionEpoch();
     const document = element.ownerDocument;
     const sameOwner = () => element.ownerDocument === document && applicationResources(element) === owner
-        && (!owner || element.isConnected);
+        && (!owner || (element.isConnected && !epoch?.signal.aborted));
     const owns = () => sameOwner() && owner?.policy.network.binding === grant;
     const current = () => {
         grant?.signal.throwIfAborted();
-        if (!owns()) denyNetwork();
+        if (!owns() || epoch?.current() === false) denyNetwork();
     };
-    return { key: grant?.signal ?? owner ?? unscoped, scoped: !!owner, sameOwner, owns, current,
+    return { key: epoch && owner ? epochKey(epoch.signal, grant?.signal ?? owner) : unscoped, scoped: !!owner, sameOwner, owns, current,
         transport() { current(); return applicationNetworkLease(element); } };
 }
 

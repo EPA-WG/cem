@@ -944,6 +944,33 @@ runtime generation and admission epoch; check them plus app/ancestor running
 state immediately before execution/publication. Retained parked work needs
 explicit re-admission under the current epoch; never revive an old callback token.
 
+### Ancestor stops for guarded services
+
+The command manager closes execution admission synchronously for the stopped
+app. Descendant command routes and guarded services inherit that stop through
+logical application ownership, including same-origin iframe placements and
+unmanaged descendants. Each issued service handle, subscription, network
+lease, and pending command retains its original execution epoch. Stopping an
+ancestor cancels that epoch. Network leases abort, sockets close, and
+uncommitted IndexedDB writes roll back. Late results and callbacks are
+discarded. Trusted command services receive a cancellation signal and can
+also check whether their invocation is current before an effect.
+
+The surviving container retains the provider configuration and committed
+data. On resume, acquire service handles, subscriptions and command routes
+again. A resumed epoch waits for its app's configured locale publication and
+for enclosing readiness. A child that was independently paused stays paused.
+Subscriptions start from the current state and do not replay changes from
+the stop interval. Committed effects remain authoritative for the host's
+receipt reconciliation. An ancestor stop retires cross-origin provider
+offers and connections, which require a fresh offer upon resume.
+
+The browser checks cover the managed command route, declarative host
+dispatch, private storage and location, shared-store subscriptions,
+IndexedDB, Cache Storage, cookie jars, HTTP and WebSocket. Whole-runtime
+quiescence and physical offload remain separate lifecycle work.
+[Verification checklist](../../../docs/todo.md#cem-application-acceptance)
+
 Priority is cooperative. Active interactive work is scheduled ahead of other
 running app work; bounded quotas and yielding prevent starvation. Native result
 bytes/order must not depend on scheduling priority. Browser task scheduling is

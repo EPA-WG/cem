@@ -169,7 +169,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         return !options.manager || (options.manager.ownsChrome(menuButton) && options.manager.ownsChrome(menuItem));
     }
     function dispatchAvailable(mount: Mount) {
-        return !publishing && (!mount.application || commandLocaleAvailable(mount.application)) &&
+        return !publishing && (!mount.application || (mount.application.executionEpoch().current() && commandLocaleAvailable(mount.application))) &&
             (!mount.locale || (mount.localized !== undefined && mount.localized.epoch === mount.managed?.epoch));
     }
     function eligible(mount?: Mount): mount is Mount {
@@ -267,7 +267,8 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             return false;
         }
         const appEpoch = mount.managed?.epoch;
-        const admitted = () => (!mount.managed || (mount.managed.running() && mount.managed.epoch === appEpoch)) && mount.live() && mount.allowed && mount.epoch === epoch && !disposed;
+        const execution = mount.application?.executionEpoch();
+        const admitted = () => (!execution || execution.current()) && (!mount.managed || (mount.managed.running() && mount.managed.epoch === appEpoch)) && mount.live() && mount.allowed && mount.epoch === epoch && !disposed;
         const guard = owner.guard;
         const canExecute = () => admitted() && dispatchAvailable(mount) && origin.current() && owner.guard === guard;
         const identity = Object.freeze({ invocationId, commandId: resource.id });

@@ -89,8 +89,8 @@ export async function verifyCrossApplication({ page, draft, dialog, destination,
         const calls = [], counts = { A: 0, B: 0 }, routes = {};
         const note = (name, call) => calls.push({ name, id: call.invocationId });
         for (const [id, member] of [['A', a], ['B', b]]) {
-            const state = storage(editors.get(id).application, 'session');
             member.exportCommand('edit.mark', { amount: 'number' }, call => {
+                const state = storage(editors.get(id).application, 'session');
                 note(id, call);
                 counts[id] = Number(state.getItem('mark')) + call.parameters.amount;
                 state.setItem('mark', String(counts[id]));

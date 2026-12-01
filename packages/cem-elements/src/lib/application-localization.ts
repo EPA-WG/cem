@@ -189,23 +189,28 @@ export function bindCemApplicationLocalization(root: Element, options: CemLocali
     const jobs = new Set<AbortController>();
     const views = new Set<CemLocalizedView>();
     const mounted = () => !disposed && owner.live() && root.ownerDocument === document && declaration.parentElement === root;
-    const running = () => mounted() && (admission?.running() ?? true);
+    const executionSignal = () => owner.executionEpoch().signal;
+    const running = () => mounted() && !executionSignal().aborted && (admission?.running() ?? true);
     const lookup = () => declaration.getAttribute('locate') || 'auto';
 
     async function prepare(request: string, token: number, job: AbortController): Promise<PreparedView> {
         const epoch = admission?.epoch;
-        const current = () => running() && epoch === admission?.epoch && !job.signal.aborted;
+        const execution = executionSignal();
+        const current = () => running() && execution === executionSignal() && epoch === admission?.epoch && !job.signal.aborted;
         const check = () => { if (!current()) throw fail('stale'); };
         check();
         if (jobs.size >= 16 || views.size >= 16) throw fail('view-limit');
         jobs.add(job);
         const handles = new Map<Catalog, number>();
+        const stop = () => job.abort();
         const release = () => {
+            execution.removeEventListener('abort', stop);
             jobs.delete(job);
             for (const id of handles.values()) disposeResourceCatalogV1(id);
             handles.clear();
         };
         job.signal.addEventListener('abort', release, { once: true });
+        execution.addEventListener('abort', stop, { once: true });
         try {
             const requested = options.override?.() ?? request;
             const chosen = requested === 'auto' ? options.environment?.() ?? [] : [requested];
@@ -284,15 +289,16 @@ export function bindCemApplicationLocalization(root: Element, options: CemLocali
         const cancelCatalog = () => catalogJob.abort();
         job.signal.addEventListener('abort', cancelCatalog, { once: true });
         const epoch = admission?.epoch;
+        const execution = executionSignal();
         const request = lookup();
         const format = declaration.getAttribute('format-locale');
         const token = ++generation;
         const current = () => running() && pending === job && !job.signal.aborted &&
-            epoch === admission?.epoch && request === lookup() && format === declaration.getAttribute('format-locale');
+            execution === executionSignal() && epoch === admission?.epoch && request === lookup() && format === declaration.getAttribute('format-locale');
         const admit = () => {
             const previous = publishedCommands;
             publishedCommands = job;
-            commands.commit(() => running() && epoch === admission?.epoch);
+            commands.commit(() => running() && epoch === admission?.epoch, execution);
             previous?.abort();
         };
         let prepared: PreparedView | undefined;
@@ -373,6 +379,7 @@ export function bindCemApplicationLocalization(root: Element, options: CemLocali
     });
     let unsubscribe: (() => void) | undefined;
     mountedRoot[localization] = dispose;
+    const unwatchExecution = owner.watchExecution(changed);
     commands.onJoin = changed;
     commands.fence();
     observer.observe(document, { subtree: true, childList: true, attributes: true });
@@ -387,6 +394,7 @@ export function bindCemApplicationLocalization(root: Element, options: CemLocali
     function dispose() {
         if (disposed) return;
         disposed = true;
+        unwatchExecution();
         commands.onJoin = undefined;
         commands.fence();
         delete mountedRoot[localization];

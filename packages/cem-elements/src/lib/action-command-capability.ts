@@ -1,3 +1,4 @@
+import { applicationResources } from './application-resources.js';
 import { applicationOwnsCommand } from './resource-command-binding.js';
 import type { CheckpointEndpoint } from './checkpoint-interactions.js';
 import { isDomInstance } from './dom-realm.js';
@@ -167,6 +168,12 @@ export const CEM_ACTION_COMMAND_CAPABILITY: CemProducedElementBehavior = {
             const button = control(host);
             if (!button || !button.contains(event.target as Node) || event.defaultPrevented || button.disabled) return;
             invocations.delete(button);
+            try {
+                if (applicationResources(host)?.executionEpoch().current() === false) {
+                    event.preventDefault();
+                    return;
+                }
+            } catch { event.preventDefault(); return; }
             if (applicationOwnsCommand(host)) return;
             const code = synchronize(host, false);
             if (code) {

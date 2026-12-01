@@ -452,6 +452,7 @@ export function bindApplicationDatabase(factory: IDBFactory, name: string, defin
                     request.onsuccess = () => { if (!live()) tx.abort(); };
                 }
             });
+            checkDelivery();
         },
     });
 }
