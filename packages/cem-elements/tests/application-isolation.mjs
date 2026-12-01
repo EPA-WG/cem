@@ -15,6 +15,7 @@ import { verifyApplicationCookies } from './application-cookies.mjs';
 import { verifyStorageFilters } from './application-storage-filters.mjs';
 import { verifyBrowserPolicy, verifyBrowserServiceDelegation } from './application-browser-policy.mjs';
 
+import { verifyApplicationOffload } from './application-offload.mjs';
 import { verifyPortableApplication } from './application-portable-state.mjs';
 import { verifyAncestorStop } from './ancestor-stop-fence.mjs';
 import { verifyLocalization } from './application-localization.mjs';
@@ -34,6 +35,7 @@ for (const engine of [chromium, firefox]) {
             const context = await browser.newContext();
             try {
                 await context.route(origin + '/**', serve);
+                await verifyApplicationOffload(context, origin, mode, mountEditor);
                 await verifyPortableApplication(context, origin, mode, mountEditor);
                 await verifyAncestorStop(context, origin, mode, mountEditor);
                 await verifyLocalization(context, origin, mode, mountEditor);

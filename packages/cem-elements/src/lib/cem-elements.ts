@@ -1,6 +1,6 @@
 import { applicationModuleAuthority, snapshotApplicationNetwork, type ApplicationModuleAuthority } from './internal/runtime-support/application-module-authority.js';
 import { applicationCssIsNetworkFree, checkApplicationAttribute, checkApplicationPreviewFrameAttribute, guardApplicationFrames, guardApplicationPlan } from './internal/runtime-support/application-publication-policy.js';
-import { applicationNetworkLease, applicationResources, resolveLocalStorage, type ApplicationLocation, type ResourceStorage } from './application-resources.js';
+import { applicationNetworkLease, applicationResources, resolveLocalStorage, trackApplicationExecutableOwner, type ApplicationLocation, type ResourceStorage } from './application-resources.js';
 import { isCemParameterElement, isCemParameterEvent } from './command-parameters.js';
 import { hostAttributeCommitControl, prepareHostAttributePublication, type NativeHostAttributeCommit, type PreparedHostAttributePublication } from './internal/runtime-support/host-attribute-publication.js';
 import { compiledDeclarationWork, readCompiledDeclarationAsset } from './compiled-declaration-assets.js';
@@ -636,6 +636,8 @@ export interface CemElementRuntimeOptions {
     /** Trusted opt-in host domain. Every client sharing a replaceable runtime
      * must use the same coordinator. Capture grants no restart authority. */
     checkpointPublication?: CemCheckpointPublicationCoordinator;
+    /** Trusted host selection of the app-specific coordinator before each owner connects. */
+    applicationCheckpointPublication?: (element: Element) => CemCheckpointPublicationCoordinator | undefined;
     /** Explicit complete host membership, including child previews. No automatic restart. */
     recoveryScope?: import('./internal/runtime-support/native-generation.js').CemNativeRecoveryScope;
     /** Host-only local source/placement authorization; default false, revocable through the runtime. */
@@ -1928,6 +1930,7 @@ export class CemElementRuntime {
     private readonly checkpointEventSequences = new WeakMap<HTMLElement, number>();
     private readonly checkpointPublishedTokens = new WeakMap<HTMLElement, number>();
     private readonly checkpointPublication?: CemCheckpointPublicationCoordinator;
+    private readonly applicationCheckpointPublication?: CemElementRuntimeOptions['applicationCheckpointPublication'];
     private readonly renderTokens = new WeakMap<HTMLElement, number>();
     private readonly renderSettled = new WeakMap<HTMLElement, Promise<void>>();
     private readonly queuedRenders = new WeakMap<HTMLElement, {
@@ -1940,6 +1943,7 @@ export class CemElementRuntime {
     /** Dedupes the async engine lowering of a legacy-xslt declaration across its instances. */
     private readonly legacyConversions = new WeakMap<CompiledDeclaration, Promise<void>>();
     private readonly checkpointNativeSources = new WeakMap<HTMLElement, readonly CemCheckpointNativeSourceProof[]>();
+    private readonly applicationExecutableOwners = new WeakMap<HTMLElement, () => void>();
     private readonly checkpointNativeInstances = new WeakMap<HTMLElement, () => void>();
     private readonly admittedModuleCompiles = new WeakMap<CompiledDeclaration, { identity: string; pending: Promise<ProcessingArtifactEntry> }>();
     private readonly processingArtifacts = new WeakMap<CompiledDeclaration, WeakMap<object, Promise<ProcessingArtifactEntry>>>();
@@ -2009,6 +2013,7 @@ export class CemElementRuntime {
         this.previewApplicationHost = options.previewApplicationHost;
         this.ssrCrossOriginReads = compileSsrCrossOriginReads(options.ssrCrossOriginReads);
         this.checkpointPublication = options.checkpointPublication;
+        this.applicationCheckpointPublication = options.applicationCheckpointPublication;
         this.ariaReferenceProfile = resolveAriaReferenceProfile(options.ariaReferenceProfile);
         this.declarationTag = options.declarationTag ?? DEFAULT_DECLARATION_TAG;
         this.declarationScopeOption = options.declarationScope;
@@ -2198,7 +2203,7 @@ export class CemElementRuntime {
         try { if (typeof input !== 'function') eager = snapshot(input); }
         catch (error) { return Promise.reject(error); }
         let releaseCheckpointAdmission: (() => void) | undefined;
-        try { releaseCheckpointAdmission = this.checkpointPublication?.admit(); }
+        try { releaseCheckpointAdmission = this.checkpointPublicationFor(declarationElement)?.admit(); }
         catch (error) { return Promise.reject(error); }
         this.registeredDeclarationElements.add(declarationElement);
         this.registrationOptions.set(declarationElement, options);
@@ -3068,7 +3073,7 @@ export class CemElementRuntime {
 
     /** Trusted capability hook. A serialized declaration cannot manufacture this authority. */
     suggestionsControllerInputsFor(instance: HTMLElement): CemSuggestionsControllerOptions | undefined {
-        return this.suggestionsControllerInputsOption?.(instance, this.checkpointPublication ? this.readInstanceSnapshot(instance) : this.snapshotInstance(instance));
+        return this.suggestionsControllerInputsOption?.(instance, this.checkpointPublicationFor(instance) ? this.readInstanceSnapshot(instance) : this.snapshotInstance(instance));
     }
 
     /** Explicit host policy. Disabling synchronously revokes affected local controllers and claims. */
@@ -3086,7 +3091,7 @@ export class CemElementRuntime {
         if (!this.localSuggestionsEnabled || compiled.mode !== 'cem-ml' || compiled.declarationScope.disposed) return undefined;
         const payload = directIslandSection(this.ensureDataIsland(instance), DATA_ISLAND_SECTIONS.payload);
         const optionsSources = [...(payload?.children ?? [])].filter(child => child.getAttribute('slot') === 'options');
-        return { snapshot: this.checkpointPublication ? this.readInstanceSnapshot(instance) : this.snapshotInstance(instance), owner: this.processingHost(compiled), limits: this.nativeValueLimits, optionsSources, labelSources: [...(payload?.children ?? [])].filter(child => ['option', 'group-label'].includes(child.getAttribute('slot') ?? '')), sourceRoot: payload ?? undefined,
+        return { snapshot: this.checkpointPublicationFor(instance) ? this.readInstanceSnapshot(instance) : this.snapshotInstance(instance), owner: this.processingHost(compiled), limits: this.nativeValueLimits, optionsSources, labelSources: [...(payload?.children ?? [])].filter(child => ['option', 'group-label'].includes(child.getAttribute('slot') ?? '')), sourceRoot: payload ?? undefined,
             ownsEditor: editor => this.initializedInstances.has(editor) && !!this.declarationForInstance(editor),
             current: () => this.localSuggestionsEnabled && instance.isConnected && !compiled.declarationScope.disposed
                 && this.declarationForInstance(instance) === compiled,
@@ -3131,7 +3136,7 @@ export class CemElementRuntime {
             }
         }
         if (changed) this.checkpointOwners.get(instance)?.owner.invalidate();
-        if (changed && options.render === false && this.checkpointPublication && [CEM_PLAINTEXT_EDITOR_CAPABILITY, CEM_FORM_CONTROL_CAPABILITY].includes(compiled.behavior!)) {
+        if (changed && options.render === false && this.checkpointPublicationFor(instance) && [CEM_PLAINTEXT_EDITOR_CAPABILITY, CEM_FORM_CONTROL_CAPABILITY].includes(compiled.behavior!)) {
             // Native text edits normally avoid template work. An opted-in
             // checkpoint needs a fresh acknowledged revision of those slices.
             queueMicrotask(() => { if (instance.isConnected && !compiled.declarationScope.disposed) this.renderInstance(instance, compiled); });
@@ -3351,9 +3356,14 @@ export class CemElementRuntime {
         }
     }
 
+    private checkpointPublicationFor(element: Element): CemCheckpointPublicationCoordinator | undefined {
+        const publication = this.applicationCheckpointPublication?.(element) ?? this.checkpointPublication;
+        return publication?.enrolls(element) ? publication : undefined;
+    }
+
     /** Shared host-service authority only; authored attributes cannot opt in. */
     registerCheckpointCommands(instance: HTMLElement): () => void {
-        if (!this.checkpointPublication) return () => undefined;
+        if (!this.checkpointPublicationFor(instance)) return () => undefined;
         this.checkpointCommandRoots.add(instance);
         const compiled = this.declarationForInstance(instance);
         if (compiled && instance.isConnected) this.renderInstance(instance, compiled);
@@ -3365,14 +3375,16 @@ export class CemElementRuntime {
 
     beginCheckpointOperation(instance: HTMLElement): import('./checkpoint-publication.js').CemCheckpointOperation | undefined {
         if (!this.checkpointCommandRoots.has(instance)) return undefined;
-        if (!this.checkpointPublication) return undefined;
-        try { return this.checkpointPublication.operation(this.instanceId(instance)); }
+        const publication = this.checkpointPublicationFor(instance);
+        if (!publication) return undefined;
+        try { return publication.operation(this.instanceId(instance)); }
         catch { return undefined; }
     }
 
     private beginCheckpointEffect(instance: HTMLElement): (() => void) | undefined {
-        if (!this.checkpointPublication) return undefined;
-        try { return this.checkpointPublication.operation(this.instanceId(instance)).acknowledge; }
+        const publication = this.checkpointPublicationFor(instance);
+        if (!publication) return undefined;
+        try { return publication.operation(this.instanceId(instance)).acknowledge; }
         catch { return undefined; /* Refused recovery cannot suppress an ordinary action. */ }
     }
 
@@ -3405,7 +3417,9 @@ export class CemElementRuntime {
     private checkpointAdapterOwnsInteraction(compiled: CompiledDeclaration): boolean {
         return [CEM_LIVE_PREVIEW_CAPABILITY, CEM_SUGGESTIONS_CAPABILITY, CEM_FORM_CONTROL_CAPABILITY, CEM_POPUP_CAPABILITY, CEM_NATIVE_SURFACE_CAPABILITY, CEM_COMPOSITE_MENU_CAPABILITY].includes(compiled.behavior!);
     }
-    get checkpointCaptureEnabled(): boolean { return !!this.checkpointPublication; }
+    get checkpointCaptureEnabled(): boolean { return !!this.checkpointPublication || !!this.applicationCheckpointPublication; }
+
+    checkpointCaptureEnabledFor(element: Element): boolean { return !!this.checkpointPublicationFor(element); }
 
     /** Host-owned metadata observer; dispose with the consuming view. Does not
      * grant checkpoint consent, inspect private fields or enable recovery. */
@@ -3564,7 +3578,7 @@ export class CemElementRuntime {
     }
 
     private checkpointEndpoint(element: HTMLElement): CheckpointEndpoint | undefined {
-        return this.checkpointPublication?.endpoint(element);
+        return this.checkpointPublicationFor(element)?.endpoint(element);
     }
     private checkpointOwnedEndpoint(instance: HTMLElement, compiled: CompiledDeclaration, element: HTMLElement): CheckpointEndpoint | undefined {
         const token = this.checkpointPublishedTokens.get(instance);
@@ -3704,7 +3718,7 @@ export class CemElementRuntime {
             length += node.nodeValue?.length ?? 0;
             if (node.nodeValue !== null) textNodes.push(node.nodeValue);
             if (node.nodeType === 1) for (const attribute of Array.from((node as Element).attributes)) length += attribute.name.length + attribute.value.length;
-            if (length > (this.checkpointPublication?.maxBytes ?? 1024 * 1024)) throw new Error('cem.checkpoint.limit');
+            if (length > (this.checkpointPublicationFor(instance)?.maxBytes ?? 1024 * 1024)) throw new Error('cem.checkpoint.limit');
             for (const child of Array.from(node.childNodes)) visit(child, depth + 1);
             if (node.nodeType === 1 && (node as Element).localName === 'template') visit((node as HTMLTemplateElement).content, depth + 1);
         };
@@ -4001,7 +4015,7 @@ export class CemElementRuntime {
     }
 
     private connectCheckpointOwner(instance: HTMLElement, compiled: CompiledDeclaration): void {
-        const coordinator = this.checkpointPublication;
+        const coordinator = this.checkpointPublicationFor(instance);
         if (!coordinator || this.checkpointOwners.has(instance)) return;
         // Scope admission outlives individual resumed owners. New owners must
         // seal through that same live processing route, even after full replacement.
@@ -4171,6 +4185,10 @@ export class CemElementRuntime {
     }
 
     private connectProducedInstance(instance: HTMLElement, compiled: CompiledDeclaration): void {
+        if (!this.applicationExecutableOwners.has(instance)) {
+            const untrack = trackApplicationExecutableOwner(instance, compiled.artifactId, this.checkpointPublicationFor(instance));
+            if (untrack) this.applicationExecutableOwners.set(instance, untrack);
+        }
         if (this.frozenSerializedInstances.has(instance)) {
             this.renderSettled.set(instance, Promise.resolve());
             return;
@@ -4192,7 +4210,7 @@ export class CemElementRuntime {
         }
         this.installDeclarationStylesheets(compiled);
         const island = this.ensureDataIsland(instance);
-        if (!this.checkpointNativeInstances.has(instance) && (compiled.mode !== 'dom' || this.checkpointPublication)) {
+        if (!this.checkpointNativeInstances.has(instance) && (compiled.mode !== 'dom' || this.checkpointPublicationFor(instance))) {
             const release = this.processingHost(compiled).checkpointInstance?.(this.instanceId(instance));
             if (release) {
                 let stopScope = () => undefined as void;
@@ -4606,7 +4624,7 @@ export class CemElementRuntime {
     ): Promise<ReturnType<typeof prepareRetainedSsrPatchBaseline> & { plan: CemProcessingRenderPlanHandle }> {
         const payload = directIslandSection(island, DATA_ISLAND_SECTIONS.payload);
         if (!payload || compiled.xpathFunctionsRef || this.elementReferenceInputsOption || this.nativeSuggestionsInputsOption
-            || this.localSuggestionsEnabled || this.checkpointPublication) throw new Error('cem.ssr.resume_stateful_profile');
+            || this.localSuggestionsEnabled || this.checkpointPublicationFor(host)) throw new Error('cem.ssr.resume_stateful_profile');
         const data = wasmTemplateData(snapshot, compiled.declaredAttributes);
         const nativePayload = await this.renderSupport(compiled.declarationScope).captureDomPayload(payload, this.nativeValueLimits);
         const authority = moduleAuthorityFor(compiled, host);
@@ -4633,6 +4651,8 @@ export class CemElementRuntime {
     }
 
     private disconnectProducedInstance(instance: HTMLElement): void {
+        this.applicationExecutableOwners.get(instance)?.();
+        this.applicationExecutableOwners.delete(instance);
         this.verifiedSsrStylesheetStops.get(instance)?.retire();
         disconnectKeynav(instance);
         this.controlNameChecks.get(instance)?.();
@@ -4819,7 +4839,7 @@ export class CemElementRuntime {
         const request = { compiled, formRefreshPass, pending: Promise.resolve() };
         this.queuedRenders.set(instance, request);
         let releaseCheckpointAdmission: (() => void) | undefined;
-        try { releaseCheckpointAdmission = this.checkpointPublication?.admit(); }
+        try { releaseCheckpointAdmission = this.checkpointPublicationFor(instance)?.admit(); }
         catch { /* A refused recovery domain must not interrupt ordinary rendering. */ }
         const pending = new Promise<void>((resolve, reject) => {
             // A microtask can run between native event listeners. A task lets
@@ -5918,7 +5938,7 @@ export class CemElementRuntime {
             this.bindRenderedFormEventsInRange(instance, compiled, bounds);
             if (processing) await this.bindProcessingResourceControls(instance, compiled, resources, token);
             else await this.bindRenderedResourceSlicesInRange(instance, compiled, bounds, token);
-            if (this.checkpointPublication && current()) this.checkpointPublishedTokens.set(instance, token);
+            if (this.checkpointPublicationFor(instance) && current()) this.checkpointPublishedTokens.set(instance, token);
             return current();
         } catch (error) {
             if (current()) this.recordDiagnostics(instance, [renderDiagnostic('cem-element.processing_host_render_failed',
@@ -5970,8 +5990,8 @@ export class CemElementRuntime {
                 this.placementInputs.set(instance, { token, inputs: renewed.inputs });
                 return renewed.inputs;
             }
-            const admitted = this.placementCoordinator ? this.placementCoordinator.prepare(instance, snapshot.instanceId, inputs, undefined, !!this.checkpointPublication)
-                : this.checkpointPublication && !inputs.placements ? snapshotCheckpointReferences(inputs) ?? inputs : inputs;
+            const admitted = this.placementCoordinator ? this.placementCoordinator.prepare(instance, snapshot.instanceId, inputs, undefined, !!this.checkpointPublicationFor(instance))
+                : this.checkpointPublicationFor(instance) && !inputs.placements ? snapshotCheckpointReferences(inputs) ?? inputs : inputs;
             this.placementInputs.set(instance, { token, inputs: admitted });
             return admitted;
         } finally {
@@ -6110,7 +6130,7 @@ export class CemElementRuntime {
             current?.();
             return this.commitProcessingFramesUnchecked(instance, compiled, island, frames, resourceControls, revision, token, hostPublication);
         }).then(() => {
-            if (this.checkpointPublication && this.renderTokens.get(instance) === token) this.checkpointPublishedTokens.set(instance, token);
+            if (this.checkpointPublicationFor(instance) && this.renderTokens.get(instance) === token) this.checkpointPublishedTokens.set(instance, token);
         });
     }
     private commitProcessingFramesUnchecked(
@@ -8191,7 +8211,7 @@ export class CemElementRuntime {
                 })().finally(() => {
                     if (native.revision !== revision) return;
                     native.checkpointPending = false;
-                    if (this.checkpointPublication && instance.isConnected && !native.disposed) this.renderInstance(instance, compiled);
+                    if (this.checkpointPublicationFor(instance) && instance.isConnected && !native.disposed) this.renderInstance(instance, compiled);
                 });
                 function isCurrent(): boolean {
                     return !native.disposed && native.revision === revision && instance.isConnected && !compiled.declarationScope.disposed && resolveLocalStorage(instance) === storage;
@@ -8246,7 +8266,7 @@ export class CemElementRuntime {
             })().finally(() => {
                     if (native.revision !== revision) return;
                     native.checkpointPending = false;
-                    if (this.checkpointPublication && instance.isConnected && !native.disposed) this.renderInstance(instance, compiled);
+                    if (this.checkpointPublicationFor(instance) && instance.isConnected && !native.disposed) this.renderInstance(instance, compiled);
                 });
             function isCurrent(): boolean {
                 return !native.disposed && native.revision === revision && instance.isConnected && !compiled.declarationScope.disposed && resolveLocalStorage(instance) === storage;
@@ -8408,7 +8428,7 @@ export class CemElementRuntime {
                 this.locationWriteTriggers.set(instance, consumed);
             }
             if (this.checkpointWriteAllowed(instance, writer, declaration.trigger) && consumeLocationWriteTrigger(consumed, writer, declaration.trigger)) {
-                if (this.checkpointPublication && declaration.trigger === undefined) {
+                if (this.checkpointPublicationFor(instance) && declaration.trigger === undefined) {
                     let implicit = this.checkpointImplicitWriters.get(instance);
                     if (!implicit) { implicit = new Set(); this.checkpointImplicitWriters.set(instance, implicit); }
                     implicit.add(writer);
@@ -8768,7 +8788,7 @@ export class CemElementRuntime {
             if (source) {
                 active.document = handle;
                 active.host = host;
-                if (this.checkpointPublication) active.checkpointSource = source;
+                if (this.checkpointPublicationFor(instance)) active.checkpointSource = source;
             }
             if (lease) {
                 const signal = lease.signal;
@@ -9101,7 +9121,7 @@ export class CemElementRuntime {
             current?.();
             return this.commitRenderPlanUnchecked(instance, compiled, island, renderPlan, token, hostPublication);
         }).then(() => {
-            if (this.checkpointPublication && this.renderTokens.get(instance) === token) this.checkpointPublishedTokens.set(instance, token);
+            if (this.checkpointPublicationFor(instance) && this.renderTokens.get(instance) === token) this.checkpointPublishedTokens.set(instance, token);
         });
     }
     private commitRenderPlanUnchecked(

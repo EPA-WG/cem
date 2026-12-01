@@ -1,3 +1,4 @@
+import { applicationExecutableOwners, applicationResources } from './application-resources.js';
 import { registerNativeGenerationCoverage, type CemNativeGenerationCoverage } from './internal/runtime-support/native-generation.js';
 import { checkpointResumeBelongsTo, issueCheckpointResumeTicket, revokeCheckpointResumeTicket, type CemCheckpointResumeContext, type CemCheckpointResumeAdapter, type CemCheckpointResumeTicket } from './checkpoint-resume.js';
 import type { CemFallbackRetirementConsent } from './internal/runtime-support/native-runtime.js';
@@ -18,6 +19,8 @@ export interface CemCheckpointPublicationOptions {
     allowOwner?: (owner: Readonly<CemCheckpointOwnerReceipt>) => boolean;
     /** Coalesce automatic captures after publication/admission drain. Default false. */
     automatic?: boolean;
+    /** App-only owner release on a shared runtime. Unavailable for heap retirement. */
+    application?: Element;
 }
 export interface CemCheckpointJournalAuthority { runtimeId: string; generation: number; policyStamp: string }
 export interface CemCheckpointOperation { readonly operationId: string; acknowledge(): void }
@@ -71,6 +74,7 @@ const MAX_OWNERS = 256;
 export class CemCheckpointPublicationCoordinator {
     private store: CemCommittedCheckpointStore;
     private readonly resumeAuthority = {};
+    private readonly application?: WeakRef<Element>;
     private readonly sourceClients = new Map<CemCheckpointNativeClient, () => void>();
     private readonly endpoints = new WeakMap<HTMLElement, Owner>();
     private readonly owners = new Map<string, Owner>();
@@ -106,7 +110,7 @@ export class CemCheckpointPublicationCoordinator {
      * Recreate after publication/input; no independent peer may omit a sibling. */
     static combine(peers: readonly CemCheckpointPublicationCoordinator[]): CemCheckpointPublicationCoordinator {
         if (peers.length < 2 || peers.length > 16 || new Set(peers).size !== peers.length
-            || peers.some(peer => peer.disposed || peer.peers || peer.combined && !peer.combined.disposed
+            || peers.some(peer => peer.application || peer.disposed || peer.peers || peer.combined && !peer.combined.disposed
                 || peer.policyStamp !== peers[0].policyStamp || peer.maxBytes !== peers[0].maxBytes)) throw Error('cem.checkpoint.combined.coverage');
         const epochs = peers.map(peer => peer.resumeEpoch);
         const members = peers.map(peer => [...peer.owners.values()]);
@@ -154,12 +158,37 @@ export class CemCheckpointPublicationCoordinator {
         this.policyStamp = options.policyStamp;
         this.allowOwner = options.allowOwner;
         // Copy host options: mutation of a caller's record is not a policy update.
-        this.options = { ...options };
+        const { application, ...retainedOptions } = options;
+        this.options = retainedOptions;
+        if (application) this.application = new WeakRef(application);
     }
 
     get maxBytes(): number { return this.store.maxBytes; }
 
     get lastError(): string | undefined { return this.error; }
+
+    /** A runtime may serve owners outside this coordinator's release domain. */
+    enrolls(instance: Element): boolean {
+        if (!this.application) return true;
+        const application = this.application.deref();
+        if (!application?.contains(instance)) return false;
+        try { return applicationResources(instance) === applicationResources(application); }
+        catch { return false; }
+    }
+
+    private applicationRevision(): number | undefined {
+        if (!this.application) return 0;
+        const application = this.application.deref();
+        try {
+            if (!application?.isConnected || application.localName !== 'cem-application' || !applicationResources(application)?.live()) return;
+            const census = applicationExecutableOwners(application);
+            if (census?.owners.size === this.owners.size && [...this.owners.values()].every(owner => {
+                const element = owner.endpoint?.host;
+                return !!element && census.owners.get(element)?.publication === this && this.enrolls(element);
+            })) return census.revision;
+        } catch { /* Unavailable ownership cannot authorize release. */ }
+        return undefined;
+    }
 
     /** Child domains inherit the original privacy policy and independent owner
      * coverage. A trusted native source may supply its own native sealer. */
@@ -205,7 +234,7 @@ export class CemCheckpointPublicationCoordinator {
             this.blocked = true; this.invalidate(); throw new Error('cem.checkpoint.owners');
         }
         const owner: Owner = { id, exportIsland, current, nativeSeal: endpoint?.seal, sequence: initialEventSequence, dependencies, ...(endpoint ? { endpoint: { ...endpoint } } : {}) };
-        if (owner.endpoint?.nativeClient) {
+        if (owner.endpoint?.nativeClient && !this.application) {
             try { owner.stopNative = nativeCheckpointSubscribe(owner.endpoint.nativeClient, () => { this.invalidate(false); this.schedule(); }); }
             catch { this.blocked = true; this.invalidate(); throw new Error('cem.checkpoint.native-client'); }
         }
@@ -400,6 +429,19 @@ export class CemCheckpointPublicationCoordinator {
         this.epoch++; this.store.invalidate();
     }
     private nativeSnapshot() {
+        if (this.application) {
+            // Application handoffs describe portable owner state. The physical
+            // generation and its other owners keep their existing authority.
+            for (const owner of this.owners.values()) {
+                const client = owner.endpoint?.nativeClient;
+                const generation = client && nativeCheckpointIdentity(client);
+                if (!generation || generation !== owner.publicationRuntime) return undefined;
+                const proofs = owner.endpoint?.nativeSources?.();
+                if (owner.endpoint?.nativeSources && !proofs) return undefined;
+                if (proofs?.some(proof => !nativeCheckpointValidSourceProof(proof) || !proof.current())) return undefined;
+            }
+            return [];
+        }
         const bindings = new Map<CemCheckpointNativeClient, string[]>();
         const sources = new Map<CemCheckpointNativeClient, Set<string>>();
         let managed = false;
@@ -466,8 +508,9 @@ export class CemCheckpointPublicationCoordinator {
         }
         const dependencies = this.dependencySnapshot();
         const native = this.nativeSnapshot();
-        if (!dependencies || !native) { this.store.invalidate(); return false; }
-        const identity = JSON.stringify([dependencies, native]);
+        const revision = this.applicationRevision();
+        if (!dependencies || !native || revision === undefined) { this.store.invalidate(); return false; }
+        const identity = JSON.stringify([dependencies, native, revision]);
         if (this.dependencyIdentity !== identity) { this.dependencyIdentity = identity; this.invalidate(); }
         return true;
     }
@@ -484,8 +527,8 @@ export class CemCheckpointPublicationCoordinator {
             if (!dependencies) throw new Error('cem.checkpoint.unavailable');
             const native = this.nativeSnapshot();
             if (!native) throw new Error('cem.checkpoint.unavailable');
-            const dependencyIdentity = JSON.stringify([dependencies, native]);
-            const dependenciesCurrent = () => JSON.stringify([this.dependencySnapshot(), this.nativeSnapshot()]) === dependencyIdentity;
+            const dependencyIdentity = JSON.stringify([dependencies, native, this.applicationRevision()]);
+            const dependenciesCurrent = () => JSON.stringify([this.dependencySnapshot(), this.nativeSnapshot(), this.applicationRevision()]) === dependencyIdentity;
             const receipt: CemCommitReceipt = { runtimeId: this.options.runtimeId, generation: this.options.generation,
                 commitSequence: ++this.sequence, policyStamp: this.policyStamp,
                 ...(this.options.maxBytes === undefined ? {} : { maxBytes: this.options.maxBytes }),
@@ -560,6 +603,20 @@ export class CemCheckpointPublicationCoordinator {
         if (!client) throw new Error('cem.runtime.retirement.coverage');
         return nativeGenerationParticipant(client);
     }
+    /** The coordinator must be bound to this exact app and cover its live census. */
+    applicationHandoff(application: Element) {
+        if (application !== this.application?.deref()) throw new Error('cem.checkpoint.application.coverage');
+        const handoff = this.handoff();
+        const saved = this.store.current()!;
+        const current = () => handoff.current() && saved.receipt.owners.every(owner =>
+            this.allowOwner?.(Object.freeze({ ...owner })) === true) && handoff.current();
+        if (!current()) throw new Error('cem.checkpoint.privacy');
+        return Object.freeze({ current, retain: () => {
+            if (!current()) throw new Error('cem.checkpoint.stale');
+            return handoff.retain();
+        } });
+    }
+
     /** Shared lifecycle adapter; no app-local event interception or state serializer. */
     handoff(): import('./committed-checkpoint.js').CemCheckpointRetirementHandoff {
         if (this.capturing || !this.ready()) throw new Error('cem.checkpoint.unavailable');
@@ -592,7 +649,7 @@ export class CemCheckpointPublicationCoordinator {
     }
 
     private renderingCoverage() {
-        if (this.disposed || this.blocked || !this.owners.size) throw new Error('cem.runtime.retirement.coverage');
+        if (this.application || this.disposed || this.blocked || !this.owners.size) throw new Error('cem.runtime.retirement.coverage');
         const bindings = new Map<CemCheckpointNativeClient, string[]>();
         const sources: CemCheckpointNativeSourceProof[] = [];
         const generations = new Set<string>();

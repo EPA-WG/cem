@@ -233,7 +233,7 @@ for the current native work and the conditional diagnostic items on recurrence.
   the form locale, then move to the next field. Verify its English voice
   and confirm that the draft and focus survive the switch.
 
-- [ ] **Verify general virtual-application isolation and lifecycle.** Exercise the guarded
+- [x] **Verify general virtual-application isolation and lifecycle.** Exercise the guarded
   storage, URL and provider APIs in light DOM and iframe hosts against the `embed-page`
   behavioral reference. Cover named grants, read-only and concurrent shared writes,
   lifecycle fences, portable save/load/clone and physical offload. The two-editor Save As
@@ -386,13 +386,23 @@ for the current native work and the conditional diagnostic items on recurrence.
     `nx run cem-elements:test:application-isolation` in Chromium and Firefox in light
     DOM and same-origin iframes.
     [Portable application state](../packages/cem-components/docs/application.md#portable-private-state-in-the-application-manager)
-  - [ ] Verify physical offload. Require a current checkpoint covering every owner
-    in the execution domain and a surviving host handoff before release. Verify
-    refusal preserves the last usable state, shared runtimes keep unrelated
-    owners live, and restore reacquires current grants without replay.
+  - [x] Verify physical offload for a leaf application on a shared runtime.
+    Require a current checkpoint for every live CEM owner and an acknowledged
+    surviving-host copy before release. The fixture covers omitted owners,
+    unsettled effects, stale edits, handoff refusal, sibling commands and rendering,
+    and restore with complete owner coverage and current grants. It repeats offload
+    after restore. Verified in Chromium and Firefox in light DOM and same-origin
+    iframes with `nx run cem-elements:test:application-isolation`.
+    [Shared-runtime offload](../packages/cem-components/docs/application.md#application-offload-on-a-shared-runtime)
   - The two-editor Save As gate also covers grant revocation and receipts after editor
     replacement.
     [Implementation order](../packages/cem-components/docs/application.md#missing-capabilities-and-implementation-order)
+
+- [ ] **Extend physical-offload restore adapters.** Verify restoration of
+  provider-backed controls across DOM recreation with fresh grants and no replay,
+  then verify a full embedded application tree with current checkpoints for
+  each child and an atomic restore.
+  [Shared-runtime offload](../packages/cem-components/docs/application.md#application-offload-on-a-shared-runtime)
 
 - [x] **Deliver versioned localized text resources.** Pin the v1 message vocabulary,
   declarative `locate` and `text-key` binding, and read-only `locate(lang)` view.

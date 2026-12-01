@@ -149,7 +149,7 @@ function localInputs(instance: HTMLElement, state: State, resumeRevision?: strin
     const namespaces = localSuggestionsNamespaceStamp(capturedSources, environment.limits);
     const sourceText = captureLocalSuggestions(instance.ownerDocument, sourceTemplate, sourceLabels, environment.limits);
     const sourceRevision = resumeRevision ?? crypto.randomUUID();
-    const checkpointSource = runtime.checkpointCaptureEnabled ? checkpointXmlSource(sourceText, instance.baseURI, sourceRevision,
+    const checkpointSource = runtime.checkpointCaptureEnabledFor(instance) ? checkpointXmlSource(sourceText, instance.baseURI, sourceRevision,
         'seq:where(input.children.children, fn(n) => n.name == "options").children', {
             option: sourceLabels.some(label => label.slot === 'option') ? 'seq:where(input.children.children, fn(n) => n.name == "option-label")' : null,
             group: sourceLabels.some(label => label.slot === 'group-label') ? 'seq:where(input.children.children, fn(n) => n.name == "group-label")' : null,
@@ -208,7 +208,7 @@ function localInputs(instance: HTMLElement, state: State, resumeRevision?: strin
                             ...(sourceLabels.some(label => label.slot === 'option') ? { option: 'seq:where(input.children.children, fn(n) => n.name == "option-label")' } : {}),
                             ...(sourceLabels.some(label => label.slot === 'group-label') ? { group: 'seq:where(input.children.children, fn(n) => n.name == "group-label")' } : {}),
                         },
-                    }, () => local.options.current?.() === true, abort.signal, runtime.checkpointCaptureEnabled);
+                    }, () => local.options.current?.() === true, abort.signal, runtime.checkpointCaptureEnabledFor(instance));
                 }
                 const source = await session; settledSession = source;
                 if (!queryCurrent()) throw new Error('Local suggestions preparation was superseded');
@@ -224,7 +224,7 @@ function localInputs(instance: HTMLElement, state: State, resumeRevision?: strin
                     runtime.refreshElementReferences(instance); await runtime.whenRenderSettled(instance);
                     const mapped = runtime.renderedSuggestionsFor(instance);
                     if (!queryCurrent() || !mapped?.current()) throw new Error('Local suggestions has no current committed row placements');
-                    const fieldProducer = (runtime.checkpointCaptureEnabled ? runtime.readInstanceSnapshot(editorHost) : runtime.snapshotInstance(editorHost)).instanceId, producer = environment.snapshot.instanceId;
+                    const fieldProducer = (runtime.checkpointCaptureEnabledFor(editorHost) ? runtime.readInstanceSnapshot(editorHost) : runtime.snapshotInstance(editorHost)).instanceId, producer = environment.snapshot.instanceId;
                     const current = () => queryCurrent() && mapped.current();
                     const editorLease = coordinator.register({ producer: fieldProducer, revision: String(provider.revision), current,
                         kind: 'editor', element: editorHost }); leases.push(editorLease);
@@ -304,7 +304,7 @@ function synchronize(instance: HTMLElement, state: State): void {
         stop(state);
         const current = () => resolveCemSuggestionsEditor(instance).host === options.editorHost && (options.current?.() ?? true);
         try { state.controller = connectCemSuggestionsController(instance, { ...options, current,
-            onFeedback(feedback) { if (state.context.runtime.checkpointCaptureEnabled) queueMicrotask(() => {
+            onFeedback(feedback) { if (state.context.runtime.checkpointCaptureEnabledFor(instance)) queueMicrotask(() => {
                 state.context.runtime.checkpointInteractionSettled(instance);
                 state.context.runtime.checkpointInteractionSettled(options.editorHost);
             }); state.feedback = feedback; presentFeedback(instance, state, options.listbox); options.onFeedback?.(feedback); },

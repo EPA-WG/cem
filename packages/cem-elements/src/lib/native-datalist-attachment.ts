@@ -67,7 +67,7 @@ export function createLocalDatalist(instance: HTMLElement, context: CemProducedE
     const { editorHost, provider, datalist, templates } = localDatalistInputs(instance, environment);
     inactiveSources.delete(instance);
     const runtime = context.runtime;
-    const producer = environment.snapshot.instanceId, editorProducer = (runtime.checkpointCaptureEnabled ? runtime.readInstanceSnapshot(editorHost) : runtime.snapshotInstance(editorHost)).instanceId;
+    const producer = environment.snapshot.instanceId, editorProducer = (runtime.checkpointCaptureEnabledFor(editorHost) ? runtime.readInstanceSnapshot(editorHost) : runtime.snapshotInstance(editorHost)).instanceId;
     const source = environment.optionsSources[0] as HTMLTemplateElement | undefined;
     const configuration = nativeDatalistConfiguration(instance), captured = source ? [source] : [];
     const namespaceStamp = localSuggestionsNamespaceStamp(captured, environment.limits);
@@ -86,7 +86,7 @@ export function createLocalDatalist(instance: HTMLElement, context: CemProducedE
         queued = true; queueMicrotask(() => { queued = false; if (!released) {
             if (paused) return;
             attachment.reconcile();
-            if (runtime.checkpointCaptureEnabled) { runtime.checkpointInteractionSettled(instance); runtime.checkpointInteractionSettled(editorHost); }
+            if (runtime.checkpointCaptureEnabledFor(instance)) { runtime.checkpointInteractionSettled(instance); runtime.checkpointInteractionSettled(editorHost); }
         } });
     };
     const sourceObserver = new MutationObserver(() => { attachment.release(); changed(); });
@@ -168,21 +168,21 @@ export function createLocalDatalist(instance: HTMLElement, context: CemProducedE
                 handle: { sessionKey: crypto.randomUUID(), instanceId: environment.snapshot.instanceId,
                     scopePolicyStamp: environment.snapshot.scopePolicyStamp, sourceRevision: resumeRevision ?? crypto.randomUUID() },
                 sources: { kind: 'cem-native-session-import-v1', bytes: bytes.buffer as ArrayBuffer, contentType: 'application/xml', sourceUri: instance.baseURI },
-                data: {}, select: 'seq:where(input.children.children, fn(n) => n.name == "options").children', limits: environment.limits }, current, abort.signal, runtime.checkpointCaptureEnabled);
+                data: {}, select: 'seq:where(input.children.children, fn(n) => n.name == "options").children', limits: environment.limits }, current, abort.signal, runtime.checkpointCaptureEnabledFor(instance));
             publication = await session.publishDatalist({}, current);
             if (!current()) throw new Error('Native datalist publication superseded');
             runtime.refreshElementReferences(instance); await runtime.whenRenderSettled(instance);
             if (!current() || runtime.diagnosticsFor(instance).some(d => d.severity === 'error' || d.severity === 'fatal')
                 || runtime.renderedSuggestionsFor(instance)?.binding.config.profile !== 'native-datalist') throw new Error('Native datalist frame superseded or failed');
             preparing = false; attachment.reconcile(); readyResolve();
-            if (runtime.checkpointCaptureEnabled) { runtime.checkpointInteractionSettled(instance); runtime.checkpointInteractionSettled(editorHost); }
+            if (runtime.checkpointCaptureEnabledFor(instance)) { runtime.checkpointInteractionSettled(instance); runtime.checkpointInteractionSettled(editorHost); }
         } catch (error) {
             readyReject(error);
             if (released) return;
             failed = true; stopProvider(); stopCheckpoint(); lease.release(); coordinator.dispose(); void publication?.release().catch(() => undefined);
             void session?.release().catch(() => undefined); publication = undefined;
             reportInteractionReference(instance, 'suggestions-native-source-unavailable', 'suggestions-binding');
-            if (runtime.checkpointCaptureEnabled) { runtime.checkpointInteractionSettled(instance); runtime.checkpointInteractionSettled(editorHost); }
+            if (runtime.checkpointCaptureEnabledFor(instance)) { runtime.checkpointInteractionSettled(instance); runtime.checkpointInteractionSettled(editorHost); }
             // No automatic retry of an unchanged invalid source. A source/configuration
             // mutation drives fresh preparation through the outer lifecycle.
         }

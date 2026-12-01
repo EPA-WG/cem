@@ -1102,6 +1102,50 @@ does not provide it. Resume reacquires resources/services/grants under the curre
 container policy, not saved historical authority. It never resumes side effects
 or an old active-app/focus claim automatically.
 
+### Application offload on a shared runtime
+
+A trusted container can offload one leaf application with
+`manager.offload(id, publication, retain)`. Bind a
+`CemCheckpointPublicationCoordinator` to its exact boundary through the
+`application` option. The runtime's trusted
+`applicationCheckpointPublication(element)` option routes owners to that
+coordinator before they connect. This also lets a replacement boundary enroll
+with a new coordinator while using the same runtime and component definitions.
+
+Capture after all owners have acknowledged their current state. The runtime
+compares the checkpoint's owner set against the live application census, including
+instances that were never enrolled for capture. Missing owners, unresolved effects,
+stale publications, unsupported state and missing `allowOffload` consent refuse
+release.
+The coordinator checks the live native generation and source proofs for each scoped
+owner. Its checkpoint supplies no authority to retire the shared heap.
+
+The container's `retain` callback stages the `cem-application-offload/1`
+artifact in a surviving host or store and returns true after retaining its own
+copy. The artifact binds the native checkpoint and the portable browser state
+with a digest. The receiving host owns access control for the artifact.
+The manager rechecks the owner census, checkpoint, private browser state,
+consent and epoch after acknowledgment. Treat a staged artifact as a completed
+offload only after the manager resolves. Keep any prior confirmed copy until
+then. A successful offload clears the active-app claim, stops the old execution
+epoch, disconnects the application subtree and disposes its coordinator. Other
+owners keep using the shared runtime.
+
+`manager.restoreOffloaded(id, boundary, artifact, profile, prepare)` validates
+the retained bytes and stages a fresh boundary with guarded services and command
+dispatch fenced. The trusted definition-specific adapter receives the validated
+checkpoint and maps each saved owner ID to its newly mounted CEM instance. The
+manager requires complete, one-to-one coverage with matching declaration
+identities before it applies the selected browser state and starts the app.
+A failed mount discards the staged boundary so the host can retry from the retained
+artifact. The new epoch receives only current grants. Saved focus, active status
+and invocation history never trigger actions on restore.
+
+This profile covers leaf applications whose state the container's registered
+adapter understands. Whole-heap recovery remains a separate transaction.
+Embedded application trees and general adapters for restoring provider-backed
+controls across DOM recreation require further work.
+
 ## Invocation orchestration
 
 ```mermaid

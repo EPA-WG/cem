@@ -709,7 +709,7 @@ export const CEM_NATIVE_SURFACE_CAPABILITY: CemProducedElementBehavior = {
         const current = providerControllers.get(host);
         if (candidates.length !== 1) { current?.disconnect(); providerControllers.delete(host); reportInteractionReference(host, 'interaction-surface-ambiguous', 'surface'); return; }
         const owner = candidates[0];
-        if (current?.owner !== owner) { current?.disconnect(); providerControllers.set(host, connectCemNativeSurface(owner, { host, checkpoint: context.runtime.checkpointCaptureEnabled, prepareBody: ({ signal }) => context.runtime.prepareSurfaceBody(host, owner, signal) })); }
+        if (current?.owner !== owner) { current?.disconnect(); providerControllers.set(host, connectCemNativeSurface(owner, { host, checkpoint: context.runtime.checkpointCaptureEnabledFor(host), prepareBody: ({ signal }) => context.runtime.prepareSurfaceBody(host, owner, signal) })); }
         reportInteractionReference(host, undefined, 'surface');
         if (!defaultsInitialized.has(host)) { defaultsInitialized.add(host); if (!context.resumed && host.hasAttribute('default-open')) providerControllers.get(host)?.open(); }
     },

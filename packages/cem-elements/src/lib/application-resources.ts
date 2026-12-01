@@ -394,6 +394,28 @@ export function applicationResources(instance: Element): ApplicationResources | 
     return root && admit(root);
 }
 
+// Record every connected CEM instance, including those without checkpoint
+// enrollment. Same-origin frames can have a separate copy of this module.
+const executableOwners = Symbol.for('cem.elements.applicationExecutableOwners.v1');
+interface ExecutableOwnerCensus {
+    readonly owners: Map<Element, { declaration: string; publication?: object }>;
+    revision: number;
+}
+type ExecutionBoundary = Element & { [executableOwners]?: ExecutableOwnerCensus };
+
+export function trackApplicationExecutableOwner(instance: Element, declaration: string, publication?: object): (() => void) | undefined {
+    const root: ExecutionBoundary | null = nearest(instance, instance.ownerDocument);
+    if (!root) return;
+    const census = root[executableOwners] ??= { owners: new Map(), revision: 0 };
+    census.owners.set(instance, { declaration, publication });
+    census.revision++;
+    return () => { if (census.owners.delete(instance)) census.revision++; };
+}
+
+export function applicationExecutableOwners(root: ExecutionBoundary): ExecutableOwnerCensus | undefined {
+    return root[executableOwners];
+}
+
 export function hasApplicationChildren(boundary: Element) {
     return childBoundaries(boundary).length > 0;
 }

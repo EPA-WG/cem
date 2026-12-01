@@ -9,6 +9,7 @@ export interface CemPortableApplicationProfile {
     readonly sessionKeys?: readonly string[];
     readonly location?: boolean;
     readonly allow: (operation: 'save' | 'load' | 'clone') => boolean;
+    readonly allowOffload?: () => boolean;
     readonly journal?: Pick<CemCheckpointPublicationCoordinator, 'hasUnsettledOperation'>;
 }
 export interface CemApplicationInstanceIdentity {
@@ -54,7 +55,8 @@ export function portableProfile(profile: CemPortableApplicationProfile) {
         return Object.freeze(snapshot);
     };
     if (!allowed(profile.definition) || !allowed(profile.version) || (profile.name !== undefined && !allowed(profile.name)) ||
-        typeof profile.allow !== 'function' || (profile.location !== undefined && typeof profile.location !== 'boolean'))
+        typeof profile.allow !== 'function' || (profile.allowOffload !== undefined && typeof profile.allowOffload !== 'function') ||
+        (profile.location !== undefined && typeof profile.location !== 'boolean'))
         throw portableDenied('profile');
     return Object.freeze({ ...profile, localKeys: keys(profile.localKeys), sessionKeys: keys(profile.sessionKeys) });
 }
