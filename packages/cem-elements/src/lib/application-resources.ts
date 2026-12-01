@@ -1,3 +1,5 @@
+import { bindApplicationCache, denyCache, type CemApplicationCache, type CemApplicationCacheGrant } from './internal/runtime-support/application-cache-storage.js';
+export type { CemApplicationCache, CemApplicationCacheGrant, CemCacheMutation, CemCacheRequest } from './internal/runtime-support/application-cache-storage.js';
 import { bindApplicationDatabase, denyDatabase, type CemApplicationIndexedDatabase, type CemIndexedDatabaseGrant } from './internal/runtime-support/application-indexed-db.js';
 export type { CemApplicationIndexedDatabase, CemIndexedDatabaseGrant, CemIndexedDatabaseMutation } from './internal/runtime-support/application-indexed-db.js';
 import { createCookieJar, denyCookie, type CemApplicationCookieJar, type CemCookie } from './internal/runtime-support/application-cookie-jar.js';
@@ -76,6 +78,7 @@ class ApplicationResources {
     readonly sharedStores = new Map<string, { issuer: ApplicationResources; store: CemApplicationSharedStore; lifetime: AbortController }>();
 
     private readonly jars = new Map<string, ReturnType<typeof createCookieJar>>();
+    readonly cacheGrants = new Map<string, { cache: CemApplicationCache; lifetime: AbortController }>();
     readonly databaseGrants = new Map<string, { database: CemApplicationIndexedDatabase; lifetime: AbortController }>();
     readonly cookieGrants = new Map<string, { jar: CemApplicationCookieJar; lifetime: AbortController }>();
 
@@ -239,6 +242,35 @@ function requireApplication(application: Element): ApplicationResources {
     return admit(application);
 }
 
+/** Trusted host admission of one guarded cache partition. */
+export function grantCemApplicationCache(owner: Element, recipient: Element,
+    definition: CemApplicationCacheGrant): { revoke(): void } {
+    const issuer = requireApplication(owner), target = requireApplication(recipient);
+    const { scope, cache } = definition;
+    if (typeof cache !== 'string' || !cache || typeof scope !== 'string' || !scope) throw new TypeError('Invalid application cache grant');
+    const shared = issuer !== target, filters = target.policy.caches.filters;
+    if (shared ? target.parent !== issuer || target.policy.cacheIsolation !== 'shared' || target.policy.scope !== scope
+        : target.policy.cacheIsolation !== 'private' || !filters.length) denyCache();
+    const layers = shared ? [issuer.policy.caches.exportFor(recipient.id, scope), ...filters] : filters;
+    const factory = issuer.document.defaultView?.indexedDB;
+    if (!factory) denyCache();
+    const name = 'cem.application.cache/1:' + JSON.stringify([issuer.path, cache]);
+    const lifetime = new AbortController();
+    const live = () => target.live() && issuer.live() && target.cacheGrants.get(scope)?.cache === binding;
+    const binding: CemApplicationCache = bindApplicationCache(factory, name, cache, layers, live, lifetime.signal);
+    const prior = target.cacheGrants.get(scope);
+    target.cacheGrants.set(scope, { cache: binding, lifetime });
+    prior?.lifetime.abort();
+    return Object.freeze({ revoke() {
+        if (target.cacheGrants.get(scope)?.cache === binding) target.cacheGrants.delete(scope);
+        lifetime.abort();
+    } });
+}
+
+export function getCemApplicationCache(application: Element, scope: string): CemApplicationCache {
+    return requireApplication(application).cacheGrants.get(scope)?.cache ?? denyCache();
+}
+
 /** Trusted host admission of a partitioned database with a host-selected schema. */
 export function grantCemApplicationIndexedDatabase(owner: Element, recipient: Element,
     definition: CemIndexedDatabaseGrant): { revoke(): void } {
@@ -256,7 +288,8 @@ export function grantCemApplicationIndexedDatabase(owner: Element, recipient: El
     const physicalName = 'cem.application.indexedDB/1:' + JSON.stringify([issuer.path, database]);
     const lifetime = new AbortController();
     const live = () => target.live() && issuer.live() && target.databaseGrants.get(scope)?.database === binding;
-    const binding: CemApplicationIndexedDatabase = bindApplicationDatabase(factory, physicalName, definition, layers, live, lifetime.signal);
+    const { keys: _keys, ...methods } = bindApplicationDatabase(factory, physicalName, definition, layers, live, lifetime.signal);
+    const binding: CemApplicationIndexedDatabase = Object.freeze(methods);
     const prior = target.databaseGrants.get(scope);
     target.databaseGrants.set(scope, { database: binding, lifetime });
     prior?.lifetime.abort();

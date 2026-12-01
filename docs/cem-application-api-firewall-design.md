@@ -214,9 +214,8 @@ a mask matches one nonempty segment. A terminal `**` includes all descendants
 and the prefix key itself. Named-store `clear` requires a selector-free
 `clear` rule in every declared layer and a whole-store read/write host grant.
 Enumeration and notifications include only keys with both read and the
-corresponding operation granted. Cache Storage still requires its dedicated
-application adapter. The IndexedDB backend for durable named stores stays
-inside that provider.
+corresponding operation granted. The IndexedDB backend for durable named
+stores stays inside that provider.
 
 **Implemented IndexedDB policy.** The trusted host grants a logical database,
 scope and fixed list of out-of-line-key object stores with
@@ -244,6 +243,28 @@ rule must cover the whole store in every applicable layer. Revocation
 aborts in-flight work before native commit and suppresses later read
 delivery. Committed writes retain their effect.
 [IndexedDB keys and transactions](https://www.w3.org/TR/IndexedDB/)
+
+**Implemented Cache Storage policy.** A trusted host installs one adapter with
+`grantCemApplicationCache(owner, recipient, { cache, scope })`. Private grants
+use the owner's filter. Shared grants require a direct child opted into
+`cache-storage=shared`, a matching export and the child's filter if declared.
+`getCemApplicationCache(application, scope)` returns the bound handle.
+
+Each rule names an exact cache and `method=GET`, with a scheme, host and path
+using the destination grammar above. An omitted port uses the scheme default.
+An omitted query matches URLs without a query. A rule can specify an exact query
+including the leading question mark or use `query=any`. Keys are canonical
+absolute HTTP(S) URLs with fragments removed. Match checks the full key.
+Enumeration exposes only keys admitted for both match and enumerate. Put and
+delete return completion without reporting whether the key previously existed.
+
+The adapter stores status, headers and body bytes from supplied responses in
+a separate IndexedDB partition so a mixed put/delete batch can preflight every
+key and commit atomically. It does not open the browser's Cache Storage
+namespace or fetch on a miss. Header variants, opaque and redirected responses,
+partial responses and native response provenance are outside this profile.
+Cookie-setting headers are excluded. Revocation fences pending batches and
+read delivery. [Native Cache interface and batch semantics](https://www.w3.org/TR/service-workers/#cache-interface)
 
 **Cookie scope.** Select the virtual jar first. Apply the host grammar above
 to the cookie domain and the path grammar to the cookie path. Use `@name`

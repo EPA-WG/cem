@@ -2,8 +2,8 @@ import { keyMatcher } from './application-storage-policy.js';
 
 type Operation = 'get' | 'put' | 'delete' | 'scan' | 'count' | 'clear';
 type CompareKeys = (a: IDBValidKey, b: IDBValidKey) => number;
-type Rule = (operation: Operation, database: string, store: string, compare: CompareKeys, key?: IDBValidKey) => boolean;
-type Layer = readonly Rule[];
+export type ApplicationDatabaseRule = (operation: Operation, database: string, store: string, compare: CompareKeys, key?: IDBValidKey) => boolean;
+type Layer = readonly ApplicationDatabaseRule[];
 export type CemIndexedDatabaseMutation =
     | { readonly type: 'put'; readonly store: string; readonly key: IDBValidKey; readonly value: unknown }
     | { readonly type: 'delete'; readonly store: string; readonly key: IDBValidKey }
@@ -161,7 +161,7 @@ function open(factory: IDBFactory, name: string, stores: readonly string[], chec
 }
 
 export function bindApplicationDatabase(factory: IDBFactory, name: string, definition: CemIndexedDatabaseGrant,
-    layers: readonly Layer[], current: () => boolean, signal: AbortSignal): CemApplicationIndexedDatabase {
+    layers: readonly Layer[], current: () => boolean, signal: AbortSignal): CemApplicationIndexedDatabase & { keys(store: string): Promise<readonly IDBValidKey[]> } {
     const { database } = definition, stores = Object.freeze([...definition.stores]);
     const compare = factory.cmp.bind(factory);
     const live = () => !signal.aborted && current();
@@ -210,18 +210,21 @@ export function bindApplicationDatabase(factory: IDBFactory, name: string, defin
         action();
     }
 
-    function rows(store: string, operation: 'scan' | 'count') {
-        authorize(operation, store);
-        return transaction<readonly (readonly [IDBValidKey, unknown])[] | number>([store], 'readonly', (tx, output) => {
+    function rows(store: string, operation: 'scan' | 'count' | 'keys') {
+        const right = operation === 'keys' ? 'scan' : operation;
+        authorize(right, store);
+        return transaction<readonly (readonly [IDBValidKey, unknown])[] | readonly IDBValidKey[] | number>([store], 'readonly', (tx, output) => {
             const entries: (readonly [IDBValidKey, unknown])[] = [];
+            const keys: IDBValidKey[] = [];
             let count = 0;
             const table = tx.objectStore(store);
             const cursor = operation === 'scan' ? table.openCursor() : table.openKeyCursor();
             cursor.onsuccess = () => gate(tx, () => {
                 const row = cursor.result;
-                if (!row) { output(operation === 'count' ? count : Object.freeze(entries)); return; }
-                if (allowed(operation, store, row.primaryKey) && allowed('get', store, row.primaryKey)) {
+                if (!row) { output(operation === 'count' ? count : operation === 'keys' ? Object.freeze(keys) : Object.freeze(entries)); return; }
+                if (allowed(right, store, row.primaryKey) && allowed('get', store, row.primaryKey)) {
                     count++;
+                    if (operation === 'keys') keys.push(row.primaryKey);
                     if ('value' in row) entries.push(Object.freeze([row.primaryKey, row.value]));
                 }
                 row.continue();
@@ -242,6 +245,7 @@ export function bindApplicationDatabase(factory: IDBFactory, name: string, defin
             return value;
         },
         scan: (store: string) => rows(store, 'scan') as Promise<readonly (readonly [IDBValidKey, unknown])[]>,
+        keys: (store: string) => rows(store, 'keys') as Promise<readonly IDBValidKey[]>,
         count: (store: string) => rows(store, 'count') as Promise<number>,
         async write(mutations: readonly CemIndexedDatabaseMutation[]) {
             check();

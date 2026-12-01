@@ -298,9 +298,11 @@ for the current native work and the conditional diagnostic items on recurrence.
     batches, whole-store clear, and revocation before commit or delivery. Verified in
     Chromium and Firefox in light DOM and same-origin iframes with
     `nx run cem-elements:test:application-isolation`.
-  - [ ] Implement and verify the application-facing Cache Storage adapter. Cover request
-    URL and method matching, filtered enumeration, write-only privacy, bulk operations and
-    revocation at commit or delivery.
+  - [x] Implement and verify the application-facing Cache Storage adapter. Browser
+    checks cover exact GET keys with host, scheme, port, path and query constraints,
+    filtered enumeration, write-only privacy, atomic bulk mutation and revocation
+    before commit or read delivery. Verified in Chromium and Firefox in light DOM and
+    same-origin iframes with `nx run cem-elements:test:application-isolation`.
     [Data API requirements](cem-application-api-firewall-design.md#cookies-storage-and-other-apis)
   - [ ] Design and verify the additional IndexedDB rights for index queries, schema
     upgrades and database deletion. Check index results against underlying primary keys.
