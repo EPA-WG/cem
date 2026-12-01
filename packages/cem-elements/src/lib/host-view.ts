@@ -55,6 +55,7 @@ function ownsBinding(control: Element): boolean {
 export function bindCemHostCommands(element: Element, options: {
     commands?: CemHostViewOptions['commands'];
     current: () => boolean;
+    ownsControl?: (control: Element) => boolean;
     report: (error: unknown) => void;
     beginOperation?: () => CemCheckpointOperation | undefined;
 }): () => void {
@@ -75,7 +76,7 @@ export function bindCemHostCommands(element: Element, options: {
             if (boundaries.has(target)) return;
             control ??= ownsBinding(target) ? target : undefined;
         }
-        if (!control || !element.contains(control)) return;
+        if (!control || !element.contains(control) || options.ownsControl?.(control) === false) return;
         // Component events report their bound owner's state. A nested owner
         // must never invoke an ancestor's command through a bubbling event.
         if (event.type.startsWith('cem-') && event.target !== control) return;
@@ -94,11 +95,11 @@ export function bindCemHostCommands(element: Element, options: {
         }
         if (event.type === 'submit') event.preventDefault();
         try {
-            const fields = event.type === 'submit' ? formFields(event, control, element) : undefined;
+            const fields = event.type === 'submit' ? formFields(event, control, element, options.ownsControl) : undefined;
             const value = event.type === 'cem-tree-activate' || event.type === 'cem-tree-toggle' || event.type === 'cem-disclosure-toggle' || event.type === 'cem-tab' || event.type === 'cem-preview-navigate' ? activationValue(event) : controlValue(event.target, control) ?? (anchor ? control.getAttribute('value') ?? anchor.getAttribute('href') : null);
             // Input capture (FormData listeners, custom control getters or
             // payload proxy traps) can revoke authority before delivery.
-            if (!current() || !element.contains(control)
+            if (!current() || !element.contains(control) || options.ownsControl?.(control) === false
                 || event.defaultPrevented && event.type !== 'submit'
                 || control.hasAttribute('disabled') || commands.get(command) !== handler
                 || binding(control, event.type) !== command) return;
@@ -219,7 +220,7 @@ function activationValue(event: Event): string {
     return value;
 }
 
-function formFields(event: Event, control: Element, view: Element): Readonly<Record<string, readonly string[]>> {
+function formFields(event: Event, control: Element, view: Element, ownsControl?: (control: Element) => boolean): Readonly<Record<string, readonly string[]>> {
     if (!isDomInstance(control, 'HTMLFormElement') || event.target !== control) {
         throw new TypeError('A host submit command must be declared on its native form');
     }
@@ -228,7 +229,7 @@ function formFields(event: Event, control: Element, view: Element): Readonly<Rec
     for (const field of control.elements) {
         let owner: Element | null = field;
         while (owner && !boundaries.has(owner)) owner = owner.parentElement;
-        if (owner !== view) throw new TypeError('Host form controls must belong to the same view');
+        if (owner !== view || ownsControl?.(field) === false) throw new TypeError('Host form controls must belong to the same view');
     }
     const submitter = (event as SubmitEvent).submitter ?? null;
     const fields: Record<string, string[]> = Object.create(null);

@@ -1,0 +1,45 @@
+@doc cem-ml 1
+{test-case |
+    {application-commands @version=1 |
+        {cem-command-handler @name=local.save @procedure=application-api |
+            {param @name=value @type=string}
+            {api-call @api=local-storage @operation=set @key=drafts/local @value-param=value}}
+        {cem-command-handler @name=session.save @procedure=application-api |
+            {param @name=value @type=string}
+            {api-call @api=session-storage @operation=set @key=drafts/session @value-param=value}}
+        {cem-command-handler @name=shared.save @procedure=application-api |
+            {param @name=key @type=string}
+            {param @name=value @type=string}
+            {api-call @api=named-store @operation=set @scope=workspace @key-param=key @value-param=value}}
+        {cem-command-handler @name=shared.read @procedure=application-api |
+            {param @name=key @type=string}
+            {api-call @api=named-store @operation=get @scope=workspace @key-param=key}}
+        {cem-command-handler @name=database.save @procedure=application-api |
+            {param @name=key @type=number}
+            {param @name=value @type=boolean}
+            {api-call @api=indexed-db @operation=put @scope=records @store=drafts @key-param=key @value-param=value}}
+        {cem-command-handler @name=cookie.read @procedure=application-api |
+            {param @name=url @type=string}
+            {api-call @api=cookies @operation=get @scope=ui-cookies @name=ui-theme @domain=api.example.com @path=/projects/blue @cookie-scope=host-only @url-param=url}}
+        {cem-command-handler @name=cache.save @procedure=application-api |
+            {param @name=url @type=string}
+            {param @name=value @type=string}
+            {api-call @api=cache-storage @operation=put @scope=media @url-param=url @value-param=value}}
+    }
+    {controls |
+        {form @host-command=local.save @host-command-event=submit |
+            {input @name=value @aria-label=Value}{button @type=submit | Save local}}
+        {form @host-command=session.save @host-command-event=submit |
+            {input @name=value @aria-label=Value}{button @type=submit | Save session}}
+        {form @host-command=shared.save @host-command-event=submit |
+            {input @name=key @aria-label=Key}{input @name=value @aria-label=Value}{button @type=submit | Save shared}}
+        {form @host-command=shared.read @host-command-event=submit |
+            {input @name=key @aria-label=Key}{button @type=submit | Read shared}}
+        {form @host-command=database.save @host-command-event=submit |
+            {input @name=key @aria-label=Key}{input @name=value @aria-label=Value}{button @type=submit | Save database}}
+        {form @host-command=cookie.read @host-command-event=submit |
+            {input @name=url @aria-label=URL}{button @type=submit | Read cookie}}
+        {form @host-command=cache.save @host-command-event=submit |
+            {input @name=url @aria-label=URL}{input @name=value @aria-label=Value}{button @type=submit | Save cache}}
+    }
+}

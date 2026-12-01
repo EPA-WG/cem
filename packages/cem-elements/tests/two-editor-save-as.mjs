@@ -1,3 +1,4 @@
+import { verifyApplicationDataCommands } from './application-data-commands.mjs';
 import { verifyLocaleAccessibility } from './locale-accessibility.mjs';
 import { verifyCrossApplication } from './cross-application-commands.mjs';
 import { verifyHostReceipts } from './host-receipts.mjs';
@@ -48,6 +49,11 @@ try {
     execFileSync(cli, ['convert', path.join(repo, 'packages/cem-components/docs/examples/file-save-as.v1.cem'),
         '--from-format', 'cem', '--schema', 'https://cem.dev/ns/cem-ml/1', '--to-format', 'xml',
         '--out', xmlPath, '--report', path.join(temp, 'convert.json'), '--output-color-type', 'none']);
+    const commandsPath = path.join(temp, 'application-data-commands.xml');
+    execFileSync(cli, ['convert', fileURLToPath(new URL('./application-data-commands.cem', import.meta.url)),
+        '--from-format', 'cem', '--schema', 'https://cem.dev/ns/cem-ml/1', '--to-format', 'xml',
+        '--out', commandsPath, '--report', path.join(temp, 'application-data-commands-report.json'), '--output-color-type', 'none']);
+    const commandsXML = await readFile(commandsPath, 'utf8');
     controlPage = await renderControlPage(cli, repo, temp);
     const xml = await readFile(xmlPath, 'utf8');
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -55,11 +61,12 @@ try {
         const browser = await engine.launch();
         try {
             for (const mode of ['light', 'iframe']) {
-                for (const scenario of ['save', 'revoke', 'late-receipt', 'host-receipts', 'cross-application', 'locale-accessibility', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'parameter-forms', 'definition-form', 'unsupported-parameter',
+                for (const scenario of ['save', 'revoke', 'late-receipt', 'host-receipts', 'cross-application', 'locale-accessibility', 'application-data-commands', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'parameter-forms', 'definition-form', 'unsupported-parameter',
                     'destination-desktop-custom', 'destination-desktop-generated', 'destination-browser-custom', 'destination-browser-generated']) {
                     const page = await browser.newPage();
                     try {
-                        if (scenario === 'resource-controls') await verifyResourceControls(page, mode, xml, 'http://127.0.0.1:' + server.address().port);
+                        if (scenario === 'application-data-commands') await verifyApplicationDataCommands(page, mode, commandsXML, 'http://127.0.0.1:' + server.address().port);
+                        else if (scenario === 'resource-controls') await verifyResourceControls(page, mode, xml, 'http://127.0.0.1:' + server.address().port);
                         else await run(page, engine.name(), mode, scenario, xml);
                     }
                     finally { await page.close(); }

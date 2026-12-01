@@ -308,11 +308,12 @@ for the current native work and the conditional diagnostic items on recurrence.
     index grant and underlying primary-key read rights. Browser checks cover revocation,
     uniqueness privacy, schema mismatch and denial of upgrade and database deletion by
     application handles in Chromium and Firefox in light DOM and same-origin iframes.
-  - [ ] Validate the declarative interface for application API and storage access from
-    commands. Specify how a command declares its required API operations, provider alias,
-    resource selectors and typed parameters. Verify authored CEM-ML through compilation and
-    browser execution, including private versus shared providers, policy intersection,
-    unsupported operations, revocation and safe result projection.
+  - [x] Validate declarative command access to application APIs and storage. The
+    [CEM-ML fixture](../packages/cem-elements/tests/application-data-commands.cem)
+    compiles to XML and runs through native form submission. Browser checks cover typed
+    parameters, private and shared providers, policy intersection, unsupported operations,
+    nested app isolation, revocation, and status-only results in Chromium and Firefox.
+    Run `nx run cem-elements:test:two-editor-save-as`.
   - [ ] Implement the trusted host IndexedDB maintenance capability when needed.
     Verify cross-tab grant fencing, native versionchange and blocked deletion, and ensure
     stale grants cannot recreate a retired database.

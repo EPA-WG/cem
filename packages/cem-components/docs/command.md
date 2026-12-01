@@ -95,6 +95,59 @@ let the owning application resolve the route. A submit-triggered invocation
 belongs to its form, so Enter and the submit button use the same submit path.
 Reject competing activation paths on the same control.
 
+### Application API and storage commands
+
+An owner-local host view can bind a compiled `application-commands` version 1
+resource with `bindCemApplicationDataCommands(application, view, declaration, options)`.
+The host supplies the application, the view and an optional manager admission.
+Author a `cem-command-handler` named for the command with
+`procedure=application-api`, its scalar parameters, and one `api-call`.
+
+```cem-ml
+{application-commands @version=1 |
+    {cem-command-handler @name=drafts.publish @procedure=application-api |
+        {param @name=key @type=string}
+        {param @name=text @type=string}
+        {api-call @api=named-store @operation=set @scope=workspace
+            @key-param=key @value-param=text}
+    }
+}
+```
+
+Bind a native form with `host-command="drafts.publish"` and
+`host-command-event="submit"`. Successful native fields supply the named
+parameters. Strings are preserved as entered. Number fields require finite JSON
+numbers and boolean fields accept `true` and `false`. Missing, extra, duplicate
+or mistyped inputs refuse invocation. A zero-parameter handler can also use
+a normal host-command activation.
+
+| API | Operations | Resource inputs |
+| --- | --- | --- |
+| Local and session storage | `get`, `set`, `remove` | `key` or `key-param` |
+| Named store | `get`, `set`, `remove` | `scope` and `key` or `key-param` |
+| IndexedDB | `get`, `put`, `delete` | `scope`, `store`, and `key` or `key-param` |
+| Cache Storage | `match`, `put`, `delete` | `scope` and `url-param` |
+| Virtual cookies | `get`, `set`, `remove` | `scope`, `url-param`, `name`, `domain`, `path`, and `cookie-scope` |
+
+Use `value-param` for writes. This profile accepts strings for storage,
+cache bodies and cookie values. IndexedDB accepts scalar string, finite number
+or boolean values, with string or numeric keys. Provider aliases, stores and
+cookie identities are fixed in the declaration.
+
+The compiler projects CEM-ML to XML. The browser binding validates and snapshots
+the whole resource before registering handlers. Unsupported operations, ambiguous
+selectors and duplicate handlers reject the binding. Each call resolves its
+provider on the declaring application so the effective provider grant and
+resource filters still apply. Nested app controls cannot invoke the parent
+binding. An expired grant yields an unavailable status and continues to fence
+pending provider operations. The optional manager admission also gates dispatch
+and discards results from a retired epoch.
+
+The result contains `invocationId` and `status`. Successful reads acknowledge
+completion for present and absent values alike. Read contents, response bodies,
+keys and provider errors stay out of this projection.
+[Application API grants and filters](../../../docs/cem-application-api-firewall-design.md)
+
 ### Active app, explicit receivers and two-editor Save As
 
 | Receiver | Resolution |
