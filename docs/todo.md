@@ -320,10 +320,17 @@ for the current native work and the conditional diagnostic items on recurrence.
     Firefox in light DOM and same-origin iframes with
     `nx run cem-elements:test:application-isolation`.
     [IndexedDB maintenance design](cem-application-api-firewall-design.md#cookies-storage-and-other-apis)
-  - [ ] Inventory every CEM element and adapter that can initiate network I/O, including
-    indirect browser loads. Require the owning application's full grant stack at every
-    network entry point. Verify a denied destination receives zero requests and that
-    revocation stops future delivery. [Firewall design and acceptance cases](cem-application-api-firewall-design.md)
+  - [x] Inventory CEM network entry points and fence direct browser loads in runtime
+    render plans, native patches and stylesheet publication. Verify zero endpoint hits
+    from denied images, responsive sources, frames, hints, scripts, refresh, form
+    submission and CSS resource syntax, and retain the transport revocation checks.
+    Verified in Chromium and Firefox in light DOM and same-origin iframes with
+    `nx run cem-elements:test:application-network`.
+    [Network entry point inventory](cem-application-api-firewall-design.md#network-entry-point-inventory)
+  - [ ] Enforce network policy before the browser parses server-rendered application
+    markup. Keep active URLs inert in SSR output and prove zero requests on first paint
+    and during hydration in both browsers. Then close the remaining preview, module
+    cache and worker resource paths identified in the inventory.
   - [ ] Add explicit rights-limited delegation before forwarding any upstream browser group
     to grandchildren. Specify and verify the separate database and cross-origin adapters.
   - The two-editor Save As gate also covers grant revocation and receipts after editor

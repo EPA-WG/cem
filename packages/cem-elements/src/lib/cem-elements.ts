@@ -1,3 +1,4 @@
+import { applicationCssIsNetworkFree, checkApplicationAttribute, guardApplicationFrames, guardApplicationPlan } from './internal/runtime-support/application-publication-policy.js';
 import { applicationNetworkLease, applicationResources, resolveLocalStorage, type ApplicationLocation, type ResourceStorage } from './application-resources.js';
 import { isCemParameterElement, isCemParameterEvent } from './command-parameters.js';
 import { hostAttributeCommitControl, prepareHostAttributePublication, type NativeHostAttributeCommit, type PreparedHostAttributePublication } from './internal/runtime-support/host-attribute-publication.js';
@@ -4637,6 +4638,8 @@ export class CemElementRuntime {
         if (!updates.length) return undefined;
         const control = hostAttributeCommitControl(metadata);
         if (!control.writes.length) throw Error('cem.host_commit.control');
+        if (applicationResources(instance)) for (const write of control.writes)
+            checkApplicationAttribute(instance.localName, write.name, write.value, instance.ownerDocument, instance.namespaceURI);
         const nextAttributes = Object.fromEntries(Object.entries(snapshot.hostAttributes));
         const nextDataset = Object.fromEntries(Object.entries(snapshot.dataset));
         const previousValues = new Map(control.writes.map(write => [write.name, instance.getAttribute(write.name)]));
@@ -5685,7 +5688,8 @@ export class CemElementRuntime {
                     if (!entries) throw new Error('superseded registry preparation');
                     const bounds = this.ensureRenderBounds(instance, this.ensureDataIsland(instance));
                     if (this.restrictedPreview) validateLivePreviewFrames(result.frames);
-                    const patch = preparePatchFramesForRange(bounds, result.frames, revision, instance.ownerDocument,
+                    const frames = applicationResources(instance) ? guardApplicationFrames(result.frames, instance.ownerDocument) : result.frames;
+                    const patch = preparePatchFramesForRange(bounds, frames, revision, instance.ownerDocument,
                         this.processingPatchOptions(instance, compiled));
                     const hostPublication = this.prepareHostAttributeCommit(instance, compiled, this.ensureDataIsland(instance), snapshot, token,
                         result.hostAttributeUpdates, 'hostAttributeCommit' in result ? result.hostAttributeCommit : undefined, revision);
@@ -5874,6 +5878,10 @@ export class CemElementRuntime {
         const behavior = compiled.behavior;
         const preserveRenderedAttribute = behavior?.preserveRenderedAttribute?.bind(behavior);
         return {
+            validatePatchAttribute: (element, name, value) => {
+                if (applicationResources(instance))
+                    checkApplicationAttribute(element.localName.toLowerCase(), name, value, element.ownerDocument, element.namespaceURI);
+            },
             preserveNativeCheckedState: this.nativeCheckedPreservations.get(instance),
             preserveNode: (node) => behavior?.preserveRenderedNode?.(instance, node) ?? false,
             preserveElementAttribute: (current, desired, attribute) =>
@@ -5926,7 +5934,8 @@ export class CemElementRuntime {
         revision: Parameters<typeof applyPatchFramesToRange>[2], token: number, hostPublication?: PreparedHostAttributePublication,
     ): Promise<void> {
         const bounds = this.ensureRenderBounds(instance, island);
-        const patch = preparePatchFramesForRange(bounds, frames, revision, instance.ownerDocument, this.processingPatchOptions(instance, compiled));
+        const guarded = applicationResources(instance) ? guardApplicationFrames(frames, instance.ownerDocument) : frames;
+        const patch = preparePatchFramesForRange(bounds, guarded, revision, instance.ownerDocument, this.processingPatchOptions(instance, compiled));
         const result = hostPublication ? hostPublication.publish(() => patch.commit(revision), result => result.status === 'applied') : patch.commit(revision);
         if (result.status !== 'applied') {
             this.recordDiagnostics(
@@ -8791,7 +8800,9 @@ export class CemElementRuntime {
             compiled.sharedStyleScope,
             compiled.stylesheets.map((stylesheet) => stylesheet.scope),
         );
+        const guarded = !!applicationResources(compiled.declarationElement);
         compiled.stylesheets.forEach((stylesheet, index) => {
+            if (guarded && !applicationCssIsNetworkFree(stylesheet.css)) return;
             const resolution = resolutions[index];
             if (!resolution || resolution.kind === 'invalid') {
                 diagnostics.push(
@@ -8852,6 +8863,7 @@ export class CemElementRuntime {
         hostPublication?: PreparedHostAttributePublication,
     ): Promise<void> {
         if (this.restrictedPreview) validateLivePreviewNodes(renderPlan.nodes);
+        if (applicationResources(instance)) renderPlan = guardApplicationPlan(renderPlan, instance.ownerDocument);
         if (!uses.length && placementRoutes(renderPlan).length) throw new Error('Foreign placement plan needs fresh native admission');
         return this.publishElementPlacements(instance, token, uses, () => this.commitRenderPlanUnchecked(instance, compiled, island, renderPlan, token, hostPublication)).then(() => {
             if (this.checkpointPublication && this.renderTokens.get(instance) === token) this.checkpointPublishedTokens.set(instance, token);

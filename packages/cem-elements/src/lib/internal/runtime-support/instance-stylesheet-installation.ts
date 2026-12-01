@@ -1,3 +1,5 @@
+import { applicationResources } from '../../application-resources.js';
+import { applicationCssIsNetworkFree } from './application-publication-policy.js';
 import type { CemOwnedStylesheet } from '../../declaration-style-ownership.js';
 import { installRetainedStylesheets, prepareRetainedStylesheets, type CemPreparedStylesheets, type CemStylesheetInstallation, type CemStylesheetInstallationOptions } from './stylesheet-installation.js';
 import { cemProcessingFailureDiagnostics, createCemProcessingTextSource, type CemProcessingDiagnostic } from './processing-host.js';
@@ -126,6 +128,9 @@ function install(input: InstanceStylesheetInstallationOptions | EmittedInstanceS
     if (options.signal.aborted) dispose();
     const commit: CemStylesheetInstallationOptions<{ kind: 'instance' }>['lease']['commit'] = (outputs, releaseGeneration) => {
         if (controller.signal.aborted || !element.isConnected || ownership.pending !== generation) {
+            releaseGeneration(); return false;
+        }
+        if (applicationResources(element) && outputs.some(source => !applicationCssIsNetworkFree(source.output.css))) {
             releaseGeneration(); return false;
         }
         const previous = ownership.active;

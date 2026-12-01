@@ -35,6 +35,27 @@ cache entry or attaching it to an in-flight load. A loader's own broader grants
 cannot authorize its callers. Raw vendor JavaScript requires a separate
 execution boundary. [HTTP resource design](cem-elements-http-request-design.md#12-security-and-privacy)
 
+## Network entry point inventory
+
+| Entry point | Current authority | Verification still needed |
+| --- | --- | --- |
+| Declarative HTTP and repository query controls, application HTTP adapter, GraphQL requests and subscriptions | The application consumer pins its grant, checks each resolved request, and fences delivery on revocation. | Prove the inventory against all element declarations and integration adapters, including SSR routes. |
+| Application WebSockets | A dedicated grant binds transport and destination and closes the connection on revocation. | Keep browser redirect behavior covered by the transport policy. |
+| External declarations, compiled metadata and templates, template imports, XPath function libraries | Browser acquisition checks the declaring app. Application external declarations and native bytes use guarded transports. | Prove owner-aware reuse for shared module and stylesheet caches when the declaring application differs from the consuming application. |
+| Retained stylesheet imports and installation, legacy declaration CSS, instance styles, and inline CSS | Retained browser reads check the grant. Before CSS publication inside an app, reject unmanaged resource syntax such as `url()`, string-based image functions, escaped CSS and residual imports. | Add a mediated asset path for fonts and images, plus checks before SSR stylesheet publication. |
+| Browser DOM loads from HTML and SVG, including images, responsive sources, media, frames, scripts, prefetch, navigation and forms | Runtime render plans and native patches reject unmanaged resource-bearing markup before mutation. Network-free form markup defaults to `method=dialog` so a native submit cannot navigate. A separate CEM command handler can receive that submit event. | Keep active URLs inert before the HTML parser sees server-rendered content. Add mediated adapters for the native capabilities that need external resources. |
+| GraphQL preview factories and WASM, artifact preview frames, SSR resource proofs | These adapters have their own host or preview grant model. | Prove the owning application's full stack before any fetch, frame or module publication. |
+| Packaged runtime modules, fallback WASM and processing workers | Framework bootstrap uses host-selected build assets. | Keep app-selected resources separate and carry the app grant to workers and server-side loaders. |
+| Host-written DOM, browser-ambient requests and arbitrary executable code | The runtime guards its own publications and transports. | Document the host's parser and execution boundary, including the controls needed for hybrid apps. |
+
+A native element can initiate a request as soon as a URL is assigned, even
+before the element is connected. A subsequent observer cannot prevent that
+request. The runtime guard runs before materialization or patch commit,
+including the update of an existing attribute. A grant for the initial URL
+cannot authorize unmanaged browser redirects or nested loads. The transport
+or adapter must retain that control before an active URL can be published.
+[HTML resource loading](https://html.spec.whatwg.org/dev/iframe-embed-object.html)
+
 ## Declaration and delegation
 
 Under `browser-policy`, use `export` with `@api`, `@to` and an optional

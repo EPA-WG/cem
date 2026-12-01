@@ -291,6 +291,7 @@ export interface RenderedFragmentMergeOptions {
 }
 
 export interface RenderPlanApplyOptions extends RenderedFragmentMergeOptions {
+    validatePatchAttribute?: (element: Element, name: string, value: string | null) => void;
     dynamicTextRanges?: boolean;
     transientElementTags?: readonly string[];
 }
@@ -2398,6 +2399,11 @@ function validatePatchFrames(bounds: RenderPlanDomRange, frames: readonly PatchF
         const target = findNodeByRenderIdentityInRange(bounds, operation.target.id, options);
         if (!target || ((operation.op === 'setAttribute' || operation.op === 'reconcileChildren') && target.nodeType !== 1)) {
             return { ok: false, result: abortedPatch(`patch target \`${operation.target.id}\` was not present in the rendered range`) };
+        }
+        try {
+            if (operation.op === 'setAttribute') options.validatePatchAttribute?.(target as Element, operation.name, operation.value);
+        } catch {
+            return { ok: false, result: abortedPatch('application network policy denied a rendered attribute') };
         }
         resolved.push({ operation, target });
     }

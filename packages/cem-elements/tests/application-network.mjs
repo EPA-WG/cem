@@ -171,6 +171,56 @@ async function verify(page, mode, ports) {
             await doc.defaultView.networkRuntime.whenDeclarationSettled(declaration).catch(() => {});
             return !!doc.defaultView.customElements.get(tag);
         };
+        window.testNativePublication = async () => {
+            const runtime = doc.defaultView.networkRuntime;
+            async function render(tag, source, native = false) {
+                const declaration = doc.createElement('cem-element');
+                declaration.setAttribute('tag', tag);
+                const template = doc.createElement('template');
+                if (native) { template.setAttribute('type', 'text/cem-ml'); template.textContent = source; }
+                else template.innerHTML = source;
+                declaration.append(template);
+                leaf.append(declaration);
+                await runtime.whenDeclarationSettled(declaration).catch(() => {});
+                const node = doc.createElement(tag);
+                leaf.append(node);
+                await runtime.whenRenderSettled(node).catch(() => {});
+                return node;
+            }
+            const targets = [
+                ['native-image', '<img src="' + url('/red-native-image') + '">', false, 'img[src]'],
+                ['native-allowed-image', '<img src="' + url('/blue/unmanaged-image') + '">', false, 'img[src]'],
+                ['native-picture', '<img srcset="' + url('/red-srcset') + ' 1x">', false, 'img[srcset]'],
+                ['native-iframe', '<iframe src="' + url('/red-embedded') + '"></iframe>', false, 'iframe'],
+                ['native-srcdoc', '<iframe srcdoc="&lt;img src=&quot;' + url('/red-srcdoc') + '&quot;&gt;"></iframe>', false, 'iframe'],
+                ['native-prefetch', '<link rel=prefetch href="' + url('/red-hint') + '">', false, 'link'],
+                ['native-script', '<script src="' + url('/red-script') + '"></script>', false, 'script'],
+                ['native-meta', '<meta http-equiv=refresh content="0;url=' + url('/red-refresh') + '">', false, 'meta'],
+                ['native-form-target', '<form action="' + url('/red-submit') + '"><button>Submit</button></form>', false, 'form[action]'],
+                ['native-submit-override', '<form><button formmethod=get>Submit</button></form>', false, 'button[formmethod]'],
+                ['native-form-association', '<button form=host-form>Submit</button>', false, 'button[form]'],
+                ['native-inline', '<p style="background-image:u' + String.fromCharCode(92) + '72l(' + url('/red-escaped') + ')">CSS</p>', false, 'p[style]'],
+                ['native-blue-ql', '{img @src="' + url('/red-processing-image') + '"}', true, 'img[src]'],
+                ['native-svg-image', '<svg><image href="' + url('/red-svg-image') + '"/></svg>', false, 'image[href]'],
+            ];
+            const refused = [];
+            for (const [tag, source, native, selector] of targets) refused.push(!(await render(tag, source, native)).querySelector(selector));
+            const safe = await render('native-form-safe', '<form><input name=draft><button>Submit</button></form>');
+            const form = safe.querySelector('form');
+            const method = form?.getAttribute('method');
+            form?.requestSubmit();
+            const styled = await render('native-css-source',
+                '<style>p{background-image:image-set("' + url('/red-css-image-set') + '" 1x)}</style><p>Safe content</p>');
+            const patched = await render('native-css-patch',
+                '{attribute @name=tone | color:green}{p @style="{$datadom.attributes.tone}" | Keep this}', true);
+            const prior = patched.querySelector('p');
+            const styleBefore = prior?.getAttribute('style');
+            patched.setAttribute('tone', 'background:url(' + url('/red-patched-css') + ')');
+            await runtime.whenRenderSettled(patched).catch(() => {});
+            const unchangedPatch = !!prior && patched.querySelector('p') === prior && prior.getAttribute('style') === styleBefore;
+            return { refused, method, unchangedPatch, styleBefore, contents: styled.querySelector('p')?.textContent,
+                styles: [...doc.querySelectorAll('style')].some(sheet => sheet.textContent.includes('/red-css-image-set')) };
+        };
         window.startLive = async () => {
             const { body } = await api.openCemApplicationHttpResource(leaf, request(url('/blue/stream')));
             const iterator = body[Symbol.asyncIterator]();
@@ -211,6 +261,13 @@ async function verify(page, mode, ports) {
         await page.waitForFunction(expected => window.readDeclaration() === expected, expected, { timeout: 10000 });
         assert.equal(hits.length - before, expected === 'loaded' ? 1 : 0);
     }
+    const requestsBeforePublication = hits.length, address = frame.url();
+    const publication = await page.evaluate(() => window.testNativePublication());
+    assert.deepEqual(publication, { refused: Array(14).fill(true), method: 'dialog', unchangedPatch: true, styleBefore: 'color:green', contents: 'Safe content', styles: false });
+    await frame.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(frame.url(), address);
+    assert.equal(hits.length, requestsBeforePublication, 'unmanaged loads must never contact a destination');
+
     const beforeExternal = hits.length;
     assert.equal(await page.evaluate(() => window.testExternal(true)), true);
     assert.equal(hits.length, beforeExternal + 1);

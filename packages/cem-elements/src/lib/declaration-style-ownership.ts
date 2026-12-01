@@ -1,3 +1,5 @@
+import { applicationResources } from './application-resources.js';
+import { applicationCssIsNetworkFree } from './internal/runtime-support/application-publication-policy.js';
 import {
     assertCemDeclarationScopeActive, onCemDeclarationScopeDispose, type CemDeclarationScope,
 } from './declaration-scope.js';
@@ -219,6 +221,7 @@ export class DeclarationStyleOwnership {
         if (!element || !element.isConnected || element.ownerDocument !== this.document || !active(consumer.scope)
             || !active(this.processingScope) || !this.consumers.has(consumer)
             || this.currentConsumers.get(element) !== consumer || consumer.committed) return false;
+        if (applicationResources(element) && outputs.some(source => !applicationCssIsNetworkFree(source.output.css))) return false;
         const contexts = new Set(outputs.map(s => s.output.identity.contextMarker).filter((s): s is string => s !== null));
         const marker = contexts.values().next().value ?? null;
         const held = markers.get(element);
