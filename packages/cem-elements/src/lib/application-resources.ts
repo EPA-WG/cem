@@ -1,6 +1,7 @@
+import { databaseLifecycle } from './internal/runtime-support/application-database-lifecycle.js';
 import { bindApplicationCache, denyCache, type CemApplicationCache, type CemApplicationCacheGrant } from './internal/runtime-support/application-cache-storage.js';
 export type { CemApplicationCache, CemApplicationCacheGrant, CemCacheMutation, CemCacheRequest } from './internal/runtime-support/application-cache-storage.js';
-import { bindApplicationDatabase, denyDatabase, type CemApplicationIndexedDatabase, type CemIndexedDatabaseGrant } from './internal/runtime-support/application-indexed-db.js';
+import { bindApplicationDatabase, deleteApplicationDatabase, planApplicationDatabaseUpgrade, denyDatabase, type CemApplicationIndexedDatabase, type CemIndexedDatabaseGrant } from './internal/runtime-support/application-indexed-db.js';
 export type { CemApplicationIndexedDatabase, CemIndexedDatabaseGrant, CemIndexedDatabaseIndex, CemIndexedDatabaseMutation } from './internal/runtime-support/application-indexed-db.js';
 import { createCookieJar, denyCookie, type CemApplicationCookieJar, type CemCookie } from './internal/runtime-support/application-cookie-jar.js';
 export type { CemApplicationCookieJar, CemCookie, CemCookieChange, CemCookieIdentity } from './internal/runtime-support/application-cookie-jar.js';
@@ -271,6 +272,35 @@ export function getCemApplicationCache(application: Element, scope: string): Cem
     return requireApplication(application).cacheGrants.get(scope)?.cache ?? denyCache();
 }
 
+function databaseName(issuer: ApplicationResources, database: string) {
+    return 'cem.application.indexedDB/1:' + JSON.stringify([issuer.path, database]);
+}
+
+/** Host-only schema maintenance, pinned to one owner partition and its current generation. */
+export function getCemApplicationIndexedDatabaseMaintenance(owner: Element, database: string, right: 'upgrade' | 'delete') {
+    const issuer = requireApplication(owner);
+    if (typeof database !== 'string' || !database || (right !== 'upgrade' && right !== 'delete'))
+        throw new TypeError('Invalid application database maintenance target or right');
+    const window = issuer.document.defaultView;
+    if (!window?.indexedDB) denyDatabase();
+    const name = databaseName(issuer, database), lifecycle = databaseLifecycle(window, name);
+    const expected = lifecycle.maintenanceGeneration();
+    return Object.freeze({
+        async upgrade(schema: Pick<CemIndexedDatabaseGrant, 'stores' | 'indexes'>, blocked?: () => void) {
+            if (right !== 'upgrade') denyDatabase();
+            const { stores } = schema;
+            if (!Array.isArray(stores) || !stores.length || Array.from(stores).some(store => typeof store !== 'string' || !store)
+                || new Set(stores).size !== stores.length) throw new TypeError('Invalid application database schema');
+            const plan = planApplicationDatabaseUpgrade(schema);
+            await lifecycle.upgrade(issuer.live, expected, plan.signature, version => plan.run(window.indexedDB, name, version, blocked));
+        },
+        async delete(blocked?: () => void) {
+            if (right !== 'delete') denyDatabase();
+            return lifecycle.remove(issuer.live, expected, () => deleteApplicationDatabase(window.indexedDB, name, blocked));
+        },
+    });
+}
+
 /** Trusted host admission of a partitioned database with a host-selected schema. */
 export function grantCemApplicationIndexedDatabase(owner: Element, recipient: Element,
     definition: CemIndexedDatabaseGrant): { revoke(): void } {
@@ -283,13 +313,15 @@ export function grantCemApplicationIndexedDatabase(owner: Element, recipient: El
     if (shared ? target.parent !== issuer || target.policy.databaseIsolation !== 'shared' || target.policy.scope !== scope
         : target.policy.databaseIsolation !== 'private' || !filters.length) denyDatabase();
     const layers = shared ? [issuer.policy.databases.exportFor(recipient.id, scope), ...filters] : filters;
-    const factory = issuer.document.defaultView?.indexedDB;
-    if (!factory) denyDatabase();
-    const physicalName = 'cem.application.indexedDB/1:' + JSON.stringify([issuer.path, database]);
+    const window = issuer.document.defaultView;
+    if (!window?.indexedDB) denyDatabase();
+    const physicalName = databaseName(issuer, database);
     const lifetime = new AbortController();
-    const live = () => target.live() && issuer.live() && target.databaseGrants.get(scope)?.database === binding;
-    const { keys: _keys, ...methods } = bindApplicationDatabase(factory, physicalName, definition, layers, live, lifetime.signal);
-    const binding: CemApplicationIndexedDatabase = Object.freeze(methods);
+    let binding: CemApplicationIndexedDatabase | undefined;
+    const live = () => !!binding && target.live() && issuer.live() && target.databaseGrants.get(scope)?.database === binding;
+    const admission = databaseLifecycle(window, physicalName).admit(live);
+    const { keys: _keys, ...methods } = bindApplicationDatabase(window.indexedDB, physicalName, definition, layers, live, lifetime.signal, admission);
+    binding = Object.freeze(methods);
     const prior = target.databaseGrants.get(scope);
     target.databaseGrants.set(scope, { database: binding, lifetime });
     prior?.lifetime.abort();

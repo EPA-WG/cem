@@ -261,14 +261,24 @@ different definition rejects the mismatch in an existing database.
 Application handles and their policy declarations carry no upgrade or
 database-deletion rights. A whole-store `clear` has no schema effect.
 
-A future host maintenance capability must target an exact owner partition
-and logical database, with distinct upgrade and database-deletion authority.
-It should fence grants across documents and tabs before starting maintenance,
-advance the durable database generation, and require fresh admission before
-data operations can resume. Treat an upgrade as a native versionchange
-transaction. Track deletion through native completion, including a blocked
-request that can still finish later. Retired generations must not reopen or
-silently recreate a database. [IndexedDB versionchange and deletion algorithms](https://www.w3.org/TR/IndexedDB/#database)
+Trusted hosts get a maintenance handle with
+`getCemApplicationIndexedDatabaseMaintenance(owner, database, right)`. The
+right is either `upgrade` or `delete`. The handle pins the owner partition,
+logical database and durable generation. Neither right can be acquired from a
+data grant. Upgrades add stores and non-unique indexes in a native versionchange
+transaction. Attempts to remove or redefine existing schema roll back.
+
+Database operations hold a shared Web Lock while using the native database.
+Maintenance holds the same lock exclusively and advances the durable generation
+before submitting the native operation. A blocked callback reports progress.
+Deletion remains pending until IndexedDB reports completion, and the durable
+tombstone prevents recreation. A trusted host can explicitly provision a new
+generation by upgrading the retired database with a fresh maintenance handle.
+Data access then requires a new grant. If a native outcome was interrupted,
+the pending record keeps data access closed. A fresh maintenance handle can
+retry the same upgrade schema or resume deletion.
+[Web Locks coordination](https://www.w3.org/TR/web-locks/) ·
+[IndexedDB versionchange and deletion algorithms](https://www.w3.org/TR/IndexedDB/#database)
 
 **Implemented Cache Storage policy.** A trusted host installs one adapter with
 `grantCemApplicationCache(owner, recipient, { cache, scope })`. Private grants

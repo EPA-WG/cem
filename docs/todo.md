@@ -314,9 +314,11 @@ for the current native work and the conditional diagnostic items on recurrence.
     parameters, private and shared providers, policy intersection, unsupported operations,
     nested app isolation, revocation, and status-only results in Chromium and Firefox.
     Run `nx run cem-elements:test:two-editor-save-as`.
-  - [ ] Implement the trusted host IndexedDB maintenance capability when needed.
-    Verify cross-tab grant fencing, native versionchange and blocked deletion, and ensure
-    stale grants cannot recreate a retired database.
+  - [x] Verify trusted-host IndexedDB maintenance. The browser checks exercise cross-tab
+    grant fencing, additive native versionchange, rollback on schema removal, blocked
+    deletion and prevention of recreation by retired grants. Verified in Chromium and
+    Firefox in light DOM and same-origin iframes with
+    `nx run cem-elements:test:application-isolation`.
     [IndexedDB maintenance design](cem-application-api-firewall-design.md#cookies-storage-and-other-apis)
   - [ ] Inventory every CEM element and adapter that can initiate network I/O, including
     indirect browser loads. Require the owning application's full grant stack at every

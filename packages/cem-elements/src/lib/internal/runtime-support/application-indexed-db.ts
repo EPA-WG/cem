@@ -1,3 +1,4 @@
+import { DatabaseUpgradeAborted, type DatabaseAdmission } from './application-database-lifecycle.js';
 import { keyMatcher } from './application-storage-policy.js';
 
 type Operation = 'get' | 'put' | 'delete' | 'scan' | 'count' | 'clear' | 'index-scan' | 'index-count';
@@ -182,14 +183,14 @@ function schemaMatches(db: IDBDatabase, stores: readonly string[], indexes: read
     });
 }
 
-function open(factory: IDBFactory, name: string, stores: readonly string[], indexes: readonly IndexDefinition[], check: () => void): Promise<IDBDatabase> {
+function open(factory: IDBFactory, name: string, stores: readonly string[], indexes: readonly IndexDefinition[], check: () => void, version?: number): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
-        const request = factory.open(name);
+        const request = factory.open(name, version);
         let abandoned = false;
         request.onblocked = () => { abandoned = true; reject(new DOMException('Application database blocked', 'InvalidStateError')); };
-        request.onupgradeneeded = () => {
+        request.onupgradeneeded = event => {
             try {
-                if (abandoned) denyDatabase();
+                if (abandoned || event.oldVersion !== 0 || (version !== undefined && version !== 1)) denyDatabase();
                 check();
                 for (const name of stores) {
                     const store = request.result.createObjectStore(name);
@@ -213,8 +214,66 @@ function open(factory: IDBFactory, name: string, stores: readonly string[], inde
     });
 }
 
+/** Host maintenance is additive and never exposed by a data handle. */
+export function planApplicationDatabaseUpgrade(definition: Pick<CemIndexedDatabaseGrant, 'stores' | 'indexes'>) {
+    const stores = [...definition.stores].sort();
+    const indexes = snapshotIndexes(stores, definition.indexes).sort((a, b) =>
+        a.store < b.store ? -1 : a.store > b.store ? 1 : a.name < b.name ? -1 : Number(a.name > b.name));
+    const signature = JSON.stringify([stores, indexes]);
+    function run(factory: IDBFactory, name: string, version: number, blocked?: () => void): Promise<void> {
+        return new Promise((resolve, reject) => {
+            const request = factory.open(name, version);
+            request.onblocked = () => notifyBlocked(blocked);
+            request.onupgradeneeded = () => {
+                const db = request.result, tx = request.transaction!;
+                try {
+                    for (const name of db.objectStoreNames) {
+                        if (!stores.includes(name)) invalid();
+                        const store = tx.objectStore(name);
+                        if (store.keyPath !== null || store.autoIncrement) invalid();
+                        for (const index of store.indexNames) {
+                            const existing = store.index(index);
+                            const expected = indexes.find(item => item.store === name && item.name === index);
+                            if (!expected || existing.unique || existing.multiEntry !== expected.multiEntry ||
+                                JSON.stringify(existing.keyPath) !== JSON.stringify(expected.keyPath)) invalid();
+                        }
+                    }
+                    for (const name of stores) {
+                        const store = db.objectStoreNames.contains(name) ? tx.objectStore(name) : db.createObjectStore(name);
+                        for (const index of indexes.filter(item => item.store === name && !store.indexNames.contains(item.name)))
+                            store.createIndex(index.name, index.keyPath, { multiEntry: index.multiEntry });
+                    }
+                } catch { tx.abort(); }
+            };
+            request.onerror = () => reject(request.error?.name === 'AbortError' ? new DatabaseUpgradeAborted() : request.error);
+            request.onsuccess = () => {
+                const db = request.result;
+                try {
+                    if (!schemaMatches(db, stores, indexes)) invalid();
+                    resolve();
+                } catch (error) { reject(error); }
+                finally { db.close(); }
+            };
+        });
+    }
+    return { signature, run };
+}
+
+function notifyBlocked(blocked: (() => void) | undefined) {
+    try { blocked?.(); } catch { /* An observer cannot settle native maintenance. */ }
+}
+
+export function deleteApplicationDatabase(factory: IDBFactory, name: string, blocked?: () => void): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const request = factory.deleteDatabase(name);
+        request.onblocked = () => notifyBlocked(blocked);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve();
+    });
+}
+
 export function bindApplicationDatabase(factory: IDBFactory, name: string, definition: CemIndexedDatabaseGrant,
-    layers: readonly Layer[], current: () => boolean, signal: AbortSignal): CemApplicationIndexedDatabase & { keys(store: string): Promise<readonly IDBValidKey[]> } {
+    layers: readonly Layer[], current: () => boolean, signal: AbortSignal, admission?: DatabaseAdmission): CemApplicationIndexedDatabase & { keys(store: string): Promise<readonly IDBValidKey[]> } {
     const { database } = definition, stores = Object.freeze([...definition.stores]);
     const indexes = snapshotIndexes(stores, definition.indexes);
     const compare = factory.cmp.bind(factory);
@@ -222,6 +281,7 @@ export function bindApplicationDatabase(factory: IDBFactory, name: string, defin
     const allowed = (op: Operation, store: string, key?: IDBValidKey, index?: IndexPosition) =>
         stores.includes(store) && layers.every(layer => layer.some(rule => rule(op, database, store, compare, key, index)));
     function check() { if (!live()) denyDatabase(); }
+    function checkDelivery() { if (!live() || (admission && !admission.live())) denyDatabase(); }
     function authorize(op: Operation, store: string, key?: IDBValidKey, index?: IndexPosition) {
         check();
         if (!allowed(op, store, key, index)) denyDatabase();
@@ -234,10 +294,15 @@ export function bindApplicationDatabase(factory: IDBFactory, name: string, defin
 
     async function transaction<T>(tables: string[], mode: IDBTransactionMode, start: (tx: IDBTransaction, result: (value: T) => void) => void) {
         check();
+        return admission ? admission.run(generation => execute(tables, mode, start, generation.version)) : execute(tables, mode, start);
+    }
+    async function execute<T>(tables: string[], mode: IDBTransactionMode,
+        start: (tx: IDBTransaction, result: (value: T) => void) => void, version?: number) {
+        check();
         let db: IDBDatabase | undefined;
         try {
-            const connection = db = await open(factory, name, stores, indexes, check);
-            check();
+            const connection = db = await open(factory, name, stores, indexes, checkDelivery, version);
+            checkDelivery();
             return await new Promise<T>((resolve, reject) => {
                 const tx = connection.transaction(tables, mode);
                 let output: T;
@@ -286,7 +351,7 @@ export function bindApplicationDatabase(factory: IDBFactory, name: string, defin
                 }
                 row.continue();
             });
-        }).then(value => { check(); return value; });
+        }).then(value => { checkDelivery(); return value; });
     }
 
     return Object.freeze({
@@ -298,7 +363,7 @@ export function bindApplicationDatabase(factory: IDBFactory, name: string, defin
                 const request = tx.objectStore(store).get(key);
                 request.onsuccess = () => gate(tx, () => output(request.result));
             });
-            check();
+            checkDelivery();
             return value;
         },
         scan: (store: string) => rows(store, 'scan') as Promise<readonly (readonly [IDBValidKey, unknown])[]>,
