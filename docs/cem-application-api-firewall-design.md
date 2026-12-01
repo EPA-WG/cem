@@ -224,8 +224,8 @@ opted into `indexed-db=shared` and a matching export. A private grant requires a
 local filter and explicit host admission. The owning app and logical database
 identify a separate physical database. The host's schema initializes a new
 database. Applications receive a bound handle with `get`, `scan`, `count`
-and atomic `write`. Index access, schema upgrades and database deletion
-require separate capabilities.
+and atomic `write`. An optional host schema can define non-unique indexes
+for `scanIndex` and `countIndex`.
 
 Each rule names its exact `database`, `store` and `operations`. `key-mask`
 matches strings only. Alternatively, `key-type` selects `string`, `number`,
@@ -243,6 +243,32 @@ rule must cover the whole store in every applicable layer. Revocation
 aborts in-flight work before native commit and suppresses later read
 delivery. Committed writes retain their effect.
 [IndexedDB keys and transactions](https://www.w3.org/TR/IndexedDB/)
+
+**Index rights.** `index-scan` and `index-count` require an exact index name.
+The ordinary key selectors in that rule apply to the underlying primary key.
+Prefix a selector with `index-` to constrain the index key independently.
+For each cursor entry, the complete index rule must match in every layer
+and the primary key must also pass the ordinary `get` grant. Optional query
+keys are exact. Index scans return primary keys and values in cursor order.
+Counts include only entries that would be visible to the corresponding index
+operation, including repeated entries for a multi-entry index. Unique indexes
+are excluded because a uniqueness conflict can disclose an unreadable row
+through a write-only grant.
+
+**Schema upgrades and database deletion.** Any application data grant can
+initialize its host-defined schema on first use. Reissuing a grant with a
+different definition rejects the mismatch in an existing database.
+Application handles and their policy declarations carry no upgrade or
+database-deletion rights. A whole-store `clear` has no schema effect.
+
+A future host maintenance capability must target an exact owner partition
+and logical database, with distinct upgrade and database-deletion authority.
+It should fence grants across documents and tabs before starting maintenance,
+advance the durable database generation, and require fresh admission before
+data operations can resume. Treat an upgrade as a native versionchange
+transaction. Track deletion through native completion, including a blocked
+request that can still finish later. Retired generations must not reopen or
+silently recreate a database. [IndexedDB versionchange and deletion algorithms](https://www.w3.org/TR/IndexedDB/#database)
 
 **Implemented Cache Storage policy.** A trusted host installs one adapter with
 `grantCemApplicationCache(owner, recipient, { cache, scope })`. Private grants

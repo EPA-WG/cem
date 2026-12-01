@@ -1,7 +1,7 @@
 import { bindApplicationCache, denyCache, type CemApplicationCache, type CemApplicationCacheGrant } from './internal/runtime-support/application-cache-storage.js';
 export type { CemApplicationCache, CemApplicationCacheGrant, CemCacheMutation, CemCacheRequest } from './internal/runtime-support/application-cache-storage.js';
 import { bindApplicationDatabase, denyDatabase, type CemApplicationIndexedDatabase, type CemIndexedDatabaseGrant } from './internal/runtime-support/application-indexed-db.js';
-export type { CemApplicationIndexedDatabase, CemIndexedDatabaseGrant, CemIndexedDatabaseMutation } from './internal/runtime-support/application-indexed-db.js';
+export type { CemApplicationIndexedDatabase, CemIndexedDatabaseGrant, CemIndexedDatabaseIndex, CemIndexedDatabaseMutation } from './internal/runtime-support/application-indexed-db.js';
 import { createCookieJar, denyCookie, type CemApplicationCookieJar, type CemCookie } from './internal/runtime-support/application-cookie-jar.js';
 export type { CemApplicationCookieJar, CemCookie, CemCookieChange, CemCookieIdentity } from './internal/runtime-support/application-cookie-jar.js';
 import type { StorageLayer } from './internal/runtime-support/application-storage-policy.js';

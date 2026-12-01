@@ -16,11 +16,14 @@ export async function verifyApplicationIndexedDatabase(context, origin, mode, mo
                 root.append(node);
             }
             const full = '<allow database="workspace" store="drafts" operations="get put delete scan count clear"></allow>'
-                + '<allow database="workspace" store="audit" operations="get put delete scan count clear"></allow>';
+                + '<allow database="workspace" store="audit" operations="get put delete scan count clear"></allow>'
+                + '<allow database="workspace" store="drafts" index="by-state" operations="index-scan index-count"></allow>';
             policy(parent, `<filter api="indexed-db">${full}</filter>
                 <export api="indexed-db" to="editor" scope="records">
                   <allow database="workspace" store="drafts" key-mask="drafts/**" operations="get put delete scan count"></allow>
                   <allow database="workspace" store="drafts" key-mask="inbox/**" operations="put delete"></allow>
+                  <allow database="workspace" store="drafts" index="by-state" key-mask="drafts/**"
+                      index-key-type="string" index-key="ready" operations="index-scan index-count"></allow>
                   <allow database="workspace" store="drafts" key-type="number" lower="10" upper="30" operations="get put scan count"></allow>
                   <allow database="workspace" store="drafts" key-type="date" key="2026-11-30T00:00:00.000Z" operations="get put scan count"></allow>
                   <allow database="workspace" store="drafts" key-type="binary" key="0aff" operations="get put scan count"></allow>
@@ -29,6 +32,8 @@ export async function verifyApplicationIndexedDatabase(context, origin, mode, mo
             policy(app, `<filter api="indexed-db">
                   <allow database="workspace" store="drafts" key-mask="drafts/blue/**" operations="get put scan count"></allow>
                   <allow database="workspace" store="drafts" key-mask="inbox/**" operations="put delete scan count"></allow>
+                  <allow database="workspace" store="drafts" index="by-state" key-mask="drafts/*/indexed*"
+                      index-key-type="string" index-lower="queued" index-upper="ready" operations="index-scan index-count"></allow>
                   <allow database="workspace" store="drafts" key-type="number" lower="20" upper="40" operations="get put scan count"></allow>
                   <allow database="workspace" store="drafts" key-type="date" key="2026-11-30T00:00:00.000Z" operations="get put scan count"></allow>
                   <allow database="workspace" store="drafts" key-type="binary" key="0aff" operations="get put scan count"></allow>
@@ -38,7 +43,8 @@ export async function verifyApplicationIndexedDatabase(context, origin, mode, mo
                 try { return { value: await run() }; }
                 catch (error) { return { error: error.name }; }
             }
-            const host = { database: 'workspace', scope: 'host', stores: ['drafts', 'audit'] };
+            const host = { database: 'workspace', scope: 'host', stores: ['drafts', 'audit'],
+                indexes: [{ store: 'drafts', name: 'by-state', keyPath: 'state' }, { store: 'drafts', name: 'by-tag', keyPath: 'tag' }] };
             const settings = { ...host, scope: 'records' };
             const ungranted = await result(() => database(app, 'records'));
             const upward = await result(() => grant(app, parent, settings));
@@ -109,7 +115,48 @@ export async function verifyApplicationIndexedDatabase(context, origin, mode, mo
             const privateValues = [beforePrivate, await privateDb.get('drafts', 25), await source.get('drafts', 25)];
             const cleared = await source.write([{ type: 'clear', store: 'drafts' }]);
             const postClear = [cleared === undefined, await source.count('drafts'), await source.get('audit', 'marker')];
-            return { ungranted, upward, opaque, encoded, visibleCount, restricted, atomic, reachedCommit, revoked, stale, rolledBack, committed, self, postClear, revokedRead, privateValues };
+            const indexLease = grant(parent, app, settings), indexed = database(app, 'records');
+            await source.write([
+                put('drafts/blue/indexed', { state: 'ready', tag: 'top', content: 'visible' }),
+                put('drafts/red/indexed', { state: 'ready', content: 'hidden-by-primary' }),
+                put('drafts/blue/other', { state: 'ready', content: 'hidden-by-index-primary' }),
+                put('drafts/blue/indexed-queued', { state: 'queued', content: 'hidden-by-index-key' }),
+            ]);
+            const indexRows = await indexed.scanIndex('drafts', 'by-state');
+            const indexCounts = [
+                await indexed.countIndex('drafts', 'by-state'),
+                await indexed.countIndex('drafts', 'by-state', 'ready'),
+            ];
+            const wrongIndexKey = await result(() => indexed.scanIndex('drafts', 'by-state', 'queued'));
+            const noIndexGrant = await result(() => indexed.countIndex('drafts', 'by-tag'));
+            const noIndex = await result(() => indexed.scanIndex('drafts', 'missing'));
+            const noAdminMethods = [indexed.upgrade, indexed.deleteDatabase, indexed.transaction].every(method => method === undefined);
+            grant(parent, parent, { ...host, scope: 'changed-schema', indexes: [] });
+            const schemaMismatch = await result(() => database(parent, 'changed-schema').scan('drafts'));
+            const untouched = await source.countIndex('drafts', 'by-state', 'ready');
+            const unique = await result(() => grant(parent, parent, { ...host, indexes: [{ ...host.indexes[0], unique: true }] }));
+            const policyRejections = [];
+            for (const operation of ['upgrade', 'delete-database']) {
+                const malformed = parent.ownerDocument.createElement('cem-application');
+                malformed.id = operation; parent.append(malformed);
+                policy(malformed, `<filter api="indexed-db">
+                  <allow database="workspace" store="drafts" operations="${operation}"></allow>
+                </filter>`);
+                policyRejections.push(await result(() => grant(malformed, malformed, host)));
+                malformed.remove();
+            }
+            const indexProto = parent.ownerDocument.defaultView.IDBIndex.prototype;
+            const nativeCursor = indexProto.openCursor;
+            indexProto.openCursor = function(...args) {
+                const cursor = nativeCursor.apply(this, args);
+                cursor.addEventListener('success', () => indexLease.revoke(), { once: true });
+                return cursor;
+            };
+            let indexRevoked;
+            try { indexRevoked = await result(() => indexed.scanIndex('drafts', 'by-state')); }
+            finally { indexProto.openCursor = nativeCursor; }
+            return { ungranted, upward, opaque, encoded, visibleCount, restricted, atomic, reachedCommit, revoked, stale, rolledBack, committed, self, postClear, revokedRead, privateValues, indexRows, indexCounts, wrongIndexKey, noIndexGrant, noIndex,
+                noAdminMethods, schemaMismatch, untouched, unique, policyRejections, indexRevoked };
         });
         const denied = { error: 'NotAllowedError' };
         assert.deepEqual(actual, {
@@ -118,6 +165,10 @@ export async function verifyApplicationIndexedDatabase(context, origin, mode, mo
                 [[10, 255], 'binary'], [['draft', 1], 'array']],
             visibleCount: 5, restricted: Array(8).fill(denied), atomic: ['visible', 'hidden'],
             reachedCommit: true, revoked: denied, stale: denied, rolledBack: ['visible', 'number'], committed: 'committed', self: denied, postClear: [true, 0, 1], revokedRead: denied, privateValues: [undefined, 'private', 'number'],
+            indexRows: [['drafts/blue/indexed', { state: 'ready', tag: 'top', content: 'visible' }]], indexCounts: [1, 1],
+            wrongIndexKey: denied, noIndexGrant: denied, noIndex: denied, noAdminMethods: true,
+            schemaMismatch: { error: 'OperationError' }, untouched: 3, unique: { error: 'TypeError' },
+            policyRejections: [{ error: 'TypeError' }, { error: 'TypeError' }], indexRevoked: denied,
         });
     } finally { await page.close(); }
 }

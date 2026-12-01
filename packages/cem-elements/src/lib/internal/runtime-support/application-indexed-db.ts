@@ -1,8 +1,9 @@
 import { keyMatcher } from './application-storage-policy.js';
 
-type Operation = 'get' | 'put' | 'delete' | 'scan' | 'count' | 'clear';
+type Operation = 'get' | 'put' | 'delete' | 'scan' | 'count' | 'clear' | 'index-scan' | 'index-count';
+interface IndexPosition { readonly name: string; readonly key?: IDBValidKey }
 type CompareKeys = (a: IDBValidKey, b: IDBValidKey) => number;
-export type ApplicationDatabaseRule = (operation: Operation, database: string, store: string, compare: CompareKeys, key?: IDBValidKey) => boolean;
+export type ApplicationDatabaseRule = (operation: Operation, database: string, store: string, compare: CompareKeys, key?: IDBValidKey, index?: IndexPosition) => boolean;
 type Layer = readonly ApplicationDatabaseRule[];
 export type CemIndexedDatabaseMutation =
     | { readonly type: 'put'; readonly store: string; readonly key: IDBValidKey; readonly value: unknown }
@@ -13,7 +14,16 @@ export interface CemApplicationIndexedDatabase {
     get(store: string, key: IDBValidKey): Promise<unknown>;
     scan(store: string): Promise<readonly (readonly [IDBValidKey, unknown])[]>;
     count(store: string): Promise<number>;
+    scanIndex(store: string, index: string, key?: IDBValidKey): Promise<readonly (readonly [IDBValidKey, unknown])[]>;
+    countIndex(store: string, index: string, key?: IDBValidKey): Promise<number>;
     write(mutations: readonly CemIndexedDatabaseMutation[]): Promise<void>;
+}
+
+export interface CemIndexedDatabaseIndex {
+    readonly store: string;
+    readonly name: string;
+    readonly keyPath: string | readonly string[];
+    readonly multiEntry?: boolean;
 }
 
 export interface CemIndexedDatabaseGrant {
@@ -21,6 +31,7 @@ export interface CemIndexedDatabaseGrant {
     readonly scope: string;
     /** Host-owned, out-of-line-key object stores in the initial schema. */
     readonly stores: readonly string[];
+    readonly indexes?: readonly CemIndexedDatabaseIndex[];
 }
 
 function invalid(): never { throw new TypeError('Invalid application IndexedDB policy or request'); }
@@ -71,9 +82,10 @@ function matchesType(type: string, key: IDBValidKey) {
     }
 }
 
-function selector(element: Element) {
-    const exact = element.getAttribute('key'), mask = element.getAttribute('key-mask');
-    const low = element.getAttribute('lower'), high = element.getAttribute('upper'), type = element.getAttribute('key-type');
+function selector(element: Element, prefix = '') {
+    const attr = (name: string) => element.getAttribute(prefix + name);
+    const exact = attr('key'), mask = attr('key-mask');
+    const low = attr('lower'), high = attr('upper'), type = attr('key-type');
     if (mask !== null) {
         if (exact !== null || low !== null || high !== null || type !== null) invalid();
         const match = keyMatcher(mask);
@@ -95,14 +107,18 @@ function selector(element: Element) {
 function rules(element: Element): Layer {
     return Array.from(element.children, node => {
         if (node.localName !== 'allow' || node.namespaceURI !== element.namespaceURI || node.childElementCount) invalid();
-        attributes(node, ['database', 'store', 'operations', 'key', 'key-mask', 'key-type', 'lower', 'upper']);
-        const database = node.getAttribute('database'), store = node.getAttribute('store');
+        attributes(node, ['database', 'store', 'operations', 'key', 'key-mask', 'key-type', 'lower', 'upper',
+            'index', 'index-key', 'index-key-mask', 'index-key-type', 'index-lower', 'index-upper']);
+        const database = node.getAttribute('database'), store = node.getAttribute('store'), index = node.getAttribute('index');
         const rights = node.getAttribute('operations')?.trim().split(/\s+/);
-        const matches = selector(node);
-        if (!database || !store || !rights?.every(op => ['get', 'put', 'delete', 'scan', 'count', 'clear'].includes(op))
-            || (matches && rights.includes('clear'))) invalid();
-        return (op, db, table, compare, key) => rights.includes(op) && database === db && store === table &&
-            (key === undefined || !matches || matches(compare, key));
+        const matches = selector(node), matchesIndex = selector(node, 'index-');
+        const accepted = index === null ? ['get', 'put', 'delete', 'scan', 'count', 'clear'] : ['index-scan', 'index-count'];
+        if (!database || !store || index === '' || (index === null && matchesIndex)
+            || !rights?.every(op => accepted.includes(op)) || (matches && rights.includes('clear'))) invalid();
+        return (op, db, table, compare, key, position) => rights.includes(op) && database === db && store === table &&
+            index === (position?.name ?? null) &&
+            (key === undefined || !matches || matches(compare, key)) &&
+            (position?.key === undefined || !matchesIndex || matchesIndex(compare, position.key));
     });
 }
 
@@ -133,7 +149,40 @@ export class ApplicationDatabasePolicy {
     }
 }
 
-function open(factory: IDBFactory, name: string, stores: readonly string[], check: () => void): Promise<IDBDatabase> {
+function snapshotIndexes(stores: readonly string[], input: readonly CemIndexedDatabaseIndex[] | undefined) {
+    if (input !== undefined && !Array.isArray(input)) invalid();
+    const seen = new Set<string>();
+    return Array.from(input ?? [], definition => {
+        const { store, name, keyPath, multiEntry = false } = definition;
+        if (Object.keys(definition).some(key => !['store', 'name', 'keyPath', 'multiEntry'].includes(key))) invalid();
+        const path = Array.isArray(keyPath) ? Array.from(keyPath) : keyPath;
+        const paths = typeof path === 'string' ? [path] : path;
+        const id = JSON.stringify([store, name]);
+        if (!stores.includes(store) || typeof name !== 'string' || !name || seen.has(id)
+            || !Array.isArray(paths) || !paths.length || paths.some(part => typeof part !== 'string' || !part)
+            || typeof multiEntry !== 'boolean' || (multiEntry && typeof path !== 'string')) invalid();
+        seen.add(id);
+        return { store, name, keyPath: path as string | string[], multiEntry };
+    });
+}
+
+type IndexDefinition = ReturnType<typeof snapshotIndexes>[number];
+
+function schemaMatches(db: IDBDatabase, stores: readonly string[], indexes: readonly IndexDefinition[]) {
+    if (db.objectStoreNames.length !== stores.length || stores.some(store => !db.objectStoreNames.contains(store))) return false;
+    const tx = db.transaction([...stores], 'readonly');
+    return stores.every(name => {
+        const store = tx.objectStore(name), selected = indexes.filter(index => index.store === name);
+        return store.keyPath === null && !store.autoIncrement && store.indexNames.length === selected.length && selected.every(expected => {
+            if (!store.indexNames.contains(expected.name)) return false;
+            const index = store.index(expected.name);
+            return !index.unique && index.multiEntry === expected.multiEntry &&
+                JSON.stringify(index.keyPath) === JSON.stringify(expected.keyPath);
+        });
+    });
+}
+
+function open(factory: IDBFactory, name: string, stores: readonly string[], indexes: readonly IndexDefinition[], check: () => void): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
         const request = factory.open(name);
         let abandoned = false;
@@ -142,14 +191,18 @@ function open(factory: IDBFactory, name: string, stores: readonly string[], chec
             try {
                 if (abandoned) denyDatabase();
                 check();
-                for (const store of stores) request.result.createObjectStore(store);
+                for (const name of stores) {
+                    const store = request.result.createObjectStore(name);
+                    for (const index of indexes.filter(index => index.store === name))
+                        store.createIndex(index.name, index.keyPath, { multiEntry: index.multiEntry });
+                }
             } catch (error) { request.transaction?.abort(); reject(error); }
         };
         request.onerror = () => reject(request.error);
         request.onsuccess = () => {
             const db = request.result;
             if (abandoned) { db.close(); return; }
-            if (db.objectStoreNames.length !== stores.length || stores.some(store => !db.objectStoreNames.contains(store))) {
+            if (!schemaMatches(db, stores, indexes)) {
                 db.close();
                 reject(new DOMException('Application database schema does not match the host definition', 'InvalidStateError'));
                 return;
@@ -163,14 +216,15 @@ function open(factory: IDBFactory, name: string, stores: readonly string[], chec
 export function bindApplicationDatabase(factory: IDBFactory, name: string, definition: CemIndexedDatabaseGrant,
     layers: readonly Layer[], current: () => boolean, signal: AbortSignal): CemApplicationIndexedDatabase & { keys(store: string): Promise<readonly IDBValidKey[]> } {
     const { database } = definition, stores = Object.freeze([...definition.stores]);
+    const indexes = snapshotIndexes(stores, definition.indexes);
     const compare = factory.cmp.bind(factory);
     const live = () => !signal.aborted && current();
-    const allowed = (op: Operation, store: string, key?: IDBValidKey) =>
-        stores.includes(store) && layers.every(layer => layer.some(rule => rule(op, database, store, compare, key)));
+    const allowed = (op: Operation, store: string, key?: IDBValidKey, index?: IndexPosition) =>
+        stores.includes(store) && layers.every(layer => layer.some(rule => rule(op, database, store, compare, key, index)));
     function check() { if (!live()) denyDatabase(); }
-    function authorize(op: Operation, store: string, key?: IDBValidKey) {
+    function authorize(op: Operation, store: string, key?: IDBValidKey, index?: IndexPosition) {
         check();
-        if (!allowed(op, store, key)) denyDatabase();
+        if (!allowed(op, store, key, index)) denyDatabase();
     }
     function keyCopy(raw: IDBValidKey) {
         const copy = structuredClone(raw);
@@ -182,7 +236,7 @@ export function bindApplicationDatabase(factory: IDBFactory, name: string, defin
         check();
         let db: IDBDatabase | undefined;
         try {
-            const connection = db = await open(factory, name, stores, check);
+            const connection = db = await open(factory, name, stores, indexes, check);
             check();
             return await new Promise<T>((resolve, reject) => {
                 const tx = connection.transaction(tables, mode);
@@ -210,19 +264,22 @@ export function bindApplicationDatabase(factory: IDBFactory, name: string, defin
         action();
     }
 
-    function rows(store: string, operation: 'scan' | 'count' | 'keys') {
-        const right = operation === 'keys' ? 'scan' : operation;
-        authorize(right, store);
+    function rows(store: string, operation: 'scan' | 'count' | 'keys', index?: IndexPosition) {
+        check();
+        if (index && !indexes.some(item => item.store === store && item.name === index.name)) denyDatabase();
+        const right = index ? (operation === 'count' ? 'index-count' : 'index-scan') : operation === 'keys' ? 'scan' : operation;
+        authorize(right, store, undefined, index);
         return transaction<readonly (readonly [IDBValidKey, unknown])[] | readonly IDBValidKey[] | number>([store], 'readonly', (tx, output) => {
             const entries: (readonly [IDBValidKey, unknown])[] = [];
             const keys: IDBValidKey[] = [];
             let count = 0;
             const table = tx.objectStore(store);
-            const cursor = operation === 'scan' ? table.openCursor() : table.openKeyCursor();
+            const source = index ? table.index(index.name) : table;
+            const cursor = operation === 'scan' ? source.openCursor(index?.key) : source.openKeyCursor(index?.key);
             cursor.onsuccess = () => gate(tx, () => {
                 const row = cursor.result;
                 if (!row) { output(operation === 'count' ? count : operation === 'keys' ? Object.freeze(keys) : Object.freeze(entries)); return; }
-                if (allowed(right, store, row.primaryKey) && allowed('get', store, row.primaryKey)) {
+                if (allowed(right, store, row.primaryKey, index && { name: index.name, key: row.key }) && allowed('get', store, row.primaryKey)) {
                     count++;
                     if (operation === 'keys') keys.push(row.primaryKey);
                     if ('value' in row) entries.push(Object.freeze([row.primaryKey, row.value]));
@@ -247,6 +304,14 @@ export function bindApplicationDatabase(factory: IDBFactory, name: string, defin
         scan: (store: string) => rows(store, 'scan') as Promise<readonly (readonly [IDBValidKey, unknown])[]>,
         keys: (store: string) => rows(store, 'keys') as Promise<readonly IDBValidKey[]>,
         count: (store: string) => rows(store, 'count') as Promise<number>,
+        async scanIndex(store: string, name: string, key?: IDBValidKey) {
+            check();
+            return rows(store, 'scan', { name, key: key === undefined ? undefined : keyCopy(key) }) as Promise<readonly (readonly [IDBValidKey, unknown])[]>;
+        },
+        async countIndex(store: string, name: string, key?: IDBValidKey) {
+            check();
+            return rows(store, 'count', { name, key: key === undefined ? undefined : keyCopy(key) }) as Promise<number>;
+        },
         async write(mutations: readonly CemIndexedDatabaseMutation[]) {
             check();
             if (!Array.isArray(mutations) || !mutations.length) invalid();

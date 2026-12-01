@@ -304,13 +304,19 @@ for the current native work and the conditional diagnostic items on recurrence.
     before commit or read delivery. Verified in Chromium and Firefox in light DOM and
     same-origin iframes with `nx run cem-elements:test:application-isolation`.
     [Data API requirements](cem-application-api-firewall-design.md#cookies-storage-and-other-apis)
-  - [ ] Design and verify the additional IndexedDB rights for index queries, schema
-    upgrades and database deletion. Check index results against underlying primary keys.
+  - [x] Verify additional IndexedDB rights. Index scans and counts check both the
+    index grant and underlying primary-key read rights. Browser checks cover revocation,
+    uniqueness privacy, schema mismatch and denial of upgrade and database deletion by
+    application handles in Chromium and Firefox in light DOM and same-origin iframes.
   - [ ] Validate the declarative interface for application API and storage access from
     commands. Specify how a command declares its required API operations, provider alias,
     resource selectors and typed parameters. Verify authored CEM-ML through compilation and
     browser execution, including private versus shared providers, policy intersection,
     unsupported operations, revocation and safe result projection.
+  - [ ] Implement the trusted host IndexedDB maintenance capability when needed.
+    Verify cross-tab grant fencing, native versionchange and blocked deletion, and ensure
+    stale grants cannot recreate a retired database.
+    [IndexedDB maintenance design](cem-application-api-firewall-design.md#cookies-storage-and-other-apis)
   - [ ] Inventory every CEM element and adapter that can initiate network I/O, including
     indirect browser loads. Require the owning application's full grant stack at every
     network entry point. Verify a denied destination receives zero requests and that

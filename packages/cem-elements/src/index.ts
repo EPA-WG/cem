@@ -89,7 +89,7 @@ export { grantCemApplicationCache, getCemApplicationCache,
     type CemApplicationCache, type CemApplicationCacheGrant, type CemCacheMutation, type CemCacheRequest } from './lib/application-resources.js';
 
 export { grantCemApplicationIndexedDatabase, getCemApplicationIndexedDatabase,
-    type CemApplicationIndexedDatabase, type CemIndexedDatabaseGrant, type CemIndexedDatabaseMutation } from './lib/application-resources.js';
+    type CemApplicationIndexedDatabase, type CemIndexedDatabaseGrant, type CemIndexedDatabaseIndex, type CemIndexedDatabaseMutation } from './lib/application-resources.js';
 
 export { grantCemApplicationCookieJar, getCemApplicationCookieJar, seedCemApplicationCookie,
     type CemApplicationCookieJar, type CemCookie, type CemCookieChange, type CemCookieIdentity } from './lib/application-resources.js';

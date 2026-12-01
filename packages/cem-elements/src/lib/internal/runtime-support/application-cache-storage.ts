@@ -106,8 +106,8 @@ export function bindApplicationCache(factory: IDBFactory, name: string, cache: s
     const permits = (op: Operation, url?: URL) => layers.every(layer => layer.some(rule => rule(op, cache, url)));
     function authorize(op: Operation, url?: URL) { if (!live() || !permits(op, url)) denyCache(); }
     const rule: ApplicationDatabaseRule = (op, _db, _store, _compare, key) => {
-        if (op === 'clear' || op === 'count' || (key !== undefined && typeof key !== 'string')) return false;
-        return permits(operations[op], key === undefined ? undefined : new URL(key));
+        if (!(op in operations) || (key !== undefined && typeof key !== 'string')) return false;
+        return permits(operations[op as keyof typeof operations], key === undefined ? undefined : new URL(key));
     };
     const backend = bindApplicationDatabase(factory, name, { database: cache, scope: cache, stores: [store] }, [[rule]], live, signal);
     return Object.freeze({
