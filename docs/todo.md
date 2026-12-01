@@ -671,16 +671,19 @@ physical-device or spoken assistive-technology coverage.
       touch baseline: the automated gesture did not scroll it in this environment,
       and a wheel-scroll pass does not substitute for touch-pan evidence.
 
-- [ ] Record supported-browser native datalist selection, filtering,
-      accessibility and device evidence before claiming additional-profile
-      acceptance. Demonstrate numeric option selection stores/submits `1` rather
-      than its label One; cover email/URL sanitization, range/step mismatches,
-      source withdrawal, physical IME and mobile keyboard/AT. Headed Chromium
-      and Firefox probes recorded value/FormData and withdrawal, but did not
-      establish visible picker selection; numeric Arrow Down/Enter produced `0`.
-      WebKit probes remain blocked by missing host libraries. A connected list
-      alone is not selection evidence; unsupported native UI preserves ordinary
-      editing without a custom popup fallback.
+- [x] Verify desktop native datalist picker selection and filtering in headed
+      Chromium and Firefox with both field providers and a plain native input.
+      Clicking the visible One option from a blank numeric or text field yielded
+      value and FormData `1`. Both browsers matched their plain-input baseline
+      at `1`. Source withdrawal preserved the value and ordinary editing.
+      See the [desktop acceptance record](../packages/cem-components/docs/suggestions-acceptance.md#desktop-native-picker-acceptance-2026-12-01)
+      for browser versions, picker captures and native validation coverage.
+
+- [ ] Complete native datalist acceptance on remaining supported browser and
+      device configurations. Run the Safari/WebKit picker procedure on a
+      compatible host and record any browser-specific UI limits. Verify physical
+      IME, mobile keyboard, and screen-reader navigation and announcements.
+      Unsupported native UI preserves ordinary editing without a custom popup.
 
 - [ ] Record supported-device Back/dismiss-gesture evidence before advertising
       platform close support. Use the host-enabled acceptance procedure; the

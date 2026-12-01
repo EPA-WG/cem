@@ -128,6 +128,9 @@ it does not close their todo item.
 
 ## Native-datalist profile: 2026-10-08
 
+The October results below are historical. See the [December desktop run](#desktop-native-picker-acceptance-2026-12-01)
+for visible picker selection and filtering in Chromium and Firefox.
+
 The explicit local `profile="native-datalist"` implementation is available with
 both field providers. Tests retain the original input and form owner, stage
 native options before claiming `list`, and preserve browser types, constraints,
@@ -215,6 +218,46 @@ this result establishes neither a product failure nor browser acceptance. Run
 this probe on a compatible host, then complete branded-browser/device and
 physical checks using the manual record above. The parent acceptance item stays
 open; successful probe assertions alone must not close it.
+
+
+## Desktop native picker acceptance (2026-12-01)
+
+Tested source revision `ea50beac` using headed Playwright Chromium
+148.0.7778.96 and Firefox 150.0.2 on Ubuntu 26.04 LTS under WSL2
+(`6.18.58.1-microsoft-standard-WSL2`), with an Xvfb desktop and X11 pointer
+input. The fixture loaded the production gallery and mounted each of
+`cem-field` and `cem-text-field` with `profile="native-datalist"`.
+A plain form with an equivalent native `<input list>` was the control.
+Each had number and text variants and the same options: One (`1`), Two
+(`2`), and Ten (`10`).
+
+| Browser | Number and text, both providers and the plain input | Popup requested with the value `1` |
+| --- | --- | --- |
+| Chromium 148.0.7778.96 | Three choices visible from an empty input. Desktop pointer selection of One emitted a trusted `input` and produced value and FormData `1`. | One and Ten visible, with all three options still in the DOM. |
+| Firefox 150.0.2 | Three choices visible from an empty input. Desktop pointer selection of One emitted a trusted `input` and produced value and FormData `1`. | No popup visible, with all three options still in the DOM. |
+
+The picker was requested on a focused input. Desktop captures showed the
+browser popup and the option under the pointer before clicking. The input
+was empty with no prior input events. After selection and the filtered
+request, changing the source to pending removed `list` and the options
+while preserving focus, value, and FormData `1`. A later ordinary edit
+produced value and FormData `2`. The plain input followed the same sequence
+with direct removal of its list association and options.
+
+Representative desktop captures:
+
+| Browser and field | Visible option before clicking | After selection and a picker request at `1` |
+| --- | --- | --- |
+| Chromium, `cem-field` number | [One under the pointer](evidence/native-datalist-2026-12-01-chromium-one.png) | [One and Ten visible](evidence/native-datalist-2026-12-01-chromium-filter.png) |
+| Firefox, `cem-text-field` number | [One under the pointer](evidence/native-datalist-2026-12-01-firefox-one.png) | [Value 1 with popup hidden](evidence/native-datalist-2026-12-01-firefox-filter.png) |
+
+The headed playground probe also passed eight DOM/event cases per engine
+across source and isolated npm packages. All 23 focused Chromium Storybook
+tests passed. The native constraints story covers step mismatch, range overflow, email and URL space trimming, and
+type mismatch. WebKit build 2287 still could not launch on this host due
+to missing system libraries. Safari/WebKit picker behavior, physical
+IME and mobile keyboards, and spoken assistive-technology behavior remain
+open.
 
 
 ## Native history assessment: 2026-10-08
