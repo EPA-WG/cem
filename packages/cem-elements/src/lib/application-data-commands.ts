@@ -1,3 +1,4 @@
+import { commandLocaleAvailable } from './command-locale-publication.js';
 import { applicationResources, getCemApplicationCache, getCemApplicationCookieJar, getCemApplicationIndexedDatabase,
     getCemApplicationSharedStore, getCemApplicationStorage, type CemCookieIdentity } from './application-resources.js';
 import { bindCemHostCommands, type CemHostCommandRequest } from './host-view.js';
@@ -133,7 +134,7 @@ export function bindCemApplicationDataCommands(application: Element, view: Eleme
         try { return applicationResources(node) === owner; }
         catch { return false; }
     }
-    const current = () => active && owner.live() && owns(view) && (options.admission?.running() ?? true);
+    const current = () => active && owner.live() && owns(view) && commandLocaleAvailable(owner) && (options.admission?.running() ?? true);
     function publish(invocationId: string, status: Status) {
         if (!current()) return;
         try { options.result(Object.freeze({ invocationId, status })); } catch { /* An observer cannot resettle a command. */ }

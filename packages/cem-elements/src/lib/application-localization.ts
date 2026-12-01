@@ -1,5 +1,7 @@
+import { commandLocalePublication } from './command-locale-publication.js';
+import { isCemParameterElement } from './command-parameters.js';
 import { applicationResources } from './application-resources.js';
-import type { CemCommandAdmission } from './application-command-manager.js';
+import { applicationCommandAdmission, type CemCommandAdmission } from './application-command-manager.js';
 import initializeNativeRuntime, { disposeResourceCatalogV1, importResourceCatalogV1, projectResourceMessageV1,
     validateResourceTranslationV1 } from './internal/runtime-support/native-runtime.js';
 
@@ -22,6 +24,8 @@ export interface CemLocalizationSource {
 export interface CemLocalizationOptions {
     /** The owning host resolves only admitted source references. No ambient fetch fallback. */
     load(source: CemLocalizationSource, signal: AbortSignal): Promise<{ bytes: Uint8Array; sourceUri: string }>;
+    /** Resolves once the host has adopted the canonical server-rendered controls. */
+    hydration?: Promise<void>;
     environment?(): readonly string[];
     override?(): string | undefined;
     admission?: Pick<CemCommandAdmission, 'running' | 'epoch'>;
@@ -175,17 +179,22 @@ export function bindCemApplicationLocalization(root: Element, options: CemLocali
     const document = root.ownerDocument;
     const catalogs = manifest(root);
     const { declaration } = catalogs;
-    let disposed = false, generation = 0;
+    const commands = commandLocalePublication(owner);
+    const admission = options.admission ?? applicationCommandAdmission(owner);
+    const hydration = options.hydration?.then(() => true, () => false);
+    let disposed = false, generation = 0, publicationDirty = false;
+    let publishedEpoch: number | undefined;
     let pending: AbortController | undefined, published: PreparedView | undefined;
+    let publishedCommands: AbortController | undefined;
     const jobs = new Set<AbortController>();
     const views = new Set<CemLocalizedView>();
     const mounted = () => !disposed && owner.live() && root.ownerDocument === document && declaration.parentElement === root;
-    const running = () => mounted() && (options.admission?.running() ?? true);
+    const running = () => mounted() && (admission?.running() ?? true);
     const lookup = () => declaration.getAttribute('locate') || 'auto';
 
     async function prepare(request: string, token: number, job: AbortController): Promise<PreparedView> {
-        const epoch = options.admission?.epoch;
-        const current = () => running() && epoch === options.admission?.epoch && !job.signal.aborted;
+        const epoch = admission?.epoch;
+        const current = () => running() && epoch === admission?.epoch && !job.signal.aborted;
         const check = () => { if (!current()) throw fail('stale'); };
         check();
         if (jobs.size >= 16 || views.size >= 16) throw fail('view-limit');
@@ -233,37 +242,24 @@ export function bindCemApplicationLocalization(root: Element, options: CemLocali
             views.add(view);
             return { view, resolve };
         } catch (error) {
-            job.abort();
+            release();
+            job.signal.removeEventListener('abort', release);
             throw error;
         } finally { jobs.delete(job); }
     }
 
     function localTarget(target: Element) {
-        return target.closest('cem-application') === root;
+        return target.closest('cem-application') === root && !isCemParameterElement(target);
     }
-    async function refresh() {
-        pending?.abort();
-        if (!running()) {
-            for (const job of jobs) job.abort();
-            return false;
-        }
-        const job = pending = new AbortController();
-        const request = lookup();
-        const format = declaration.getAttribute('format-locale');
-        let prepared: PreparedView | undefined;
-        try {
-            prepared = await prepare(request, ++generation, job);
-            if (!running() || pending !== job || job.signal.aborted || request !== lookup() ||
-                format !== declaration.getAttribute('format-locale')) return false;
-            const plan = Array.from(root.querySelectorAll('[text-key]')).filter(localTarget).map(target => {
-                if (!safeTextTargets.includes(target.localName) || target.namespaceURI !== 'http://www.w3.org/1999/xhtml' ||
-                    target.childElementCount) throw fail('text-target');
-                const message = prepared!.resolve(target.getAttribute('text-key')!, types => targetArguments(target, types));
-                if ((!message || !message.text.trim()) && !target.hasAttribute('text-optional')) throw fail('resource-missing');
-                return { target, message };
-            });
-            const previous = published;
-            published = prepared;
+    function textPlan(prepared: PreparedView) {
+        const plan = Array.from(root.querySelectorAll('[text-key]')).filter(localTarget).map(target => {
+            if (!safeTextTargets.includes(target.localName) || target.namespaceURI !== 'http://www.w3.org/1999/xhtml' ||
+                target.childElementCount) throw fail('text-target');
+            const message = prepared.resolve(target.getAttribute('text-key')!, types => targetArguments(target, types));
+            if ((!message || !message.text.trim()) && !target.hasAttribute('text-optional')) throw fail('resource-missing');
+            return { target, message };
+        });
+        return () => {
             root.setAttribute('lang', prepared.view.lang);
             root.setAttribute('dir', prepared.view.dir);
             for (const { target, message } of plan) {
@@ -273,18 +269,87 @@ export function bindCemApplicationLocalization(root: Element, options: CemLocali
                 target.setAttribute('dir', message?.dir ?? prepared.view.dir);
                 if (target.hasAttribute('text-accessible')) target.setAttribute('aria-label', message?.accessibleText ?? '');
             }
+        };
+    }
+    async function refresh() {
+        pending?.abort();
+        if (!running()) {
+            commands.fence();
+            publishedCommands?.abort();
+            publishedCommands = undefined;
+            for (const job of jobs) job.abort();
+            return false;
+        }
+        const job = pending = new AbortController(), catalogJob = new AbortController();
+        const cancelCatalog = () => catalogJob.abort();
+        job.signal.addEventListener('abort', cancelCatalog, { once: true });
+        const epoch = admission?.epoch;
+        const request = lookup();
+        const format = declaration.getAttribute('format-locale');
+        const token = ++generation;
+        const current = () => running() && pending === job && !job.signal.aborted &&
+            epoch === admission?.epoch && request === lookup() && format === declaration.getAttribute('format-locale');
+        const admit = () => {
+            const previous = publishedCommands;
+            publishedCommands = job;
+            commands.commit(() => running() && epoch === admission?.epoch);
+            previous?.abort();
+        };
+        let prepared: PreparedView | undefined;
+        async function apply(view: PreparedView, restoring: boolean) {
+            const text = textPlan(view);
+            const attempt = new AbortController();
+            const signal = AbortSignal.any([job.signal, attempt.signal]);
+            try {
+                const projection = commands.prepare({ generation: token, view: view.view, signal, restoring });
+                if (!current()) return false;
+                commands.fence();
+                if (!current()) return false;
+                publicationDirty = true;
+                text();
+                await projection();
+                return current();
+            } catch (error) {
+                attempt.abort();
+                throw error;
+            } finally {
+                if (!current()) attempt.abort();
+            }
+        }
+        try {
+            prepared = await prepare(request, token, catalogJob);
+            if (hydration && !await hydration) throw fail('hydration');
+            if (!current() || !await apply(prepared, false) || !current()) return false;
+            const previous = published;
+            published = prepared;
+            job.signal.removeEventListener('abort', cancelCatalog);
+            publishedEpoch = epoch;
+            publicationDirty = false;
+            admit();
             previous?.view.close();
+            if (pending === job) pending = undefined;
             const Event = document.defaultView?.CustomEvent;
-            if (Event) root.dispatchEvent(new Event('cem-localechange', { detail: { lang: prepared.view.lang, generation: prepared.view.generation } }));
+            if (Event) root.dispatchEvent(new Event('cem-localechange', { detail: { lang: prepared.view.lang, generation: token } }));
             return true;
         } catch (cause) {
-            if (pending === job && running() && request === lookup() && format === declaration.getAttribute('format-locale')) {
+            if (running() && pending === job && epoch === admission?.epoch &&
+                request === lookup() && format === declaration.getAttribute('format-locale')) {
+                if (published && publishedEpoch === epoch && (publicationDirty || !commands.available()) && !job.signal.aborted) {
+                    try {
+                        if (await apply(published, true) && current()) {
+                            publicationDirty = false;
+                            admit();
+                        }
+                    } catch { /* Recovery requires all active projections to acknowledge. */ }
+                }
+                if (publicationDirty) commands.fence();
                 const code = typeof cause === 'string' ? cause : cause instanceof Error ? cause.message : '';
                 options.onError?.(/^cem\.locale\.[a-z-]+$/.test(code) ? code : 'cem.locale.load');
             }
             return false;
         } finally {
             if (prepared && prepared !== published) prepared.view.close();
+            if (publishedCommands !== job) job.abort();
             if (pending === job) pending = undefined;
         }
     }
@@ -301,13 +366,15 @@ export function bindCemApplicationLocalization(root: Element, options: CemLocali
                         name === 'text-accessible' || name.startsWith('text-arg-'));
             }
             return target.nodeType === 1 && localTarget(target as Element) &&
-                [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === 1 &&
+                [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === 1 && !isCemParameterElement(node as Element) &&
                     ((target as Element).hasAttribute('text-key') || (node as Element).matches('[text-key]') ||
                         (node as Element).querySelector('[text-key]')));
         })) changed();
     });
     let unsubscribe: (() => void) | undefined;
     mountedRoot[localization] = dispose;
+    commands.onJoin = changed;
+    commands.fence();
     observer.observe(document, { subtree: true, childList: true, attributes: true });
     document.defaultView?.addEventListener('pagehide', dispose, { once: true });
     try {
@@ -320,11 +387,14 @@ export function bindCemApplicationLocalization(root: Element, options: CemLocali
     function dispose() {
         if (disposed) return;
         disposed = true;
+        commands.onJoin = undefined;
+        commands.fence();
         delete mountedRoot[localization];
         document.defaultView?.removeEventListener('pagehide', dispose);
         observer.disconnect();
         unsubscribe?.();
         pending?.abort();
+        publishedCommands?.abort();
         for (const job of jobs) job.abort();
         for (const view of views) view.close();
     }

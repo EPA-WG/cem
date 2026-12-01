@@ -460,8 +460,7 @@ latest request on resume.
 Matching SSR text is adopted in place. A winning publication emits one
 `cem-localechange` event after all local text targets update. Call
 `controller.dispose()` when unmounting to release requests and native catalog
-owners. General command and shortcut participation in this publication remains
-tracked separately.
+owners. A registered command binding can participate in the same publication.
 
 ## Environment theme variations
 
@@ -531,6 +530,35 @@ changing language cannot change MIME enum values or reinterpret a typed number.
 Reformat display-only feedback while preserving canonical values and edits.
 
 ### Locale publication and command dispatch
+
+Register managed command owners before mounting localization. Pass the
+canonical control adoption promise as `hydration` when binding an SSR app.
+The application command gate remains closed from registration through
+hydration and the first publication. The command manager supplies the
+admission epoch and synchronously invalidates the gate on pause, close or
+resume. Resource loads start only for a running app. A resumed app uses its
+latest locale request and must publish under its new epoch before dispatch
+reopens. A stop retires command invocations pinned to the old epoch.
+
+An owner registered with `connectCemApplicationCommand` can opt into the
+application catalog with `localization`. Its optional `shortcuts` table
+maps an effective language to a host-admitted, structured shortcut profile
+ID or to `null` for an unbound shortcut. Omitted languages use the command
+binding's base profile. The installed binding supplies both the keyboard
+match and its displayed hint. The owner-local projection updates the label,
+description and language of the resource-bound control, the host menu when
+that owner is its target, and any open parameter form. Form projection
+updates the existing nodes and preserves the draft and focused field.
+
+The optional `acknowledge(shortcut)` adapter receives the generation, installed
+shortcut or `null`, cancellation signal, and a pinned `invoke()` callback.
+Resolve the acknowledgment after the accelerator and its presentation are
+installed. The callback returns whether it actually dispatched. It checks
+the current projection, focus, owner epoch and command grant. Closing the
+registration cancels its acknowledgment and retires the callback. A rejected
+or timed-out acknowledgment starts a fenced restoration of the last coherent
+projection under the same epoch, marked with `restoring`. If restoration also
+fails, dispatch remains fenced until a coherent generation publishes.
 
 A running app prepares the requested resource generation while the last
 coherent view remains usable under current grants. Immediately before applying

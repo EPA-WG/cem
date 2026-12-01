@@ -1,3 +1,4 @@
+import { commandLocaleAvailable, commandLocaleLifecycleChanged } from './command-locale-publication.js';
 import { applicationResources } from './application-resources.js';
 
 type Scalar = string | number | boolean;
@@ -131,6 +132,15 @@ function hostFor(resources: Resources): CommandHost {
     return owner[commandHost]!;
 }
 
+export function applicationCommandAdmission(owner: Resources): CemCommandAdmission | undefined {
+    const child = hostFor(owner).registrations.get(owner)?.child;
+    return child && Object.freeze({
+        get applicationId() { return child.applicationId; },
+        get epoch() { return child.epoch; },
+        running: child.running,
+    });
+}
+
 /** The trusted container owns registration, lifecycle and grants. Give apps only pinned routes. */
 export function createCemApplicationCommandManager(container: Element) {
     const parent = boundaryResources(container);
@@ -205,11 +215,15 @@ function commandManager(host: CommandHost, parent: Resources) {
             }
             const ancestorsRunning = () => ancestors.every(({ slot, original }) => slot.child === original &&
                 (!original || (!original.paused && !original.closed)));
-            function parentChanged() { child.epoch++; notify(); }
+            function parentChanged() { child.epoch++; commandLocaleLifecycleChanged(resources); notify(); }
             const child: Child = { resources, get applicationId() { return boundary.id; },
                 epoch: 0, closed: false, paused: false, exports: new Map(), services: new Map(), ancestorsRunning,
                 running: () => !child.closed && resources.live() && !child.paused && ancestorsRunning(),
-                advance() { child.epoch++; for (const change of slot.listeners) change(); },
+                advance() {
+                    child.epoch++;
+                    commandLocaleLifecycleChanged(resources);
+                    for (const change of slot.listeners) change();
+                },
                 unlink() { for (const ancestor of ancestors) ancestor.slot.listeners.delete(parentChanged); },
             };
             for (const ancestor of ancestors) ancestor.slot.listeners.add(parentChanged);
@@ -225,7 +239,8 @@ function commandManager(host: CommandHost, parent: Resources) {
                 const endpoint = child.running() ? table.get(name) : undefined;
                 const epoch = child.epoch;
                 return pin(host, { source: upward ? resources : parent, destination: upward ? parent : resources, endpoint,
-                    current: () => child.running() && child.epoch === epoch && table.get(name) === endpoint });
+                    current: () => child.running() && child.epoch === epoch && commandLocaleAvailable(parent) &&
+                        commandLocaleAvailable(resources) && table.get(name) === endpoint });
             }
             return {
                 exportCommand: (name: string, schema: Schema, run: Endpoint['run']) => grant(child.exports, name, schema, run),

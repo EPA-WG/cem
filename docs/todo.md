@@ -372,8 +372,12 @@ for the current native work and the conditional diagnostic items on recurrence.
     Verified with cross-origin iframes in Chromium and Firefox using
     `nx run cem-elements:test:application-isolation`.
     [Grant contract](cem-application-api-firewall-design.md#cross-origin-provider-grant-contract)
+  - [ ] Verify ancestor stop fences. Pause a container while a descendant has
+    pending work, then verify descendant command routes and guarded services stay
+    fenced until the correct app epoch is ready. Cover light DOM and same-origin
+    iframes in Chromium and Firefox.
   - The two-editor Save As gate also covers grant revocation and receipts after editor
-    replacement. Ancestor stop fences, portable save/load/clone and physical offload remain open.
+    replacement. Portable save/load/clone and physical offload remain open.
     [Implementation order](../packages/cem-components/docs/application.md#missing-capabilities-and-implementation-order)
 
 - [x] **Deliver versioned localized text resources.** Pin the v1 message vocabulary,
@@ -388,11 +392,14 @@ for the current native work and the conditional diagnostic items on recurrence.
   return to French are recorded above, with the Firefox live-form voice retest open.
   [Message and binding design](../packages/cem-components/docs/localization.md#version-1-message-catalogs-and-text-binding)
 
-- [ ] **Connect localized resource publication to general command and shortcut dispatch.**
-  Adopt the winning catalog generation in resource-bound controls, open parameter
-  forms and the shortcut registry. Verify canonical hydration and stopped-app
-  activation before reopening dispatch, and cover superseded acknowledgments,
-  grant revocation and projection recovery.
+- [x] **Connect localized resource publication to general command and shortcut dispatch.**
+  The browser fixture adopts a canonical server-rendered control, publishes
+  catalog text to command controls and an edited nonmodal form, and installs the
+  winning shortcut profile. It covers initial hydration and resumed-epoch
+  dispatch fences, supersession, owner retirement, revocation, restoration and
+  failed restoration. No deferred key, click, submit or stale accelerator
+  callback is replayed. Verified in Chromium and Firefox in light DOM and
+  same-origin iframes with `nx run cem-elements:test:two-editor-save-as`.
   [Locale publication and command dispatch](../packages/cem-components/docs/localization.md#locale-publication-and-command-dispatch)
 
 ### Resource-backed command verification

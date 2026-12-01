@@ -13,8 +13,8 @@ export async function renderControlPage(cli, repo, temp) {
     const declaration = '<cem-element tag="resource-toolbar-action" version="1.0.0"><template type="text/cem-ml" id="resource-toolbar-action">'
         + '{button @part=control @type=button @command={datadom.attributes.command} | {$datadom.attributes.label}}</template></cem-element>';
     await writeFile(input, '<!doctype html><html><head><title>Command controls</title></head><body>' + menu + declaration
-        + '<main><textarea aria-label="Draft"></textarea>'
-        + '<div popover id="help">Help</div><resource-toolbar-action command="--file.save-as" label="Save As"></resource-toolbar-action></main></body></html>');
+        + '<cem-application id="ssr-editor"><main><textarea aria-label="Draft"></textarea>'
+        + '<div popover id="help">Help</div><resource-toolbar-action command="--file.save-as" label="Save As"></resource-toolbar-action></main></cem-application></body></html>');
     execFileSync(cli, ['transform', input, '--template', path.join(repo, 'packages/cem_ml_transform_cem_ql/templates/ssr-page.cemt'),
         '--template-content-type', 'text/cem-ml', '--template-entrypoint', 'ssr:render-page', '--to-content-type', 'text/html', '--out', output,
         ...['page-url=http://localhost/controls', 'consumer-versions=resource-toolbar-action=1.0.0', 'max-depth=8',

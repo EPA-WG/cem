@@ -1,7 +1,9 @@
+import { applicationResources } from './application-resources.js';
+import { commandLocaleAvailable, commandLocalePublication, type CommandLocalePublication } from './command-locale-publication.js';
 import type { CemApplicationCommandManager, CemCommandAdmission } from './application-command-manager.js';
 import { resourceBinding, registerCommandScope } from './resource-command-binding.js';
 import { type CemCheckpointJournalAuthority, type CemCheckpointPublicationCoordinator } from './checkpoint-publication.js';
-import { isCemParameterEvent, openCommandParameters, ParameterFormError, readCommandResource, resolveParameterForm } from './command-parameters.js';
+import { isCemParameterEvent, manifestCommandPresentation, openCommandParameters, ParameterFormError, readCommandResource, resolveParameterForm, type CommandPresentation } from './command-parameters.js';
 
 export interface CemCommandDocument { readonly id: string; readonly revision: string; readonly content: string }
 export interface CemDocumentWrite {
@@ -44,6 +46,20 @@ export interface CemDocumentCommandOwner {
     /** Explicit store grants. Only a declared, nonsensitive format enum can cross this boundary. */
     preference?: { parameter: string; read?(): string | null; write?(value: string): void };
     menuLabels?: Readonly<Record<string, string>>;
+    /** Use this app's localized view and named, host-admitted shortcut profiles. */
+    localization?: CemCommandLocalization;
+}
+export interface CemCommandLocalization {
+    readonly shortcuts?: Readonly<Record<string, string | null>>;
+    /** Resolve only after any external accelerator has adopted this projection. */
+    acknowledge?(shortcut: CemLocalizedCommandShortcut): void | Promise<void>;
+}
+export interface CemLocalizedCommandShortcut {
+    readonly generation: number;
+    readonly shortcut: string | null;
+    readonly signal: AbortSignal;
+    readonly restoring: boolean;
+    invoke(): boolean;
 }
 export interface CemApplicationCommandOptions {
     manager?: CemApplicationCommandManager;
@@ -66,6 +82,12 @@ type WriteHandler = CemDocumentCommandOwner['write'];
 type OwnerRegistration = Omit<CemDocumentCommandOwner, 'write'> &
     ({ write: WriteHandler; handlers?: never } | { handlers: readonly WriteHandler[]; write?: never });
 
+type Shortcut = Pick<ReturnType<typeof readCommandResource>, 'shortcut' | 'matches'>;
+interface LocalizedCommand {
+    text: CommandPresentation;
+    binding?: Shortcut;
+    epoch?: number;
+}
 interface Mount {
     owner: OwnerRegistration;
     write?: WriteHandler;
@@ -79,6 +101,10 @@ interface Mount {
     invocation?: string;
     writing?: boolean;
     form?: FormSession;
+    application?: ReturnType<typeof applicationResources>;
+    locale?: CommandLocalePublication;
+    localized?: LocalizedCommand;
+    renderRoots: Set<HTMLElement>;
     withdraw?: () => void;
 }
 
@@ -142,8 +168,18 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
     function chromeCurrent() {
         return !options.manager || (options.manager.ownsChrome(menuButton) && options.manager.ownsChrome(menuItem));
     }
+    function dispatchAvailable(mount: Mount) {
+        return !publishing && (!mount.application || commandLocaleAvailable(mount.application)) &&
+            (!mount.locale || (mount.localized !== undefined && mount.localized.epoch === mount.managed?.epoch));
+    }
     function eligible(mount?: Mount): mount is Mount {
-        return !!mount && !disposed && !publishing && mount.allowed && mount.live() && (mount.managed?.running() ?? true);
+        return !!mount && !disposed && dispatchAvailable(mount) && mount.allowed && mount.live() && (mount.managed?.running() ?? true);
+    }
+    function shortcut(mount: Mount) {
+        return mount.locale ? mount.localized?.binding : resource;
+    }
+    function presentation(mount?: Mount) {
+        return mount?.localized?.text ?? manifestCommandPresentation(resource, locale);
     }
     function menuReady(target: CommandTarget) {
         return !!target.document && target.receiver === menuItem.getAttribute('commandfor') && target.current();
@@ -163,33 +199,61 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         else control.setAttribute('aria-label', name);
         authoredNames.delete(control);
     }
+    function labelControl(control: HTMLButtonElement, message: ReturnType<CommandPresentation['message']>) {
+        const label = control.childElementCount ? control.querySelector<HTMLElement>(':scope > [part~="label"]') : control;
+        if (label && label.textContent !== message.text) label.textContent = message.text;
+        control.lang = message.lang;
+        control.dir = message.dir;
+        const accessible = message.accessibleText ?? (!label ? message.text : undefined);
+        if (disposed || !accessible) restoreAccessibleName(control);
+        else {
+            if (!authoredNames.has(control)) authoredNames.set(control, control.getAttribute('aria-label'));
+            if (control.getAttribute('aria-label') !== accessible) control.setAttribute('aria-label', accessible);
+        }
+    }
     function projectMenu() {
         const origin = menuTarget ?? menuOrigin(), mount = origin?.mount;
-        const override = mount?.owner.menuLabels?.[locale];
-        const label = override === undefined ? resource.message(locale, resource.menu)
-            : { text: override, lang: locale, dir: resource.direction(locale) };
-        function labelControl(control: HTMLButtonElement, message: ReturnType<typeof resource.message>) {
-            if (control.textContent !== message.text) control.textContent = message.text;
-            control.lang = message.lang;
-            control.dir = message.dir;
-            if (disposed || !message.accessibleText) restoreAccessibleName(control);
-            else {
-                if (!authoredNames.has(control)) authoredNames.set(control, control.getAttribute('aria-label'));
-                if (control.getAttribute('aria-label') !== message.accessibleText)
-                    control.setAttribute('aria-label', message.accessibleText);
-            }
+        if (!mount?.locale || mount.localized) {
+            const view = presentation(mount);
+            const override = mount?.owner.menuLabels?.[view.lang];
+            const label = override === undefined ? view.message(resource.menu)
+                : { text: override, lang: view.lang, dir: view.dir };
+            labelControl(menuItem, label);
+            menuItem.title = view.message(resource.description).text;
+            const buttonKey = menuButton.getAttribute('text-key');
+            if (buttonKey) labelControl(menuButton, view.message(buttonKey));
+            else restoreAccessibleName(menuButton);
         }
-        labelControl(menuItem, label);
-        menuItem.title = resource.message(locale, resource.description).text;
-        const buttonKey = menuButton.getAttribute('text-key');
-        if (buttonKey) labelControl(menuButton, resource.message(locale, buttonKey));
-        else restoreAccessibleName(menuButton);
         if (mount?.writing) menuItem.setAttribute('aria-busy', 'true');
         else menuItem.removeAttribute('aria-busy');
         menuItem.disabled = resourceBinding(menuItem, resource.id) !== 'bound' || !eligible(mount) || !mount.write || !!mount.invocation ||
             (!!mount.managed && !mount.menuExport) || (menuTarget ? !menuReady(menuTarget) : !origin?.current());
-        if (!menuItem.disabled) menuItem.setAttribute('aria-keyshortcuts', resource.shortcut);
+        const hint = mount && shortcut(mount)?.shortcut;
+        if (!menuItem.disabled && hint) menuItem.setAttribute('aria-keyshortcuts', hint);
         else menuItem.removeAttribute('aria-keyshortcuts');
+    }
+    function projectControls(mount: Mount) {
+        if (!mount.locale || !mount.localized) return;
+        for (const root of mount.renderRoots) for (const button of root.querySelectorAll<HTMLButtonElement>('button[part~="control"]')) {
+            const host = button.parentElement;
+            if (!host || resourceBinding(host, resource.id) !== 'bound' || resourceBinding(button, resource.id) !== 'bound') continue;
+            let boundary: HTMLElement | null = host;
+            while (boundary && !commandBoundary(boundary)) boundary = boundary.parentElement;
+            if (boundary !== root) continue;
+            const view = mount.localized?.text;
+            if (view) {
+                labelControl(button, view.message(resource.title));
+                button.title = view.message(resource.description).text;
+            }
+            const hint = eligible(mount) && shortcut(mount)?.shortcut;
+            if (hint && !button.disabled && !host.matches('[disabled],[aria-disabled="true"]')) button.setAttribute('aria-keyshortcuts', hint);
+            else button.removeAttribute('aria-keyshortcuts');
+        }
+    }
+    function reproject(mount: Mount) {
+        mount.form?.fence(!dispatchAvailable(mount));
+        projectControls(mount);
+        projectMenu();
     }
     function invoke(origin: CommandOrigin, entry: HTMLElement, target?: CommandTarget): boolean {
         const { mount } = origin;
@@ -205,7 +269,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         const appEpoch = mount.managed?.epoch;
         const admitted = () => (!mount.managed || (mount.managed.running() && mount.managed.epoch === appEpoch)) && mount.live() && mount.allowed && mount.epoch === epoch && !disposed;
         const guard = owner.guard;
-        const canExecute = () => admitted() && !publishing && origin.current() && owner.guard === guard;
+        const canExecute = () => admitted() && dispatchAvailable(mount) && origin.current() && owner.guard === guard;
         const identity = Object.freeze({ invocationId, commandId: resource.id });
         function observe(event: CemCommandObservation) {
             try { owner.observe?.(Object.freeze(event)); } catch { /* Observing grants no veto. */ }
@@ -245,7 +309,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             let seed: string | null | undefined;
             try { seed = safePref?.read?.(); } catch { /* Optional store access. */ }
             const accept = (parameters: Readonly<Record<string, string>>) => {
-                if (publishing || mount.invocation !== invocationId || !mount.form) return;
+                if (!dispatchAvailable(mount) || mount.invocation !== invocationId || !mount.form) return;
                 if (!canExecute()) { finish('unavailable'); return; }
                 // Release the private form before crossing the endpoint. No duplicate submit can dispatch.
                 const form = mount.form;
@@ -310,7 +374,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             let form: FormSession;
             try {
                 const source = resolveParameterForm(owner.root, resource, target?.dialog ?? null, commandBoundary);
-                form = openCommandParameters(owner.root, resource, locale, accept, () => finish('cancelled'), {
+                form = openCommandParameters(owner.root, resource, presentation(mount), accept, () => finish('cancelled'), {
                     source, entry, seed: safePref && seed && field?.choices.has(seed) ? [safePref.parameter, seed] : undefined,
                 });
             } catch (error) {
@@ -369,6 +433,16 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
     function commandBoundary(node: HTMLElement) {
         return projectedRoots.has(node) || appRoots.has(node) || node.localName === 'cem-application';
     }
+    function ownsKeyboardFocus(mount: Mount) {
+        for (const placement of mount.renderRoots) {
+            const doc = placement.ownerDocument;
+            if (!doc.hasFocus()) continue;
+            let active = doc.activeElement as HTMLElement | null;
+            while (active && !commandBoundary(active)) active = active.parentElement;
+            if (active === placement) return true;
+        }
+        return false;
+    }
     function boundaryFor(event: Event) {
         return (event.composedPath() as HTMLElement[]).find(commandBoundary);
     }
@@ -397,7 +471,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             projectMenu();
         }
         function key(event: KeyboardEvent) {
-            if (boundaryFor(event) === element && !isCemParameterEvent(event) && resource.matches(event) &&
+            if (boundaryFor(event) === element && !isCemParameterEvent(event) && shortcut(origin.mount)?.matches(event) &&
                 invoke(origin, event.composedPath()[0] as HTMLElement)) event.preventDefault();
         }
         element.addEventListener('click', click);
@@ -411,7 +485,10 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         };
     }
     function refreshAdmission() {
-        for (const mount of owners) if (mount.withdraw && !mount.requestCurrent?.()) mount.withdraw();
+        for (const mount of owners) {
+            if (mount.withdraw && !mount.requestCurrent?.()) mount.withdraw();
+            reproject(mount);
+        }
         projectMenu();
     }
     const unsubscribe = options.manager?.subscribe(refreshAdmission);
@@ -432,7 +509,13 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             // Count this owner's registrations before selecting or calling any endpoint.
             const handlers = [...(owner.handlers ?? [])];
             if (owner.write) handlers.push(owner.write);
-            const mount: Mount = { owner, managed: options.manager?.admission(owner.instanceId, root), epoch: 0, allowed: false,
+            const localization = owner.localization;
+            const resources = root.localName === 'cem-application' ? applicationResources(root) : undefined;
+            if (localization && !resources) throw Error('cem.command.locale-owner');
+            const profiles = { ...localization?.shortcuts };
+            const mount: Mount = { owner, renderRoots: new Set([root]), application: resources,
+                locale: resources && localization ? commandLocalePublication(resources) : undefined,
+                managed: options.manager?.admission(owner.instanceId, root), epoch: 0, allowed: false,
                 write: handlers.length === 1 ? handlers[0] : undefined,
                 diagnostic: handlers.length > 1 ? 'duplicate-handler' : undefined,
                 live: () => active && root.isConnected && root.ownerDocument === doc && framesCurrent() };
@@ -476,6 +559,55 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             owners.add(mount);
             appRoots.set(root, (appRoots.get(root) ?? 0) + 1);
             const unlisten = listen(root, { mount, current: mount.live });
+            const releaseLocale = mount.locale?.register({
+                changed: () => reproject(mount),
+                prepare({ view, generation, signal, restoring }) {
+                    const messages = new Map<string, ReturnType<CommandPresentation['message']>>();
+                    function messageFor(key: string) {
+                        const retained = messages.get(key);
+                        if (retained) return retained;
+                        const message = view.resource(key);
+                        if (!message) throw Error('cem.locale.resource-missing');
+                        messages.set(key, message);
+                        return message;
+                    }
+                    const text: CommandPresentation = { lang: view.lang, dir: view.dir, message: messageFor };
+                    for (const key of [resource.title, resource.menu, resource.description, menuButton.getAttribute('text-key')]) {
+                        if (key) text.message(key);
+                    }
+                    if (!text.message(resource.title).text.trim() || !text.message(resource.menu).text.trim())
+                        throw Error('cem.locale.resource-missing');
+                    const profile = Object.hasOwn(profiles, view.lang) ? profiles[view.lang] : options.shortcutProfile;
+                    const localized: LocalizedCommand = { text, epoch: mount.managed?.epoch,
+                        binding: profile === null ? undefined : resource.shortcutFor(profile) };
+                    const form = mount.form, applyForm = form?.prepareLocalization(text);
+                    return () => {
+                        if (!mount.live() || signal.aborted) return;
+                        mount.localized = localized;
+                        if (form === mount.form) applyForm?.();
+                        reproject(mount);
+                        return localization?.acknowledge?.(Object.freeze({
+                            generation, signal, restoring, shortcut: localized.binding?.shortcut ?? null,
+                            invoke() {
+                                if (signal.aborted || mount.localized !== localized || !localized.binding ||
+                                    focused?.mount !== mount || !ownsKeyboardFocus(mount)) return false;
+                                return invoke(focused, root);
+                            },
+                        }));
+                    };
+                },
+            });
+            // A hydrated or later rendered control receives the current projection.
+            const renditions = new MutationObserver(() => {
+                if (mount.live()) projectControls(mount);
+            });
+            const observeControls = () => {
+                renditions.disconnect();
+                if (mount.locale) for (const placement of mount.renderRoots) renditions.observe(placement, {
+                    subtree: true, childList: true, attributes: true, attributeFilter: ['command', 'command-id', 'disabled', 'part'],
+                });
+            };
+            observeControls();
             const contextListeners = new AbortController();
             if (owner.contextDocuments && popup) {
                 const options = { signal: contextListeners.signal };
@@ -487,6 +619,8 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             function close() {
                 if (!active) return;
                 contextListeners.abort();
+                renditions.disconnect();
+                releaseLocale?.();
                 pendingMenu = undefined;
                 active = false; mount.epoch++; mount.allowed = false;
                 mount.withdraw?.();
@@ -511,9 +645,14 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 projectedRoots.add(element);
                 projections.set(element, origin);
                 const unlistenPlacement = listen(element, origin);
+                mount.renderRoots.add(element);
+                observeControls();
+                projectControls(mount);
                 function release() {
                     if (!releaseProjections.delete(release)) return;
                     projections.delete(element);
+                    mount.renderRoots.delete(element);
+                    if (active) observeControls();
                     unlistenPlacement();
                     if (focused === origin) focused = undefined;
                     projectMenu();
@@ -548,7 +687,7 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
                 if (!active || mount.allowed === allowed) return;
                 mount.allowed = allowed; mount.epoch++;
                 if (!allowed) mount.withdraw?.();
-                projectMenu();
+                reproject(mount);
             } };
         },
         /** Fence old callbacks now. Only the latest complete controls + shortcut publication can lift the fence. */
@@ -560,11 +699,11 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
             await publication.ready;
             if (disposed || token !== generation) return false;
             locale = next; projectMenu();
-            for (const owner of owners) owner.form?.localize(locale);
+            for (const owner of owners) if (!owner.locale) owner.form?.prepareLocalization(presentation(owner))();
             await publication.acknowledge?.();
             if (disposed || token !== generation) return false;
             publishing = false;
-            for (const owner of owners) owner.form?.fence(false);
+            for (const owner of owners) reproject(owner);
             projectMenu();
             return true;
         },

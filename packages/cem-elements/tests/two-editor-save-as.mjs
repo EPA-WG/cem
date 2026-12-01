@@ -1,3 +1,4 @@
+import { verifyCommandLocalePublication } from './command-locale-publication.mjs';
 import { verifyApplicationDataCommands } from './application-data-commands.mjs';
 import { verifyLocaleAccessibility } from './locale-accessibility.mjs';
 import { verifyCrossApplication } from './cross-application-commands.mjs';
@@ -61,11 +62,12 @@ try {
         const browser = await engine.launch();
         try {
             for (const mode of ['light', 'iframe']) {
-                for (const scenario of ['save', 'revoke', 'late-receipt', 'host-receipts', 'cross-application', 'locale-accessibility', 'application-data-commands', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'parameter-forms', 'definition-form', 'unsupported-parameter',
+                for (const scenario of ['save', 'revoke', 'late-receipt', 'host-receipts', 'cross-application', 'locale-accessibility', 'application-data-commands', 'duplicate-handler', 'context-menu', 'projected-editor', 'resource-controls', 'command-locale-publication', 'parameter-forms', 'definition-form', 'unsupported-parameter',
                     'destination-desktop-custom', 'destination-desktop-generated', 'destination-browser-custom', 'destination-browser-generated']) {
                     const page = await browser.newPage();
                     try {
                         if (scenario === 'application-data-commands') await verifyApplicationDataCommands(page, mode, commandsXML, 'http://127.0.0.1:' + server.address().port);
+                        else if (scenario === 'command-locale-publication') await verifyCommandLocalePublication(page, mode, xml, 'http://127.0.0.1:' + server.address().port);
                         else if (scenario === 'resource-controls') await verifyResourceControls(page, mode, xml, 'http://127.0.0.1:' + server.address().port);
                         else await run(page, engine.name(), mode, scenario, xml);
                     }

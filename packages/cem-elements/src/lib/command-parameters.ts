@@ -77,16 +77,24 @@ export function readCommandResource(manifest: Element, id: string, profile: stri
     }
     const defaultLocale = required(manifest, 'default-locale');
     if (!groups.has(defaultLocale)) throw Error('cem.command.default-locale');
-    const shortcuts = unique(children(manifest, 'shortcut-profile').filter(node => node.getAttribute('id') === profile));
-    const binding = unique(children(shortcuts, 'binding').filter(node => node.getAttribute('command-id') === id
-        && node.getAttribute('command-revision') === revision));
-    if (binding.getAttribute('match') !== 'key' || binding.getAttribute('target') !== 'focused-content'
-        || binding.getAttribute('repeat') !== 'ignore') throw Error('cem.command.unsupported-binding');
-    const modifiers = unique(children(binding, 'modifiers'));
-    const key = required(binding, 'key').toLowerCase();
-    const ctrl = modifiers.getAttribute('control') === 'true', shift = modifiers.getAttribute('shift') === 'true';
-    const alt = modifiers.getAttribute('alt') === 'true', meta = modifiers.getAttribute('meta') === 'true';
-    const shortcut = [ctrl && 'Control', alt && 'Alt', shift && 'Shift', meta && 'Meta', key.toUpperCase()].filter(Boolean).join('+');
+    const shortcutProfiles = children(manifest, 'shortcut-profile').map(node => node.cloneNode(true) as Element);
+    function shortcutFor(name: string) {
+        const shortcuts = unique(shortcutProfiles.filter(node => node.getAttribute('id') === name));
+        const binding = unique(children(shortcuts, 'binding').filter(node => node.getAttribute('command-id') === id
+            && node.getAttribute('command-revision') === revision));
+        if (binding.getAttribute('match') !== 'key' || binding.getAttribute('target') !== 'focused-content'
+            || binding.getAttribute('repeat') !== 'ignore') throw Error('cem.command.unsupported-binding');
+        const modifiers = unique(children(binding, 'modifiers'));
+        const key = required(binding, 'key').toLowerCase();
+        const ctrl = modifiers.getAttribute('control') === 'true', shift = modifiers.getAttribute('shift') === 'true';
+        const alt = modifiers.getAttribute('alt') === 'true', meta = modifiers.getAttribute('meta') === 'true';
+        const shortcut = [ctrl && 'Control', alt && 'Alt', shift && 'Shift', meta && 'Meta', key.toUpperCase()].filter(Boolean).join('+');
+        return { shortcut, matches(event: KeyboardEvent) {
+            return !event.defaultPrevented && !event.repeat && !event.isComposing && event.keyCode !== 229
+                && !event.getModifierState('AltGraph') && event.key.toLowerCase() === key
+                && event.ctrlKey === ctrl && event.shiftKey === shift && event.altKey === alt && event.metaKey === meta;
+        } };
+    }
     const resultSchema = unique(children(command, 'result'), true);
     const caller = resultSchema && unique(children(resultSchema, 'deliver-result').filter(rule =>
         rule.getAttribute('to') === 'originating-invoker'), true);
@@ -101,18 +109,20 @@ export function readCommandResource(manifest: Element, id: string, profile: stri
     }
     return { id, revision, parameters, defaultLocale, templates, callerReceivesStatus, callerReceivesCode, parameterDialog: command.getAttribute('parameter-dialog'),
         title: required(presentation, 'name-key'), menu: required(presentation, 'menu-name-key'),
-        description: required(presentation, 'description-key'), shortcut,
-        message,
-        direction: (locale: string) => directions.get(locale) ?? 'auto',
-        matches(event: KeyboardEvent) {
-            return !event.defaultPrevented && !event.repeat && !event.isComposing && event.keyCode !== 229
-                && !event.getModifierState('AltGraph') && event.key.toLowerCase() === key
-                && event.ctrlKey === ctrl && event.shiftKey === shift && event.altKey === alt && event.metaKey === meta;
-        },
+        description: required(presentation, 'description-key'), ...shortcutFor(profile), shortcutFor,
+        message, direction: (locale: string) => directions.get(locale) ?? 'auto',
     };
 }
 
 type Resource = ReturnType<typeof readCommandResource>;
+export interface CommandPresentation {
+    lang: string;
+    dir: string;
+    message(key: string): { text: string; lang: string; dir: string; accessibleText?: string };
+}
+export function manifestCommandPresentation(resource: Resource, lang: string): CommandPresentation {
+    return { lang, dir: resource.direction(lang), message: key => resource.message(lang, key) };
+}
 export class ParameterFormError extends Error {
     constructor(readonly code: 'invalid-parameter-form' | 'parameter-form-unavailable' | 'parameters-required') { super(code); }
 }
@@ -173,7 +183,7 @@ function copyControl(document: Document, source: Element): HTMLElement {
     return node;
 }
 
-export function openCommandParameters(root: HTMLElement, resource: Resource, locale: string,
+export function openCommandParameters(root: HTMLElement, resource: Resource, presentation: CommandPresentation,
     accept: (values: Readonly<Record<string, string>>) => void, cancel: () => void,
     options: { source?: ParentNode; seed?: readonly [string, string]; entry: HTMLElement }) {
     const { source, seed, entry } = options;
@@ -261,30 +271,34 @@ export function openCommandParameters(root: HTMLElement, resource: Resource, loc
     if (controls.size !== fields.size || ![...submitters.values()].includes('accept'))
         throw Error('cem.command.incomplete-form');
 
-    function localize(lang: string) {
-        const title = resource.message(lang, resource.title);
-        dialog.lang = title.lang;
-        dialog.dir = resource.direction(lang);
-        dialog.setAttribute('aria-label', title.accessibleText ?? title.text);
-        form.lang = lang;
-        for (const node of dialog.querySelectorAll<HTMLElement>('[text-key]')) {
-            const message = resource.message(lang, required(node, 'text-key'));
-            node.lang = message.lang;
-            node.dir = message.dir;
-            if (node.textContent !== message.text) node.textContent = message.text;
-        }
-        // The accessibility object for a field needs the label language directly.
-        // Resolve explicit ID references before the native label association.
-        for (const control of controls.values()) {
-            const nativeLabels = Array.from(control.labels ?? []);
-            const references = control.getAttribute('aria-labelledby')?.split(/\s+/);
-            const labels = references ? references.map(id => dialog.querySelector<HTMLElement>('#' + id)) : nativeLabels;
-            const label = labels.map(node => node?.matches('[text-key]') ? node : node?.querySelector<HTMLElement>('[text-key]'))
-                .find(node => node !== undefined && node !== null);
-            const labelLanguage = label?.lang || lang;
-            control.lang = labelLanguage;
-            for (const nativeLabel of nativeLabels) nativeLabel.lang = labelLanguage;
-        }
+    function prepareLocalization(next: CommandPresentation) {
+        const { lang } = next;
+        const title = next.message(resource.title);
+        const messages = Array.from(dialog.querySelectorAll<HTMLElement>('[text-key]'),
+            node => ({ node, message: next.message(required(node, 'text-key')) }));
+        return () => {
+            dialog.lang = title.lang;
+            dialog.dir = next.dir;
+            dialog.setAttribute('aria-label', title.accessibleText ?? title.text);
+            form.lang = lang;
+            for (const { node, message } of messages) {
+                node.lang = message.lang;
+                node.dir = message.dir;
+                if (node.textContent !== message.text) node.textContent = message.text;
+            }
+            // The accessibility object for a field needs the label language directly.
+            // Resolve explicit ID references before the native label association.
+            for (const control of controls.values()) {
+                const nativeLabels = Array.from(control.labels ?? []);
+                const references = control.getAttribute('aria-labelledby')?.split(/\s+/);
+                const labels = references ? references.map(id => dialog.querySelector<HTMLElement>('#' + id)) : nativeLabels;
+                const label = labels.map(node => node?.matches('[text-key]') ? node : node?.querySelector<HTMLElement>('[text-key]'))
+                    .find(node => node !== undefined && node !== null);
+                const labelLanguage = label?.lang || lang;
+                control.lang = labelLanguage;
+                for (const nativeLabel of nativeLabels) nativeLabel.lang = labelLanguage;
+            }
+        };
     }
     form.addEventListener('submit', event => {
         if (event.defaultPrevented || event.target !== form) return;
@@ -325,16 +339,16 @@ export function openCommandParameters(root: HTMLElement, resource: Resource, loc
     for (const element of [dialog, ...dialog.querySelectorAll('*')]) {
         Object.defineProperty(element, privateDialog, { value: true });
     }
-    localize(locale);
+    prepareLocalization(presentation)();
     root.append(dialog);
     try {
         dialog.show();
         if (!document.hasFocus() || !dialog.contains(document.activeElement)) focusSurface(root, dialog);
     } catch (error) { dialog.remove(); throw error; }
-    return { localize, fence(pending: boolean) {
-        for (const button of form.querySelectorAll<HTMLButtonElement>('button[submit-role="accept"]')) {
-            button.disabled = pending;
-        }
+    const acceptButtons = Array.from(submitters).filter(([, role]) => role === 'accept').map(([button]) =>
+        [button as HTMLButtonElement, (button as HTMLButtonElement).disabled] as const);
+    return { prepareLocalization, fence(pending: boolean) {
+        for (const [button, disabled] of acceptButtons) button.disabled = pending || disabled;
     }, close() {
         dialog.removeEventListener('close', cancel);
         for (const control of controls.values()) control.value = '';
