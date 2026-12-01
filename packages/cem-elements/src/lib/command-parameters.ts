@@ -61,15 +61,15 @@ export function readCommandResource(manifest: Element, id: string, profile: stri
             minLength, required: node.getAttribute('required') === 'true', choices,
             sensitive: node.getAttribute('sensitive') === 'true' || node.getAttribute('delivery') === 'endpoint-only' });
     }
-    const groups = new Map<string, Map<string, string>>();
+    const groups = new Map<string, Map<string, { text: string; accessibleText?: string }>>();
     const directions = new Map<string, string>();
     for (const group of children(manifest, 'resources')) {
-        const lang = required(group, 'lang'), messages = new Map<string, string>();
+        const lang = required(group, 'lang'), messages = new Map<string, { text: string; accessibleText?: string }>();
         if (groups.has(lang)) throw Error('cem.command.duplicate-locale');
         for (const msg of children(group, 'message')) {
             const key = required(msg, 'key');
             if (messages.has(key)) throw Error('cem.command.duplicate-message');
-            messages.set(key, msg.textContent ?? '');
+            messages.set(key, { text: msg.textContent ?? '', accessibleText: msg.getAttribute('accessible-text')?.trim() || undefined });
         }
         groups.set(lang, messages);
         const dir = group.getAttribute('dir');
@@ -97,7 +97,7 @@ export function readCommandResource(manifest: Element, id: string, profile: stri
         node.getAttribute('kind') === 'parameter-form').map(node => node.cloneNode(true) as Element);
     function message(locale: string, name: string) {
         const lang = groups.get(locale)?.has(name) ? locale : defaultLocale;
-        return { text: groups.get(lang)?.get(name) ?? name, lang, dir: directions.get(lang) ?? 'auto' };
+        return { ...(groups.get(lang)?.get(name) ?? { text: name }), lang, dir: directions.get(lang) ?? 'auto' };
     }
     return { id, revision, parameters, defaultLocale, templates, callerReceivesStatus, callerReceivesCode, parameterDialog: command.getAttribute('parameter-dialog'),
         title: required(presentation, 'name-key'), menu: required(presentation, 'menu-name-key'),
@@ -265,13 +265,25 @@ export function openCommandParameters(root: HTMLElement, resource: Resource, loc
         const title = resource.message(lang, resource.title);
         dialog.lang = title.lang;
         dialog.dir = resource.direction(lang);
-        dialog.setAttribute('aria-label', title.text);
+        dialog.setAttribute('aria-label', title.accessibleText ?? title.text);
         form.lang = lang;
         for (const node of dialog.querySelectorAll<HTMLElement>('[text-key]')) {
             const message = resource.message(lang, required(node, 'text-key'));
             node.lang = message.lang;
             node.dir = message.dir;
             if (node.textContent !== message.text) node.textContent = message.text;
+        }
+        // The accessibility object for a field needs the label language directly.
+        // Resolve explicit ID references before the native label association.
+        for (const control of controls.values()) {
+            const nativeLabels = Array.from(control.labels ?? []);
+            const references = control.getAttribute('aria-labelledby')?.split(/\s+/);
+            const labels = references ? references.map(id => dialog.querySelector<HTMLElement>('#' + id)) : nativeLabels;
+            const label = labels.map(node => node?.matches('[text-key]') ? node : node?.querySelector<HTMLElement>('[text-key]'))
+                .find(node => node !== undefined && node !== null);
+            const labelLanguage = label?.lang || lang;
+            control.lang = labelLanguage;
+            for (const nativeLabel of nativeLabels) nativeLabel.lang = labelLanguage;
         }
     }
     form.addEventListener('submit', event => {

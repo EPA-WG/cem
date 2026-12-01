@@ -25,7 +25,8 @@ export async function verifyLocaleAccessibility({ page, draft, dialog, destinati
     });
     await draft('A').focus();
     await file.click();
-    await expect(save).toHaveAccessibleName('Open 1.234 files');
+    await expect(save).toHaveText('Open 1.234 files');
+    await expect(save).toHaveAccessibleName('Open 1,234 files');
     await expect(save).toHaveAttribute('aria-keyshortcuts', 'Control+Shift+S');
     await expect(save).toBeChecked();
     await expect(save).toHaveCSS('color', 'rgb(35, 95, 65)');
@@ -39,6 +40,8 @@ export async function verifyLocaleAccessibility({ page, draft, dialog, destinati
     await expect(chrome).toHaveAttribute('lang', 'fr');
     await expect(task).toHaveAccessibleName('Enregistrer sous');
     await expect(task).toHaveAttribute('lang', 'fr');
+    await expect(input).toHaveAttribute('lang', 'fr');
+    await expect(task.getByRole('combobox')).toHaveAttribute('lang', 'fr');
     await expect(task).toHaveCSS('color', 'rgb(35, 95, 65)');
     await expect(input).toBeFocused();
     await expect(input).toHaveValue(destination);
@@ -46,6 +49,19 @@ export async function verifyLocaleAccessibility({ page, draft, dialog, destinati
     await expect(save).not.toHaveAttribute('aria-keyshortcuts');
     await confirm();
     await expect(accept).toBeEnabled();
+
+    await begin('en');
+    await publish();
+    await expect(task).toHaveAccessibleName('Save As');
+    const format = task.getByRole('combobox', { name: 'Content type' });
+    await expect(format).toHaveAttribute('lang', 'en');
+    await expect(format.locator('xpath=ancestor::label')).toHaveAttribute('lang', 'en');
+    await expect(format.locator('option').first()).toHaveAttribute('lang', 'en');
+    await expect(input).toHaveAccessibleName('File path');
+    await expect(input).toHaveAttribute('lang', 'en');
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue(destination);
+    await confirm();
 
     // A write remains pending when its presentation switches to a long RTL label.
     await task.getByRole('combobox').selectOption('text/markdown');
@@ -60,6 +76,7 @@ export async function verifyLocaleAccessibility({ page, draft, dialog, destinati
     await chrome.click();
     const rtl = 'שמירת המסמך בשם חדש עם אפשרויות ייצוא נוספות';
     await expect(save).toHaveAccessibleName(rtl);
+    await expect(save).not.toHaveAttribute('aria-label');
     await expect(save).toHaveAttribute('lang', 'he');
     await expect(save).toHaveCSS('direction', 'rtl');
     await expect(save).toBeDisabled();
@@ -81,7 +98,8 @@ export async function verifyLocaleAccessibility({ page, draft, dialog, destinati
     await page.keyboard.press('Escape');
     await draft('A').focus();
     await chrome.click();
-    await expect(save).toHaveAccessibleName('Open 1.234 files');
+    await expect(save).toHaveText('Open 1.234 files');
+    await expect(save).toHaveAccessibleName('Open 1,234 files');
     await expect(save).toHaveAttribute('lang', 'en');
     await expect(save).toHaveCSS('direction', 'ltr');
     await expect(save).toBeEnabled();

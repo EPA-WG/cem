@@ -78,8 +78,10 @@ export async function start(mode, xml, scenario) {
         hebrew.querySelector('[key="save.menu"]').textContent = 'שמירת המסמך בשם חדש עם אפשרויות ייצוא נוספות';
         hebrew.querySelector('[key="file.menu"]').textContent = 'קובץ';
         french.querySelector('[key="save.menu"]').remove();
-        const count = new Intl.NumberFormat('de-DE').format(1234);
-        english.querySelector('[key="save.menu"]').textContent = 'Open ' + count + ' files';
+        const count = 1234;
+        const label = english.querySelector('[key="save.menu"]');
+        label.textContent = 'Open ' + new Intl.NumberFormat('de-DE').format(count) + ' files';
+        label.setAttribute('accessible-text', 'Open ' + new Intl.NumberFormat('en').format(count) + ' files');
         french.after(hebrew);
     }
     const authority = { runtimeId: 'desktop', generation: 1, policyStamp: 'test-grants' };

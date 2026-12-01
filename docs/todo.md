@@ -208,10 +208,21 @@ for the current native work and the conditional diagnostic items on recurrence.
     announced “Content type” and “Choose a format” with the French voice.
   [Per-message language and formatting](../packages/cem-components/docs/localization.md#per-message-language-and-formatting)
 
-- [ ] **Correct speech for mixed-locale command text.** Verify that the English
-  fallback communicates the integer 1,234 while the visible value retains
-  German grouping. Recheck the voice for the next field in the already-open
-  form after switching from French to English using the Orca setup above.
+- [x] **Preserve the integer in mixed-locale command speech.** The desktop
+  command adapter uses the same count in both presentations. It renders
+  `Open 1.234 files` and exposes `Open 1,234 files` with `lang=en`.
+  Firefox with Orca and eSpeak NG announced “one thousand two hundred and
+  thirty-four” and returned to the French voice at “Fichier”. Browser
+  assertions cover both presentations in Chromium and Firefox in light DOM
+  and iframes. [Message formatting](../packages/cem-components/docs/localization.md#per-message-language-and-formatting)
+
+- [ ] **Verify the voice of native form fields after a live locale switch.**
+  The form now publishes the resolved label language on the field and native
+  label. The browser tests confirm `lang=en` on the next field after the
+  French-to-English switch. Firefox with Orca 50.3 still selected French
+  for “Content type” and “Choose a format”. The trace showed no language
+  in the AT-SPI text attributes for the combo box's embedded offset.
+  Focus and the draft stayed in place and the whole form did not repeat.
 
 - [ ] **Verify general virtual-application isolation and lifecycle.** Exercise the guarded
   storage, URL and provider APIs in light DOM and iframe hosts against the `embed-page`

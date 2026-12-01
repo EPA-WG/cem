@@ -155,20 +155,35 @@ export function connectCemApplicationCommand(options: CemApplicationCommandOptio
         const mount = explicit ?? [...owners].find(m => m.owner.instanceId === options.manager!.activeInstanceId);
         return mount && { mount, current: mount.live };
     }
+    const authoredNames = new Map<HTMLButtonElement, string | null>();
+    function restoreAccessibleName(control: HTMLButtonElement) {
+        if (!authoredNames.has(control)) return;
+        const name = authoredNames.get(control);
+        if (name == null) control.removeAttribute('aria-label');
+        else control.setAttribute('aria-label', name);
+        authoredNames.delete(control);
+    }
     function projectMenu() {
         const origin = menuTarget ?? menuOrigin(), mount = origin?.mount;
         const override = mount?.owner.menuLabels?.[locale];
         const label = override === undefined ? resource.message(locale, resource.menu)
             : { text: override, lang: locale, dir: resource.direction(locale) };
-        function labelControl(control: HTMLButtonElement, message: typeof label) {
+        function labelControl(control: HTMLButtonElement, message: ReturnType<typeof resource.message>) {
             if (control.textContent !== message.text) control.textContent = message.text;
             control.lang = message.lang;
             control.dir = message.dir;
+            if (disposed || !message.accessibleText) restoreAccessibleName(control);
+            else {
+                if (!authoredNames.has(control)) authoredNames.set(control, control.getAttribute('aria-label'));
+                if (control.getAttribute('aria-label') !== message.accessibleText)
+                    control.setAttribute('aria-label', message.accessibleText);
+            }
         }
         labelControl(menuItem, label);
         menuItem.title = resource.message(locale, resource.description).text;
         const buttonKey = menuButton.getAttribute('text-key');
         if (buttonKey) labelControl(menuButton, resource.message(locale, buttonKey));
+        else restoreAccessibleName(menuButton);
         if (mount?.writing) menuItem.setAttribute('aria-busy', 'true');
         else menuItem.removeAttribute('aria-busy');
         menuItem.disabled = resourceBinding(menuItem, resource.id) !== 'bound' || !eligible(mount) || !mount.write || !!mount.invocation ||

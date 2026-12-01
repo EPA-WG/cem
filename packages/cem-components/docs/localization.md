@@ -315,7 +315,7 @@ complete message with the declared typed arguments and required fallback branch.
 | --- | --- |
 | Grammatical branch | Apply the actual message language's cardinal or ordinal rules to the typed count. Honor the message's declared precision and visible fraction digits when selecting a plural and displaying its number. A categorical select uses its declared locale-neutral selector. |
 | Argument display | An explicit app `format-locale` formats number and date arguments. Otherwise use the actual message locale inside that message. Standalone numbers and dates default to the resolved UI locale. Pass the typed value directly and keep canonical form and command values intact. |
-| Visible and accessible language | Mark the rendered text with its actual language and base direction. For a control whose whole label is a fallback message, put `lang` on the control and derive its accessible name from the visible label. A separately translated description can use a labelled text node in its own language referenced by `aria-describedby`. |
+| Visible and accessible language | Mark the rendered text with its actual language and base direction. For a control whose whole label is a fallback message, put `lang` on the control and use the visible label as its accessible name by default. If number punctuation would change the meaning when spoken in that language, use the same message and typed value with punctuation from the message locale for the accessible name. A separately translated description can use a labelled text node in its own language referenced by `aria-describedby`. |
 
 A mixed-language label can use language-tagged runs and bidirectional isolation
 around interpolated content. Preserve those runs for native accessibility APIs
@@ -332,17 +332,31 @@ singular branch reads “Open {count} file” and the other branch reads “Open
 {count} files”. For zero, French and English select different cardinal
 categories. Use the English branch. German grouping applies to the digits.
 
-| Count | Expected visible label and accessible name in native UI, browser and SSR |
-| --- | --- |
-| 0 | Open 0 files |
-| 1 | Open 1 file |
-| 1234 | Open 1.234 files |
+| Count | Visible label | Accessible name |
+| --- | --- | --- |
+| 0 | Open 0 files | Open 0 files |
+| 1 | Open 1 file | Open 1 file |
+| 1234 | Open 1.234 files | Open 1,234 files |
 
-For 1234, browser and server output can both use
-`<main lang="fr" dir="ltr"><button lang="en" dir="ltr">Open 1.234 files</button></main>`.
-The native surface carries the same label, English language and left-to-right
-direction. SSR pins locale data, precision, formatting options and, for dates,
-calendar and time zone so hydration can adopt the rendered text.
+With the desktop command adapter, the resolved message can carry an optional
+`accessible-text` attribute. Render that attribute and the visible message
+from the same typed count. This preserves the words and digits in the visible
+label and changes the grouping separator for the English voice.
+[WCAG Label in Name guidance](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html#punctuation-and-capitalization)
+
+For 1234, the browser or server can render this control.
+
+```html
+<main lang="fr" dir="ltr">
+  <button lang="en" dir="ltr" aria-label="Open 1,234 files">Open 1.234 files</button>
+</main>
+```
+
+SSR pins locale data, precision, formatting options and, for dates, calendar
+and time zone so hydration can adopt the rendered text. In a localized
+parameter form, expose the resolved label language on the associated field
+as well as on the label so the accessibility object carries it after a
+locale switch.
 
 ### Missing resources and admission
 
@@ -566,4 +580,4 @@ Implementation acceptance covers the following cases.
   deterministic sources/artifacts and no execution of translated resource data.
 - SSR/hydration generation reconciliation, owner release and no event replay.
 
-The spoken mixed-locale label check remains open. [Application acceptance checklist](../../../docs/todo.md#cem-application-acceptance)
+The mixed-locale count and the return to French are verified with Orca and eSpeak NG. Verification of the next native field’s voice after a live locale switch remains open. [Application acceptance checklist](../../../docs/todo.md#cem-application-acceptance)
