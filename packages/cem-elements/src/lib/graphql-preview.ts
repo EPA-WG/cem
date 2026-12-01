@@ -1,5 +1,6 @@
 import { CemCheckpointPublicationCoordinator } from './checkpoint-publication.js';
-import { bindCemGraphqlActions, readCemGraphqlQuery, type CemGraphqlActionRoute, type CemGraphqlGuard, type CemGraphqlQueryOptions } from './graphql-actions.js';
+import { bindCemGraphqlActions, readCemGraphqlQuery, type CemGraphqlActionRoute, type CemGraphqlGuard, type CemGraphqlNetworkContext, type CemGraphqlQueryOptions } from './graphql-actions.js';
+import { checkApplicationAttribute, checkApplicationTag } from './internal/runtime-support/application-publication-policy.js';
 import { validateLivePreviewDom } from './live-preview-policy.js';
 import { readByteStream, streamCemHttpResponseBody } from './http-resource-transport.js';
 import type { CemLivePreviewResource } from './live-preview.js';
@@ -35,14 +36,21 @@ export interface CemPreviewApplication {
     connectRecovery(scope: CemNativeRecoveryScope, journal: Publication, rendering: Publication, current: () => boolean): CemGraphqlPreviewRecovery;
     dispose(): void;
 }
-export type CemPreviewApplicationHost = (request: CemPreviewApplicationRequest, signal: AbortSignal) => Promise<CemPreviewApplication>;
+export type CemPreviewApplicationHost = (request: CemPreviewApplicationRequest, signal: AbortSignal,
+    network?: CemGraphqlNetworkContext) => Promise<CemPreviewApplication>;
+
+export interface CemGraphqlPreviewFactory {
+    createCemComponentWasmBindings(): CemGraphqlPreviewGuard & { initialize(module: WebAssembly.Module): Promise<void> };
+}
 const encoder = new TextEncoder();
 const digest = async (bytes: Uint8Array<ArrayBuffer>) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
     .map(value => value.toString(16).padStart(2, '0')).join('');
 
 /** Deployment-owned application grants. Authored resources can select a grant
  * but cannot supply code URLs, service URLs, hashes or action authority. */
-export function createCemGraphqlPreviewHost(baseUrl: string, grants: readonly CemGraphqlPreviewGrant[]): CemPreviewApplicationHost {
+export function createCemGraphqlPreviewHost(baseUrl: string, grants: readonly CemGraphqlPreviewGrant[],
+    factories?: ReadonlyMap<string, CemGraphqlPreviewFactory>): CemPreviewApplicationHost {
+    const preloaded = new Map(factories);
     const origin = new URL(baseUrl).origin;
     const registered = new Map<string, CemGraphqlPreviewGrant>();
     for (const input of grants) {
@@ -56,8 +64,11 @@ export function createCemGraphqlPreviewHost(baseUrl: string, grants: readonly Ce
         }
         registered.set(grant.id, grant);
     }
-    return async (request, signal) => {
-        signal.throwIfAborted();
+    return async (request, lifetime, network) => {
+        const lease = network?.lease;
+        const signal = lease ? AbortSignal.any([lifetime, lease.signal]) : lifetime;
+        const current = () => { signal.throwIfAborted(); network?.current(); };
+        current();
         const grant = registered.get(request.id);
         if (!grant) throw Error('cem.preview.application.unauthorized');
         if (await digest(encoder.encode(request.source)) !== grant.sourceSha256) throw Error('cem.preview.application.source_changed');
@@ -66,18 +77,26 @@ export function createCemGraphqlPreviewHost(baseUrl: string, grants: readonly Ce
             const resource = request.resources.find(resource => resource.uri === uri);
             if (!resource || await digest(encoder.encode(resource.text)) !== pin.sha256) throw Error('cem.preview.application.resource_changed');
         }
-        const response = await fetch(new URL(grant.wasmUrl, baseUrl), { signal, redirect: 'error', credentials: 'same-origin' });
-        if (!response.ok) throw Error('cem.preview.application.runtime_unavailable');
+        const factoryUrl = new URL(grant.factoryUrl, baseUrl).href;
+        const factoryBinding = preloaded.get(factoryUrl);
+        if (lease && !factoryBinding) throw Error('cem.preview.application.preloaded_factory_required');
+        const wasmUrl = new URL(grant.wasmUrl, baseUrl);
+        current();
+        lease?.check(wasmUrl, 'GET', 'same-origin');
+        const response = await fetch(wasmUrl, { signal, redirect: 'error', credentials: 'same-origin' });
+        try { current(); }
+        catch (error) { void response.body?.cancel().catch(() => undefined); throw error; }
+        if (!response.ok) { void response.body?.cancel().catch(() => undefined); throw Error('cem.preview.application.runtime_unavailable'); }
         const bytes = await readByteStream(streamCemHttpResponseBody(response), 16 * 1024 * 1024, signal);
         if (await digest(new Uint8Array(bytes)) !== grant.wasmSha256)
             throw Error('cem.preview.application.runtime_changed');
-        signal.throwIfAborted();
-        const factoryUrl = new URL(grant.factoryUrl, baseUrl).href;
-        const factory = await import(/* @vite-ignore */ factoryUrl);
+        current();
+        const factory: CemGraphqlPreviewFactory = factoryBinding ?? await import(/* @vite-ignore */ factoryUrl);
         const module = await WebAssembly.compile(new Uint8Array(bytes));
         const create = async () => {
-            const guard: CemGraphqlPreviewGuard & { initialize(module: WebAssembly.Module): Promise<void> } = factory.createCemComponentWasmBindings();
-            try { await guard.initialize(module); return guard; }
+            current();
+            const guard = factory.createCemComponentWasmBindings();
+            try { await guard.initialize(module); current(); return guard; }
             catch (error) { try { guard.release(); } catch { /* An initializer can already be retired. */ } throw error; }
         };
         const guard = await create();
@@ -86,7 +105,7 @@ export function createCemGraphqlPreviewHost(baseUrl: string, grants: readonly Ce
                 'confirmResponseRetirement', 'restoreResponse', 'disposeResponse', 'memory', 'inventory']
                 .every(method => typeof guard[method as keyof CemGraphqlPreviewGuard] === 'function'))
                 throw Error('cem.preview.application.runtime_contract');
-            signal.throwIfAborted();
+            current();
             const owner = new CemGraphqlPreviewResponseOwner(guard, create);
             return { baseUrl, grant: structuredClone(grant), guard: owner.guard,
                 connectRecovery: (...args) => owner.connect(...args), dispose: () => owner.dispose() };
@@ -101,7 +120,7 @@ export function createCemGraphqlPreviewHost(baseUrl: string, grants: readonly Ce
  * the rendering heap and joins its physical group through the response route. */
 export async function mountCemGraphqlPreview(root: HTMLElement, application: CemPreviewApplication, signal: AbortSignal,
     reportError: (message: string) => void, recovery?: { scope: CemNativeRecoveryScope; rendering: Publication; current: () => boolean;
-        connected: (owner: CemGraphqlPreviewRecovery) => void }): Promise<() => void> {
+        connected: (owner: CemGraphqlPreviewRecovery) => void }, network?: CemGraphqlNetworkContext): Promise<() => void> {
     const { baseUrl, grant, guard } = application;
     // Original bytes and source maps remain in the selected heap. Rendering an
     // invalid response leaves that source owner untouched.
@@ -122,7 +141,12 @@ export async function mountCemGraphqlPreview(root: HTMLElement, application: Cem
         if (!active || signal.aborted || !root.isConnected) return false;
         const template = root.ownerDocument.createElement('template');
         template.innerHTML = response.html;
-        validateLivePreviewDom(template.content);
+        validateLivePreviewDom(template.content, network?.lease ? child => {
+            for (const attr of child.attributes) checkApplicationAttribute(child.localName, attr.name, attr.value, root.ownerDocument, child.namespaceURI);
+            checkApplicationTag(child.localName, child.namespaceURI);
+            if (child.localName.includes('-')) throw Error('cem.preview.application.unmanaged_markup');
+        } : undefined);
+        network?.current();
         if (!active || signal.aborted || !root.isConnected) return false;
         root.replaceChildren(template.content);
         owner.published({ instanceId: 'application', declarationIdentity: guard.applicationIdentity(), dataRevision: guard.responseRevision() });
@@ -138,12 +162,12 @@ export async function mountCemGraphqlPreview(root: HTMLElement, application: Cem
     };
     signal.addEventListener('abort', dispose, { once: true });
     try {
-        const response = await readCemGraphqlQuery({ baseUrl, endpoint: grant.endpoint, guard: retainedGuard, ...grant.initialRead, consumer: root, signal });
+        const response = await readCemGraphqlQuery({ baseUrl, endpoint: grant.endpoint, guard: retainedGuard, ...grant.initialRead, consumer: root, network, signal });
         if (!publish(response)) throw Error('cem.preview.disposed');
         unbind = bindCemGraphqlActions({ root, baseUrl, endpoint: grant.endpoint, guard: retainedGuard, owner,
             mutationIdempotency: grant.mutationIdempotency,
             admitMutation: operationId => { guard.claimMutation(operationId); owner.input(); },
-            actions: grant.actions, bindings: grant.bindings, publish, reportError: error => reportError(String(error)) });
+            actions: grant.actions, bindings: grant.bindings, network, publish, reportError: error => reportError(String(error)) });
         if (signal.aborted) throw Error('cem.preview.disposed');
         if (recovery) recovery.connected(application.connectRecovery(recovery.scope, journal, recovery.rendering, recovery.current));
         return () => { signal.removeEventListener('abort', dispose); dispose(); };

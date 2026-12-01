@@ -1,3 +1,5 @@
+import { applicationNetworkLease, applicationResources, isolateCemPreviewDocument } from './application-resources.js';
+import type { CemGraphqlNetworkContext } from './graphql-actions.js';
 import { CemElementRuntime, type CemElementRuntimeOptions } from './cem-elements.js';
 import { createCemDeclarationScope, type CemDeclarationScope } from './declaration-scope.js';
 import { mountCemGraphqlPreview, type CemPreviewApplication, type CemPreviewApplicationHost } from './graphql-preview.js';
@@ -45,6 +47,9 @@ function mountPreview(frame: HTMLIFrameElement, options: CemLivePreviewOptions):
         styles: options.styles ? [...options.styles] : undefined,
         application: options.application ? { ...options.application } : undefined,
         runtimeOptions: options.runtimeOptions ? { ...options.runtimeOptions } : undefined };
+    const ownerDocument = frame.ownerDocument, applicationOwner = applicationResources(frame);
+    if (applicationOwner && frame.hasAttribute('src')) throw Error('cem.preview.external_frame_denied');
+    const lease = options.application ? applicationNetworkLease(frame) : null;
     const sourceUri = new URL(options.sourceUri).href;
     if (encoder.encode(options.source).length > 256 * 1024 || options.resources.length > 128 || (options.declarations?.length ?? 0) > 128 || (options.styles?.length ?? 0) > 128) throw new RangeError('cem.preview.limit');
     const resources = new Map<string, CemLivePreviewResource>();
@@ -74,8 +79,20 @@ function mountPreview(frame: HTMLIFrameElement, options: CemLivePreviewOptions):
     // not omit a child whose native runtime has not finished starting yet.
     const pendingEnrollment = options.runtimeOptions?.recoveryScope?.enroll({ id: `cem-preview-loading:${crypto.randomUUID()}`,
         kind: 'live-preview', prepare: async () => { throw Error(application ? 'cem.preview.application.resume_unsupported' : 'cem.preview.recovery.pending'); } });
-    const current = () => { if (!active || !frame.isConnected) throw new Error('cem.preview.disposed'); };
+    const current = () => {
+        if (!active || !frame.isConnected || frame.ownerDocument !== ownerDocument
+            || applicationResources(frame) !== applicationOwner) throw new Error('cem.preview.disposed');
+        lease?.current();
+        if (previewDocument && !frameCurrent()) throw new Error('cem.preview.replaced_frame');
+    };
+    const stillCurrent = () => {
+        try { current(); return true; }
+        catch { return false; }
+    };
+    const network: CemGraphqlNetworkContext = Object.freeze({ current, lease });
+    const revoked = () => controller.dispose();
     const frameCurrent = () => active && !!previewDocument && !scope?.disposed && frame.isConnected
+        && (!applicationOwner || !frame.hasAttribute('src'))
         && mounts.get(frame) === controller && frame.contentDocument === previewDocument && frame.srcdoc === originalSrcdoc
         && frame.getAttribute('sandbox') === 'allow-same-origin' && frame.getAttribute('referrerpolicy') === 'no-referrer'
         && frame.getAttribute('allow') === '';
@@ -101,6 +118,7 @@ function mountPreview(frame: HTMLIFrameElement, options: CemLivePreviewOptions):
         const document = frame.contentDocument, window = frame.contentWindow;
         if (!document || !window) throw new Error('cem.preview.document_unavailable');
         previewDocument = document;
+        isolateCemPreviewDocument(document);
         scope = createCemDeclarationScope({ document });
         const runtime = new CemElementRuntime({
             ...options.runtimeOptions,
@@ -146,8 +164,8 @@ function mountPreview(frame: HTMLIFrameElement, options: CemLivePreviewOptions):
             const host = options.runtimeOptions?.applicationHost;
             if (!host) throw Error('cem.preview.application.unauthorized');
             const prepared = await host({ id: options.application.id, source: options.source, sourceUri,
-                resources: [...resources.values()] }, lifetime.signal);
-            if (lifetime.signal.aborted) { prepared.dispose(); current(); }
+                resources: [...resources.values()] }, lifetime.signal, network);
+            try { current(); } catch (error) { prepared.dispose(); throw error; }
             application = prepared;
             current();
             const root = document.createElement('div');
@@ -160,8 +178,8 @@ function mountPreview(frame: HTMLIFrameElement, options: CemLivePreviewOptions):
                 message => { if (active) options.onError?.(message); },
                 options.runtimeOptions?.recoveryScope && options.runtimeOptions.checkpointPublication ? {
                     scope: options.runtimeOptions.recoveryScope, rendering: options.runtimeOptions.checkpointPublication,
-                    current: frameCurrent, connected: owner => { applicationRecovery = owner; },
-                } : undefined);
+                    current: stillCurrent, connected: owner => { applicationRecovery = owner; },
+                } : undefined, network);
             current();
         } else {
             // An authored template input boundary, not an external-data DOM parser.
@@ -195,20 +213,23 @@ function mountPreview(frame: HTMLIFrameElement, options: CemLivePreviewOptions):
     const controller = Object.freeze({ ready, checkpoint() {
         if (!active || !settled || !previewDocument || scope?.disposed || application && !applicationRecovery) return undefined;
         const document = previewDocument, srcdoc = frame.srcdoc;
-        return () => active && settled && !scope?.disposed && frame.isConnected && mounts.get(frame) === controller
-            && frame.contentDocument === document && frame.srcdoc === srcdoc
-            && frame.getAttribute('sandbox') === 'allow-same-origin' && frame.getAttribute('referrerpolicy') === 'no-referrer'
-            && frame.getAttribute('allow') === '';
+        return () => settled && stillCurrent() && frame.contentDocument === document && frame.srcdoc === srcdoc;
     }, applicationRecovery() { return active && settled ? applicationRecovery : undefined; }, dispose() {
         if (!active) return;
         active = false; cancelLoad?.(); cancelLoad = undefined;
+        lease?.signal.removeEventListener('abort', revoked);
         lifetime.abort(); disposeApplication?.(); disposeApplicationCommands?.(); application?.dispose();
         pendingEnrollment?.remove();
         resize?.disconnect(); previewDocument?.body.replaceChildren(); scope?.dispose(); resources.clear();
         options.runtimeOptions?.dispose?.();
-        if (mounts.get(frame) === controller) { mounts.delete(frame); frame.removeAttribute('srcdoc'); frame.removeAttribute('height'); }
+        if (mounts.get(frame) === controller) {
+            mounts.delete(frame);
+            if (applicationOwner) frame.removeAttribute('src');
+            frame.removeAttribute('srcdoc'); frame.removeAttribute('height');
+        }
     } });
     mounts.set(frame, controller);
+    lease?.signal.addEventListener('abort', revoked, { once: true });
     // Consumers may dispose before awaiting readiness.
     void ready.catch(() => controller.dispose());
     return controller;

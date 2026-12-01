@@ -332,8 +332,15 @@ for the current native work and the conditional diagnostic items on recurrence.
     resources inert, and verify zero requests to blocked destinations on first
     paint and during canonical hydration in light DOM and same-origin iframes
     in Chromium and Firefox with `nx run cem-elements:test:ssr-canonical-hydration`.
-  - [ ] Close the remaining preview, module cache and worker resource paths
-    identified in the [network entry point inventory](cem-application-api-firewall-design.md#network-entry-point-inventory).
+  - [x] Fence application-owned preview loads. Verify offline live and artifact
+    frames, deployment and application grant intersection for GraphQL and WASM,
+    preloaded factory admission, redirect refusal, and ancestor revocation
+    during streaming and after publication. The loopback endpoint checks run
+    in Chromium and Firefox in light DOM and same-origin iframes with
+    `nx run cem-elements:test:application-network`.
+  - [ ] Verify owner-aware module cache and in-flight load reuse, then close
+    worker resources and SSR proof reads in the
+    [network entry point inventory](cem-application-api-firewall-design.md#network-entry-point-inventory).
   - [ ] Add explicit rights-limited delegation before forwarding any upstream browser group
     to grandchildren. Specify and verify the separate database and cross-origin adapters.
   - The two-editor Save As gate also covers grant revocation and receipts after editor

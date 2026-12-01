@@ -6,6 +6,9 @@ import { chromium, firefox } from 'playwright';
 import { WebSocketServer } from 'ws';
 
 const hits = [];
+let previewStreamClosed;
+const emptyWasm = Buffer.from('0061736d01000000', 'hex');
+const previewDeclaration = await readFile(new URL('../../cem-components/src/components/cem-media-preview/cem-media-preview.xhtml', import.meta.url), 'utf8');
 const sockets = new WebSocketServer({ noServer: true });
 let streamClosed;
 const dist = new URL('../dist/', import.meta.url);
@@ -26,6 +29,15 @@ function endpoint() {
         }
         hits.push([url.hostname, url.port, req.method, url.pathname]);
         res.setHeader('Access-Control-Allow-Origin', '*');
+        if (url.pathname === '/preview/runtime.wasm') {
+            return res.writeHead(200, { 'content-type': 'application/wasm' }).end(emptyWasm);
+        }
+        if (url.pathname === '/preview/runtime/stream') {
+            res.writeHead(200, { 'content-type': 'application/wasm' });
+            res.write(emptyWasm);
+            previewStreamClosed = new Promise(resolve => res.on('close', resolve));
+            return;
+        }
         if (url.pathname === '/blue/declaration.xhtml') {
             res.writeHead(200, { 'content-type': 'application/xhtml+xml' }).end(
                 '<cem-element xmlns="http://www.w3.org/1999/xhtml"><template id="view" type="text/cem-ml">{p | Granted document}</template></cem-element>');
@@ -71,6 +83,7 @@ try {
                     });
                     await page.goto('http://127.0.0.1:' + ports[0]);
                     await verify(page, mode, ports);
+                    await verifyPreview(page, mode, ports[0]);
                     console.log(engine.name(), mode, 'passed');
                 } finally { await page.close(); }
             }
@@ -302,4 +315,153 @@ async function verify(page, mode, ports) {
     await Promise.race([streamClosed, new Promise((_, reject) => {
         const timeout = setTimeout(() => reject(Error('Revoked HTTP stream stayed open')), 5000); timeout.unref();
     })]);
+}
+
+async function verifyPreview(page, mode, port) {
+    await page.goto('http://127.0.0.1:' + port);
+    const before = hits.length;
+    await page.evaluate(async ({ mode, port, declarationSource }) => {
+        const { createCemGraphqlPreviewHost, grantCemApplicationNetwork, installCemElementRuntime } = await import('/runtime/index.js');
+        const { mountCemLivePreview } = await import('/runtime/lib/live-preview.js');
+        const root = document.createElement('cem-application');
+        root.id = 'preview-owner';
+        const rules = path => '<allow transport="http" scheme="http" host="127.0.0.1" port="' + port
+            + '" path="' + path + '" methods="GET POST" credentials="same-origin"></allow>';
+        const exportTo = (id, delegate) => '<export api="network" to="' + id + '" delegate="' + delegate + '">'
+            + rules('/preview/**') + '</export>';
+        root.innerHTML = '<browser-policy>' + exportTo('preview-editor', false) + '</browser-policy>';
+        document.querySelector('main').append(root);
+        let doc = document;
+        if (mode === 'iframe') {
+            const frame = document.createElement('iframe');
+            frame.id = 'preview-host';
+            const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+            frame.src = '/frame';
+            root.append(frame);
+            await loaded;
+            doc = frame.contentDocument;
+        }
+        const app = doc.createElement('cem-application');
+        app.id = 'preview-editor';
+        app.innerHTML = '<browser-policy><filter api="network">' + [
+            '/preview/runtime.wasm', '/preview/graphql', '/preview/runtime/redirect', '/preview/runtime/stream',
+        ].map(rules).join('') + '</filter></browser-policy>';
+        (mode === 'iframe' ? doc.body : root).append(app);
+
+        const source = '{p | Preview}';
+        const hash = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256', value))]
+            .map(byte => byte.toString(16).padStart(2, '0')).join('');
+        const grant = { id: 'test', mutationIdempotency: 'server-keyed', wasmUrl: '/preview/runtime.wasm', factoryUrl: '/preview/factory.js',
+            endpoint: '/preview/graphql', wasmSha256: await hash(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])),
+            sourceSha256: await hash(new TextEncoder().encode(source)),
+            resources: [], initialRead: { operation: 'Read', variables: {} }, bindings: {},
+            actions: { Update: { event: 'click', variables: {} } } };
+        let revision = 0;
+        const factory = { createCemComponentWasmBindings() {
+            const memory = new WebAssembly.Memory({ initial: 1 });
+            return {
+                async initialize() {}, release() {},
+                applicationIdentity: () => 'preview-test', responseRevision: () => revision,
+                applicationDocument: () => 'query Read { status } mutation Update { status }',
+                validateQueryVariables() {}, validateVariables() {}, claimMutation() {},
+                retainResponse(operation) {
+                    revision++;
+                    return '<button host-command="Update">' + (operation === 'Read' ? 'Update' : 'Updated') + '</button>';
+                },
+                captureResponse() {}, sealCheckpoint() {}, confirmResponseRetirement() {},
+                restoreResponse() {}, disposeResponse() {}, memory: () => memory, inventory() {},
+            };
+        } };
+        let controller, frame, rootGrant;
+        window.previewTest = {
+            async start(overrides = {}, preloaded = true) {
+                controller?.dispose();
+                frame?.remove();
+                frame = doc.createElement('iframe');
+                frame.id = 'managed-preview';
+                app.append(frame);
+                try {
+                    const host = createCemGraphqlPreviewHost(location.origin, [{ ...grant, ...overrides }],
+                        preloaded ? new Map([[location.origin + grant.factoryUrl, factory]]) : undefined);
+                    controller = mountCemLivePreview(frame, { source, sourceUri: 'studio://test/preview.cem', resources: [],
+                        application: { id: 'test' }, runtimeOptions: { applicationHost: host } });
+                    await controller.ready;
+                    return 'ready';
+                } catch (error) { return String(error); }
+            },
+            issue() {
+                const trusted = document.createElement('template');
+                trusted.innerHTML = exportTo('preview-owner', true);
+                rootGrant = grantCemApplicationNetwork(null, root, trusted.content.firstElementChild);
+                grantCemApplicationNetwork(root, app);
+            },
+            revoke() { rootGrant.revoke(); return !frame.hasAttribute('srcdoc'); },
+            async offline() {
+                const runtime = installCemElementRuntime(doc.defaultView, {
+                    processingWorkerFactory() { throw Error('Use owned fallback'); },
+                });
+                const wrapper = doc.createElement('template');
+                wrapper.innerHTML = declarationSource;
+                const declaration = wrapper.content.firstElementChild;
+                doc.body.prepend(declaration);
+                runtime.registerDeclaration(declaration);
+                await runtime.whenDeclarationSettled(declaration);
+                const add = async (mode, attributes) => {
+                    const preview = doc.createElement('cem-media-preview');
+                    preview.setAttribute('mode', mode);
+                    for (const [name, value] of Object.entries(attributes)) preview.setAttribute(name, value);
+                    app.append(preview);
+                    await runtime.whenRenderSettled(preview);
+                    return runtime.diagnosticsFor(preview).map(diagnostic => diagnostic.message);
+                };
+                return [
+                    ...await add('live', { 'source-uri': 'studio://test/offline.cem', value: '{p | Local preview}' }),
+                    ...await add('artifact-tree', { 'artifact-path': 'index.html', 'resource-set': JSON.stringify({ artifacts: [
+                        { path: 'index.html', contentType: 'text/html',
+                            text: '<p>Offline artifact</p><img src="' + location.origin + '/preview/forbidden-image">' },
+                    ] }) }),
+                ];
+            },
+        };
+    }, { mode, port, declarationSource: previewDeclaration });
+    const expectHits = expected => assert.deepEqual(hits.slice(before).map(entry => entry.slice(2)), expected);
+    const host = mode === 'iframe' ? page.frameLocator('#preview-host') : page;
+    assert.deepEqual(await page.evaluate(() => window.previewTest.offline()), []);
+    await host.frameLocator('iframe[part~="live-document"]').getByText('Local preview').waitFor();
+    await host.frameLocator('iframe[part~="artifact-document"]').getByText('Offline artifact').waitFor();
+    assert.match(await page.evaluate(() => window.previewTest.start()), /NotAllowedError/);
+    expectHits([]);
+    await page.evaluate(() => window.previewTest.issue());
+    assert.match(await page.evaluate(() => window.previewTest.start({}, false)), /preloaded_factory_required/);
+    assert.match(await page.evaluate(() => window.previewTest.start({ wasmUrl: '/preview/denied.wasm' })), /NotAllowedError/);
+    expectHits([]);
+    assert.match(await page.evaluate(() => window.previewTest.start({
+        wasmUrl: '/preview/runtime/redirect?to=/preview/denied.wasm',
+    })), /fetch|NetworkError/i);
+    const expected = [['GET', '/preview/runtime/redirect']];
+    expectHits(expected);
+    assert.match(await page.evaluate(() => window.previewTest.start({ endpoint: '/preview/denied-query' })), /NotAllowedError/);
+    expected.push(['GET', '/preview/runtime.wasm']);
+    expectHits(expected);
+    assert.equal(await page.evaluate(() => window.previewTest.start()), 'ready');
+    expected.push(['GET', '/preview/runtime.wasm'], ['GET', '/preview/graphql']);
+    const preview = host.frameLocator('#managed-preview');
+    await preview.getByRole('button', { name: 'Update', exact: true }).click();
+    await preview.getByRole('button', { name: 'Updated', exact: true }).waitFor();
+    expected.push(['POST', '/preview/graphql']);
+    expectHits(expected);
+    assert.equal(await page.evaluate(() => window.previewTest.revoke()), true);
+    const streaming = page.waitForResponse(response => new URL(response.url()).pathname === '/preview/runtime/stream');
+    await page.evaluate(() => {
+        window.previewTest.issue();
+        window.previewPending = window.previewTest.start({ wasmUrl: '/preview/runtime/stream' });
+    });
+    await streaming;
+    assert.equal(await page.evaluate(() => window.previewTest.revoke()), true);
+    assert.match(await page.evaluate(() => window.previewPending), /abort|revoked|disposed/i);
+    await Promise.race([previewStreamClosed, new Promise((_, reject) => {
+        setTimeout(() => reject(Error('Revoked preview stream stayed open')), 5000).unref();
+    })]);
+    expected.push(['GET', '/preview/runtime/stream']);
+    expectHits(expected);
 }

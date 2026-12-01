@@ -2024,6 +2024,10 @@ installs listeners and does not dispatch a saved command.
 live frames through `CemElementRuntimeOptions.previewApplicationHost`. A grant
 pins the primary source, required dependencies and WASM, and supplies fixed same-origin
 service and factory URLs. The authored preview selects its application ID.
+When the preview belongs to a `cem-application`, supply a third argument
+mapping absolute factory URLs to already-loaded `CemGraphqlPreviewFactory`
+bindings. The embedding application's pinned network grant must also permit
+the WASM fetch and GraphQL requests. Revoking the grant closes the preview.
 The shared frame adapter loads the guard, reads the query and routes trusted
 controls through the existing action journal. Disposal aborts requests and
 releases the selected heap. Interactive application recovery reports

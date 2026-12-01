@@ -29,6 +29,14 @@ type HostPage = Document & { [pageAddress]?: string };
 type Container = (Document | Element) & { [claims]?: Map<string, WeakRef<Element>> };
 type Segment = readonly [string, string, number?];
 
+const offlinePreviewDocuments = new WeakSet<Document>();
+
+/** Trusted preview documents resolve their own sealed resources. Host transports
+ * must pin their authority at the embedding frame outside this boundary. */
+export function isolateCemPreviewDocument(document: Document): void {
+    offlinePreviewDocuments.add(document);
+}
+
 function embeddingElement(doc: Document): Element | null {
     return doc.defaultView?.frameElement ?? null;
 }
@@ -37,6 +45,7 @@ function nearest(node: Element | null, doc: Document): Boundary | null {
     for (;;) {
         const boundary = node?.closest(applicationBoundary);
         if (boundary) return boundary;
+        if (offlinePreviewDocuments.has(doc)) return null;
         node = embeddingElement(doc);
         if (!node) return null;
         doc = node.ownerDocument;
@@ -52,7 +61,7 @@ function childBoundaries(root: Document | Element): Boundary[] {
         if ((element.parentElement?.closest(applicationBoundary) ?? null) !== enclosing) continue;
         if (element.localName === 'iframe') {
             const doc = (element as HTMLIFrameElement).contentDocument;
-            if (doc) children.push(...childBoundaries(doc));
+            if (doc && !offlinePreviewDocuments.has(doc)) children.push(...childBoundaries(doc));
         } else children.push(element);
     }
     return children;

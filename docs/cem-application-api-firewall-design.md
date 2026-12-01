@@ -44,7 +44,9 @@ execution boundary. [HTTP resource design](cem-elements-http-request-design.md#1
 | External declarations, compiled metadata and templates, template imports, XPath function libraries | Browser acquisition checks the declaring app. Application external declarations and native bytes use guarded transports. | Prove owner-aware reuse for shared module and stylesheet caches when the declaring application differs from the consuming application. |
 | Retained stylesheet imports and installation, legacy declaration CSS, instance styles, and inline CSS | Retained browser reads check the grant. Before CSS publication inside an app, reject unmanaged resource syntax such as `url()`, string-based image functions, escaped CSS and residual imports. | Add a mediated asset path for fonts and images. Native SSR checks instance and shared declaration styles before publication. |
 | Browser DOM loads from HTML and SVG, including images, responsive sources, media, frames, scripts, prefetch, navigation and forms | Runtime render plans and native patches reject unmanaged resource-bearing markup before mutation. Network-free form markup defaults to `method=dialog` so a native submit cannot navigate. A separate CEM command handler can receive that submit event. | Native SSR refuses unmanaged active markup before publication. Add mediated adapters for native capabilities that need external resources. |
-| GraphQL preview factories and WASM, artifact preview frames, SSR resource proofs | These adapters have their own host or preview grant model. | Prove the owning application's full stack before any fetch, frame or module publication. |
+| GraphQL preview factories and WASM | The deployment grant pins the factory and WASM. An application-owned preview uses a host-preloaded factory and its embedding app's pinned grant stack for WASM and GraphQL. Revocation aborts transport and disposes the frame controller. | Keep the preview transport and sandbox checks in the browser gate. |
+| Live resource-map and artifact preview frames | Host capabilities publish script-free, CSP-restricted frames from supplied bytes. Live preview resource lookup stops at the frame boundary. Artifact CSS and images use the mount's own byte set. | Verify additional preview types before exposing them inside an application. |
+| SSR resource proofs | The native SSR proof reader and browser adoption have explicit resource profiles. | Carry the owning application's full stack through proof reads. |
 | Packaged runtime modules, fallback WASM and processing workers | Framework bootstrap uses host-selected build assets. | Keep app-selected resources separate and carry the app grant to workers and server-side loaders. |
 | Host-written DOM, browser-ambient requests and arbitrary executable code | The runtime guards its own publications and transports. | Document the host's parser and execution boundary, including the controls needed for hybrid apps. |
 
@@ -70,6 +72,15 @@ Chromium and Firefox. It observes no requests to the blocked destination
 during initial parsing or canonical hydration. Server-side transport
 authority and host-written HTML remain separate entry points.
 [HTML templates](https://html.spec.whatwg.org/multipage/scripting.html#the-template-element)
+
+A live or artifact preview inside an application starts from a blank sandboxed
+iframe supplied by the preview capability. A GraphQL preview pins the network
+grant at that iframe's placement. Its WASM fetch refuses redirects and its
+query and action requests use the same original application grant. The
+deployment supplies already-loaded factory bindings for scoped previews
+because a browser module import can load its own dependency graph. Resource-map
+and artifact previews remain available without a network grant.
+[HTML module loading](https://html.spec.whatwg.org/multipage/webappapis.html#fetch-an-external-module-script-graph)
 
 ## Declaration and delegation
 

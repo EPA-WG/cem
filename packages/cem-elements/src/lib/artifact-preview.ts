@@ -1,3 +1,4 @@
+import { applicationResources, isolateCemPreviewDocument } from './application-resources.js';
 import { remapCemArtifactCss } from './internal/runtime-support/cem-ql-render.js';
 
 export interface CemPreviewArtifact { path: string; contentType: string; bytes: Uint8Array }
@@ -134,6 +135,8 @@ export interface CemArtifactPreviewOptions {
 /** Parent-managed, script-free HTML output; no CEM runtime is installed in the frame. */
 export function mountCemArtifactPreview(frame: HTMLIFrameElement, options: CemArtifactPreviewOptions): CemArtifactPreview {
     if (!frame.isConnected) throw new Error('cem.preview.detached_frame');
+    const hostDocument = frame.ownerDocument, applicationOwner = applicationResources(frame);
+    if (applicationOwner && frame.hasAttribute('src')) throw Error('cem.preview.external_frame_denied');
     options = { ...options };
     const envelope = JSON.parse(options.resourceSet) as { artifactTree?: string; artifacts?: Parameters<typeof registerCemInlineArtifactTree>[0]['artifacts'] };
     const inline = envelope.artifactTree ? undefined : registerCemInlineArtifactTree(envelope);
@@ -144,7 +147,9 @@ export function mountCemArtifactPreview(frame: HTMLIFrameElement, options: CemAr
     let active = true, settled = false, revision = 0, cancelLoad: (() => void) | undefined, document: Document | undefined;
     const blobs = new Set<string>(), images = new Map<string, string>(), styles = new Map<string, string>();
     const messages = new Set<string>();
-    const current = () => { if (!active || !frame.isConnected) throw new Error('cem.preview.disposed'); };
+    const ownsFrame = () => frame.isConnected && frame.ownerDocument === hostDocument
+        && applicationResources(frame) === applicationOwner && (!applicationOwner || !frame.hasAttribute('src'));
+    const current = () => { if (!active || !ownsFrame()) throw new Error('cem.preview.disposed'); };
     const report = (message: string) => { if (messages.size < 100) messages.add(message.length > 1024 ? message.slice(0, 1024) + '…' : message); };
     const publish = () => { if (active) options.onStatus?.(messages.size ? [...messages].join('\n') : 'Artifact view ready'); };
     const blob = (bytes: Uint8Array | string, type: string) => {
@@ -216,7 +221,7 @@ export function mountCemArtifactPreview(frame: HTMLIFrameElement, options: CemAr
         const link = target?.closest?.('a,area');
         if (!link) return;
         event.preventDefault(); event.stopPropagation();
-        if (event.type === 'auxclick') return;
+        if (event.type === 'auxclick' || !ownsFrame()) return;
         const href = links.get(link); if (href === undefined) return;
         const url = resolve(href, selected.href); if (!url) { publish(); return; }
         const artifact = resource(url);
@@ -279,6 +284,7 @@ export function mountCemArtifactPreview(frame: HTMLIFrameElement, options: CemAr
         });
         current(); document = frame.contentDocument ?? undefined;
         if (!document) throw new Error('cem.preview.document_unavailable');
+        isolateCemPreviewDocument(document);
         document.addEventListener('click', navigate, true); document.addEventListener('auxclick', navigate, true); document.addEventListener('submit', stopForm, true);
         // Move, rather than clone/import, to preserve inert link metadata. Adoption
         // happens only into the child realm, which has no component registrations.
@@ -289,12 +295,12 @@ export function mountCemArtifactPreview(frame: HTMLIFrameElement, options: CemAr
     const controller: CemArtifactPreview = Object.freeze({ ready, checkpoint() {
         if (!active || !settled || !document || trees.get(id) !== tree) return undefined;
         const retained = document, srcdoc = frame.srcdoc, version = revision;
-        return () => active && settled && revision === version && trees.get(id) === tree && frame.isConnected
+        return () => active && settled && revision === version && trees.get(id) === tree && ownsFrame()
             && mounts.get(frame) === controller && frame.contentDocument === retained && frame.srcdoc === srcdoc
             && frame.getAttribute('sandbox') === 'allow-same-origin' && frame.getAttribute('referrerpolicy') === 'no-referrer'
             && frame.getAttribute('allow') === '';
     }, setLocation(path: string) {
-        if (!active) return;
+        if (!active || !ownsFrame()) return;
         const next = location(path);
         if (next.pathname !== selected.pathname) throw new Error('cem.preview.artifact_location');
         if (next.href === selected.href) return;
@@ -308,7 +314,11 @@ export function mountCemArtifactPreview(frame: HTMLIFrameElement, options: CemAr
         document?.body.replaceChildren();
         for (const url of blobs) URL.revokeObjectURL(url);
         blobs.clear(); images.clear(); styles.clear(); selectedArtifact = undefined; tree.revoked.delete(revoke); inline?.dispose();
-        if (mounts.get(frame) === controller) { mounts.delete(frame); frame.removeAttribute('srcdoc'); }
+        if (mounts.get(frame) === controller) {
+            mounts.delete(frame);
+            if (applicationOwner) frame.removeAttribute('src');
+            frame.removeAttribute('srcdoc');
+        }
     } });
     const revoke = () => {
         controller.dispose();
@@ -316,6 +326,6 @@ export function mountCemArtifactPreview(frame: HTMLIFrameElement, options: CemAr
         catch { /* A consumer notification must not interrupt release of sibling mounts. */ }
     };
     tree.revoked.add(revoke); mounts.set(frame, controller);
-    void ready.catch(() => undefined);
+    void ready.catch(() => controller.dispose());
     return controller;
 }

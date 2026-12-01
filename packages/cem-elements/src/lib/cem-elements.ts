@@ -1,4 +1,4 @@
-import { applicationCssIsNetworkFree, checkApplicationAttribute, guardApplicationFrames, guardApplicationPlan } from './internal/runtime-support/application-publication-policy.js';
+import { applicationCssIsNetworkFree, checkApplicationAttribute, checkApplicationPreviewFrameAttribute, guardApplicationFrames, guardApplicationPlan } from './internal/runtime-support/application-publication-policy.js';
 import { applicationNetworkLease, applicationResources, resolveLocalStorage, type ApplicationLocation, type ResourceStorage } from './application-resources.js';
 import { isCemParameterElement, isCemParameterEvent } from './command-parameters.js';
 import { hostAttributeCommitControl, prepareHostAttributePublication, type NativeHostAttributeCommit, type PreparedHostAttributePublication } from './internal/runtime-support/host-attribute-publication.js';
@@ -2247,6 +2247,7 @@ export class CemElementRuntime {
                 throw Error('compiled declaration acquisition changed');
         };
         return this.registerCompiledDeclarationInput(element, async () => {
+            if (this.restrictedPreview) throw Error('cem.preview.compiled_declaration_denied');
             if (values.some(value => !value) || !/^cem-bin\/1\+blake3:[0-9a-f]{64}$/.test(values[2])
                 || element.hasAttribute('src') || Array.from(element.childNodes).some(node => node.nodeType === 1
                     || node.nodeType === 3 && Boolean(node.textContent?.trim()))) throw Error('invalid compiled declaration URLs/hash or mixed source');
@@ -5688,7 +5689,7 @@ export class CemElementRuntime {
                     if (!entries) throw new Error('superseded registry preparation');
                     const bounds = this.ensureRenderBounds(instance, this.ensureDataIsland(instance));
                     if (this.restrictedPreview) validateLivePreviewFrames(result.frames);
-                    const frames = applicationResources(instance) ? guardApplicationFrames(result.frames, instance.ownerDocument) : result.frames;
+                    const frames = applicationResources(instance) ? guardApplicationFrames(result.frames, instance.ownerDocument, compiled.behavior === CEM_LIVE_PREVIEW_CAPABILITY) : result.frames;
                     const patch = preparePatchFramesForRange(bounds, frames, revision, instance.ownerDocument,
                         this.processingPatchOptions(instance, compiled));
                     const hostPublication = this.prepareHostAttributeCommit(instance, compiled, this.ensureDataIsland(instance), snapshot, token,
@@ -5879,8 +5880,10 @@ export class CemElementRuntime {
         const preserveRenderedAttribute = behavior?.preserveRenderedAttribute?.bind(behavior);
         return {
             validatePatchAttribute: (element, name, value) => {
-                if (applicationResources(instance))
-                    checkApplicationAttribute(element.localName.toLowerCase(), name, value, element.ownerDocument, element.namespaceURI);
+                if (!applicationResources(instance)) return;
+                if (behavior === CEM_LIVE_PREVIEW_CAPABILITY && element.localName === 'iframe')
+                    checkApplicationPreviewFrameAttribute(name, value);
+                else checkApplicationAttribute(element.localName.toLowerCase(), name, value, element.ownerDocument, element.namespaceURI);
             },
             preserveNativeCheckedState: this.nativeCheckedPreservations.get(instance),
             preserveNode: (node) => behavior?.preserveRenderedNode?.(instance, node) ?? false,
@@ -5934,7 +5937,7 @@ export class CemElementRuntime {
         revision: Parameters<typeof applyPatchFramesToRange>[2], token: number, hostPublication?: PreparedHostAttributePublication,
     ): Promise<void> {
         const bounds = this.ensureRenderBounds(instance, island);
-        const guarded = applicationResources(instance) ? guardApplicationFrames(frames, instance.ownerDocument) : frames;
+        const guarded = applicationResources(instance) ? guardApplicationFrames(frames, instance.ownerDocument, compiled.behavior === CEM_LIVE_PREVIEW_CAPABILITY) : frames;
         const patch = preparePatchFramesForRange(bounds, guarded, revision, instance.ownerDocument, this.processingPatchOptions(instance, compiled));
         const result = hostPublication ? hostPublication.publish(() => patch.commit(revision), result => result.status === 'applied') : patch.commit(revision);
         if (result.status !== 'applied') {
@@ -8863,7 +8866,7 @@ export class CemElementRuntime {
         hostPublication?: PreparedHostAttributePublication,
     ): Promise<void> {
         if (this.restrictedPreview) validateLivePreviewNodes(renderPlan.nodes);
-        if (applicationResources(instance)) renderPlan = guardApplicationPlan(renderPlan, instance.ownerDocument);
+        if (applicationResources(instance)) renderPlan = guardApplicationPlan(renderPlan, instance.ownerDocument, compiled.behavior === CEM_LIVE_PREVIEW_CAPABILITY);
         if (!uses.length && placementRoutes(renderPlan).length) throw new Error('Foreign placement plan needs fresh native admission');
         return this.publishElementPlacements(instance, token, uses, () => this.commitRenderPlanUnchecked(instance, compiled, island, renderPlan, token, hostPublication)).then(() => {
             if (this.checkpointPublication && this.renderTokens.get(instance) === token) this.checkpointPublishedTokens.set(instance, token);

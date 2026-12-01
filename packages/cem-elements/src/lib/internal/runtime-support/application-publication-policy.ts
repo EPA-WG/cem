@@ -25,7 +25,7 @@ function fragment(value: string, document: Document) {
     return target.href === page.href;
 }
 
-function checkTag(tag: string, namespace?: string | null) {
+export function checkApplicationTag(tag: string, namespace?: string | null) {
     if (activeTags.has(tag) || (namespace && namespace !== svg && namespace !== html)) deny();
 }
 
@@ -41,35 +41,65 @@ export function checkApplicationAttribute(tag: string, name: string, value: stri
     if ((name === 'style' || namespace === svg) && !applicationCssIsNetworkFree(value)) deny();
 }
 
-function guardedPlanNode(node: RenderPlanNode, doc: Document): RenderPlanNode {
+export function checkApplicationPreviewFrameAttribute(name: string, value: string | null): void {
+    switch (name) {
+        case 'allow': if (value === '') return; break;
+        case 'sandbox': if (value === 'allow-same-origin') return; break;
+        case 'referrerpolicy': if (value === 'no-referrer') return; break;
+        case 'part': if (value?.split(/\s+/u).some(part => part === 'live-document' || part === 'artifact-document')) return; break;
+        case 'loading': if (value === null || value === 'lazy' || value === 'eager') return; break;
+        case 'title':
+        case 'data-cem-render-scope': return;
+    }
+    deny();
+}
+
+function checkApplicationPreviewFrame(namespace: string | null | undefined, attributes: Record<string, string>, childCount: number): void {
+    if (namespace && namespace !== html || childCount || attributes.allow !== '' || attributes.sandbox !== 'allow-same-origin'
+        || attributes.referrerpolicy !== 'no-referrer') deny();
+    checkApplicationPreviewFrameAttribute('part', attributes.part ?? null);
+    for (const [name, value] of Object.entries(attributes)) checkApplicationPreviewFrameAttribute(name, value);
+}
+
+function guardedPlanNode(node: RenderPlanNode, doc: Document, preview: boolean): RenderPlanNode {
     if (node.kind !== 'element') return node;
     const tag = node.tag.toLowerCase().split(':').at(-1)!;
-    checkTag(tag, node.namespace);
+    if (preview && node.tag === 'iframe') {
+        const attributes = Object.fromEntries(node.attributes.map(({ name, value }) => [name, value]));
+        if (Object.keys(attributes).length !== node.attributes.length) deny();
+        checkApplicationPreviewFrame(node.namespace, attributes, node.children.length);
+        return node;
+    }
+    checkApplicationTag(tag, node.namespace);
     for (const { name, value } of node.attributes) checkApplicationAttribute(tag, name, value, doc, node.namespace);
     const attributes = tag === 'form' && !node.attributes.some(attr => attr.name.toLowerCase() === 'method')
         ? [...node.attributes, { name: 'method', value: 'dialog' }] : node.attributes;
-    return { ...node, attributes, children: node.children.map(child => guardedPlanNode(child, doc)) };
+    return { ...node, attributes, children: node.children.map(child => guardedPlanNode(child, doc, preview)) };
 }
 
-export function guardApplicationPlan(plan: RenderPlan, doc: Document): RenderPlan {
-    return { ...plan, nodes: plan.nodes.map(node => guardedPlanNode(node, doc)) };
+export function guardApplicationPlan(plan: RenderPlan, doc: Document, preview = false): RenderPlan {
+    return { ...plan, nodes: plan.nodes.map(node => guardedPlanNode(node, doc, preview)) };
 }
 
-function serialized(node: SerializedNode, doc: Document): SerializedNode {
+function serialized(node: SerializedNode, doc: Document, preview: boolean): SerializedNode {
     if (node.kind !== 'element') return node;
     const tag = node.tagName.toLowerCase().split(':').at(-1)!;
-    checkTag(tag, node.namespace);
+    if (preview && node.tagName === 'iframe') {
+        checkApplicationPreviewFrame(node.namespace, node.attributes, node.children.length);
+        return node;
+    }
+    checkApplicationTag(tag, node.namespace);
     for (const [name, value] of Object.entries(node.attributes)) checkApplicationAttribute(tag, name, value, doc, node.namespace);
     const attributes = tag === 'form' && !Object.keys(node.attributes).some(name => name.toLowerCase() === 'method')
         ? { ...node.attributes, method: 'dialog' } : node.attributes;
-    return { ...node, attributes, children: node.children.map(child => serialized(child, doc)) };
+    return { ...node, attributes, children: node.children.map(child => serialized(child, doc, preview)) };
 }
 
-export function guardApplicationFrames(frames: readonly PatchFrame[], doc: Document): PatchFrame[] {
+export function guardApplicationFrames(frames: readonly PatchFrame[], doc: Document, preview = false): PatchFrame[] {
     const guard = (op: DomPatchOp): DomPatchOp => {
         if (op.op === 'reconcileRoots' || op.op === 'reconcileChildren')
-            return { ...op, children: op.children.map(child => ({ ...child, node: serialized(child.node, doc) })) };
-        if ('node' in op) return { ...op, node: { ...op.node, node: serialized(op.node.node, doc) } };
+            return { ...op, children: op.children.map(child => ({ ...child, node: serialized(child.node, doc, preview) })) };
+        if ('node' in op) return { ...op, node: { ...op.node, node: serialized(op.node.node, doc, preview) } };
         return op;
     };
     return frames.map(frame => frame.type === 'ops' ? { ...frame, ops: frame.ops.map(guard) } : frame);

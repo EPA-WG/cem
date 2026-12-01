@@ -37,11 +37,12 @@ export function validateLivePreviewNodes(nodes: readonly RenderPlanNode[]): void
 }
 
 /** Inspect an inert native HTML projection before connecting its widgets. */
-export function validateLivePreviewDom(root: ParentNode): void {
+export function validateLivePreviewDom(root: ParentNode, validate?: (element: Element) => void): void {
     for (const child of root.children) {
         element(child.localName, child.namespaceURI);
         for (const attr of child.attributes) attribute(attr.name, attr.value);
-        validateLivePreviewDom(child);
-        if (child.localName === 'template') validateLivePreviewDom((child as HTMLTemplateElement).content);
+        validate?.(child);
+        validateLivePreviewDom(child, validate);
+        if (child.localName === 'template') validateLivePreviewDom((child as HTMLTemplateElement).content, validate);
     }
 }

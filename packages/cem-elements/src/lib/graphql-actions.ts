@@ -22,8 +22,15 @@ export interface CemGraphqlGuard {
     renderResponse(operation: string, bytes: Uint8Array, uri: string): string;
 }
 
+/** Original permission for a host transport that serves an isolated preview. */
+export interface CemGraphqlNetworkContext {
+    readonly lease: ReturnType<typeof applicationNetworkLease>;
+    current(): void;
+}
+
 export interface CemGraphqlQueryOptions {
     readonly consumer?: Element;
+    readonly network?: CemGraphqlNetworkContext;
     readonly baseUrl: string;
     readonly endpoint: string;
     readonly operation: string;
@@ -38,6 +45,7 @@ export interface CemGraphqlActionOptions {
     /** Trusted service contract: atomically deduplicate Idempotency-Key values. */
     readonly mutationIdempotency: 'server-keyed';
     readonly root: HTMLElement;
+    readonly network?: CemGraphqlNetworkContext;
     /** Trusted service origin for a parent-owned script-free frame. */
     readonly baseUrl?: string;
     /** Same-origin endpoint supplied by the host's deployed application profile. */
@@ -90,7 +98,8 @@ async function responseBytes(loaded: CemHttpResourceLoadResult, signal: AbortSig
  * can admit the operation as a query before it is sent using HTTP GET. */
 export async function readCemGraphqlQuery(options: CemGraphqlQueryOptions): Promise<CemGraphqlResponse> {
     const { baseUrl, endpoint, operation, guard } = options;
-    const lease = options.consumer && applicationNetworkLease(options.consumer);
+    options.network?.current();
+    const lease = options.network ? options.network.lease : options.consumer && applicationNetworkLease(options.consumer);
     const lifetime = requestSignal(options.signal);
     const signal = lease ? AbortSignal.any([lease.signal, lifetime]) : lifetime;
     signal.throwIfAborted();
@@ -110,6 +119,7 @@ export async function readCemGraphqlQuery(options: CemGraphqlQueryOptions): Prom
     }, lease ?? undefined);
     const bytes = await responseBytes(loaded, signal, () => true);
     lease?.current();
+    options.network?.current();
     return { operation, bytes, uri, html: guard.renderResponse(operation, bytes, uri) };
 }
 
@@ -149,12 +159,14 @@ export function bindCemGraphqlActions(options: CemGraphqlActionOptions): () => v
             const body = encoder.encode(`{"query":${document},"operationName":${JSON.stringify(operation)},"variables":${serialized}}`);
             if (body.byteLength > policy.maxRequestBytes) throw new Error('GraphQL action exceeds the request byte limit');
             if (!current()) return;
+            options.network?.current();
+            const lease = options.network ? options.network.lease : applicationNetworkLease(root);
+            lease?.check(new URL(resolvedUrl), 'POST', 'same-origin');
 
             const action = owner.beginAction();
             pending = true;
             try {
                 options.admitMutation?.(action.operationId);
-                const lease = applicationNetworkLease(root);
                 const signal = requestSignal(lease ? AbortSignal.any([lifetime.signal, lease.signal]) : lifetime.signal);
                 const loaded = await openCemHttpResource({
                     authoredUrl: endpoint, baseUrl, resolvedUrl,
@@ -167,6 +179,7 @@ export function bindCemGraphqlActions(options: CemGraphqlActionOptions): () => v
                 }, lease ?? undefined);
                 const bytes = await responseBytes(loaded, signal, () => current() && action.current());
                 lease?.current();
+                options.network?.current();
                 const uri = loaded.response.url || resolvedUrl;
                 if (!current() || !action.current()) return;
                 const html = guard.renderResponse(operation, bytes, uri);
