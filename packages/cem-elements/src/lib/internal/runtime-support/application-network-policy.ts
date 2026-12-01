@@ -17,7 +17,7 @@ function attributes(element: Element, allowed: readonly string[]) {
 }
 
 /** Asterisks operate within a single DNS label or path segment. */
-function glob(mask: string, text: string): boolean {
+export function matchesGlobSegment(mask: string, text: string): boolean {
     const parts = mask.split('*');
     if (parts.length === 1) return mask === text;
     if (mask === '*') return text.length > 0;
@@ -60,7 +60,7 @@ function hostMatcher(mask: string) {
         if (value.startsWith('[') || /^\d+\.\d+\.\d+\.\d+$/.test(value)) return false;
         const actual = value.split('.');
         const start = actual.length - labels.length;
-        return (recursive ? start > 0 : start === 0) && labels.every((label, i) => glob(label, actual[start + i]));
+        return (recursive ? start > 0 : start === 0) && labels.every((label, i) => matchesGlobSegment(label, actual[start + i]));
     };
 }
 
@@ -76,7 +76,7 @@ function pathMatcher(mask: string) {
     return (path: string) => {
         const actual = path.slice(1).split('/');
         return (recursive ? actual.length >= segments.length : actual.length === segments.length)
-            && segments.every((segment, i) => glob(segment, actual[i]));
+            && segments.every((segment, i) => matchesGlobSegment(segment, actual[i]));
     };
 }
 

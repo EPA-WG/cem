@@ -1,3 +1,5 @@
+import { permitsStorage, type StorageLayer, type StorageOperation } from './application-storage-policy.js';
+
 /** Versioned value from a named application store. */
 export interface CemSharedStoreValue {
     readonly value: string | null;
@@ -70,48 +72,51 @@ function version(epoch: string, key: string, entry: SharedStoreEntry | undefined
 }
 
 function scopedChange(change: StorePublication, scope: string, writer: string,
-    keys?: ReadonlySet<string>): CemSharedStoreChange | undefined {
+    visible: (key: string) => boolean): CemSharedStoreChange | undefined {
     if ('snapshot' in change) {
-        const snapshot = change.snapshot.filter(([key]) => !keys || keys.has(key))
+        const snapshot = change.snapshot.filter(([key]) => visible(key))
             .map(([key, value]) => Object.freeze([key, value] as const));
         return { type: 'invalidate', scope, key: null, oldValue: null, newValue: null, snapshot: Object.freeze(snapshot) };
     }
     if (change.writer === writer) return;
     const { key, oldValue, newValue } = change;
     if (key === null) {
-        if (keys && !change.clearedKeys?.some(name => keys.has(name))) return;
+        if (change.clearedKeys && !change.clearedKeys.some(visible)) return;
         return { type: 'clear', scope, key, oldValue, newValue };
     }
-    if (keys && !keys.has(key)) return;
+    if (!visible(key)) return;
     return { type: newValue === null ? 'remove' : 'set', scope, key, oldValue, newValue };
 }
 
-type StoreOperation = 'read' | 'write' | 'conditional-write' | 'clear';
 const writeFailureNames = new Set(['QuotaExceededError', 'SecurityError', 'InvalidStateError', 'AbortError']);
 
 export function bindSharedStore(provider: SharedStoreProvider,
     { read, write, subscribe, scope, writer, signal }: {
         read: boolean; write: boolean; subscribe: boolean; scope: string; writer: string; signal: AbortSignal;
-    }, keys: ReadonlySet<string> | undefined, live: () => boolean): CemApplicationSharedStore {
-    function authorize(operation: StoreOperation, key?: string) {
+    }, keys: ReadonlySet<string> | undefined, live: () => boolean, layers: readonly StorageLayer[] = []): CemApplicationSharedStore {
+    const matches = (operation: StorageOperation, key?: string) =>
+        (key === undefined || !keys || keys.has(key)) && permitsStorage(layers, operation, key);
+    const visible = (key: string, operation: 'enumerate' | 'subscribe') => matches('read', key) && matches(operation, key);
+    function authorize(operation: StorageOperation, key?: string, conditional = false) {
         if (!live()) throw new DOMException('Shared store binding has expired', 'InvalidStateError');
-        if ((operation !== 'write' && !read) || (operation !== 'read' && !write)
-            || (key !== undefined && keys && !keys.has(key)))
+        const reading = operation === 'read' || operation === 'enumerate' || operation === 'subscribe';
+        if (!(reading ? read : write) || (operation === 'clear' && (!read || keys))
+            || (conditional && (!read || !matches('read', key))) || !matches(operation, key))
             throw new DOMException('Shared store grant denies this operation', 'NotAllowedError');
-        if (operation === 'clear' && keys) throw new DOMException('Clear requires a whole-store grant', 'NotAllowedError');
     }
 
-    async function run<T>(operation: StoreOperation, key: string | undefined,
-        work: (entries: StoreEntries) => Promise<T>): Promise<T> {
-        const check = () => authorize(operation, key);
+    async function run<T>(operation: StorageOperation, key: string | undefined,
+        work: (entries: StoreEntries) => Promise<T>, conditional = false): Promise<T> {
+        const reading = operation === 'read' || operation === 'enumerate';
+        const check = () => authorize(operation, key, conditional);
         check();
         try {
-            const result = await provider.transact(operation === 'read' ? 'readonly' : 'readwrite', check, work);
-            if (operation === 'read') check();
+            const result = await provider.transact(reading ? 'readonly' : 'readwrite', check, work);
+            if (reading) check();
             return result;
         } catch (error) {
             check();
-            if (!read) {
+            if (!read || !matches('read', key)) {
                 // Provider diagnostics may contain persisted data. Only publish the failure category.
                 const name = (error as DOMException | null)?.name;
                 throw new DOMException('Shared store write failed', name && writeFailureNames.has(name) ? name : 'OperationError');
@@ -121,7 +126,7 @@ export function bindSharedStore(provider: SharedStoreProvider,
     }
 
     async function change(key: string, value: string | null, expected?: string) {
-        await run(expected === undefined ? 'write' : 'conditional-write', key, async entries => {
+        await run(value === null ? 'remove' : 'set', key, async entries => {
             const old = await entries.get(key);
             if (expected !== undefined) {
                 const epoch = await entries.epoch();
@@ -134,12 +139,12 @@ export function bindSharedStore(provider: SharedStoreProvider,
             // A deletion keeps a fresh stamp, fencing stale reads of an absent key.
             entries.put(key, record);
             entries.changed({ writer, key, oldValue: old?.value ?? null, newValue: value });
-        });
+        }, expected !== undefined);
     }
 
     return Object.freeze({
         async subscribe(listener: (change: CemSharedStoreChange) => void) {
-            authorize('read');
+            authorize('subscribe');
             if (!subscribe) throw new DOMException('Shared store subscription is not granted', 'NotAllowedError');
             if (typeof listener !== 'function') throw new TypeError('Expected a shared store change listener');
             const subscription = new AbortController();
@@ -159,12 +164,12 @@ export function bindSharedStore(provider: SharedStoreProvider,
                     signal: subscription.signal, active,
                     deliver(change) {
                         if (!active()) return;
-                        const event = scopedChange(change, scope, writer, keys);
+                        const event = scopedChange(change, scope, writer, key => visible(key, 'subscribe'));
                         if (!event) return;
                         try { listener(Object.freeze(event)); } catch (error) { reportError(error); }
                     },
                 });
-                authorize('read');
+                authorize('subscribe');
                 return stop;
             } catch (error) { stop(); throw error; }
         },
@@ -183,9 +188,9 @@ export function bindSharedStore(provider: SharedStoreProvider,
             });
         },
         keys() {
-            return run('read', undefined, async entries => {
+            return run('enumerate', undefined, async entries => {
                 const names = await entries.keys();
-                return names.filter(key => !keys || keys.has(key));
+                return names.filter(key => visible(key, 'enumerate'));
             });
         },
         setItem(key: string, value: string, expected?: string) { return change(String(key), String(value), expected); },

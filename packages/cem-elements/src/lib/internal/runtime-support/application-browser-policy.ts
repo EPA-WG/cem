@@ -1,7 +1,9 @@
 import { ApplicationNetworkPolicy, isNetworkDeclaration } from './application-network-policy.js';
+import { ApplicationStoragePolicy, denyStorage, isStorageDeclaration, permitsStorage, type StorageLayer, type StorageOperation } from './application-storage-policy.js';
 import type { ResourceStorage } from './browser-storage.js';
 
 type Isolation = 'private' | 'shared';
+type StorageLayers = Partial<Record<'local-storage' | 'session-storage', readonly StorageLayer[]>>;
 type Family = 'location' | 'local-storage' | 'session-storage';
 const families: Family[] = ['location', 'local-storage', 'session-storage'];
 
@@ -61,12 +63,13 @@ function name(value: unknown): value is string {
 /** One declaration snapshot per admission. Group handles belong to one recipient and one grant generation. */
 export class ApplicationBrowserPolicy {
     readonly network: ApplicationNetworkPolicy;
+    readonly storage: ApplicationStoragePolicy;
     readonly profile: Isolation;
     readonly scope: string | null;
     readonly pageProjection: boolean;
     private readonly overrides = new Map<Family, Isolation>();
     private readonly previouslyGranted = new Set<Family>();
-    private binding?: { grant: CemBrowserServiceGrant; group: BrowserGroup; lifetime: AbortController };
+    private binding?: { grant: CemBrowserServiceGrant; group: BrowserGroup; storageLayers: StorageLayers; lifetime: AbortController };
 
     constructor(root: Element) {
         const presets = ['private', 'shared', 'isolation'].filter(key => root.hasAttribute(key));
@@ -79,10 +82,11 @@ export class ApplicationBrowserPolicy {
         if (policies.length > 1) throw new TypeError('Declare one direct browser-policy');
         const policy = policies[0];
         this.network = new ApplicationNetworkPolicy(policy);
+        this.storage = new ApplicationStoragePolicy(policy);
         this.scope = policy?.getAttribute('scope') ?? null;
         if (this.scope !== null && !name(this.scope)) throw new TypeError('Invalid browser-policy scope');
         if (policy) {
-            if (Array.from(policy.children).some(node => node.namespaceURI !== policy.namespaceURI || !isNetworkDeclaration(node))) throw new TypeError('Unsupported browser-policy child');
+            if (Array.from(policy.children).some(node => node.namespaceURI !== policy.namespaceURI || (!isNetworkDeclaration(node) && !isStorageDeclaration(node)))) throw new TypeError('Unsupported browser-policy child');
             for (const attr of policy.attributes) {
                 if (attr.name === 'scope' || attr.namespaceURI === 'http://www.w3.org/2000/xmlns/') continue;
                 const family = families.find(key => key === attr.name);
@@ -93,7 +97,7 @@ export class ApplicationBrowserPolicy {
         this.pageProjection = !preset && !this.overrides.has('location');
     }
 
-    export(grant: CemBrowserServiceGrant, group: (id: string) => BrowserGroup) {
+    export(grant: CemBrowserServiceGrant, group: (id: string) => BrowserGroup, storageLayers: StorageLayers) {
         if (!name(grant.groupId) || (grant.scope !== undefined && !name(grant.scope))
             || (grant.scope ?? null) !== this.scope || !families.some(key => grant[key] !== undefined)
             || Object.keys(grant).some(key => key !== 'scope' && key !== 'groupId' && !families.includes(key as Family)))
@@ -103,7 +107,7 @@ export class ApplicationBrowserPolicy {
             if (access !== undefined && access !== 'read' && access !== 'read-write')
                 throw new TypeError('Invalid browser service access');
         }
-        const binding = { grant: { ...grant }, group: group(grant.groupId), lifetime: new AbortController() };
+        const binding = { grant: { ...grant }, group: group(grant.groupId), storageLayers, lifetime: new AbortController() };
         const previous = this.binding;
         this.binding = binding;
         for (const key of families) if (grant[key]) this.previouslyGranted.add(key);
@@ -150,19 +154,28 @@ export function bindLocation(source: ApplicationLocation, writable: boolean, liv
     });
 }
 
-export function bindGroupStorage(source: ResourceStorage, writable: boolean, live: () => boolean, signal: AbortSignal): ResourceStorage {
+export function bindGroupStorage(source: ResourceStorage, writable: boolean, live: () => boolean,
+    layers: readonly StorageLayer[], signal?: AbortSignal): ResourceStorage {
+    function check(operation: StorageOperation, key: string) {
+        if (!live() || !permitsStorage(layers, operation, key)) denyStorage();
+    }
     return Object.freeze({
-        readOnly: !writable,
-        getItem(key: string) { return live() ? source.getItem(key) : denied(); },
+        readOnly: !writable || !(permitsStorage(layers, 'set') || permitsStorage(layers, 'remove')),
+        getItem(key: string) {
+            key = String(key); check('read', key); return source.getItem(key);
+        },
         setItem(key: string, value: string) {
-            if (!live() || !writable) denied();
-            source.setItem(key, value);
+            if (!writable) denied();
+            key = String(key); value = String(value);
+            check('set', key); source.setItem(key, value);
         },
         removeItem(key: string) {
-            if (!live() || !writable) denied();
-            source.removeItem(key);
+            if (!writable) denied();
+            key = String(key); check('remove', key); source.removeItem(key);
         },
         subscribe(key: string, listener: () => void) {
+            key = String(key);
+            check('read', key); check('subscribe', key);
             return watch(fn => source.subscribe(key, fn), listener, live, signal);
         },
         pinMethods() {

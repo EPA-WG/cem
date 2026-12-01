@@ -283,9 +283,14 @@ for the current native work and the conditional diagnostic items on recurrence.
     in light DOM and same-origin frames in Chromium and Firefox. Check mixed per-service
     overrides, read-only access through host and declarative controls, ungranted nested scopes,
     replacement, reload and retained handles. Run `nx run cem-elements:test:application-isolation`.
-  - [ ] Specify and verify per-API resource filters at the application boundary for cookies,
-    local/session and named stores, IndexedDB and Cache Storage. Cover masked keys and paths,
-    enumeration, write-only privacy, bulk operations and revocation at commit or delivery.
+  - [x] Verify per-API filters for local storage, session storage and named stores at the
+    application boundary. The browser checks exercise issuer and recipient masks, literal
+    keys, filtered enumeration and subscriptions, write-only keys, whole-store clear and
+    revocation before a queued write. Run `nx run cem-elements:test:application-isolation`
+    in Chromium and Firefox in light DOM and same-origin iframe hosts.
+  - [ ] Implement the virtual cookie jar, IndexedDB and Cache Storage adapters and verify
+    their per-API resource filters. Cover masked paths and keys, enumeration, write-only
+    privacy, bulk operations and revocation at commit or delivery.
     [Data API requirements](cem-application-api-firewall-design.md#cookies-storage-and-other-apis)
   - [ ] Inventory every CEM element and adapter that can initiate network I/O, including
     indirect browser loads. Require the owning application's full grant stack at every

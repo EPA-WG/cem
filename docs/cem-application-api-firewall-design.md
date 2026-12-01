@@ -191,6 +191,33 @@ For IndexedDB, key masks apply only to string keys. Numbers, dates, binary and
 array keys require typed exact or range selectors in a future adapter. A string
 mask cannot authorize them by coercion. [Web Storage](https://html.spec.whatwg.org/multipage/webstorage.html) · [IndexedDB keys](https://www.w3.org/TR/IndexedDB-3/#key-construct)
 
+**Implemented storage policy.** The runtime compiles `local-storage`,
+`session-storage` and `named-store` rules at application admission. Direct
+Web Storage views provide keyed `read`, `set`, `remove` and `subscribe`.
+The named-store adapter also supports `enumerate` and `clear` and keeps its
+existing conditional-write contract. Match each operation and key in every
+applicable layer. Keep changes to the declaration inert until a fresh
+application admission.
+
+A trusted host grant still selects the provider. If the issuer declares
+exports for that API and recipient, an export must match the granted scope.
+For named stores, the export scope is the recipient alias, and the optional
+`lifetime` is `local` or `session`. Named-store filters can narrow a single
+alias or lifetime. Omitting both applies the filter to every named-store
+binding for that app. Existing host grants continue to work when there are
+no exports for the recipient and API. The recipient's filters and any exact
+key set in a host grant still apply.
+
+A rule can omit both key selectors to authorize the operation for all keys.
+An exact `@key` preserves empty strings and literal asterisks. A bare `*` in
+a mask matches one nonempty segment. A terminal `**` includes all descendants
+and the prefix key itself. Named-store `clear` requires a selector-free
+`clear` rule in every declared layer and a whole-store read/write host grant.
+Enumeration and notifications include only keys with both read and the
+corresponding operation granted. The cookie jar, raw IndexedDB and Cache
+Storage still require their dedicated application adapters. The IndexedDB
+backend for durable named stores stays inside that provider.
+
 **Cookie scope.** Select the virtual jar first. Apply the host grammar above
 to the cookie domain and the path grammar to the cookie path. Use `@name`
 for an exact cookie name or `@name-mask` for a case-sensitive name glob.

@@ -1,3 +1,4 @@
+import type { StorageLayer } from './internal/runtime-support/application-storage-policy.js';
 import { checkNetwork, denyNetwork } from './internal/runtime-support/application-network-policy.js';
 import { ApplicationBrowserPolicy, bindGroupStorage, bindLocation, LogicalLocation,
     type ApplicationLocation, type BrowserGroup, type CemBrowserServiceGrant } from './internal/runtime-support/application-browser-policy.js';
@@ -134,14 +135,17 @@ class ApplicationResources {
             let cached = this.sharedStorageViews.get(kind);
             if (cached?.signal !== signal) {
                 cached = { signal, view: bindGroupStorage(binding.group.storage(kind),
-                    binding.grant[family] === 'read-write', () => this.live() && !signal.aborted, signal) };
+                    binding.grant[family] === 'read-write', () => this.live() && !signal.aborted,
+                    [...(binding.storageLayers[family] ?? []), ...this.policy.storage.filters(family)], signal) };
                 this.sharedStorageViews.set(kind, cached);
             }
             return cached.view;
         }
         let store = this.stores.get(kind);
         if (!store) {
-            store = this.partition(kind, JSON.stringify(this.path), () => this.live() && this.policy.isPrivate(family));
+            const current = () => this.live() && this.policy.isPrivate(family);
+            const provider = this.partition(kind, JSON.stringify(this.path), current);
+            store = bindGroupStorage(provider, true, current, this.policy.storage.filters(family));
             this.stores.set(kind, store);
         }
         return store;
@@ -226,7 +230,11 @@ export function grantCemApplicationBrowserServices(owner: Element, recipient: El
     const issuer = requireApplication(owner);
     const target = requireApplication(recipient);
     if (target.parent !== issuer) throw new DOMException('A browser service export requires the direct container', 'NotAllowedError');
-    return target.policy.export(grant, id => issuer.browserGroup(id));
+    const storageLayers: Partial<Record<'local-storage' | 'session-storage', readonly StorageLayer[]>> = {};
+    for (const family of ['local-storage', 'session-storage'] as const) {
+        if (grant[family]) storageLayers[family] = issuer.policy.storage.exports(family, recipient.id, grant.scope ?? null);
+    }
+    return target.policy.export(grant, id => issuer.browserGroup(id), storageLayers);
 }
 
 /** Trusted host operation. A root ceiling is supplied out of band. Child exports
@@ -300,12 +308,16 @@ export function grantCemApplicationSharedStore(owner: Element, recipient: Elemen
     const current = target.sharedStores.get(scope);
     if (!encloses(issuer, target) || (current && !encloses(issuer, current.issuer)))
         throw new DOMException('Shared store grant requires the owning application', 'NotAllowedError');
+    const layers = [
+        ...issuer.policy.storage.exports('named-store', recipient.id, scope, kind),
+        ...target.policy.storage.filters('named-store', scope, kind),
+    ];
     const provider = issuer.sharedProvider(kind, storeId);
     const bound = () => target.sharedStores.get(scope)?.store === store;
     const lifetime = new AbortController();
     const store: CemApplicationSharedStore = bindSharedStore(provider,
         { read, write, subscribe, scope, writer: target.sharedWriterId, signal: lifetime.signal },
-        keys && new Set(keys), () => bound() && target.live() && issuer.live());
+        keys && new Set(keys), () => bound() && target.live() && issuer.live(), layers);
     target.sharedStores.set(scope, { issuer, store, lifetime });
     current?.lifetime.abort();
     return Object.freeze({ revoke() {
