@@ -54,10 +54,9 @@ compatibility checks. Serialized profile and placement hints confer no authority
 
 ### Browser and assistive-technology evidence
 
-Recorded 2026-10-07. The automated browser environment is headless Chromium
-148.0.7778.96 on Linux. The following matrix describes evidence for **both**
-`aria-details` and `aria-errormessage`; passing DOM export tests do not establish
-accessibility API mappings, announcement order or assistive-technology support.
+The following matrix distinguishes DOM exports, browser accessibility trees,
+OS relations and screen-reader output for **both** `aria-details` and
+`aria-errormessage`. Each result applies to its named browser and host.
 
 | Environment | Recommendation profile | Draft profile | Evidence boundary |
 | --- | --- | --- | --- |
@@ -67,7 +66,13 @@ accessibility API mappings, announcement order or assistive-technology support.
 | Firefox + NVDA, Windows | Not tested | Not tested | Accessibility relations and navigation remain to verify |
 | Chromium/Edge + JAWS/NVDA, Windows | Not tested | Not tested | Error announcements, relation order and repetitions remain to verify |
 | Safari + VoiceOver, macOS/iOS | Not tested | Not tested | Details navigation and error-message exposure remain to verify |
-| Chromium/Firefox + Orca, Linux | Not tested | Not tested | Accessibility API mappings remain to verify |
+| Chromium 148.0.7778.96 + Orca 50.3, Ubuntu 26.04/WSL2 | Single target exposed. Error relation and announcement only while invalid | AT-SPI kept distinct targets in authored order and dropped repeats. Orca spoke the distinct error messages in variable order | Worker and fallback. Details indication announced. Separate details-target navigation unverified |
+| Firefox 150.0.2 + Orca 50.3, Ubuntu 26.04/WSL2 | Single target exposed. Error relation in both states, with announcement only while invalid | AT-SPI kept order and repeats. Orca spoke the distinct error messages in variable order | Worker and fallback. Details indication announced. Separate details-target navigation unverified |
+
+The [2026-12-01 Linux evidence](archive/aria-atspi-orca-2026-12-01.md)
+records both invalid states, the literal-control comparison and exact
+Orca error-message orders. All 24 pages exposed equivalent AT-SPI relations
+for the CEM and literal controls.
 
 The pinned [draft details contract](https://www.w3.org/TR/2026/WD-wai-aria-1.3-20260604/#aria-details)
 allows accessibility APIs that cannot represent multiple relations to expose
@@ -109,8 +114,7 @@ records six export cases and twelve invalid-state comparisons. In that exact
 Chromium build, details retain every target in order, including repetitions;
 error-message relations do the same while invalid and are absent when valid.
 Both DOM attributes remain intact in both states. Native exports match literal
-controls, with the field name preserved. This adds CDP evidence only; none of
-the pending browser/AT rows above is closed by these observations.
+controls, with the field name preserved. The 2026-11-05 receipt records Chromium CDP evidence.
 One subsequent run timed out in the draft worker case with a recorded
 `ERR_NETWORK_CHANGED` request failure. Its
 [failed receipt](archive/aria-browser-relations-network-failure-2026-11-05.json)

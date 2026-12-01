@@ -231,7 +231,9 @@ for the current native work and the conditional diagnostic items on recurrence.
 - [ ] **Retest the Firefox and Orca live locale switch when Firefox refreshes
   AT-SPI language metadata.** While focus stays on the current field, switch
   the form locale, then move to the next field. Verify its English voice
-  and confirm that the draft and focus survive the switch.
+  and confirm that the draft and focus survive the switch. On 2026-12-01
+  Mozilla still listed the issue as open.
+  [Mozilla's AT-SPI issue](https://bugzilla.mozilla.org/show_bug.cgi?id=2068657)
 
 - [x] **Verify general virtual-application isolation and lifecycle.** Exercise the guarded
   storage, URL and provider APIs in light DOM and iframe hosts against the `embed-page`
@@ -622,15 +624,21 @@ the [declarative UI principle](declarative-ui-principle.md) and
       separately from the passing six-case matrix. Preserve the 30-second
       deadline and every DOM/AX assertion; passing repeats are not attribution.
 
-- [ ] Verify both pinned [ARIA profiles](cem-element-aria-reference-profile.md)
-      in the documented browser/assistive-technology matrix. Record actual
-      browser/OS/AT versions, accessibility relation exposure, ordered/repeated
-      details targets and error-message announcements. Keep untested combinations
-      explicit and the draft profile opt-in. Single-relation accessibility APIs
-      may expose only the first target; exported DOM sequences must stay intact.
-      The repeatable browser probe and persistent manual fixtures above are
-      ready. CDP evidence does not establish OS API mappings or spoken output;
-      the documented Windows/macOS/Linux AT rows remain pending actual runs.
+- [x] Verify both pinned [ARIA profiles](cem-element-aria-reference-profile.md)
+      with Chromium and Firefox plus Orca on Linux. The 24 headed cases cover
+      both modes, authored target orders and repetitions, and both invalid
+      states. Chromium's AT-SPI bridge removed repeats and Firefox preserved
+      them. Firefox exposed the error relation in both states. Orca announced
+      errors only while invalid, with variable order for distinct messages.
+      Separate details-target navigation remains unverified. The DOM kept the
+      ordered draft sequences and the draft stays opt-in.
+      [Browser and Orca evidence](archive/aria-atspi-orca-2026-12-01.md)
+
+- [ ] Complete the remaining Windows and macOS/iOS rows of the pinned ARIA
+      matrix. Record actual versions, relation exposure, details navigation and
+      error-message announcements with NVDA/JAWS and VoiceOver. Use the
+      [persistent fixtures](cem-element-aria-reference-profile.md#repeatable-chromium-accessibility-tree-probe)
+      to compare native exports and literal controls for both profiles.
 
 ## Autocomplete and suggestions design for CEM inputs
 
