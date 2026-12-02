@@ -1929,6 +1929,7 @@ export class CemElementRuntime {
     private readonly anonymousSrcPayloads = new WeakMap<HTMLElement, readonly Node[]>();
     private readonly registrationOptions = new WeakMap<object, CemDeclarationRegistrationOptions>();
     private readonly hydratedServerRenders = new WeakSet<HTMLElement>();
+    private readonly adoptedDemoStyles = new WeakMap<HTMLElement, Map<HTMLStyleElement, string>>();
     private readonly hydrationSnapshots = new WeakMap<HTMLElement, DataIslandSnapshot>();
     private readonly canonicalSsrAdmissions = new WeakMap<HTMLElement, { cancel(): void }>();
     private readonly instanceIds = new WeakMap<HTMLElement, string>();
@@ -2155,6 +2156,53 @@ export class CemElementRuntime {
             }).then(settle);
         };
         return settle();
+    }
+
+    /** Trusted adapter for the declarations in a canonical live demo registry. */
+    async verifyCemDemoSsrRegistry(host: HTMLElement, registry: HTMLElement, signal: AbortSignal): Promise<void> {
+        const current = () => {
+            signal.throwIfAborted();
+            if (!host.isConnected || registry.parentElement?.parentElement !== host
+                || !registry.getAttribute(DECLARATION_REGISTRY_ATTR)?.startsWith('ssr-demo-')
+                || !this.validDomDeclarationRegistry(registry)) throw new Error('cem.ssr.resume_demo_registry');
+        };
+        current();
+        let changed = false;
+        const onChange = new MutationObserver(records => { changed ||= records.length > 0; });
+        onChange.observe(registry, { childList: true });
+        try {
+            const declarations = Array.from(registry.children).filter(
+                (child): child is HTMLElement => child.localName === this.declarationTag);
+            for (const declaration of declarations) onChange.observe(declaration, {
+                attributes: true, childList: true, subtree: true, characterData: true,
+            });
+            await Promise.all(declarations.map(declaration => this.whenDeclarationSettled(declaration)));
+            const compiled = new Set(declarations.map(element => this.declarationOwners.get(element)?.compiled));
+            if (compiled.has(undefined)) throw new Error('cem.ssr.resume_demo_declaration');
+            const consumers = Array.from(registry.querySelectorAll<HTMLElement>('*')).filter(instance => {
+                const declaration = this.declarationForInstance(instance);
+                return declaration !== undefined && compiled.has(declaration);
+            });
+            await Promise.all(consumers.map(instance => this.whenRenderSettled(instance)));
+            current();
+            if (changed || onChange.takeRecords().length) throw new Error('cem.ssr.resume_demo_registry_changed');
+            for (const instance of consumers) {
+                const declaration = this.declarationForInstance(instance);
+                if (!declaration || !compiled.has(declaration) || !this.hydratedServerRenders.has(instance)) {
+                    throw new Error('cem.ssr.resume_demo_instance');
+                }
+            }
+            for (const declaration of declarations) {
+                const styles = declaration.querySelectorAll<HTMLStyleElement>(':scope > style[data-cem-declaration-style]');
+                const proof = this.adoptedDemoStyles.get(declaration);
+                if (styles.length !== (proof?.size ?? 0) || Array.from(styles).some(style =>
+                    proof?.get(style) !== style.outerHTML || !matchesLiveSsrStylesheet(style))) {
+                    throw new Error('cem.ssr.resume_demo_stylesheets');
+                }
+            }
+        } finally {
+            onChange.disconnect();
+        }
     }
 
     /** Trusted adapter for cem-demo-element's canonical external source proof. */
@@ -5028,6 +5076,11 @@ export class CemElementRuntime {
                         root.setAttribute(RENDER_DATA_REVISION_ATTR, '0');
                         root.setAttribute(SOURCE_FIDELITY_ATTR, 'declaration-only');
                         this.hydratedServerRenders.add(host);
+                        const declared = declaration.declarationElement;
+                        if (declarationRegistryOwner(declared)?.getAttribute(DECLARATION_REGISTRY_ATTR)?.startsWith('ssr-demo-')) {
+                            this.adoptedDemoStyles.set(declared, new Map(styleNodes.filter(style => style.parentElement === declared)
+                                .map(style => [style, style.outerHTML])));
+                        }
                     } else {
                         const code = decision.declarationVersion === null ? 'cem-element.hydration_declaration_version_missing'
                             : 'cem-element.hydration_declaration_version_incompatible';

@@ -6,7 +6,10 @@ import {
 } from './cem-ml-runtime.js';
 import { highlightedSource } from './source-highlight.js';
 import { hasSsrDemoIsland, REGION_NAMES, verifySsrDemo, type RegionName } from './ssr/adopt.js';
-export { setCemDemoSsrSourceReader, type CemDemoSsrSourceReader } from './ssr/adopt.js';
+export {
+    setCemDemoSsrRegistryVerifier, setCemDemoSsrSourceReader,
+    type CemDemoSsrRegistryVerifier, type CemDemoSsrSourceReader,
+} from './ssr/adopt.js';
 
 const STYLE_MARKER = 'data-cem-demo-element-styles';
 const CEM_RESOURCE_BASE_URL = Symbol.for('@epa-wg/cem-elements/resource-base-url');

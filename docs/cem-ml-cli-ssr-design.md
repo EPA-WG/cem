@@ -1002,24 +1002,38 @@ grant, rejects redirects, and hashes a fresh response before comparing the
 published regions. External SSR demos retain their proved source and layout
 for that adoption. Source or region attribute changes require fresh proof.
 A live inline HTML demo can introduce direct, versioned `cem-element`
-declarations with resource-free CEMT templates. The participant publishes the
-live fragment in a registry named from its proved instance identity and reserves
-the `ssr-demo-` prefix for these generated names. Native settling compiles from the original inert template's source handle and binds the
-result to the emitted declaration inside that registry. Descendants can use
-their demo-local declarations and visible ancestor declarations. Sibling demos
-and page-level instances cannot use a demo's private declarations.
+declarations with inline CEMT templates and resource-free declaration scoped
+styles. The participant publishes the live fragment in a registry named from
+its proved instance identity and reserves the `ssr-demo-` prefix for these
+generated names. Native settling compiles from the original inert template's
+source handle and binds the result to the emitted declaration inside that
+registry. Descendants can use demo-local declarations and visible ancestor
+declarations. Sibling demos and page-level instances cannot use a demo's
+private declarations.
 
-The native and browser coordinators require the generated wrapper to belong to
-the demo region. The browser compares the declaration registry receipt and
-canonical source, while each DCE verifies its own rendered range. If the scope
-or source fails verification, the published output is preserved. Changes to a
-demo with an adopted registry require fresh proof, just like changes to an
-adopted external source.
+Use the trusted registry verifier before upgrading a live SSR demo with local
+declarations. Enable retained stylesheets in the runtime when declarations use
+scoped CSS.
 
-The current profile uses document-wide unique tags and implicit HTML payload
-for adopted demo-local instances. Declaration-owned scoped styles, explicit
-payload envelopes, external declarations and module reads need further
-admission before the full hex-grid gallery can be exported.
+```js
+import { defineCemDemoElement, setCemDemoSsrRegistryVerifier } from '@epa-wg/cem-demo-element/ssr';
+
+setCemDemoSsrRegistryVerifier(document, runtime.verifyCemDemoSsrRegistry.bind(runtime));
+defineCemDemoElement(customElements);
+```
+
+The browser proves the registry and declarations, checks adoption of their
+rendered instances and installed styles, and compares the live region with
+its canonical source. It restores a child DCE's implicit HTML payload or
+explicit HTML template in a detached comparison tree. The comparison checks
+the contents of inert templates. A failed proof preserves the published
+output and changes to an adopted registry require fresh proof.
+
+The current profile uses document-wide unique tags. Demo-local external
+declarations, template modules, instance styles, stylesheet imports and
+stylesheet assets require further admission. The full hex-grid gallery also
+needs explicit access to reusable declarations and a host policy for its
+page assets, bootstrap and deferred images.
 
 ## 8. Transform configuration
 

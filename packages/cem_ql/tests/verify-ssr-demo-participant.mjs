@@ -226,9 +226,12 @@ async function observe(browser, origin, mode) {
 const localDemo = (tag, label) =>
     `<cem-demo-element legend="${label}"><template><cem-element tag="${tag}" version="1.2.3">
 `
-    + `<template id="${tag}" type="text/cem-ml">{strong | ${label}}</template></cem-element>
+    + `<template id="${tag}" type="text/cem-ml">`
+    + (tag === 'x-local-first' ? '{style |```\n.local-title { letter-spacing: 3px; }\n```}' : '')
+    + `{strong @class=local-title | ${label}}</template></cem-element>
 `
-    + `<${tag}><button type="button">Authored payload</button></${tag}>`
+    + `<${tag}>\n<template${tag === 'x-local-first' ? ' type="text/html"' : ''}>`
+    + `<button type="button">Authored payload</button></template>\n</${tag}>`
     + '<button type="button">Keep focus</button></template></cem-demo-element>';
 const localMarkup = '<!doctype html><html><head><title>Locally declared demos</title></head><body>'
     + localDemo('x-local-first', 'First preview') + localDemo('x-local-second', 'Second preview') + '</body></html>';
@@ -245,9 +248,16 @@ async function observeLocal(browser, origin, mode, iframe) {
             const wrappers = hosts.map(host => host.querySelector('[data-cem-registry]'));
             const declarations = wrappers.map(wrapper => wrapper.querySelector('cem-element'));
             const previews = wrappers.map(wrapper => wrapper.querySelector('strong'));
+            const style = declarations[0].querySelector('style[data-cem-declaration-style]');
             const islands = previews.map(preview => preview.parentElement.firstChild);
             const focus = wrappers[1].querySelector('button');
             focus.focus();
+            if (mode === 'changed-style') style.textContent = style.textContent.replace('3px', '8px');
+            if (mode === 'missing-style') style.remove();
+            if (mode === 'changed-cssom') style.sheet.cssRules[0].cssRules[0].style.letterSpacing = '8px';
+            if (mode === 'changed-explicit-payload') {
+                islands[0].content.firstElementChild.children[3].querySelector('button').textContent = 'Changed payload';
+            }
             if (mode === 'moved-declaration') wrappers[1].prepend(declarations[0]);
             if (mode === 'moved-registry') {
                 hosts[0].querySelector('[slot=status]').append(wrappers[0]);
@@ -269,11 +279,14 @@ async function observeLocal(browser, origin, mode, iframe) {
             }
             const { CemElementRuntime } = await import('/packages/cem-elements/dist/lib/cem-elements.js');
             const runtime = new CemElementRuntime({
+                retainedStylesheets: {},
                 processingWorkerFactory: () => { throw new Error('Use main-thread runtime'); },
             });
             runtime.install(window);
             await Promise.all(declarations.map(declaration => runtime.whenDeclarationSettled(declaration)));
-            const { defineCemDemoElement } = await import('/packages/cem-demo-element/dist/cem-demo-element.js');
+            const { defineCemDemoElement, setCemDemoSsrRegistryVerifier } =
+                await import('/packages/cem-demo-element/dist/cem-demo-element.js');
+            if (mode !== 'no-verifier') setCemDemoSsrRegistryVerifier(document, runtime.verifyCemDemoSsrRegistry.bind(runtime));
             defineCemDemoElement(window.customElements);
             await Promise.all(hosts.map(host => host.updateComplete));
             if (mode === 'matched') {
@@ -292,6 +305,8 @@ async function observeLocal(browser, origin, mode, iframe) {
                     && preview.parentElement.firstChild === islands[index]
                     && wrappers[index].querySelector('strong') === preview),
                 labels: previews.map(preview => preview.textContent),
+                spacing: getComputedStyle(previews[0]).letterSpacing,
+                styleRetained: declarations[0].querySelector('style[data-cem-declaration-style]') === style,
                 changeRefused: mode !== 'matched' || hosts[0].state === 'error',
                 previews: previews.map(preview => runtime.diagnosticsFor(preview.parentElement).map(item => item.code)),
                 declarations: declarations.map(declaration => runtime.diagnosticsFor(declaration)
@@ -302,12 +317,17 @@ async function observeLocal(browser, origin, mode, iframe) {
         assert.equal(result.renders, 0);
         assert.equal(result.changed, false);
         assert.deepEqual(result.labels, ['First preview', 'Second preview']);
+        const ambiguousOwner = ['moved-declaration', 'swapped-owner', 'no-verifier'].includes(mode);
         assert.deepEqual(result.states, mode === 'matched' ? ['ready', 'ready']
-            : mode === 'moved-registry' ? ['error', 'ready'] : ['error', 'error']);
+            : ambiguousOwner ? ['error', 'error'] : ['error', 'ready'], JSON.stringify(result));
         if (mode === 'matched') {
             assert.deepEqual(result.declarations, [[], []]);
             assert.deepEqual(result.previews, [[], []]);
-        } else assert.ok(result.declarations[0].length, JSON.stringify(result));
+            assert.equal(result.spacing, '3px');
+            assert.equal(result.styleRetained, true);
+        } else if (['moved-declaration', 'moved-registry', 'swapped-owner'].includes(mode)) {
+            assert.ok(result.declarations[0].length, JSON.stringify(result));
+        }
     } finally {
         await page.close();
     }
@@ -371,11 +391,19 @@ try {
     await writeFile(path.join(temp, 'demos.html'), localMarkup.replace('</body>', '<x-local-first></x-local-first></body>'));
     assert.throws(run, error => /cem.ssr.participant_unavailable/.test(error.stderr.toString()));
     await writeFile(path.join(temp, 'demos.html'), localMarkup.replace(
-        '<button type="button">Authored payload</button>',
-        '<template><button type="button">Authored payload</button></template>',
+        '<template type="text/html"><button type="button">Authored payload</button>',
+        '<template type="text/cem-ml">{button | Authored payload}',
     ));
     assert.throws(run, error => /cem.ssr.page_payload_profile/.test(error.stderr.toString()));
 
+    for (const [css, diagnostic] of [
+        ['.local-title { background-image: url("./missing.svg"); }', /cem.ssr.css_asset_refused/],
+        ['@import "./missing.css";', /cem.ssr.css_closure_refused/],
+    ]) {
+        await writeFile(path.join(temp, 'demos.html'),
+            localMarkup.replace('.local-title { letter-spacing: 3px; }', css));
+        assert.throws(run, error => diagnostic.test(error.stderr.toString()));
+    }
     assert.equal(await readFile(htmlPath, 'utf8'), localHtml);
     assert.equal(await readFile(reportPath, 'utf8'), localReport);
     pages.set('/local/', localHtml);
@@ -441,7 +469,8 @@ try {
             assert.equal(rejected.renders, 0);
             assert.deepEqual(rejected.mutations, []);
             for (const iframe of [false, true]) {
-                for (const mode of ['matched', 'moved-declaration', 'moved-registry', 'swapped-owner']) {
+                for (const mode of ['matched', 'moved-declaration', 'moved-registry', 'swapped-owner', 'changed-explicit-payload',
+                    'changed-style', 'missing-style', 'changed-cssom', 'no-verifier']) {
                     await observeLocal(browser, origin, mode, iframe);
                 }
                 for (const mode of ['matched', 'no-reader', 'no-grant', 'app-denied', 'stale', 'redirect', 'binding-changed']) {

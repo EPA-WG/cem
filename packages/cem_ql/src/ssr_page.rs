@@ -435,6 +435,7 @@ impl PageResources {
     }
 }
 struct PendingParticipant {
+    demo_local: bool,
     tag: String,
     depth: u32,
     instance_id: String,
@@ -1139,17 +1140,23 @@ impl InlinePageCoordinator {
                 Some(instance),
             ));
         }
-        if tree.node(instance).unwrap().children.iter().any(|child| html(tree, *child, "template")) {
+        if tree.node(instance).unwrap().children.iter().any(|child| {
+            html(tree, *child, "template")
+                && attr(tree, *child, "type").is_some_and(|value| value != "text/html")
+        }) {
             let mut parent = tree.source_parent(instance);
             while let Some(id) = parent {
-                if attr(tree, id, REGISTRY_ATTRIBUTE).is_some_and(|name| name.starts_with(DEMO_REGISTRY_PREFIX)) {
+                if html(tree, id, crate::ssr_demo::TAG) {
                     return Err(self.fail("cem.ssr.page_payload_profile",
-                        "Demo-local SSR instances require a recoverable implicit HTML payload", Some(instance)));
+                        "Nested demo SSR instances require recoverable HTML payload", Some(instance)));
                 }
                 parent = tree.source_parent(id);
             }
         }
         let definition = self.definitions.get(&tag).unwrap().clone();
+        let demo_local = registry_owner(tree, &definition).is_some_and(|owner| {
+            attr(tree, owner, REGISTRY_ATTRIBUTE).is_some_and(|name| name.starts_with(DEMO_REGISTRY_PREFIX))
+        });
         let registry = self.definitions.iter()
             .filter(|(_, candidate)| registry_visible(tree, instance, candidate))
             .map(|(tag, _)| tag.clone())
@@ -1168,7 +1175,7 @@ impl InlinePageCoordinator {
             control,
         )?;
         let instance_id = format!("{}-{}", self.prefix, self.participants.len() + 1);
-        let payload_reader = if tag == crate::ssr_demo::TAG || prepared.stylesheet_coordination {
+        let payload_reader = if !demo_local && (tag == crate::ssr_demo::TAG || prepared.stylesheet_coordination) {
             read.as_deref_mut()
         } else {
             None
@@ -1242,6 +1249,7 @@ impl InlinePageCoordinator {
                 )
             })?;
             self.pending = Some(PendingParticipant {
+                demo_local,
                 tag,
                 depth,
                 instance_id,
@@ -1271,6 +1279,10 @@ impl InlinePageCoordinator {
             })?;
         match progress {
             SsrCssProgress::Pending(request) => {
+                if self.pending.as_ref().unwrap().demo_local {
+                    return Err(self.fail("cem.ssr.css_closure_refused",
+                        "Demo-local stylesheet imports need separate admission", None));
+                }
                 self.state = SsrPageState::Pending;
                 Ok(SsrPageProgress::Pending(request))
             }
@@ -1283,6 +1295,15 @@ impl InlinePageCoordinator {
                         None,
                     )
                 })?;
+                if pending.demo_local && (!island.instance_stylesheets().is_empty()
+                    || island.declaration_stylesheets().iter().any(|record| {
+                        !crate::retained_template::is_resource_free_stylesheet(record.import_closure())
+                    }))
+                {
+                    return Err(self.fail("cem.ssr.css_asset_refused",
+                        "Demo-local stylesheet assets and instance styles need separate admission",
+                        Some(island.prepared().instance_node())));
+                }
                 if let Some(resources) = self.resources.as_mut().filter(|r| r.verify_css_assets) {
                     if let Err(error) = resources.verify_stylesheet_assets(&mut island, read, control) {
                         return Err(self.fail("cem.ssr.css_asset_refused", &error, Some(island.prepared().instance_node())));
@@ -1626,8 +1647,9 @@ impl InlinePageCoordinator {
                 let original = pass.input().prepared().elements();
                 // The inert template retains the native source handle. The
                 // emitted declaration is the owner for all subsequent passes.
+                let stylesheet_coordination = self.resources.is_some();
                 let mut definition = compile_inline_definition(
-                    pass.page(), original, authored, control, false, None,
+                    pass.page(), original, authored, control, stylesheet_coordination, None,
                 )?;
                 if definition.version.is_none()
                     || matches!(tag.as_str(), "cem-element" | "cem-application" | "browser-policy")
@@ -1637,7 +1659,7 @@ impl InlinePageCoordinator {
                         "Demo-local declarations require a version and a unique active tag", Some(instance)));
                 }
                 let header = crate::ssr_preparation::declaration_header(
-                    &elements, declaration, false,
+                    &elements, declaration, stylesheet_coordination,
                     |id, code, message| problem(pass.page(), Some(tree), Some(id), code, message),
                 )?;
                 definition.source = elements.tree.clone();

@@ -870,11 +870,23 @@ through Phase 9 release governance.
       adoption. Moved registries or declarations are refused, and the native CLI
       refuses an out-of-scope instance without replacing published artifacts.
 
-- [ ] Extend demo-local SSR to hex-grid's declaration-owned scoped CSS and
-      explicit payload envelopes. Verify the declared resource base and
-      consuming app's grants, and give every gallery example explicit access
-      to the reusable grid and link declarations. Finish verification against
-      the [full demo matrix](cem-ml-cli-ssr-design.md#15-acceptance-matrix).
+- [x] Verify explicit HTML payload envelopes in nested demo instances.
+      The participant fixture covers typed and untyped HTML templates and
+      refusal of changed canonical payload in light DOM and same-origin
+      iframes in Chromium and Firefox.
+
+- [x] Verify resource-free scoped styles on demo-local declarations. The
+      participant fixture checks in-place adoption, computed styles, and
+      refusal of missing or changed style nodes and CSSOM rules in both
+      browsers and host types. The CLI refuses imports and URL-valued
+      stylesheet assets without replacing published artifacts.
+
+- [ ] Verify the full hex-grid gallery. Establish an explicit SSR host
+      policy for its page stylesheet, bootstrap modules and deferred
+      images, including source bases and consuming app grants. Give each
+      example explicit access to the reusable grid and link declarations.
+      Finish verification against the
+      [full demo matrix](cem-ml-cli-ssr-design.md#15-acceptance-matrix).
 
 The native coordinator, readiness proof and named CLI exports are complete.
 Browser adoption covers passive inline HTML, SVG and MathML, inert native

@@ -348,6 +348,7 @@ fn compatible(a: &str, b: &str) -> bool {
 }
 
 struct Work<'a> {
+    declaration_styles: BTreeMap<AstNodeId, &'a [AstNodeId]>,
     remaining: usize,
     cpu: &'a NativeCpuAccounting,
     control: &'a OperationControl,
@@ -464,6 +465,15 @@ fn same_tree(
     }
     Ok(())
 }
+fn authored_output_children<'a>(
+    id: AstNodeId,
+    children: &'a [AstNodeId],
+    work: &Work<'_>,
+) -> Result<&'a [AstNodeId], Vec<Diagnostic>> {
+    let styles = work.declaration_styles.get(&id).copied().unwrap_or_default();
+    children.strip_suffix(styles).ok_or_else(|| refused("declaration_range"))
+}
+
 fn rendered(
     node: &RenderPlanNode,
     tree: &RetainedCemTree,
@@ -502,14 +512,15 @@ fn rendered(
                 )
             })
             .collect::<BTreeMap<_, _>>();
+        let authored_children = authored_output_children(id, &actual.children, work)?;
         if actual.name.as_ref().is_none_or(|n| {
             n.local_name != *tag || n.namespace_uri != namespace.as_deref().unwrap_or_default()
         }) || attrs(tree, id)? != expected
-            || actual.children.len() != children.len()
+            || authored_children.len() != children.len()
         {
             return Err(refused("range_content"));
         }
-        for (expected, actual) in children.iter().zip(&actual.children) {
+        for (expected, actual) in children.iter().zip(authored_children) {
             rendered(expected, tree, *actual, participants, work, depth + 1)?;
         }
         Ok(())
@@ -547,16 +558,17 @@ fn native_output(
         .node(original)
         .ok_or_else(|| refused("node_missing"))?;
     let b = after.node(current).ok_or_else(|| refused("node_missing"))?;
+    let authored_children = authored_output_children(current, &b.children, work)?;
     if a.kind != b.kind
         || a.value != b.value
         || a.name.as_ref().map(|n| (&n.namespace_uri, &n.local_name))
             != b.name.as_ref().map(|n| (&n.namespace_uri, &n.local_name))
         || attrs(before, original)? != attrs(after, current)?
-        || a.children.len() != b.children.len()
+        || a.children.len() != authored_children.len()
     {
         return Err(refused("range_content"));
     }
-    for (a, b) in a.children.iter().zip(&b.children) {
+    for (a, b) in a.children.iter().zip(authored_children) {
         native_output(before, *a, after, *b, hosts, work, depth + 1)?;
     }
     Ok(())
@@ -798,6 +810,9 @@ fn validate(
         return Err(refused("accounting"));
     }
     let mut work = Work {
+        declaration_styles: settled.declaration_styles.iter().map(|(tag, styles)| {
+            (settled.definitions[tag].declaration, styles.as_slice())
+        }).collect(),
         remaining: tree.ast().nodes.len().saturating_mul(128).min(1_048_576),
         cpu,
         control,
@@ -1118,6 +1133,7 @@ mod tests {
             source_map: Default::default(),
         };
         let mut work = Work {
+            declaration_styles: BTreeMap::new(),
             remaining: 1000,
             cpu: &cpu,
             control: &control,
@@ -1138,6 +1154,7 @@ mod tests {
             )
             .unwrap();
             let mut work = Work {
+                declaration_styles: BTreeMap::new(),
                 remaining: 1000,
                 cpu: &cpu,
                 control: &control,

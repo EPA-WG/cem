@@ -217,6 +217,15 @@ to `setCemDemoSsrSourceReader(document, reader)`. The reader checks the
 source receipt, cross-origin grant, and consuming application's network
 lease. See the [SSR participant contract](../../docs/cem-ml-cli-ssr-design.md#73-component-ssr-participants).
 
+## Server-rendered demos with local declarations
+
+Before upgrading an SSR demo with local declarations, register
+`runtime.verifyCemDemoSsrRegistry.bind(runtime)` with
+`setCemDemoSsrRegistryVerifier(document, verify)` from the same SSR
+entrypoint. When demo-local declarations use resource-free scoped CSS,
+configure the runtime with `retainedStylesheets`. The verifier checks
+the registry owner, adopted instances and installed declaration styles.
+
 ## Tests
 
 Storybook Chromium interaction stories are this package's unit tests.

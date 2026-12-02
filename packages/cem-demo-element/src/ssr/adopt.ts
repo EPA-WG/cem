@@ -16,6 +16,15 @@ const sourceReaders = new WeakMap<Document, CemDemoSsrSourceReader>();
 export function setCemDemoSsrSourceReader(document: Document, reader: CemDemoSsrSourceReader): void {
     sourceReaders.set(document, reader);
 }
+export type CemDemoSsrRegistryVerifier = (host: HTMLElement, registry: HTMLElement, signal: AbortSignal) => Promise<void>;
+
+const registryVerifiers = new WeakMap<Document, CemDemoSsrRegistryVerifier>();
+
+/** Install the trusted runtime's registry verifier before upgrading SSR demos. */
+export function setCemDemoSsrRegistryVerifier(document: Document, verify: CemDemoSsrRegistryVerifier): void {
+    registryVerifiers.set(document, verify);
+}
+
 const ISLAND_VERSION = '0.2.0';
 const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
 const SECTION_TAGS = [
@@ -104,6 +113,17 @@ export async function verifySsrDemo(
         throw refusal('source rendering');
     }
 
+    let verifiedRegistry: HTMLElement | undefined;
+    if (src === null && language === 'html' && enabled
+        && Array.from(sourceNodes.children).some(node => node.localName === 'cem-element')) {
+        const region = Array.from(host.children).find(child => child.getAttribute('slot') === 'demo');
+        const registry = region?.firstElementChild;
+        const verify = registryVerifiers.get(host.ownerDocument);
+        if (!(registry instanceof HTMLElement) || !verify) throw refusal('demo registry authority');
+        await verify(host, registry, signal);
+        verifiedRegistry = registry;
+    }
+
     const range = Array.from(host.childNodes).filter(node =>
         !(node.nodeType === Node.TEXT_NODE && /^[\t\n\f\r ]*$/.test(node.nodeValue ?? '')));
     if (range.length !== REGION_NAMES.length + 3 || range[0] !== island
@@ -115,7 +135,6 @@ export async function verifySsrDemo(
         || !rangeComment(range[1], 'cem-render-start')
         || !rangeComment(range.at(-1), 'cem-render-end')) throw refusal('owned range');
 
-    let ownedRegistry = false;
     const regions = new Map<RegionName, HTMLElement>();
     for (const [index, [name, expected]] of expectedRegions.entries()) {
         const actual = range[index + 2];
@@ -155,6 +174,7 @@ export async function verifySsrDemo(
                     || !(registry instanceof HTMLElement) || registry !== snapshot.lastChild
                     || registry.localName !== 'div' || registry.getAttribute(REGISTRY) !== registryName
                     || host.ownerDocument.querySelectorAll(`[${REGISTRY}="${registryName}"]`).length !== 1
+                    || actualRegistry !== verifiedRegistry
                     || !actualRegistry?.matches(`[${REGISTRY}="${registryName}"]`)) throw refusal('demo registry');
                 const names = [];
                 for (let owner: Element | null = actualRegistry; owner;
@@ -167,23 +187,30 @@ export async function verifySsrDemo(
                     if (declaration.localName !== 'cem-element') continue;
                     if (declaration.getAttribute(REGISTRY_RECEIPT) !== registryPath) throw refusal('declaration owner');
                     declaration.removeAttribute(REGISTRY_RECEIPT);
+                    // The CEM runtime proves these appended styles against
+                    // the declaration and checks the installed CSSOM.
+                    while (declaration.lastChild instanceof HTMLElement
+                        && declaration.lastChild.matches('style[data-cem-declaration-style]')) {
+                        declaration.lastChild.remove();
+                    }
                 }
                 const wrapper = inert.createElement('div');
                 wrapper.setAttribute(REGISTRY, registryName);
                 wrapper.append(...Array.from(expected.childNodes));
                 expected.append(wrapper);
-                ownedRegistry = true;
             }
-            recoverNestedPayloads(snapshot);
+            snapshot.normalize();
+            expected.normalize();
+            recoverNestedPayloads(snapshot, expected);
         }
         snapshot.normalize();
         expected.normalize();
-        if (!expected.isEqualNode(snapshot)) throw refusal(`${name} region`);
+        if (!equalAuthoredTree(expected, snapshot)) throw refusal(`${name} region`);
         regions.set(name, actual);
     }
     signal.throwIfAborted();
     external?.current();
-    return { regions, source, sourceUrl, result, ownedRegistry };
+    return { regions, source, sourceUrl, result, ownedRegistry: verifiedRegistry !== undefined };
 }
 
 function recordsMatch(host: HTMLElement, section: Element): boolean {
@@ -240,25 +267,56 @@ function layoutRegions(document: Document, authored: Element, source: HTMLTempla
         .map(element => [(element as HTMLElement).slot as RegionName, element as HTMLElement]);
 }
 
-function recoverNestedPayloads(snapshot: Element): void {
-    for (const island of Array.from(snapshot.querySelectorAll<HTMLTemplateElement>(ISLAND_SELECTOR))) {
-        const owner = island.parentElement;
-        if (!owner || owner === snapshot || !owner.localName.includes('-')
-            || owner.firstChild !== island || island.hasAttribute(PROFILE_ATTRIBUTE)
+function recoverNestedPayloads(snapshot: Element, expected: Element): void {
+    const actualNodes = Array.from(snapshot.childNodes);
+    const expectedNodes = Array.from(expected.childNodes);
+    for (const [index, owner] of actualNodes.entries()) {
+        const authored = expectedNodes[index];
+        if (!(owner instanceof Element) || !(authored instanceof Element)
+            || owner.localName !== authored.localName || owner.namespaceURI !== authored.namespaceURI) continue;
+        const island = owner.firstChild;
+        if (!(island instanceof HTMLTemplateElement) || !island.matches(ISLAND_SELECTOR)
+            || island.hasAttribute(PROFILE_ATTRIBUTE) || !owner.localName.includes('-')
             || !rangeComment(island.nextSibling ?? undefined, 'cem-render-start')
-            || !rangeComment(owner.lastChild ?? undefined, 'cem-render-end')) continue;
+            || !rangeComment(owner.lastChild ?? undefined, 'cem-render-end')) {
+            recoverNestedPayloads(owner, authored);
+            continue;
+        }
         const root = island.content.firstElementChild;
         if (root?.localName !== 'cem-island:context-root' || root.getAttribute('version') !== ISLAND_VERSION) continue;
         const payload = root.children[3];
         if (payload?.localName !== 'cem-payload:payload'
-            || payload.getAttribute('content-type') !== 'text/html') continue;
-        // The child DCE proves its own live range. For this comparison project
-        // the child's canonical input back into its original host shell.
-        if (payload.hasAttribute('data-cem-explicit-payload')) continue;
+            || payload.getAttribute('content-type') !== 'text/html'
+            || payload.hasAttribute('data-cem-external-payload')) continue;
+        // Compare the child's canonical input with the producing demo's
+        // source. The child DCE independently proves its rendered range.
         stripCanonicalHtmlNamespaces(payload);
-        owner.replaceChildren(...Array.from(payload.childNodes));
+        if (payload.hasAttribute('data-cem-explicit-payload')) {
+            const envelope = authored.firstElementChild;
+            if (!(envelope instanceof HTMLTemplateElement) || envelope !== authored.lastElementChild) continue;
+            const reconstructed = envelope.cloneNode(false) as HTMLTemplateElement;
+            reconstructed.content.append(...Array.from(payload.childNodes));
+            owner.replaceChildren(...Array.from(authored.childNodes, node =>
+                node === envelope ? reconstructed : node.cloneNode(true)));
+        } else {
+            owner.replaceChildren(...Array.from(payload.childNodes));
+        }
         owner.removeAttribute('data-cem-render-scope');
     }
+}
+
+function equalAuthoredTree(expected: Element | DocumentFragment, actual: Element | DocumentFragment): boolean {
+    if (!expected.isEqualNode(actual)) return false;
+    // Template contents sit outside the element's ordinary child list.
+    const templates = Array.from(expected.querySelectorAll('template'));
+    const copied = Array.from(actual.querySelectorAll('template'));
+    return templates.length === copied.length && templates.every((template, index) => {
+        const other = copied[index];
+        if (!(template instanceof HTMLTemplateElement) || !(other instanceof HTMLTemplateElement)) return false;
+        template.content.normalize();
+        other.content.normalize();
+        return equalAuthoredTree(template.content, other.content);
+    });
 }
 
 function stripCanonicalHtmlNamespaces(root: ParentNode): void {
