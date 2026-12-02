@@ -1001,8 +1001,25 @@ The adapter checks the consuming app's network lease and exact cross-origin
 grant, rejects redirects, and hashes a fresh response before comparing the
 published regions. External SSR demos retain their proved source and layout
 for that adoption. Source or region attribute changes require fresh proof.
-Declarations introduced by a live fragment still need an owned registry and
-grant proof before the DCE worklist can settle them.
+A live inline HTML demo can introduce direct, versioned `cem-element`
+declarations with resource-free CEMT templates. The participant publishes the
+live fragment in a registry named from its proved instance identity and reserves
+the `ssr-demo-` prefix for these generated names. Native settling compiles from the original inert template's source handle and binds the
+result to the emitted declaration inside that registry. Descendants can use
+their demo-local declarations and visible ancestor declarations. Sibling demos
+and page-level instances cannot use a demo's private declarations.
+
+The native and browser coordinators require the generated wrapper to belong to
+the demo region. The browser compares the declaration registry receipt and
+canonical source, while each DCE verifies its own rendered range. If the scope
+or source fails verification, the published output is preserved. Changes to a
+demo with an adopted registry require fresh proof, just like changes to an
+adopted external source.
+
+The current profile uses document-wide unique tags and implicit HTML payload
+for adopted demo-local instances. Declaration-owned scoped styles, explicit
+payload envelopes, external declarations and module reads need further
+admission before the full hex-grid gallery can be exported.
 
 ## 8. Transform configuration
 

@@ -4,6 +4,8 @@ const ISLAND_SELECTOR = 'template[data-cem-island="instance"]';
 const PROFILE_ATTRIBUTE = 'data-cem-ssr-demo-profile';
 const PROFILE = 'cem-demo-element/1';
 const SOURCE_RECEIPT = 'data-cem-ssr-demo-source';
+const REGISTRY = 'data-cem-registry';
+const REGISTRY_RECEIPT = 'data-cem-ssr-registry';
 
 export type CemDemoSsrSourceReader = (host: HTMLElement, url: string, receipt: string, signal: AbortSignal)
     => Promise<{ source: string; current(): void }>;
@@ -55,9 +57,10 @@ export async function verifySsrDemo(
     const [identity, attributes, , payload] = Array.from(root.children);
     const fields = new Map(Array.from(identity.children).map(child =>
         [child.getAttribute('name'), child.textContent]));
+    const instanceId = fields.get('instanceId');
     if (identity.childNodes.length !== 4 || fields.get('version') !== ISLAND_VERSION
         || fields.get('declarationVersion') !== version
-        || !fields.get('instanceId') || fields.get('outputTarget') !== 'light-dom'
+        || !instanceId || fields.get('outputTarget') !== 'light-dom'
         || payload.getAttribute('content-type') !== 'text/html'
         || payload.getAttribute('schema') !== 'https://cem.dev/ns/data/html/1'
         || payload.hasAttribute('data-cem-external-payload')) throw refusal('island identity');
@@ -112,6 +115,7 @@ export async function verifySsrDemo(
         || !rangeComment(range[1], 'cem-render-start')
         || !rangeComment(range.at(-1), 'cem-render-end')) throw refusal('owned range');
 
+    let ownedRegistry = false;
     const regions = new Map<RegionName, HTMLElement>();
     for (const [index, [name, expected]] of expectedRegions.entries()) {
         const actual = range[index + 2];
@@ -141,7 +145,37 @@ export async function verifySsrDemo(
             }
         }
         const snapshot = inert.importNode(actual, true);
-        if (name === 'demo') recoverNestedPayloads(snapshot);
+        if (name === 'demo') {
+            const declarations = Array.from(expected.children).filter(node => node.localName === 'cem-element');
+            if (declarations.length) {
+                const registryName = `ssr-demo-${instanceId}`;
+                const registry = snapshot.firstChild;
+                const actualRegistry = actual.firstElementChild;
+                if (external || language !== 'html' || !/^[A-Za-z0-9_-]{1,64}$/u.test(registryName)
+                    || !(registry instanceof HTMLElement) || registry !== snapshot.lastChild
+                    || registry.localName !== 'div' || registry.getAttribute(REGISTRY) !== registryName
+                    || host.ownerDocument.querySelectorAll(`[${REGISTRY}="${registryName}"]`).length !== 1
+                    || !actualRegistry?.matches(`[${REGISTRY}="${registryName}"]`)) throw refusal('demo registry');
+                const names = [];
+                for (let owner: Element | null = actualRegistry; owner;
+                    owner = owner.parentElement?.closest(`[${REGISTRY}]`) ?? null) {
+                    if (names.length >= 64) throw refusal('demo registry depth');
+                    names.push(owner.getAttribute(REGISTRY));
+                }
+                const registryPath = names.reverse().join('/');
+                for (const declaration of Array.from(registry.children)) {
+                    if (declaration.localName !== 'cem-element') continue;
+                    if (declaration.getAttribute(REGISTRY_RECEIPT) !== registryPath) throw refusal('declaration owner');
+                    declaration.removeAttribute(REGISTRY_RECEIPT);
+                }
+                const wrapper = inert.createElement('div');
+                wrapper.setAttribute(REGISTRY, registryName);
+                wrapper.append(...Array.from(expected.childNodes));
+                expected.append(wrapper);
+                ownedRegistry = true;
+            }
+            recoverNestedPayloads(snapshot);
+        }
         snapshot.normalize();
         expected.normalize();
         if (!expected.isEqualNode(snapshot)) throw refusal(`${name} region`);
@@ -149,7 +183,7 @@ export async function verifySsrDemo(
     }
     signal.throwIfAborted();
     external?.current();
-    return { regions, source, sourceUrl, result };
+    return { regions, source, sourceUrl, result, ownedRegistry };
 }
 
 function recordsMatch(host: HTMLElement, section: Element): boolean {

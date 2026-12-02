@@ -43,7 +43,7 @@ export class CemDemoElement extends HTMLElement {
 
     #initialized = false;
     #adoptedSsr = false;
-    #externalSsr = false;
+    #provedSourceSsr = false;
     #demoSuppressed = false;
     #sourceValue: string | undefined;
     #sourceUrl: string | undefined;
@@ -59,8 +59,8 @@ export class CemDemoElement extends HTMLElement {
     }
 
     set source(value: CemDemoSource) {
-        if (this.#externalSsr) {
-            this.#refuseSsrSource(new Error('Changing an external SSR demo requires a fresh proof'));
+        if (this.#provedSourceSsr) {
+            this.#refuseSsrSource(new Error('Changing this SSR demo requires a fresh proof'));
             return;
         }
         this.#sourceValue = sourceText(value);
@@ -122,7 +122,7 @@ export class CemDemoElement extends HTMLElement {
         // an inert payload before this already-queued callback is delivered.
         if (!this.isConnected) return;
         installStyles(this.ownerDocument);
-        if (this.#adoptedSsr && (this.#externalSsr || this.src === null || this.state !== 'loading')) return;
+        if (this.#adoptedSsr && (this.#provedSourceSsr || this.src === null || this.state !== 'loading')) return;
         const generation = ++this.#generation;
         if (!this.#initialized && (hasSsrDemoIsland(this) || this.ownerDocument.readyState === 'loading')) {
             this.#updateComplete = this.#connectAfterParse(generation);
@@ -138,8 +138,8 @@ export class CemDemoElement extends HTMLElement {
 
     attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
         if (!this.#initialized || oldValue === newValue) return;
-        if (this.#externalSsr) {
-            this.#refuseSsrSource(new Error('Changing an external SSR demo requires a fresh proof'));
+        if (this.#provedSourceSsr) {
+            this.#refuseSsrSource(new Error('Changing this SSR demo requires a fresh proof'));
             return;
         }
         if (name === 'src') {
@@ -158,7 +158,7 @@ export class CemDemoElement extends HTMLElement {
 
     /** Re-render source presentation and any CEM-ML live output. */
     render(): Promise<void> {
-        if (this.#initialized && !this.#externalSsr) this.#queueRender();
+        if (this.#initialized && !this.#provedSourceSsr) this.#queueRender();
         return this.#updateComplete;
     }
 
@@ -180,8 +180,8 @@ export class CemDemoElement extends HTMLElement {
             const adopted = await verifySsrDemo(this, sourceText, CemDemoElement.version,
                 () => sourceBaseUrl(this), trustedHtmlFragment, controller.signal);
             if (!current()) return;
-            this.#externalSsr = adopted.sourceUrl !== undefined;
-            const sourceOverride = this.#externalSsr ? undefined : this.#sourceValue;
+            this.#provedSourceSsr = adopted.sourceUrl !== undefined || adopted.ownedRegistry;
+            const sourceOverride = this.#provedSourceSsr ? undefined : this.#sourceValue;
             this.#sourceValue = sourceOverride ?? adopted.source;
             this.#sourceUrl = adopted.sourceUrl;
             this.#regions = adopted.regions;

@@ -20,7 +20,7 @@ use cem_ml::{
     ssr_artifact::CemSsrPageArtifact,
     validation::html::{html_document_ast_from_source_bytes, HtmlSourceValidationRequest},
 };
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 pub(crate) const TAG: &str = "cem-demo-element";
 pub(crate) const SOURCE_ATTRIBUTE: &str = "data-cem-ssr-demo-source";
@@ -325,8 +325,14 @@ pub(crate) fn bind(
         .as_ref()
         .filter(|_| language == "html")
         .map(|receipt| receipt.url.as_str());
-    let live = html_projection(live, &anchor, base, control)
+    let mut nodes = project_fragment(live, &anchor, control)
         .map_err(|()| fail("Live demo cannot enter its HTML output range"))?;
+    normalize_fragment(&mut nodes, base.and_then(|base| url::Url::parse(base).ok()).as_ref());
+    let registry = live_registry(
+        &mut nodes, island.instance_id(),
+        (receipt.is_none() && language == "html").then_some(source_roots),
+    ).map_err(fail)?;
+    let live = crate::eval::output::output_nodes_with_source(nodes, anchor);
     check(page, control)?;
     let string = |value: String| ItemStream::once(Item::Atomic(AtomValue::String(value)));
     let boolean = |value| ItemStream::once(Item::Atomic(AtomValue::Boolean(value)));
@@ -334,6 +340,7 @@ pub(crate) fn bind(
         island.record_demo_source(receipt)?;
     }
     island.demo_layout = layout;
+    island.demo_registry = registry;
     island.bindings_mut().extend([
         ("demoHasLegend".into(), boolean(legend.is_some())),
         ("demoLegend".into(), string(legend.unwrap_or_default())),
@@ -351,6 +358,59 @@ pub(crate) fn bind(
         ("demoLive".into(), live),
     ]);
     Ok(())
+}
+
+#[derive(Debug)]
+pub(crate) struct LiveRegistry {
+    pub(crate) name: String,
+    pub(crate) declarations: BTreeMap<String, AstNodeId>,
+}
+
+/// Activate declarations only at the direct root of an admitted live sample.
+/// The canonical source and any declarations inside inert templates stay inert.
+fn live_registry(
+    nodes: &mut Vec<RenderPlanNode>,
+    instance: &str,
+    source_roots: Option<&[RetainedCemNode]>,
+) -> Result<Option<LiveRegistry>, &'static str> {
+    let Some(source_map) = nodes.iter().find_map(|node| match node {
+        RenderPlanNode::Element { tag, source_map, .. } if tag == "cem-element" => Some(source_map.clone()),
+        _ => None,
+    }) else {
+        return Ok(None);
+    };
+    let mut declarations = BTreeMap::new();
+    if let Some(roots) = source_roots {
+        for root in roots {
+            let tree = root.owner();
+            let id = root.node_id();
+            if super::ssr_page::html(tree, id, "cem-element") {
+                let tag = super::ssr_page::attr(tree, id, "tag").ok_or("A demo-local declaration requires a tag")?;
+                if declarations.insert(tag, id).is_some() {
+                    return Err("Demo-local declaration tags must be unique");
+                }
+            }
+        }
+    }
+    if declarations.is_empty() {
+        return Err("Demo-local declarations require an inline HTML source");
+    }
+    let name = format!("{}{instance}", super::ssr_page::DEMO_REGISTRY_PREFIX);
+    if !cem_ml::validation::html::is_cem_declaration_registry("div", &name) {
+        return Err("Invalid demo registry identity");
+    }
+    let children = std::mem::take(nodes);
+    nodes.push(RenderPlanNode::Element {
+        tag: "div".into(),
+        namespace: Some(HTML_NAMESPACE_URI.into()),
+        qualified_name: None,
+        attributes: vec![crate::instance_island::construct::attribute(
+            crate::ssr_page::REGISTRY_ATTRIBUTE, &name, &source_map,
+        )],
+        children,
+        source_map,
+    });
+    Ok(Some(LiveRegistry { name, declarations }))
 }
 
 fn html_projection(

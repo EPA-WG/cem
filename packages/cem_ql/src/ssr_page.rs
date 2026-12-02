@@ -40,6 +40,7 @@ pub use ssr_resource::SsrResourceReader;
 pub use ssr_resource::SsrResourceReader as SsrDeclarationReader;
 pub use cem_ml::validation::html::CEM_DECLARATION_REGISTRY_ATTRIBUTE as REGISTRY_ATTRIBUTE;
 pub const SSR_REGISTRY_ATTRIBUTE: &str = "data-cem-ssr-registry";
+pub(crate) const DEMO_REGISTRY_PREFIX: &str = "ssr-demo-";
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::{
@@ -704,7 +705,7 @@ fn prepare_inline_page_mode(
             body = Some(id);
         }
         if let Some(name) = attr(tree, id, REGISTRY_ATTRIBUTE) {
-            if !registry_boundary(tree, id, &name) || !registry_names.insert(name)
+            if name.starts_with(DEMO_REGISTRY_PREFIX) || !registry_boundary(tree, id, &name) || !registry_names.insert(name)
                 || registry_path(tree, id).split('/').count() > 64
             {
                 return Err(problem(&page, Some(tree), Some(id), "cem.ssr.registry_scope_unsupported",
@@ -1138,6 +1139,16 @@ impl InlinePageCoordinator {
                 Some(instance),
             ));
         }
+        if tree.node(instance).unwrap().children.iter().any(|child| html(tree, *child, "template")) {
+            let mut parent = tree.source_parent(instance);
+            while let Some(id) = parent {
+                if attr(tree, id, REGISTRY_ATTRIBUTE).is_some_and(|name| name.starts_with(DEMO_REGISTRY_PREFIX)) {
+                    return Err(self.fail("cem.ssr.page_payload_profile",
+                        "Demo-local SSR instances require a recoverable implicit HTML payload", Some(instance)));
+                }
+                parent = tree.source_parent(id);
+            }
+        }
         let definition = self.definitions.get(&tag).unwrap().clone();
         let registry = self.definitions.iter()
             .filter(|(_, candidate)| registry_visible(tree, instance, candidate))
@@ -1157,8 +1168,13 @@ impl InlinePageCoordinator {
             control,
         )?;
         let instance_id = format!("{}-{}", self.prefix, self.participants.len() + 1);
+        let payload_reader = if tag == crate::ssr_demo::TAG || prepared.stylesheet_coordination {
+            read.as_deref_mut()
+        } else {
+            None
+        };
         let mut island =
-            prepare_inline_island_with_resource_reads(prepared, &instance_id, read.as_deref_mut(), control)?;
+            prepare_inline_island_with_resource_reads(prepared, &instance_id, payload_reader, control)?;
         if tag == crate::ssr_demo::TAG {
             crate::ssr_demo::bind(&mut island, read.as_deref_mut(), control)?;
             if let Some(receipt) = &island.demo_source {
@@ -1201,7 +1217,7 @@ impl InlinePageCoordinator {
             }
             resources.inputs.insert(input.uri.clone(), witness);
         }
-        if self.resources.is_none()
+        if !island.prepared().stylesheet_coordination
             && (island.bindings().native_payload_source.is_some()
                 || !island.instance_stylesheets().is_empty())
         {
@@ -1211,7 +1227,7 @@ impl InlinePageCoordinator {
                 Some(instance),
             ));
         }
-        if let Some(resources) = &self.resources {
+        if let Some(resources) = self.resources.as_ref().filter(|_| island.prepared().stylesheet_coordination) {
             let css = begin_inline_stylesheets_reusing(
                 island,
                 resources.capability.clone(),
@@ -1578,6 +1594,58 @@ impl InlinePageCoordinator {
         });
         if let (Some(resources), Some(lease)) = (&mut self.resources, lease) {
             resources.declarations.entry(tag.clone()).or_insert(lease);
+        }
+        if let Some(registry) = &pass.input().demo_registry {
+            let region = tree.node(target).unwrap().children.iter().copied()
+                .find(|id| attr(tree, *id, "slot").as_deref() == Some("demo"));
+            let owner = region.and_then(|id| tree.node(id))
+                .and_then(|node| match node.children.as_slice() {
+                    [owner] if html(tree, *owner, "div")
+                        && attr(tree, *owner, REGISTRY_ATTRIBUTE).as_deref() == Some(&registry.name) => Some(*owner),
+                    _ => None,
+                })
+                .ok_or_else(missing)?;
+            if registry_path(tree, owner).split('/').count() > 64
+                || (0..tree.ast().nodes.len() as AstNodeId).any(|id| id != owner
+                    && attr(tree, id, REGISTRY_ATTRIBUTE).as_deref() == Some(&registry.name))
+            {
+                return Err(self.fail("cem.ssr.registry_scope_unsupported",
+                    "A demo registry must have unique ownership and bounded ancestry", Some(instance)));
+            }
+            for &declaration in &tree.node(owner).unwrap().children {
+                if !html(tree, declaration, "cem-element") {
+                    continue;
+                }
+                check(pass.page(), control)?;
+                if self.definitions.len() >= 64 {
+                    return Err(self.fail("cem.ssr.page_bounds",
+                        "Inline declaration inventory exceeds its bound", Some(instance)));
+                }
+                let tag = attr(tree, declaration, "tag").ok_or_else(missing)?;
+                let authored = registry.declarations.get(&tag).copied().ok_or_else(missing)?;
+                let original = pass.input().prepared().elements();
+                // The inert template retains the native source handle. The
+                // emitted declaration is the owner for all subsequent passes.
+                let mut definition = compile_inline_definition(
+                    pass.page(), original, authored, control, false, None,
+                )?;
+                if definition.version.is_none()
+                    || matches!(tag.as_str(), "cem-element" | "cem-application" | "browser-policy")
+                    || self.definitions.contains_key(&tag)
+                {
+                    return Err(self.fail("cem.ssr.declaration_identity_conflict",
+                        "Demo-local declarations require a version and a unique active tag", Some(instance)));
+                }
+                let header = crate::ssr_preparation::declaration_header(
+                    &elements, declaration, false,
+                    |id, code, message| problem(pass.page(), Some(tree), Some(id), code, message),
+                )?;
+                definition.source = elements.tree.clone();
+                definition.source_declaration = declaration;
+                definition.declaration = declaration;
+                definition.template = header.template;
+                self.definitions.insert(definition.tag.clone(), definition);
+            }
         }
         self.page = Some(pass.page().clone());
         self.elements = Some(elements);

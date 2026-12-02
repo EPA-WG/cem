@@ -222,10 +222,16 @@ pub fn render_and_apply_inline_dce(
         crate::ssr_demo::apply_authored_regions(layout, &mut projected.nodes, control)
             .map_err(|()| fail("cem.ssr.demo_profile", "Authored demo region projection refused"))?;
     }
-    admit_output_mode(
+    let mut registry = input.prepared().registered_participants.as_deref().cloned();
+    if let Some(demo) = &input.demo_registry {
+        registry.get_or_insert_with(Default::default).extend(demo.declarations.keys().cloned());
+    }
+    admit_output_region(
         &mut projected.nodes,
         false,
-        input.prepared().registered_participants.as_deref(),
+        registry.as_ref(),
+        input.demo_registry.as_ref().map(|demo| demo.name.as_str()),
+        false,
     )
     .map_err(|_| {
         fail(
@@ -425,6 +431,16 @@ pub(crate) fn admit_output_mode(
     inert: bool,
     registry: Option<&std::collections::BTreeSet<String>>,
 ) -> Result<(), ()> {
+    admit_output_region(nodes, inert, registry, None, false)
+}
+
+fn admit_output_region(
+    nodes: &mut [crate::render::RenderPlanNode],
+    inert: bool,
+    registry: Option<&std::collections::BTreeSet<String>>,
+    demo_registry: Option<&str>,
+    demo_declaration: bool,
+) -> Result<(), ()> {
     use cem_ml::schema::registry::HTML_NAMESPACE_URI;
     const XMLNS_NAMESPACE_URI: &str = "http://www.w3.org/2000/xmlns/";
     use cem_ml::value::CemValueNode;
@@ -438,10 +454,17 @@ pub(crate) fn admit_output_mode(
                 children,
                 ..
             } => {
-                if attributes.iter().any(|attribute|
-                    matches!(attribute.name.as_str(), crate::ssr_page::REGISTRY_ATTRIBUTE | crate::ssr_page::SSR_REGISTRY_ATTRIBUTE))
-                {
-                    return Err(());
+                let mut demo_owner = false;
+                for attribute in attributes.iter() {
+                    if attribute.name == crate::ssr_page::SSR_REGISTRY_ATTRIBUTE {
+                        return Err(());
+                    }
+                    if attribute.name == crate::ssr_page::REGISTRY_ATTRIBUTE {
+                        if inert || tag != "div" || demo_registry != Some(attribute.value.as_str()) {
+                            return Err(());
+                        }
+                        demo_owner = true;
+                    }
                 }
                 if let Some(ns) = namespace.as_deref().filter(|ns| *ns != HTML_NAMESPACE_URI) {
                     if qualified_name
@@ -476,7 +499,7 @@ pub(crate) fn admit_output_mode(
                         }),
                     )
                     .map_err(|_| ())?;
-                    admit_output_mode(children, inert, registry)?;
+                    admit_output_region(children, inert, registry, None, false)?;
                     continue;
                 }
                 if qualified_name
@@ -501,8 +524,8 @@ pub(crate) fn admit_output_mode(
                 if inert && tag == "style" {
                     cem_ml::validation::html::validate_passive_html_attributes(tag, &pairs)
                         .map_err(|_| ())?;
-                } else if tag != "cem-element"
-                    && registry.is_some_and(|registry| registry.contains(tag))
+                } else if (tag == "cem-element" && demo_declaration)
+                    || (tag != "cem-element" && registry.is_some_and(|registry| registry.contains(tag)))
                 {
                     cem_ml::validation::html::validate_passive_html_attributes(tag, &pairs)
                         .map_err(|_| ())?;
@@ -517,7 +540,10 @@ pub(crate) fn admit_output_mode(
                 if VOID.contains(&tag.as_str()) && !children.is_empty() {
                     return Err(());
                 }
-                admit_output_mode(children, inert || tag == "template", registry)?;
+                admit_output_region(
+                    children, inert || tag == "template", registry,
+                    if demo_owner { None } else { demo_registry }, demo_owner,
+                )?;
             }
             CemValueNode::Text { .. } | CemValueNode::Comment { .. } => {}
             _ => return Err(()),

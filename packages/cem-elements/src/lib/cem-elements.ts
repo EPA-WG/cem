@@ -2261,6 +2261,19 @@ export class CemElementRuntime {
 
     private validDomDeclarationRegistry(owner: Element): boolean {
         const name = owner.getAttribute(DECLARATION_REGISTRY_ATTR);
+        if (name?.startsWith('ssr-demo-')) {
+            const region = owner.parentElement;
+            const demo = region?.parentElement;
+            const island = demo?.firstElementChild;
+            if (owner.localName !== 'div' || owner !== region?.firstChild || owner !== region.lastChild
+                || region.getAttribute('slot') !== 'demo' || demo?.localName !== 'cem-demo-element'
+                || !(island instanceof owner.ownerDocument.defaultView!.HTMLTemplateElement)
+                || island.getAttribute('data-cem-island') !== 'instance'
+                || island.getAttribute('data-cem-ssr-demo-profile') !== 'cem-demo-element/1') return false;
+            const identity = island.content.firstElementChild?.firstElementChild;
+            const instance = Array.from(identity?.children ?? []).find(field => field.getAttribute('name') === 'instanceId');
+            if (name !== `ssr-demo-${instance?.textContent}`) return false;
+        }
         return name !== null && /^[A-Za-z0-9_-]{1,64}$/u.test(name)
             && owner.namespaceURI === 'http://www.w3.org/1999/xhtml' && DECLARATION_REGISTRY_TAGS.has(owner.localName)
             && owner.ownerDocument.querySelectorAll(`[${DECLARATION_REGISTRY_ATTR}="${name}"]`).length === 1;

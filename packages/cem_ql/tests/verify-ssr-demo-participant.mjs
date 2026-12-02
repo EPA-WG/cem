@@ -223,6 +223,96 @@ async function observe(browser, origin, mode) {
     }
 }
 
+const localDemo = (tag, label) =>
+    `<cem-demo-element legend="${label}"><template><cem-element tag="${tag}" version="1.2.3">
+`
+    + `<template id="${tag}" type="text/cem-ml">{strong | ${label}}</template></cem-element>
+`
+    + `<${tag}><button type="button">Authored payload</button></${tag}>`
+    + '<button type="button">Keep focus</button></template></cem-demo-element>';
+const localMarkup = '<!doctype html><html><head><title>Locally declared demos</title></head><body>'
+    + localDemo('x-local-first', 'First preview') + localDemo('x-local-second', 'Second preview') + '</body></html>';
+
+async function observeLocal(browser, origin, mode, iframe) {
+    const page = await browser.newPage();
+    try {
+        const url = origin + '/local/';
+        await page.goto(iframe ? origin + '/local-frame/' : url);
+        const target = iframe ? page.frames().find(frame => frame.url() === url) : page;
+        assert.ok(target);
+        const result = await target.evaluate(async mode => {
+            const hosts = Array.from(document.querySelectorAll('cem-demo-element'));
+            const wrappers = hosts.map(host => host.querySelector('[data-cem-registry]'));
+            const declarations = wrappers.map(wrapper => wrapper.querySelector('cem-element'));
+            const previews = wrappers.map(wrapper => wrapper.querySelector('strong'));
+            const islands = previews.map(preview => preview.parentElement.firstChild);
+            const focus = wrappers[1].querySelector('button');
+            focus.focus();
+            if (mode === 'moved-declaration') wrappers[1].prepend(declarations[0]);
+            if (mode === 'moved-registry') {
+                hosts[0].querySelector('[slot=status]').append(wrappers[0]);
+            }
+            if (mode === 'swapped-owner') {
+                const a = wrappers[0].getAttribute('data-cem-registry');
+                const b = wrappers[1].getAttribute('data-cem-registry');
+                wrappers[0].setAttribute('data-cem-registry', b);
+                declarations[0].setAttribute('data-cem-ssr-registry', b);
+                wrappers[1].setAttribute('data-cem-registry', a);
+                declarations[1].setAttribute('data-cem-ssr-registry', a);
+            }
+            let renders = 0;
+            let changed = false;
+            const observer = new MutationObserver(() => { changed = true; });
+            for (const host of hosts) {
+                host.addEventListener('cem-demo-render', () => ++renders);
+                observer.observe(host, { childList: true, characterData: true, subtree: true });
+            }
+            const { CemElementRuntime } = await import('/packages/cem-elements/dist/lib/cem-elements.js');
+            const runtime = new CemElementRuntime({
+                processingWorkerFactory: () => { throw new Error('Use main-thread runtime'); },
+            });
+            runtime.install(window);
+            await Promise.all(declarations.map(declaration => runtime.whenDeclarationSettled(declaration)));
+            const { defineCemDemoElement } = await import('/packages/cem-demo-element/dist/cem-demo-element.js');
+            defineCemDemoElement(window.customElements);
+            await Promise.all(hosts.map(host => host.updateComplete));
+            if (mode === 'matched') {
+                await Promise.all(previews.map(preview => runtime.whenRenderSettled(preview.parentElement)));
+            }
+            const states = hosts.map(host => host.state);
+            changed ||= observer.takeRecords().length > 0;
+            observer.disconnect();
+            if (mode === 'matched') {
+                hosts[0].source = '<button>Unproved update</button>';
+                await hosts[0].render();
+            }
+            return {
+                states, renders, changed, focus: document.activeElement === focus,
+                retained: previews.every((preview, index) => preview.isConnected
+                    && preview.parentElement.firstChild === islands[index]
+                    && wrappers[index].querySelector('strong') === preview),
+                labels: previews.map(preview => preview.textContent),
+                changeRefused: mode !== 'matched' || hosts[0].state === 'error',
+                previews: previews.map(preview => runtime.diagnosticsFor(preview.parentElement).map(item => item.code)),
+                declarations: declarations.map(declaration => runtime.diagnosticsFor(declaration)
+                    .map(item => item.code).filter(code => code !== 'cem.processing_host.worker_startup_fallback')),
+            };
+        }, mode);
+        assert.equal(result.retained && result.focus && result.changeRefused, true, JSON.stringify(result));
+        assert.equal(result.renders, 0);
+        assert.equal(result.changed, false);
+        assert.deepEqual(result.labels, ['First preview', 'Second preview']);
+        assert.deepEqual(result.states, mode === 'matched' ? ['ready', 'ready']
+            : mode === 'moved-registry' ? ['error', 'ready'] : ['error', 'error']);
+        if (mode === 'matched') {
+            assert.deepEqual(result.declarations, [[], []]);
+            assert.deepEqual(result.previews, [[], []]);
+        } else assert.ok(result.declarations[0].length, JSON.stringify(result));
+    } finally {
+        await page.close();
+    }
+}
+
 try {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const origin = pageOrigin = `http://127.0.0.1:${server.address().port}`;
@@ -268,6 +358,30 @@ try {
     pages.set('/client/', markup);
     pages.set('/published/demos/', html);
 
+    await writeFile(path.join(temp, 'demos.html'), localMarkup);
+    const localConfig = config.replace('x-demo-card=1.2.3', 'x-local-first=1.2.3,x-local-second=1.2.3');
+    await writeFile(path.join(temp, 'ssr.cem'), localConfig);
+    run();
+    const localHtml = await readFile(htmlPath, 'utf8');
+    const localReport = await readFile(reportPath, 'utf8');
+    assert.equal(localHtml.match(/data-cem-ssr-registry="ssr-demo-/g)?.length, 2);
+    assert.deepEqual(JSON.parse(localReport).participants.map(({ tag, depth }) => [tag, depth]), [
+        ['cem-demo-element', 1], ['x-local-first', 2], ['cem-demo-element', 1], ['x-local-second', 2],
+    ]);
+    await writeFile(path.join(temp, 'demos.html'), localMarkup.replace('</body>', '<x-local-first></x-local-first></body>'));
+    assert.throws(run, error => /cem.ssr.participant_unavailable/.test(error.stderr.toString()));
+    await writeFile(path.join(temp, 'demos.html'), localMarkup.replace(
+        '<button type="button">Authored payload</button>',
+        '<template><button type="button">Authored payload</button></template>',
+    ));
+    assert.throws(run, error => /cem.ssr.page_payload_profile/.test(error.stderr.toString()));
+
+    assert.equal(await readFile(htmlPath, 'utf8'), localHtml);
+    assert.equal(await readFile(reportPath, 'utf8'), localReport);
+    pages.set('/local/', localHtml);
+    pages.set('/local-frame/', '<!doctype html><html><head><title>Local demo frame</title></head>'
+        + '<body><iframe src="/local/"></iframe></body></html>');
+
     const externalMarkup = '<!doctype html><html><head><title>External demos</title></head><body>'
         + `<cem-demo-element id="external-html" src="${remote}${previewPath}">`
         + '<header slot="legend">External source</header><figure slot="demo"></figure>'
@@ -277,7 +391,7 @@ try {
     await writeFile(path.join(temp, 'demos.html'), externalMarkup);
     await writeFile(path.join(temp, 'ssr.cem'), config.replace(',x-demo-card=1.2.3', ''));
     assert.throws(run, error => /cem.ssr.demo_profile/.test(error.stderr.toString()));
-    assert.equal(await readFile(htmlPath, 'utf8'), html);
+    assert.equal(await readFile(htmlPath, 'utf8'), localHtml);
     const mirror = path.join(temp, 'mirror');
     await mkdir(path.join(mirror, 'snippets'), { recursive: true });
     await writeFile(path.join(mirror, previewPath.slice(1)), preview);
@@ -327,6 +441,9 @@ try {
             assert.equal(rejected.renders, 0);
             assert.deepEqual(rejected.mutations, []);
             for (const iframe of [false, true]) {
+                for (const mode of ['matched', 'moved-declaration', 'moved-registry', 'swapped-owner']) {
+                    await observeLocal(browser, origin, mode, iframe);
+                }
                 for (const mode of ['matched', 'no-reader', 'no-grant', 'app-denied', 'stale', 'redirect', 'binding-changed']) {
                     remoteMode = mode;
                     remoteReads.length = 0;
@@ -347,7 +464,7 @@ try {
                     }
                 }
             }
-            console.log(`${engine.name()} ${browser.version()}: inline and external demo regions hydrate in place; stale and ungranted sources are refused`);
+            console.log(`${engine.name()} ${browser.version()}: inline and external demos retain their nodes; stale sources and moved registries are refused`);
         } finally {
             await browser.close();
         }

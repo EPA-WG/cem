@@ -863,10 +863,18 @@ through Phase 9 release governance.
       source-relative HTML links, preserved wrapper order, and refusal of
       stale, redirected, or ungranted sources in direct and iframe hosts.
 
-- [ ] Activate and settle demo-local declarations such as hex-grid. Assign
-      the live fragment an owned registry, prove source bases and grants for
-      declarations introduced by the participant, and verify independent
-      adoption against the [full demo matrix](cem-ml-cli-ssr-design.md#15-acceptance-matrix).
+- [x] Settle resource-free inline declarations owned by a live demo fragment.
+      The [participant fixture](../packages/cem_ql/tests/verify-ssr-demo-participant.mjs)
+      verifies two independent demo registries in light DOM and same-origin
+      iframes in Chromium and Firefox. Both keep their DOM and focus during
+      adoption. Moved registries or declarations are refused, and the native CLI
+      refuses an out-of-scope instance without replacing published artifacts.
+
+- [ ] Extend demo-local SSR to hex-grid's declaration-owned scoped CSS and
+      explicit payload envelopes. Verify the declared resource base and
+      consuming app's grants, and give every gallery example explicit access
+      to the reusable grid and link declarations. Finish verification against
+      the [full demo matrix](cem-ml-cli-ssr-design.md#15-acceptance-matrix).
 
 The native coordinator, readiness proof and named CLI exports are complete.
 Browser adoption covers passive inline HTML, SVG and MathML, inert native
