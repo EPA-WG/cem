@@ -434,6 +434,11 @@ pub(crate) fn admit_output_mode(
                 children,
                 ..
             } => {
+                if attributes.iter().any(|attribute|
+                    matches!(attribute.name.as_str(), crate::ssr_page::REGISTRY_ATTRIBUTE | crate::ssr_page::SSR_REGISTRY_ATTRIBUTE))
+                {
+                    return Err(());
+                }
                 if let Some(ns) = namespace.as_deref().filter(|ns| *ns != HTML_NAMESPACE_URI) {
                     if qualified_name
                         .as_deref()

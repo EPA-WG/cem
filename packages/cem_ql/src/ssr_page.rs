@@ -38,6 +38,8 @@ pub use readiness::{
 };
 pub use ssr_resource::SsrResourceReader;
 pub use ssr_resource::SsrResourceReader as SsrDeclarationReader;
+pub use cem_ml::validation::html::CEM_DECLARATION_REGISTRY_ATTRIBUTE as REGISTRY_ATTRIBUTE;
+pub const SSR_REGISTRY_ATTRIBUTE: &str = "data-cem-ssr-registry";
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::{
@@ -428,8 +430,7 @@ pub struct InlinePageCoordinator {
     page: Option<CemSsrPageArtifact>,
     elements: Option<RetainedElementImport>,
     definitions: BTreeMap<String, InlineDefinition>,
-    registry: Arc<BTreeSet<String>>,
-    registry_owner: Option<AstNodeId>,
+
     participants: Vec<SettledParticipant>,
     control: OperationControl,
     prefix: String,
@@ -672,7 +673,7 @@ fn prepare_inline_page_mode(
     }
     let mut pending = vec![0];
     let mut definitions = BTreeMap::new();
-    let mut registry_owner = None;
+    let mut registry_names = BTreeSet::new();
     let mut body = None;
     let mut demo_registered = false;
     while let Some(id) = pending.pop() {
@@ -684,21 +685,30 @@ fn prepare_inline_page_mode(
         if html(tree, id, "body") {
             body = Some(id);
         }
+        if let Some(name) = attr(tree, id, REGISTRY_ATTRIBUTE) {
+            if !registry_boundary(tree, id, &name) || !registry_names.insert(name)
+                || registry_path(tree, id).split('/').count() > 64
+            {
+                return Err(problem(&page, Some(tree), Some(id), "cem.ssr.registry_scope_unsupported",
+                    "A registry requires a unique name on a supported authored container"));
+            }
+        }
         demo_registered |= html(tree, id, crate::ssr_demo::TAG);
         if html(tree, id, "cem-element") {
             let parent = tree.source_parent(id).ok_or_else(|| {
                 fail(
                     "cem.ssr.registry_scope_unsupported",
-                    "Inline declarations require one document body registry",
+                    "Declarations require a direct body or named registry owner",
                 )
             })?;
-            if !html(tree, parent, "body") || registry_owner.is_some_and(|owner| owner != parent) {
+            if !html(tree, parent, "body")
+                && !attr(tree, parent, REGISTRY_ATTRIBUTE).is_some_and(|name| registry_boundary(tree, parent, &name))
+            {
                 return Err(fail(
                     "cem.ssr.registry_scope_unsupported",
-                    "Scoped or nested declarations require a separately admitted registry",
+                    "Declarations must be direct children of the document body or a named registry",
                 ));
             }
-            registry_owner = Some(parent);
             if definitions.len() >= 64 {
                 return Err(fail(
                     "cem.ssr.page_bounds",
@@ -746,11 +756,9 @@ fn prepare_inline_page_mode(
     }
     if demo_registered {
         let owner = body.ok_or_else(|| fail("cem.ssr.demo_profile", "The demo requires a page body"))?;
-        registry_owner = Some(owner);
         let definition = crate::ssr_demo::definition(&page, tree.clone(), owner)?;
         definitions.insert(definition.tag.clone(), definition);
     }
-    let registry = Arc::new(definitions.keys().cloned().collect());
     let elapsed_limit = if cpu.is_some() {
         page.policy().max_wall_time_ms
     } else {
@@ -774,8 +782,6 @@ fn prepare_inline_page_mode(
         page: Some(page),
         elements: Some(elements),
         definitions,
-        registry,
-        registry_owner,
         participants: vec![],
         control: control.clone(),
         prefix: prefix.into(),
@@ -918,13 +924,12 @@ impl InlinePageCoordinator {
             .iter()
             .map(|p| (p.host, p))
             .collect::<BTreeMap<_, _>>();
-        let mut pending = vec![(0, 0u32, false)];
+        let mut pending = vec![(0, 0u32)];
         let mut first = None;
         let mut count = 0usize;
-        while let Some((id, depth, visible)) = pending.pop() {
+        while let Some((id, depth)) = pending.pop() {
             check(page, &self.control)?;
             let n = tree.node(id).unwrap();
-            let visible = visible || self.registry_owner == Some(id);
             if n.attributes.iter().any(|id| {
                 tree.node(*id)
                     .unwrap()
@@ -946,7 +951,7 @@ impl InlinePageCoordinator {
                 name.namespace_uri == HTML_NAMESPACE_URI && name.local_name.contains('-')
             }) {
                 let tag = n.name.as_ref().unwrap().local_name.clone();
-                if !visible || !self.registry.contains(&tag) {
+                if !self.definitions.get(&tag).is_some_and(|definition| registry_visible(tree, id, definition)) {
                     return Err(self.fail(
                         "cem.ssr.participant_unavailable",
                         "Active participant has no declaration in this native registry",
@@ -1014,7 +1019,7 @@ impl InlinePageCoordinator {
                 n.children
                     .iter()
                     .rev()
-                    .map(|id| (*id, child_depth, visible)),
+                    .map(|id| (*id, child_depth)),
             );
         }
         if completed.len() != self.participants.len()
@@ -1116,6 +1121,10 @@ impl InlinePageCoordinator {
             ));
         }
         let definition = self.definitions.get(&tag).unwrap().clone();
+        let registry = self.definitions.iter()
+            .filter(|(_, candidate)| registry_visible(tree, instance, candidate))
+            .map(|(tag, _)| tag.clone())
+            .collect();
         let prepared = prepare_inline_participant(
             page.clone(),
             InlineParticipantSelection {
@@ -1123,7 +1132,7 @@ impl InlinePageCoordinator {
                 definition,
                 instance,
                 depth,
-                registry: self.registry.clone(),
+                registry: Arc::new(registry),
                 payload_sources: self.resources.as_ref().map(|r| r.payload_sources.clone()),
                 cpu: self.cpu.clone(),
             },
@@ -1525,9 +1534,6 @@ impl InlinePageCoordinator {
                     .ok_or_else(missing)?;
             }
         }
-        if let Some(owner) = self.registry_owner {
-            self.registry_owner = Some(application.output_for_source(owner).ok_or_else(missing)?);
-        }
         let children = application.inserted_children();
         let end_index = children.len() - pass.input().instance_stylesheets().len() - 1;
         self.participants.push(SettledParticipant {
@@ -1717,6 +1723,46 @@ fn read_document_map(
     usage.resources += 1;
     usage.total_bytes += bytes as u64;
     Ok(Some(DocumentMap { frame, hash: hash.hex, bytes, external: Some(receipt) }))
+}
+
+fn registry_boundary(tree: &RetainedCemTree, id: AstNodeId, name: &str) -> bool {
+    tree.node(id).and_then(|node| node.name.as_ref()).is_some_and(|tag| {
+        tag.namespace_uri == HTML_NAMESPACE_URI
+            && cem_ml::validation::html::is_cem_declaration_registry(&tag.local_name, name)
+    })
+}
+
+fn registry_owner(tree: &RetainedCemTree, definition: &InlineDefinition) -> Option<AstNodeId> {
+    if definition.tag == crate::ssr_demo::TAG {
+        Some(definition.declaration)
+    } else {
+        tree.source_parent(definition.declaration)
+    }
+}
+
+fn registry_path(tree: &RetainedCemTree, owner: AstNodeId) -> String {
+    let mut names = Vec::new();
+    let mut current = Some(owner);
+    while let Some(id) = current {
+        if let Some(name) = attr(tree, id, REGISTRY_ATTRIBUTE) {
+            names.push(name);
+        }
+        current = tree.source_parent(id);
+    }
+    names.reverse();
+    names.join("/")
+}
+
+fn registry_visible(tree: &RetainedCemTree, instance: AstNodeId, definition: &InlineDefinition) -> bool {
+    let owner = registry_owner(tree, definition);
+    let mut current = tree.source_parent(instance);
+    while let Some(id) = current {
+        if Some(id) == owner {
+            return true;
+        }
+        current = tree.source_parent(id);
+    }
+    false
 }
 
 fn is_application_boundary_markup(tree: &RetainedCemTree, id: AstNodeId) -> bool {

@@ -850,10 +850,11 @@ through Phase 9 release governance.
       reads across declarations, and refusal of changed, redirected, or
       ungranted maps without rebuilding the rendered group.
 
-- [ ] Admit nested DOM declaration registries in SSR. Prove their logical
-      scope ownership, module resolution, and resource grants through
-      settling and browser adoption. The current registry is document-body
-      scoped.
+- [x] Admit authored nested DOM declaration registries in SSR. Native
+      settling checks visibility and preserves registry ownership. Chromium
+      and Firefox verify inherited declarations, map and module resolution,
+      grants and refusal of moved hosts, declarations, or registries in light
+      DOM and same-origin iframes.
 
 ### Browser and CLI SSR follow-ups
 

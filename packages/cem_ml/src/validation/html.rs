@@ -1080,33 +1080,36 @@ fn apply_ssr_page_resource_policy(events: &[HtmlEventAst], facts: &mut Vec<HtmlF
         }
     }
 
-    // The fact stream deduplicates by kind. Find the first resource violation
-    // after excluding only the admitted base and direct body declaration stubs.
+    // Keep native resource admission on declaration stubs whose direct
+    // registry owner will be proved by the page coordinator.
     let Some(index) = facts.iter().position(|fact| fact.kind == HtmlFactKind::ExternalResourceRejected) else {
         return;
     };
     let mut in_body = false;
+    let mut ancestry: Vec<(bool, bool)> = Vec::new();
     let violation = events.iter().find(|event| {
-        if event.depth <= 1 {
-            in_body = event.depth == 1
-                && event.kind == HtmlEventKind::StartElement
-                && event.namespace == HtmlNamespace::Html
-                && event.local_name.as_deref() == Some("body");
+        if event.kind != HtmlEventKind::StartElement {
+            return false;
         }
-        let declaration_stub = in_body && event.depth == 2
-            && event.namespace == HtmlNamespace::Html
-            && event.local_name.as_deref() == Some("cem-element")
+        ancestry.truncate(event.depth);
+        let name = event.local_name.as_deref().unwrap_or_default();
+        let html = event.namespace == HtmlNamespace::Html;
+        if event.depth <= 1 {
+            in_body = event.depth == 1 && html && name == "body";
+        }
+        let (registry_parent, inert_parent) = ancestry.last().copied().unwrap_or_default();
+        let registry = html && html_attribute_value(&event.attributes, CEM_DECLARATION_REGISTRY_ATTRIBUTE)
+            .is_some_and(|value| is_cem_declaration_registry(name, &value));
+        ancestry.push((registry, inert_parent || html && name == "template"));
+        let declaration_stub = in_body && html && !inert_parent && (event.depth == 2 || registry_parent)
+            && name == "cem-element"
             && event.attributes.iter().all(|attr| {
                 !attr.duplicate && attr.value.is_some()
                     && ["tag", "version", "src", "scope", "xmlns"].contains(&attr.local_name.as_str())
             });
-        event.kind == HtmlEventKind::StartElement
-            && Some(event.index) != admitted_base
-            && !declaration_stub
-            && event.local_name.as_deref().is_some_and(|name| {
-                html_start_tag_requires_resource_policy(name, event.namespace, &event.attributes)
-                    || name == "base" && event.namespace == HtmlNamespace::Html
-            })
+        Some(event.index) != admitted_base && !declaration_stub
+            && (html_start_tag_requires_resource_policy(name, event.namespace, &event.attributes)
+                || name == "base" && html)
     });
     if let Some(event) = violation {
         facts[index].source_range = Some(event.source_range);
@@ -1114,6 +1117,15 @@ fn apply_ssr_page_resource_policy(events: &[HtmlEventAst], facts: &mut Vec<HtmlF
     } else {
         facts.remove(index);
     }
+}
+
+/// Authored lexical declaration-owner marker shared by page admission and SSR.
+pub const CEM_DECLARATION_REGISTRY_ATTRIBUTE: &str = "data-cem-registry";
+
+pub fn is_cem_declaration_registry(tag: &str, name: &str) -> bool {
+    matches!(tag, "div" | "section" | "main" | "article" | "aside" | "cem-application")
+        && !name.is_empty() && name.len() <= 64
+        && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
 }
 
 /// Recover conversion output for non-executing native inspection/query only.

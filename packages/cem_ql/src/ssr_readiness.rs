@@ -136,6 +136,18 @@ impl ReadyInlinePage {
         });
         declarations.chain(payloads).collect()
     }
+    pub fn browser_registry_receipts(&self) -> impl Iterator<Item = (AstNodeId, String)> + '_ {
+        self.settled.definitions.values().filter_map(|definition| {
+            if !self.context.versions.contains_key(&definition.tag) {
+                return None;
+            }
+            let tree = self.tree();
+            let owner = super::registry_owner(tree, definition)?;
+            let path = super::registry_path(tree, owner);
+            (!path.is_empty()).then_some((definition.declaration, path))
+        })
+    }
+
     pub fn browser_module_manifests(&self) -> impl Iterator<Item = (AstNodeId, &'static str, String)> + '_ {
         self.settled.definitions.values().flat_map(|definition| {
             if definition.module_receipts.is_empty() || !self.context.versions.contains_key(&definition.tag) {
@@ -784,6 +796,14 @@ fn validate(
         if tag == crate::ssr_demo::TAG {
             continue;
         }
+        let original_owner = definition.source.source_parent(definition.source_declaration)
+            .ok_or_else(|| refused("declaration_owner"))?;
+        let owner = super::registry_owner(tree, definition).ok_or_else(|| refused("declaration_owner"))?;
+        if definition.source.source_key(original_owner) != tree.source_key(owner)
+            || super::registry_path(&definition.source, original_owner) != super::registry_path(tree, owner)
+        {
+            return Err(refused("declaration_owner"));
+        }
         let original = definition
             .source
             .node(definition.source_declaration)
@@ -847,6 +867,9 @@ fn validate(
             .definitions
             .get(&p.tag)
             .ok_or_else(|| refused("declaration_missing"))?;
+        if !super::registry_visible(tree, p.host, definition) {
+            return Err(refused("declaration_owner"));
+        }
         let version = definition
             .version
             .as_deref()

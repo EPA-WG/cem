@@ -68,7 +68,7 @@ function transform(origin, readMap = false) {
     return result;
 }
 
-async function observe(browser, url, grants, mode, iframe = false, deniedPath = '') {
+async function observe(browser, url, grants, mode, iframe = false, deniedPath = '', registryMode = '') {
     const page = await browser.newPage();
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
@@ -76,9 +76,17 @@ async function observe(browser, url, grants, mode, iframe = false, deniedPath = 
         await page.goto(iframe ? new URL('/frame' + new URL(url).pathname, url).href : url);
         const target = iframe ? page.frames().find(frame => frame.url() === url) : page;
         assert.ok(target, 'The same-origin fixture frame loaded');
-        const observation = await target.evaluate(async ({ grants, mode, deniedPath }) => {
+        const observation = await target.evaluate(async ({ grants, mode, deniedPath, registryMode }) => {
             const { CemElementRuntime } = await import('/packages/cem-elements/dist/lib/cem-elements.js');
             const outer = document.querySelector('x-module-outer');
+            const siblingRegistry = document.querySelector('[data-cem-registry="sibling"]');
+            if (registryMode === 'moved-host') siblingRegistry.append(outer);
+            if (registryMode === 'moved-registry') {
+                siblingRegistry.append(document.querySelector('[data-cem-registry="consumer"]'));
+            }
+            if (registryMode === 'moved-declaration') {
+                siblingRegistry.append(document.querySelector('cem-element[tag=x-module-inner]'));
+            }
             if (deniedPath) {
                 const { grantCemApplicationNetwork } = await import('/packages/cem-elements/dist/index.js');
                 const app = document.createElement('cem-application');
@@ -120,13 +128,21 @@ async function observe(browser, url, grants, mode, iframe = false, deniedPath = 
                 }),
             });
             runtime.install(window);
+            const settle = (promise, phase) => {
+                let timeout;
+                return Promise.race([promise, new Promise((_, reject) => {
+                    timeout = setTimeout(() => reject(new Error(`Timed out during ${phase}: ${JSON.stringify(
+                        [outer, ...document.querySelectorAll('cem-element')].flatMap(node => runtime.diagnosticsFor(node))
+                    )}`)), 15000);
+                })]).finally(() => clearTimeout(timeout));
+            };
             for (const declaration of document.querySelectorAll('cem-element')) {
-                await runtime.whenDeclarationSettled(declaration);
+                await settle(runtime.whenDeclarationSettled(declaration), declaration.getAttribute('tag'));
             }
-            await runtime.whenRenderSettled(outer);
+            await settle(runtime.whenRenderSettled(outer), 'outer render');
             const child = outer.querySelector('x-module-inner');
             if (mode === 'client' && !child) throw new Error(JSON.stringify(runtime.diagnosticsFor(outer)));
-            if (child) await runtime.whenRenderSettled(child);
+            if (child) await settle(runtime.whenRenderSettled(child), 'child render');
             const article = child?.querySelector('article');
             const snapshot = mode === 'stateful' && markers.every(node => !node.hasAttribute('data-cem-ssr-profile'))
                 ? runtime.readInstanceSnapshot(child) : undefined;
@@ -140,7 +156,15 @@ async function observe(browser, url, grants, mode, iframe = false, deniedPath = 
                 await runtime.whenRenderSettled(child);
                 updated = article.querySelector('p')?.textContent;
             }
+            let siblingContents;
+            if (siblingRegistry && registryMode === 'matched') {
+                const siblingHost = document.createElement('x-module-outer');
+                siblingRegistry.append(siblingHost);
+                await settle(runtime.whenRenderSettled(siblingHost), 'sibling render');
+                siblingContents = siblingHost.innerHTML;
+            }
             return {
+                siblingContents,
                 text: [...(article?.querySelectorAll('strong') ?? [])].map(node => node.textContent),
                 retained: !!originalOutput && originalChild === child && originalOutput === article,
                 unchanged: article?.outerHTML === content,
@@ -157,7 +181,7 @@ async function observe(browser, url, grants, mode, iframe = false, deniedPath = 
                     formValue: snapshot?.formData?.profile?.message,
                 }),
             };
-        }, { grants, mode, deniedPath });
+        }, { grants, mode, deniedPath, registryMode });
         assert.deepEqual(pageErrors, []);
         return observation;
     } finally {
@@ -282,6 +306,24 @@ try {
     assert.match(deniedMap.stderr, /cem\.ssr\.external_import_map/u);
     assert.equal(await readFile(path.join(temp, 'out.html'), 'utf8'), mapOutput);
     assert.equal(await readFile(path.join(temp, 'ready.json'), 'utf8'), mapReady);
+    const scopedAuthored = mapAuthored.replace('<body>', '<body><section data-cem-registry="outer">')
+        .replace('<cem-element tag="x-module-inner"', '<section data-cem-registry="consumer"><cem-element tag="x-module-inner"')
+        .replace('</body>', '</section></section><section data-cem-registry="sibling"></section></body>');
+    await writeFile(path.join(temp, 'page.html'), scopedAuthored);
+    const scopedBuild = transform(resourceOrigin, true);
+    assert.equal(scopedBuild.status, 0, scopedBuild.stderr);
+    const scopedOutput = await readFile(path.join(temp, 'out.html'), 'utf8');
+    assert.match(scopedOutput, /data-cem-ssr-registry="outer"/u);
+    assert.match(scopedOutput, /data-cem-ssr-registry="outer\/consumer"/u);
+    pages.set('/scoped-registry/', scopedOutput);
+    pages.set('/frame/scoped-registry/', '<!doctype html><iframe src="/scoped-registry/"></iframe>');
+    const siblingAuthored = scopedAuthored.replace('<x-module-outer></x-module-outer>', '')
+        .replace('data-cem-registry="sibling"></section>', 'data-cem-registry="sibling"><x-module-outer></x-module-outer></section>');
+    await writeFile(path.join(temp, 'page.html'), siblingAuthored);
+    const siblingBuild = transform(resourceOrigin, true);
+    assert.notEqual(siblingBuild.status, 0, siblingBuild.stdout);
+    assert.match(siblingBuild.stderr, /cem\.ssr\.participant_unavailable/u);
+    assert.equal(await readFile(path.join(temp, 'out.html'), 'utf8'), scopedOutput);
     pages.set('/external-map/', mapOutput);
     pages.set('/frame/external-map/', '<!doctype html><iframe src="/external-map/"></iframe>');
     pages.set('/published/', output);
@@ -391,7 +433,28 @@ try {
                         ['stale-map', 'redirected-map'].includes(scenario) ? [externalPath, externalMapPath] : [externalPath]);
                 }
             }
-            console.log(`${engine.name()} ${browser.version()}: external maps resolve relative to the map URL; stale, redirected, changed and ungranted maps are refused`);
+            for (const iframe of [false, true]) {
+                resourceReads.length = 0;
+                const url = pageOrigin + '/scoped-registry/';
+                const scoped = await observe(browser, url, mapGrants, 'stateful', iframe, '', 'matched');
+                assert.deepEqual(scoped.diagnostics, [], JSON.stringify(scoped));
+                assert.deepEqual(scoped.markers, [false, false]);
+                assert.deepEqual(scoped.initialMutations, []);
+                assert.ok(scoped.retained && scoped.focus && scoped.inputRetained);
+                assert.equal(scoped.siblingContents, '');
+                assert.equal(scoped.updated, 'Edited after hydration');
+                assert.deepEqual(resourceReads.map(entry => entry.path), [externalPath, externalMapPath, externalMapTarget, relativeModule]);
+                for (const scenario of ['moved-host', 'moved-declaration', 'moved-registry', 'denied-map']) {
+                    resourceReads.length = 0;
+                    const refused = await observe(browser, url, mapGrants, 'hydrate', iframe,
+                        scenario === 'denied-map' ? externalMapPath : '', scenario);
+                    assert.deepEqual(refused.markers, [true, true], JSON.stringify(refused));
+                    assert.ok(refused.unchanged && refused.retained);
+                    assert.ok(refused.diagnostics.length, scenario);
+                    assert.deepEqual(resourceReads.map(entry => entry.path), scenario === 'denied-map' ? [externalPath] : []);
+                }
+            }
+            console.log(`${engine.name()} ${browser.version()}: nested declaration registries preserve ownership, module resolution and application grants`);
         } finally {
             await browser.close();
         }

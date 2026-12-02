@@ -45,6 +45,25 @@ module closure and retain those artifacts after the whole group matches.
 External maps in this profile supply SSR resolution and adoption. The
 `ssr` shorthand remains open.
 
+Authored `data-cem-registry` containers give SSR a nested declaration
+registry. Its name is a page-unique token of up to 64 ASCII letters, digits,
+hyphens or underscores. A `div`, `section`, `main`, `article`, `aside` or
+`cem-application` can own one. Each declaration is a direct child of its
+registry container or the document body. The body registry is inherited
+throughout the page. A nested registry's declarations are visible to
+its descendants. The profile keeps produced tags unique within a document
+because their browser constructors are registered at document level.
+
+The writer emits the declaration's registry path as
+`data-cem-ssr-registry`. The browser binds that path to live declaration
+scopes and checks that the selected declaration is visible from each
+consumer before any guarded read and before committing an adoption group.
+Modules retain their declaration or map base. Each consumer's current
+application grant still authorizes the read. Authored registries survive
+settling. Creating registry boundaries and declarations from participant
+output remains open, along with scoped declarations with JavaScript behavior.
+
+
 **Applies to:** `cem-ml`, CEMT transform graphs, `cem-elements`, Edge/SSR
 hosts, browser hydration, HTML/CEM-ML/Markdown page sources, and repository demo
 compilation.
@@ -1064,7 +1083,7 @@ at parsing. Config and template acquisition are outside the measured CPU
 phases. Config SSR routes require direct, non-opaque local page imports.
 
 An authored HTML page can also load a CEM-ML declaration through the same
-read map. Put an empty `<cem-element>` directly in the page body registry and
+read map. Put an empty `<cem-element>` directly in the body or a named registry and
 give it an exact version and an explicit URL with a fragment that matches
 its tag.
 
@@ -1145,7 +1164,7 @@ Missing resources, changed bytes or stale DOM leave the server-rendered
 nodes and markers in place. This profile covers standalone passive external
 declarations and CEM-ML payloads.
 
-Passive inline CEMT declarations in the document-body registry can import
+Passive inline CEMT declarations in the body or a named registry can import
 UTF-8 `text/cem-ml` modules through the same explicit resource reader. The page base resolves the inline declaration's
 map. Each imported module uses its own public URL as the next map base and
 inherits its containing frames. Within a frame, the most specific matching
