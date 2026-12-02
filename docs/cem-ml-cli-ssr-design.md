@@ -911,29 +911,35 @@ inserts that fragment, records its adoption identity, and continues the normal
 settling loop. Any active `cem-element` declarations and produced DCE instances
 introduced by the fragment are then handled by the generic shared lifecycle.
 
-A participant which needs client hydration must serialize its state through the
-same DOM-native island topology and context-root version as a DCE; it must not
-invent a sibling JSON script or recover state from rendered output. Generalizing
-the normative island owner from “produced DCE instance” to “registered CEM
-transformation host” requires an explicit lifecycle-contract amendment before
-the participant ships. The host still owns exactly one island, placed before
-its participant-rendered range.
+The canonical instance island is owned by a registered CEM transformation
+host. Both authored DCE instances and built-in participants use the same
+DOM-native topology and context-root version. Each host owns one direct island
+before its rendered range. Settling and readiness prove the host, the
+canonical input, the versioned implementation, and the owned output. Derived
+presentation bindings stay in the render operation. Hydration reads the
+canonical input from the island.
 
-This is appropriate for `cem-demo-element`: its CEMT participant can select the
-`source`, `demo`, `text`, `legend`, `description`, and `status` regions, load an
-explicit external source through the resolver, dispatch formatting/coloring by
-AST content type, emit the visible code and description structure, and
-materialize the live demo fragment. Inline source keeps the page scope; loaded
-source establishes its resolved source URL as the fragment's resource base.
-The inner CEM declarations and instances are not interpreted by the participant;
-after materialization they are discovered and rendered by the normal DCE
-lifecycle.
+The implemented `cem-demo-element/1` profile registers the package's CEMT
+view with the page coordinator. The CLI requires a compatible consumer version
+in `consumer-versions` (`cem-demo-element=0.1.1` for the current browser
+package). It accepts a page-owned demo with one direct passive HTML template,
+including `slot="source"`. The host can select `type="cem-ml"` for a text
+template, set plain-text `legend` and `description`, or suppress the live
+region with `demo="false"`. The source formatter and CEM-ML projection use
+the same native implementations as the browser package. When a live HTML
+fragment instantiates a component from the page's registry, the shared DCE
+worklist settles and proves that child independently.
 
-Browser `cem-demo-element` must consume the same participant contract or prove
-equivalent output and adoption identity. Its JavaScript may coordinate lazy
-loading, viewport behavior, DOM attachment, and WASM calls, but it must not own
-a divergent payload transformation. Hydration adopts identity-matched
-participant output without rebuilding it.
+The export marks the island with `data-cem-ssr-demo-profile="cem-demo-element/1"`.
+The browser checks its version, canonical input and ordered regions, then
+compares detached equivalents of the highlighted source and live fragment.
+It adopts the existing nodes on a match and reports a refusal while preserving
+them on a mismatch. A nested DCE proves its own rendered range. The demo
+compares that child's authored payload and host shell.
+
+External demo sources, authored regions, and declarations introduced by a
+demo fragment require additional admission. Those declarations need an owned
+registry and resource grants before the normal DCE worklist can settle them.
 
 ## 8. Transform configuration
 

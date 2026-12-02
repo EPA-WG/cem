@@ -87,6 +87,7 @@ pub mod ssr_island;
 mod ssr_application_network;
 mod ssr_modules;
 mod ssr_css;
+mod ssr_demo;
 pub mod ssr_render;
 pub mod ssr_stylesheets;
 pub mod ssr_page;

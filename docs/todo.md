@@ -830,11 +830,12 @@ through Phase 9 release governance.
       and refuse stale or ungranted modules. A CLI refusal preserves existing
       HTML and readiness outputs.
 
-- [ ] Adopt the registered CEMT SSR participant contract for `cem-demo-element`.
-      Define its island ownership and proof, use the shared settling lifecycle,
-      and verify that its source view and live fragment adopt without an
-      initial rebuild. Track additional resource and writer acceptance in the
-      [full matrix](cem-ml-cli-ssr-design.md#15-acceptance-matrix).
+- [x] Adopt the registered CEMT SSR participant contract for `cem-demo-element`.
+      The shared worklist and readiness proof cover passive inline HTML,
+      CEM-ML, source-only views and nested DCE instances from the page registry.
+      Chromium and Firefox retain source and live nodes and focus during
+      adoption, and refuse altered proof without rebuilding.
+      See the [participant contract](cem-ml-cli-ssr-design.md#73-component-ssr-participants).
 
 - [ ] Extend SSR module proof to authored document import maps, external map
       documents, external declaration roots and stateful participant groups.
@@ -843,6 +844,11 @@ through Phase 9 release governance.
       need ownership and resource-grant coverage before admission.
 
 ### Browser and CLI SSR follow-ups
+
+- [ ] Extend demo SSR to explicitly granted external sources, authored
+      source and presentation regions, and declarations activated inside
+      demos such as hex-grid. Verify the source resource base and registry
+      ownership before claiming full [demo acceptance](cem-ml-cli-ssr-design.md#15-acceptance-matrix).
 
 The native coordinator, readiness proof and named CLI exports are complete.
 Browser adoption covers passive inline HTML, SVG and MathML, inert native

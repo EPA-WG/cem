@@ -589,10 +589,11 @@ impl TransformArtifactExporter for ReadyExporter {
                     let environment=ConversionOutputPipelineEnvironment {schema_registry:&self.schemas,conversion_registry:&self.conversions,package_artifact_reader:None,artifact_cache:None};
                     let tree=artifact.ready.tree();
                     let mut attributes: BTreeMap<_, _>=artifact.ready.participants().iter().map(|p| {
+                        let (profile_attribute, profile) = p.browser_profile();
                         let id=p.island_node();
                         (id,vec![cem_ml::projection::CemTreeAstAttribute {
-                            name:cem_ql::ssr_browser_resume::PROFILE_ATTRIBUTE.into(),
-                            value:Some(cem_ql::ssr_browser_resume::PROFILE.into()),value_nodes:vec![],
+                            name:profile_attribute.into(),
+                            value:Some(profile.into()),value_nodes:vec![],
                             source:tree.node_source_map(id).unwrap_or_default(),
                         }])
                     }).collect();

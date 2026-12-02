@@ -1,0 +1,6 @@
+{div @slot=legend @data-cem-demo-region=legend | {cem:if @test="demoHasLegend" | {h3 | {$demoLegend}}}}
+{div @slot=description @data-cem-demo-region=description | {cem:if @test="demoHasDescription" | {div | {$demoDescription}}}}
+{div @slot=text @data-cem-demo-region=text |
+    {pre | {code @class="{$demoCodeClass}" @data-language="{$demoLanguage}" | {$demoHighlight}}}}
+{div @slot=demo @data-cem-demo-region=demo | {$demoLive}}
+{div @slot=status @data-cem-demo-region=status @role=status @aria-live=polite}

@@ -80,6 +80,13 @@ impl SettledParticipant {
     pub fn tag(&self) -> &str {
         &self.tag
     }
+    pub fn browser_profile(&self) -> (&'static str, &'static str) {
+        if self.tag == crate::ssr_demo::TAG {
+            crate::ssr_demo::PROFILE
+        } else {
+            (crate::ssr_browser_resume::PROFILE_ATTRIBUTE, crate::ssr_browser_resume::PROFILE)
+        }
+    }
     pub fn instance_id(&self) -> &str {
         &self.instance_id
     }
@@ -625,6 +632,8 @@ fn prepare_inline_page_mode(
     let mut pending = vec![0];
     let mut definitions = BTreeMap::new();
     let mut registry_owner = None;
+    let mut body = None;
+    let mut demo_registered = false;
     let mut usage = page.usage();
     while let Some(id) = pending.pop() {
         check(&page, control)?;
@@ -632,6 +641,10 @@ fn prepare_inline_page_mode(
         if html(tree, id, "template") {
             continue;
         }
+        if html(tree, id, "body") {
+            body = Some(id);
+        }
+        demo_registered |= html(tree, id, crate::ssr_demo::TAG);
         if html(tree, id, "cem-element") {
             let parent = tree.source_parent(id).ok_or_else(|| {
                 fail(
@@ -693,6 +706,7 @@ fn prepare_inline_page_mode(
                 compile_inline_definition(&page, &elements, id, control, resources.is_some(), None)?
             };
             if matches!(definition.tag.as_str(), "cem-element" | "cem-application" | "browser-policy")
+                || definition.tag == crate::ssr_demo::TAG
                 || definitions.contains_key(&definition.tag)
             {
                 return Err(fail(
@@ -704,6 +718,12 @@ fn prepare_inline_page_mode(
             continue;
         }
         pending.extend(node.children.iter().rev().copied());
+    }
+    if demo_registered {
+        let owner = body.ok_or_else(|| fail("cem.ssr.demo_profile", "The demo requires a page body"))?;
+        registry_owner = Some(owner);
+        let definition = crate::ssr_demo::definition(&page, tree.clone(), owner)?;
+        definitions.insert(definition.tag.clone(), definition);
     }
     let registry = Arc::new(definitions.keys().cloned().collect());
     let elapsed_limit = if cpu.is_some() {
@@ -908,6 +928,13 @@ impl InlinePageCoordinator {
                         Some(id),
                     ));
                 }
+                if tag == crate::ssr_demo::TAG && depth != 0 {
+                    return Err(self.fail(
+                        "cem.ssr.demo_profile",
+                        "The demo SSR profile requires a page-owned host",
+                        Some(id),
+                    ));
+                }
                 child_depth = depth.checked_add(1).ok_or_else(|| {
                     self.fail(
                         "cem.ssr.settle_budget",
@@ -1078,8 +1105,12 @@ impl InlinePageCoordinator {
             control,
         )?;
         let instance_id = format!("{}-{}", self.prefix, self.participants.len() + 1);
-        let island =
+        let mut island =
             prepare_inline_island_with_resource_reads(prepared, &instance_id, read.as_deref_mut(), control)?;
+        if tag == crate::ssr_demo::TAG {
+            crate::ssr_demo::bind(&mut island, control)?;
+            return self.apply_participant(island, tag, instance_id, depth, control);
+        }
         if let Some(input) = island
             .bindings()
             .native_payload_source
@@ -1585,12 +1616,12 @@ fn is_application_boundary_markup(tree: &RetainedCemTree, id: AstNodeId) -> bool
                 .is_some_and(|parent| html(tree, parent, "cem-application")))
 }
 
-fn html(tree: &RetainedCemTree, id: u32, tag: &str) -> bool {
+pub(crate) fn html(tree: &RetainedCemTree, id: u32, tag: &str) -> bool {
     tree.node(id)
         .and_then(|n| n.name.as_ref())
         .is_some_and(|name| name.namespace_uri == HTML_NAMESPACE_URI && name.local_name == tag)
 }
-fn attr(tree: &RetainedCemTree, id: u32, name: &str) -> Option<String> {
+pub(crate) fn attr(tree: &RetainedCemTree, id: u32, name: &str) -> Option<String> {
     tree.node(id)?.attributes.iter().find_map(|id| {
         let n = tree.node(*id)?;
         n.name

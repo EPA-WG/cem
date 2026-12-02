@@ -188,6 +188,20 @@ pub fn highlight_source_to_html_v1_json(request_json: &str) -> String {
     })
 }
 
+/// Semantic source view using the same token roles as the browser ABI.
+pub fn highlight_source_fragment(source: &str, content_type: &str) -> String {
+    let spans = source_syntax_ast_stream(source, content_type, None)
+        .into_iter()
+        .flat_map(|stream| stream.tokens)
+        .map(|token| SourceHighlightSpanV1 {
+            byte_offset: token.byte_offset,
+            byte_length: token.byte_length,
+            role: token.role,
+        })
+        .collect::<Vec<_>>();
+    render_semantic_html(source, &spans)
+}
+
 /// Bounded editor paint metadata over exact authored source. This is a named
 /// presentation DTO (UTF-16 offsets/roles), never a parser/token AST export.
 pub fn source_highlight_paint_v1_json(request_json: &str) -> String {

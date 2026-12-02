@@ -39,6 +39,9 @@ impl PreparedInlineIsland {
     pub fn bindings(&self) -> &TemplateData {
         &self.data
     }
+    pub(crate) fn bindings_mut(&mut self) -> &mut std::collections::BTreeMap<String, crate::eval::ItemStream> {
+        &mut self.data.bindings
+    }
     pub fn declaration_stylesheets(
         &self,
     ) -> &[std::sync::Arc<crate::retained_template::RetainedStylesheet>] {
@@ -171,7 +174,9 @@ pub(crate) fn prepare_inline_island_with_resource_reads(
             } else {
                 name == "type" && value == cem_ml::schema::registry::HTML_CONTENT_TYPE
             };
-            if !accepted {
+            let demo_source_slot = prepared.tag() == crate::ssr_demo::TAG
+                && name == "slot" && value == "source";
+            if !accepted && !demo_source_slot {
                 return Err(fail(
                     "cem.ssr.payload_profile_unsupported",
                     "Payload envelope requires an admitted canonical HTML or CEM-ML source profile",

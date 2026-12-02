@@ -46,7 +46,7 @@
                 "{workspaceRoot}/packages/cem_ml/schema-packages/**/*.cemt",
                 "{workspaceRoot}/packages/cem_ml/schema-packages/**/*.cem-bin",
                 "{workspaceRoot}/packages/cem_ml/grammar/tree-sitter-cem/**/*",
-                "{workspaceRoot}/packages/cem_ql/src/**/*.rs",
+                "{workspaceRoot}/packages/cem_ql/src/**/*.{rs,cemt}",
                 "{workspaceRoot}/packages/cem_ql/Cargo.toml",
                 "{workspaceRoot}/packages/cem_ml_transform_cem_ql/src/**/*.rs",
                 "{workspaceRoot}/packages/cem_ml_transform_cem_ql/Cargo.toml"
@@ -66,7 +66,7 @@
                 "{workspaceRoot}/Cargo.lock",
                 "{workspaceRoot}/packages/cem_ml/src/**/*.rs",
                 "{workspaceRoot}/packages/cem_ml/Cargo.toml",
-                "{workspaceRoot}/packages/cem_ql/src/**/*.rs",
+                "{workspaceRoot}/packages/cem_ql/src/**/*.{rs,cemt}",
                 "{workspaceRoot}/packages/cem_ql/Cargo.toml",
                 "{workspaceRoot}/packages/cem_ml_transform_cem_ql/src/**/*.rs",
                 "{workspaceRoot}/packages/cem_ml_transform_cem_ql/Cargo.toml"
@@ -195,7 +195,7 @@
                 "{workspaceRoot}/Cargo.lock",
                 "{workspaceRoot}/packages/cem_ml/src/**/*.rs",
                 "{workspaceRoot}/packages/cem_ml/Cargo.toml",
-                "{workspaceRoot}/packages/cem_ql/src/**/*.rs",
+                "{workspaceRoot}/packages/cem_ql/src/**/*.{rs,cemt}",
                 "{workspaceRoot}/packages/cem_ql/Cargo.toml",
                 "{workspaceRoot}/packages/cem_ml_transform_cem_ql/src/**/*.rs",
                 "{workspaceRoot}/packages/cem_ml_transform_cem_ql/Cargo.toml"
@@ -281,7 +281,7 @@
                 "{projectRoot}/Cargo.toml",
                 "{workspaceRoot}/packages/cem_ml/src/**/*.rs",
                 "{workspaceRoot}/packages/cem_ml/Cargo.toml",
-                "{workspaceRoot}/packages/cem_ql/src/**/*.rs",
+                "{workspaceRoot}/packages/cem_ql/src/**/*.{rs,cemt}",
                 "{workspaceRoot}/packages/cem_ql/Cargo.toml"
             ],
             "outputs": ["{workspaceRoot}/dist/target/cem_ml_cli"]

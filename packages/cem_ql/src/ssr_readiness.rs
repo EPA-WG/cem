@@ -760,6 +760,11 @@ fn validate(
         control,
     };
     for (tag, definition) in &settled.definitions {
+        // The registered demo template is immutable package input. It has no
+        // authored declaration to compare, but its host and range are proved below.
+        if tag == crate::ssr_demo::TAG {
+            continue;
+        }
         let original = definition
             .source
             .node(definition.source_declaration)

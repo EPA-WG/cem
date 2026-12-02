@@ -5,6 +5,7 @@ import {
     type CemMlHtmlRenderResult,
 } from './cem-ml-runtime.js';
 import { highlightedSource } from './source-highlight.js';
+import { hasSsrDemoIsland, REGION_NAMES, verifySsrDemo, type RegionName } from './ssr/adopt.js';
 
 const STYLE_MARKER = 'data-cem-demo-element-styles';
 const CEM_RESOURCE_BASE_URL = Symbol.for('@epa-wg/cem-elements/resource-base-url');
@@ -17,8 +18,6 @@ const RENDER_TRACKING_ATTRIBUTES = [
     'data-cem-source-frame',
     'data-cem-render-scope',
 ] as const;
-const REGION_NAMES = ['legend', 'description', 'text', 'demo', 'status'] as const;
-type RegionName = typeof REGION_NAMES[number];
 
 export type CemDemoState = 'idle' | 'loading' | 'ready' | 'error';
 export type CemDemoSource = string | Node | null | undefined;
@@ -42,6 +41,7 @@ export class CemDemoElement extends HTMLElement {
     ];
 
     #initialized = false;
+    #adoptedSsr = false;
     #demoSuppressed = false;
     #sourceValue: string | undefined;
     #sourceUrl: string | undefined;
@@ -116,12 +116,17 @@ export class CemDemoElement extends HTMLElement {
         // an inert payload before this already-queued callback is delivered.
         if (!this.isConnected) return;
         installStyles(this.ownerDocument);
-        if (!this.#initialized) this.#initialize();
-        const src = this.src;
-        this.#updateComplete = src ? this.#loadSource(src) : this.#render(++this.#generation);
+        if (this.#adoptedSsr && (this.src === null || this.state !== 'loading')) return;
+        const generation = ++this.#generation;
+        if (!this.#initialized && (hasSsrDemoIsland(this) || this.ownerDocument.readyState === 'loading')) {
+            this.#updateComplete = this.#connectAfterParse(generation);
+        } else {
+            this.#connectClient(generation);
+        }
     }
 
     disconnectedCallback(): void {
+        if (!this.#initialized) ++this.#generation;
         this.#abortController?.abort();
     }
 
@@ -143,8 +148,47 @@ export class CemDemoElement extends HTMLElement {
 
     /** Re-render source presentation and any CEM-ML live output. */
     render(): Promise<void> {
-        this.#queueRender();
+        if (this.#initialized) this.#queueRender();
         return this.#updateComplete;
+    }
+
+    async #connectAfterParse(generation: number): Promise<void> {
+        const document = this.ownerDocument;
+        if (document.readyState === 'loading') {
+            await new Promise<void>(resolve =>
+                document.addEventListener('DOMContentLoaded', () => resolve(), { once: true }));
+        }
+        const current = () => generation === this.#generation && this.isConnected;
+        if (!current()) return;
+        if (!hasSsrDemoIsland(this)) {
+            await this.#connectClient(generation);
+            return;
+        }
+        try {
+            const adopted = await verifySsrDemo(this, sourceText, CemDemoElement.version);
+            if (!current()) return;
+            const sourceOverride = this.#sourceValue;
+            this.#sourceValue = sourceOverride ?? adopted.source;
+            this.#regions = adopted.regions;
+            this.#lastResult = adopted.result;
+            this.#demoSuppressed = this.getAttribute('demo') === 'false';
+            this.#initialized = true;
+            this.#adoptedSsr = true;
+            this.#setState('ready');
+            if (sourceOverride !== undefined && sourceOverride !== adopted.source) {
+                await this.#render(generation);
+            }
+        } catch (error) {
+            if (!current()) return;
+            this.#setState('error');
+            this.dispatchEvent(new CustomEvent('cem-demo-error', { detail: { error } }));
+        }
+    }
+
+    #connectClient(generation: number): Promise<void> {
+        if (!this.#initialized) this.#initialize();
+        const src = this.src;
+        return this.#updateComplete = src ? this.#loadSource(src) : this.#render(generation);
     }
 
     #initialize(): void {
