@@ -844,10 +844,16 @@ through Phase 9 release governance.
       refuse stale maps, stale dependencies, and ungranted reads before
       committing the group.
 
-- [ ] Extend SSR module proof to external map documents. Bind each map's URL,
-      bytes, map-relative base and consumer grants to native and browser proof.
-      The CEMT profile still uses one document-body declaration registry.
-      Nested DOM registries need separate ownership and grant coverage.
+- [x] Prove external SSR import maps by their resolved URL, exact response
+      bytes, map-relative module base, and the grants of all consuming hosts.
+      Chromium and Firefox cover light DOM and same-origin iframes, shared
+      reads across declarations, and refusal of changed, redirected, or
+      ungranted maps without rebuilding the rendered group.
+
+- [ ] Admit nested DOM declaration registries in SSR. Prove their logical
+      scope ownership, module resolution, and resource grants through
+      settling and browser adoption. The current registry is document-body
+      scoped.
 
 ### Browser and CLI SSR follow-ups
 

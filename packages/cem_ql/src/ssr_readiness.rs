@@ -139,7 +139,7 @@ impl ReadyInlinePage {
     pub fn browser_module_manifests(&self) -> impl Iterator<Item = (AstNodeId, &'static str, String)> + '_ {
         self.settled.definitions.values().flat_map(|definition| {
             if definition.module_receipts.is_empty() || !self.context.versions.contains_key(&definition.tag) {
-                return [None, None].into_iter().flatten();
+                return [None, None, None].into_iter().flatten();
             }
             let manifest = serde_json::to_string(&definition.module_receipts)
                 .expect("native template receipts serialize");
@@ -147,6 +147,9 @@ impl ReadyInlinePage {
                 Some((definition.declaration, crate::ssr_modules::MODULES_ATTRIBUTE, manifest)),
                 definition.document_map_hash.as_ref().map(|hash|
                     (definition.declaration, crate::ssr_modules::DOCUMENT_MAP_ATTRIBUTE, hash.clone())),
+                definition.external_map_receipt.as_ref().map(|receipt|
+                    (definition.declaration, crate::ssr_modules::EXTERNAL_MAP_ATTRIBUTE,
+                        serde_json::to_string(receipt).expect("native map receipt serializes"))),
             ].into_iter().flatten()
         })
     }
@@ -671,6 +674,18 @@ fn validate(
     }
     let mut resources = 0u32;
     let mut bytes = settled.page.authored_page_byte_length();
+    if let Some(inputs) = &settled.resources {
+        if let Ok(Some(map)) = &inputs.document_map {
+            if let Some(receipt) = &map.external {
+                let witness = inputs.inputs.get(&receipt.url).ok_or_else(|| refused("source_lease"))?;
+                if witness.map_bytes != Some(receipt.byte_length) || witness.content.hex != receipt.hash {
+                    return Err(refused("source_lease"));
+                }
+                resources += 1;
+                bytes = bytes.checked_add(receipt.byte_length as u64).ok_or_else(|| refused("accounting"))?;
+            }
+        }
+    }
     for (tag, definition) in &settled.definitions {
         for receipt in &definition.module_receipts {
             let witness = settled.resources.as_ref()

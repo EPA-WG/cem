@@ -478,6 +478,7 @@ pub(crate) struct InlineDefinition {
     pub stylesheet_coordination: bool,
     pub external: Option<Arc<super::ssr_page::ExternalDeclarationLease>>,
     pub document_map_hash: Option<String>,
+    pub external_map_receipt: Option<crate::ssr_browser_resources::SourceReceipt>,
     pub module_receipts: Vec<crate::ssr_browser_resources::SourceReceipt>,
 }
 pub(crate) fn compile_inline_definition(
@@ -514,6 +515,7 @@ pub(crate) fn compile_inline_definition(
         stylesheet_coordination,
         external: None,
         document_map_hash: None,
+        external_map_receipt: None,
         module_receipts: vec![],
     })
 }

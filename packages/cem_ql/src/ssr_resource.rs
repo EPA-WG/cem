@@ -21,6 +21,19 @@ pub(crate) fn public_read_request(
     fragment: Option<&str>,
     content_type: &str,
 ) -> Option<ResolveRequest> {
+    let base = &page.route().document_base_url;
+    let uri = public_resource_url(base, src, fragment)?;
+    if uri == page.route().page_url {
+        return None;
+    }
+    Some(
+        ResolveRequest::new(&uri, ResolvePurpose::SsrResource, ResolveDirection::Read)
+            .with_base_uri(base.as_str())
+            .with_content_type_hint(content_type),
+    )
+}
+
+pub(crate) fn public_resource_url(base: &str, src: &str, fragment: Option<&str>) -> Option<String> {
     if src.len() > 4096
         || !(src.starts_with("./")
             || src.starts_with("../")
@@ -33,18 +46,11 @@ pub(crate) fn public_read_request(
     {
         return None;
     }
-    let base = url::Url::parse(&page.route().document_base_url).ok()?;
+    let base = url::Url::parse(base).ok()?;
     let url = base.join(src).ok()?;
     if url.fragment() != fragment || url.query().is_some() {
         return None;
     }
     let uri = ssr_resource_url(url.as_str()).ok()?;
-    if uri == page.route().page_url || uri.len() > 4096 {
-        return None;
-    }
-    Some(
-        ResolveRequest::new(&uri, ResolvePurpose::SsrResource, ResolveDirection::Read)
-            .with_base_uri(base.as_str())
-            .with_content_type_hint(content_type),
-    )
+    (uri.len() <= 4096).then_some(uri)
 }

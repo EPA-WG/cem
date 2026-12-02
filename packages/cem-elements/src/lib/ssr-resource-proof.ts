@@ -3,6 +3,10 @@ import type { applicationNetworkLease } from './application-resources.js';
 // Transport for candidate SSR resource receipts. Native code verifies bytes.
 export const SSR_DECLARATION_RECEIPT = 'data-cem-ssr-declaration';
 export const SSR_PAYLOAD_RECEIPT = 'data-cem-ssr-payload';
+export const SSR_EXTERNAL_MAP_RECEIPT = 'data-cem-ssr-external-map';
+export const SSR_EXTERNAL_MAP_INPUT = 'cem-ssr:external-import-map';
+export const SSR_EXTERNAL_MAP_TYPE = 'application/json';
+export const SSR_EXTERNAL_MAP_SELECTOR = 'meta[name="cem-module-map"]';
 export const SSR_DOCUMENT_MAP_HASH = 'data-cem-ssr-document-map';
 export const SSR_DOCUMENT_MAP_INPUT = 'cem-ssr:document-import-map';
 export const SSR_MODULES_RECEIPT = 'data-cem-ssr-modules';
@@ -12,7 +16,7 @@ export const SSR_STYLESHEET_RESOURCE_TYPES = [
     'text/css', 'image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif',
     'font/woff', 'font/woff2', 'font/otf', 'font/ttf',
 ] as const;
-const SSR_RESOURCE_TYPES = ['text/html', 'application/xhtml+xml', 'text/cem-ml', ...SSR_STYLESHEET_RESOURCE_TYPES] as const;
+const SSR_RESOURCE_TYPES = ['text/html', 'application/xhtml+xml', 'text/cem-ml', SSR_EXTERNAL_MAP_TYPE, ...SSR_STYLESHEET_RESOURCE_TYPES] as const;
 
 /** A trusted runtime grant for one public SSR response on one page origin. */
 export interface CemSsrCrossOriginReadGrant {

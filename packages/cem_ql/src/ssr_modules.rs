@@ -25,6 +25,9 @@ pub(crate) const MAX_MODULES: usize = 64;
 const MAX_DEPTH: usize = 8;
 
 pub(crate) const DOCUMENT_MAP_ATTRIBUTE: &str = "data-cem-ssr-document-map";
+pub(crate) const EXTERNAL_MAP_ATTRIBUTE: &str = "data-cem-ssr-external-map";
+pub(crate) const EXTERNAL_MAP_INPUT: &str = "cem-ssr:external-import-map";
+pub(crate) const MAP_TYPE: &str = "application/json";
 pub(crate) const DOCUMENT_MAP_INPUT: &str = "cem-ssr:document-import-map";
 
 #[derive(Default, serde::Deserialize)]

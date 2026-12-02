@@ -80,6 +80,7 @@ import {
     resolveBrowserModuleUrl,
     CemModuleUrlResolutionError,
     type CemBrowserModuleUrlMap,
+    type CemBrowserImportMap,
     type CemBrowserModuleUrlContext,
     type CemBrowserModuleUrlRoot,
     type CemBrowserModuleUrlRootOptions,
@@ -118,7 +119,8 @@ import {
 } from './legacy-xslt/template-language.js';
 import { collectSsrStylesheetReceipts, compileSsrCrossOriginReads, fetchSsrSource, readSsrModuleReceipts, readSsrSourceReceipt,
     type CemSsrCrossOriginReadGrant, type SsrNetworkLease,
-    SSR_DECLARATION_RECEIPT, SSR_PAYLOAD_RECEIPT, SSR_MODULES_RECEIPT, SSR_DOCUMENT_MAP_HASH, SSR_DOCUMENT_MAP_INPUT, SSR_STYLESHEETS_RECEIPT, SSR_STYLESHEET_RESOURCE_TYPES } from './ssr-resource-proof.js';
+    SSR_DECLARATION_RECEIPT, SSR_PAYLOAD_RECEIPT, SSR_MODULES_RECEIPT, SSR_DOCUMENT_MAP_HASH, SSR_DOCUMENT_MAP_INPUT,
+    SSR_EXTERNAL_MAP_RECEIPT, SSR_EXTERNAL_MAP_INPUT, SSR_EXTERNAL_MAP_TYPE, SSR_EXTERNAL_MAP_SELECTOR, SSR_STYLESHEETS_RECEIPT, SSR_STYLESHEET_RESOURCE_TYPES } from './ssr-resource-proof.js';
 import { analyzeExternalDeclarationSourceFormat } from './external-declaration-source.js';
 import {
     CemDeclarationScopeError,
@@ -4559,6 +4561,64 @@ export class CemElementRuntime {
                 const cssReads: [string, Uint8Array, true?][] = [];
                 if (cssProofs.length && !this.retainedStylesheets) throw new Error('cem.ssr.resume_stylesheets');
                 if (cssProofs.length || payloadProofs.length || moduleConsumers.size) resourceDeadline = setTimeout(() => resourceAbort.abort(), 5000);
+                const externalMapOwners = [...moduleConsumers.keys()].map(({ declarationElement }) =>
+                    declarationElement.getAttribute(SSR_EXTERNAL_MAP_RECEIPT));
+                const externalRaw = externalMapOwners.find(raw => raw !== null);
+                let externalModuleRoot: CemBrowserModuleUrlContext | undefined;
+                if (externalRaw === undefined && moduleConsumers.size
+                    && instance.ownerDocument.querySelector(SSR_EXTERNAL_MAP_SELECTOR)) {
+                    throw new Error('cem.ssr.resume_document_map');
+                }
+                if (externalRaw !== undefined) {
+                    const document = instance.ownerDocument;
+                    const maps = document.querySelectorAll(SSR_EXTERNAL_MAP_SELECTOR);
+                    const map = maps[0];
+                    const authored = map?.getAttribute('content');
+                    const receipt = readSsrSourceReceipt(externalRaw, 64 * 1024);
+                    if (externalMapOwners.some(raw => raw !== externalRaw) || !authored || authored.length > 4096
+                        || maps.length !== 1 || map.parentElement !== document.head || map.attributes.length !== 2
+                        || authored.trim() !== authored || /[\\\p{Cc}]/u.test(authored)
+                        || !/^(?:\.\.?\/|\/|https?:\/\/)/u.test(authored)
+                        || new URL(authored, base).href !== receipt.url
+                        || receipt.contentType !== SSR_EXTERNAL_MAP_TYPE
+                        || document.querySelector('script[type="importmap"]')
+                        || [...moduleConsumers.keys()].some(({ declarationElement }) => declarationElement.hasAttribute(SSR_DOCUMENT_MAP_HASH))) {
+                        throw new Error('cem.ssr.resume_document_map');
+                    }
+                    const binding = new TextEncoder().encode(authored);
+                    if (binding.length > 4096 || receipt.byteLength + binding.length > this.nativeValueLimits.maxBytes) {
+                        throw new Error('cem.ssr.resume_template_import_bounds');
+                    }
+                    observe(map);
+                    verifyDocumentMap = () => {
+                        const current = document.querySelectorAll(SSR_EXTERNAL_MAP_SELECTOR);
+                        if (document.baseURI !== base || current.length !== 1 || current[0] !== map
+                            || map.parentElement !== document.head || map.attributes.length !== 2
+                            || map.getAttribute('content') !== authored || document.querySelector('script[type="importmap"]')) {
+                            throw new Error('cem.ssr.resume_document_map');
+                        }
+                    };
+                    const leases = authorize(receipt.url, [map,
+                        ...[...moduleConsumers].flatMap(([declaration, hosts]) => [declaration.declarationElement, ...hosts])]);
+                    const { bytes } = await fetchSsrSource(document, receipt, [SSR_EXTERNAL_MAP_TYPE],
+                        this.ssrCrossOriginReads, resourceAbort.signal, leases);
+                    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+                    const { sourceHash } = await this.renderSupport(compiled.declarationScope)
+                        .cemMlTemplateArtifactPayloadKey(text, 'dev');
+                    if (sourceHash !== `cem-bin/1+blake3:${receipt.hash}`) {
+                        throw new Error('cem.ssr.resume_document_map');
+                    }
+                    proofCurrent();
+                    const importMap = JSON.parse(text) as CemBrowserImportMap;
+                    const root = createBrowserModuleUrlRoot(document, this.scopePolicyStamp, {
+                        baseUrl: receipt.url, importMap,
+                    });
+                    if (root.diagnostics.length) throw new Error('cem.ssr.resume_document_map');
+                    externalModuleRoot = root.context;
+                    moduleReads.set(SSR_DOCUMENT_MAP_INPUT, binding);
+                    moduleReads.set(SSR_EXTERNAL_MAP_INPUT, bytes);
+                    moduleBytes += binding.length + bytes.length;
+                }
                 for (const [declaration, hosts] of moduleConsumers) {
                     const element = declaration.declarationElement;
                     const receipts = readSsrModuleReceipts(element.getAttribute(SSR_MODULES_RECEIPT)!);
@@ -4593,7 +4653,7 @@ export class CemElementRuntime {
                             moduleBytes += bytes.length;
                         }
                     }
-                    const loader = this.declarationModuleLoader(declaration);
+                    const loader = this.declarationModuleLoader(declaration, undefined, externalModuleRoot);
                     const closure = await support.preflightCemMlTemplateModules(declaration.cemMlSource!, {
                         ...loader,
                         load: async url => {
@@ -4604,7 +4664,8 @@ export class CemElementRuntime {
                             let bytes = moduleReads.get(url);
                             if (!bytes) {
                                 moduleBytes += receipt.byteLength;
-                                if (moduleBytes > this.nativeValueLimits.maxBytes || moduleReads.size >= 64 + Number(moduleReads.has(SSR_DOCUMENT_MAP_INPUT))) {
+                                if (moduleBytes > this.nativeValueLimits.maxBytes || moduleReads.size >= 64 + Number(moduleReads.has(SSR_DOCUMENT_MAP_INPUT))
+                                    + Number(moduleReads.has(SSR_EXTERNAL_MAP_INPUT))) {
                                     throw new Error('cem.ssr.resume_template_import_bounds');
                                 }
                                 ({ bytes } = await fetchSsrSource(element.ownerDocument, receipt, ['text/cem-ml'],
@@ -4708,7 +4769,7 @@ export class CemElementRuntime {
                     return { host, island: memberIsland, declaration, decision, bounds, root, snapshot, forms, payload, explicit, styleNodes };
                 });
                 const baselines = new Map<HTMLElement, Awaited<ReturnType<CemElementRuntime['prepareCanonicalSsrState']>>>();
-                if (statefulGroup) {
+                if (statefulGroup || externalModuleRoot) {
                     const nestedPayloads = new Map(targets.slice(1).map(({ host, payload, explicit }) => [host, { container: payload, explicit }]));
                     for (const target of targets) {
                         if (target.payload.getAttribute('content-type') !== DATA_ISLAND_HTML_CONTENT_TYPE) {
@@ -5868,9 +5929,10 @@ export class CemElementRuntime {
     }
 
     private declarationModuleLoader(compiled: CompiledDeclaration,
-        authority = applicationModuleAuthority(compiled.declarationElement, compiled.declarationElement)): CemMlTemplateModuleLoader {
+        authority = applicationModuleAuthority(compiled.declarationElement, compiled.declarationElement),
+        proofRoot?: CemBrowserModuleUrlContext): CemMlTemplateModuleLoader {
         const declaration = compiled.declarationElement;
-        const parent = this.ensureModuleUrlContext(declaration, compiled);
+        const parent = proofRoot ?? this.ensureModuleUrlContext(declaration, compiled);
         const contexts = new Map<string, CemBrowserModuleUrlContext>();
         return {
             rootUrl: compiled.resourceBaseUrl,

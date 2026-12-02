@@ -24,18 +24,26 @@ network grants. HTML, explicit CEM-ML pages and opted-in `.cem.md` converge on
 the native page owner. A mixed config graph can use the packaged template by
 its reserved URI and publish HTML, reports and source maps in one CLI
 transaction. Inline and external declarations can use bounded static CEMT imports with
-scoped module maps. The native profile admits one authored inline
-`<script type="importmap">` directly in the document head when compiling
-external CEMT imports. The document base resolves its keys, scopes and targets.
-An external declaration's verified public URL supplies its template referrer
-and relative import base. Template-owned maps remain in the same resolution
-stack as the document map.
+scoped module maps. The native profile admits one document map directly in
+the head, using an inline `<script type="importmap">` or an external
+`<meta name="cem-module-map" content="./maps/imports.json">`. The document
+base resolves the inline map and the external map's URL. For an external
+map, its verified URL resolves its own keys, scopes and targets. An external
+declaration's verified URL still supplies its template referrer and relative
+import base. Template-owned maps participate in the same resolution stack.
 
-Browser proof hashes the live import map, checks the exact permitted responses,
-and passes those bytes to native admission. Stateful groups build their patch
-baselines from the verified imports and retain the artifacts only after the
-whole group matches. External map documents and the `ssr` shorthand remain
-open.
+The external map uses UTF-8 JSON with `imports` and `scopes`, up to 64 KiB.
+It requires an explicit CLI read grant and an exact `application/json`
+response. Browser proof checks the live binding and the map bytes against the
+receipt before reading any dependent module. The runtime checks the map
+grant for every consuming owner before sharing the response within a group.
+An external cross-origin map needs an exact trusted runtime grant with the
+same MIME type. Redirects and changed bytes refuse adoption.
+
+Compatible HTML-payload groups build their patch baselines from the checked
+module closure and retain those artifacts after the whole group matches.
+External maps in this profile supply SSR resolution and adoption. The
+`ssr` shorthand remains open.
 
 **Applies to:** `cem-ml`, CEMT transform graphs, `cem-elements`, Edge/SSR
 hosts, browser hydration, HTML/CEM-ML/Markdown page sources, and repository demo
@@ -1193,8 +1201,8 @@ const runtime = new CemElementRuntime({
 runtime.install(window);
 ```
 
-Give each external declaration, CEM-ML payload, imported stylesheet, and CSS asset
-its own exact URL and MIME grant. Match the page origin without a trailing
+Give each external declaration, CEM-ML payload, import map, template module,
+imported stylesheet, and CSS asset its own exact URL and MIME grant. Match the page origin without a trailing
 slash. The authored document base resolves references. The cross-origin
 URL must use HTTPS or literal loopback HTTP
 and excludes credentials, queries, fragments and wildcards. The resource

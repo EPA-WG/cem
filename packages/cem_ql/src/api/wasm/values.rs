@@ -696,20 +696,26 @@ fn prove_canonical_ssr_host(
     let mut module_inputs = std::collections::BTreeMap::new();
     let mut module_bytes = 0usize;
     if let Some(entries) = modules {
-        use crate::ssr_modules::{DOCUMENT_MAP_INPUT, MAX_CLOSURE_BYTES, MAX_MODULE_BYTES, MAX_MODULES};
+        use crate::ssr_modules::{DOCUMENT_MAP_INPUT, EXTERNAL_MAP_INPUT, MAX_CLOSURE_BYTES, MAX_MODULE_BYTES, MAX_MODULES};
         let fail = || JsValue::from_str("cem.ssr.resume_template_import_bounds");
-        if entries.length() as usize > MAX_MODULES + 1 { return Err(fail()); }
+        if entries.length() as usize > MAX_MODULES + 2 { return Err(fail()); }
         for entry in entries.iter() {
             let entry = entry.dyn_into::<js_sys::Array>()?;
             if entry.length() != 2 { return Err(fail()); }
             let url = entry.get(0).as_string().filter(|s| s.len() <= 4096).ok_or_else(fail)?;
             let bytes = entry.get(1).dyn_into::<js_sys::Uint8Array>()?;
             module_bytes += bytes.length() as usize;
-            if bytes.length() as usize > MAX_MODULE_BYTES || module_bytes > MAX_CLOSURE_BYTES
+            if bytes.length() as usize > MAX_MODULE_BYTES || module_bytes > MAX_CLOSURE_BYTES + 4096
                 || module_inputs.insert(url, bytes).is_some() { return Err(fail()); }
         }
-        let map_count = usize::from(module_inputs.contains_key(DOCUMENT_MAP_INPUT));
-        if module_inputs.len() - map_count > MAX_MODULES {
+        let map_count = [DOCUMENT_MAP_INPUT, EXTERNAL_MAP_INPUT].into_iter()
+            .filter(|key| module_inputs.contains_key(*key)).count();
+        let binding_bytes = if module_inputs.contains_key(EXTERNAL_MAP_INPUT) {
+            let binding = module_inputs.get(DOCUMENT_MAP_INPUT).ok_or_else(fail)?;
+            if binding.length() > 4096 { return Err(fail()); }
+            binding.length() as usize
+        } else { 0 };
+        if module_inputs.len() - map_count > MAX_MODULES || module_bytes - binding_bytes > MAX_CLOSURE_BYTES {
             return Err(fail());
         }
     }

@@ -14,6 +14,9 @@ const cli = path.join(workspace, `dist/target/cem_ml_cli/debug/cem-ml${process.p
 const pages = new Map();
 const resourceReads = [];
 const sources = new Map();
+const externalMapPath = '/maps/imports.json';
+const externalMapTarget = '/maps/modules/value.cemt';
+let redirectMap = false;
 let pageOrigin;
 function serve(handler) {
     const server = http.createServer((request, response) => {
@@ -42,13 +45,17 @@ const pageServer = serve(async (url, _request, response) => {
 });
 const resourceServer = serve(async (url, request, response) => {
     resourceReads.push({ path: url.pathname, cookie: request.headers.cookie });
+    if (redirectMap && url.pathname === externalMapPath) {
+        response.writeHead(302, { Location: '/redirected-map.json', 'Access-Control-Allow-Origin': pageOrigin }).end();
+        return;
+    }
     const body = sources.get(url.pathname);
     if (body === undefined) {
         response.writeHead(404).end();
         return;
     }
     response.writeHead(200, {
-        'Content-Type': url.pathname.endsWith('.html') ? 'text/html' : 'text/cem-ml',
+        'Content-Type': url.pathname.endsWith('.html') ? 'text/html' : url.pathname.endsWith('.json') ? 'application/json' : 'text/cem-ml',
         'Access-Control-Allow-Origin': pageOrigin,
     }).end(body);
 });
@@ -61,17 +68,37 @@ function transform(origin, readMap = false) {
     return result;
 }
 
-async function observe(browser, url, grants, mode, iframe = false) {
+async function observe(browser, url, grants, mode, iframe = false, deniedPath = '') {
     const page = await browser.newPage();
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     try {
-        await page.goto(iframe ? new URL('/frame/', url).href : url);
+        await page.goto(iframe ? new URL('/frame' + new URL(url).pathname, url).href : url);
         const target = iframe ? page.frames().find(frame => frame.url() === url) : page;
         assert.ok(target, 'The same-origin fixture frame loaded');
-        const observation = await target.evaluate(async ({ grants, mode }) => {
+        const observation = await target.evaluate(async ({ grants, mode, deniedPath }) => {
             const { CemElementRuntime } = await import('/packages/cem-elements/dist/lib/cem-elements.js');
             const outer = document.querySelector('x-module-outer');
+            if (deniedPath) {
+                const { grantCemApplicationNetwork } = await import('/packages/cem-elements/dist/index.js');
+                const app = document.createElement('cem-application');
+                app.id = 'map-consumer';
+                outer.before(app);
+                app.append(outer);
+                const ruleSet = document.createElement('template');
+                ruleSet.innerHTML = '<export api="network" to="map-consumer"></export>';
+                for (const grant of grants) {
+                    const url = new URL(grant.url);
+                    if (url.pathname === deniedPath) continue;
+                    const rule = document.createElement('allow');
+                    for (const [name, value] of Object.entries({
+                        transport: 'http', scheme: 'http', host: url.hostname,
+                        port: url.port, path: url.pathname, methods: 'GET',
+                    })) rule.setAttribute(name, value);
+                    ruleSet.content.firstElementChild.append(rule);
+                }
+                grantCemApplicationNetwork(null, app, ruleSet.content.firstElementChild);
+            }
             const originalChild = outer.querySelector('x-module-inner');
             const originalOutput = originalChild?.querySelector('article');
             const content = originalOutput?.outerHTML;
@@ -130,7 +157,7 @@ async function observe(browser, url, grants, mode, iframe = false) {
                     formValue: snapshot?.formData?.profile?.message,
                 }),
             };
-        }, { grants, mode });
+        }, { grants, mode, deniedPath });
         assert.deepEqual(pageErrors, []);
         return observation;
     } finally {
@@ -227,7 +254,36 @@ try {
     assert.ok(externalOutput.includes(mapScript));
     assert.match(externalOutput, /<strong>Inner<\/strong>/u);
     pages.set('/external-group/', externalOutput);
-    pages.set('/frame/', '<!doctype html><iframe src="/external-group/"></iframe>');
+    pages.set('/frame/external-group/', '<!doctype html><iframe src="/external-group/"></iframe>');
+    const mapBinding = `<meta name="cem-module-map" content="${resourceOrigin}${externalMapPath}">`;
+    const externalMapSource = JSON.stringify({ imports: { 'page-value': './modules/value.cemt' } });
+    for (const [url, text] of [
+        [externalMapPath, externalMapSource],
+        [externalMapTarget, modules['/nested/value.cemt'].replace('Inner', 'Map-relative')],
+    ]) {
+        const local = path.join(temp, 'mirror', url.slice(1));
+        await mkdir(path.dirname(local), { recursive: true });
+        await writeFile(local, text);
+        sources.set(url, text);
+    }
+    const mapAuthored = externalAuthored.replace(mapScript, mapBinding).replace('{section | {x-module-inner}}',
+        '{module | {import @as=page @src=page-value}{body | {section | {call @from=page @template=get}{x-module-inner}}}}');
+    await writeFile(path.join(temp, 'page.html'), mapAuthored);
+    const mapBuild = transform(resourceOrigin, true);
+    assert.equal(mapBuild.status, 0, mapBuild.stderr);
+    const mapOutput = await readFile(path.join(temp, 'out.html'), 'utf8');
+    const mapReady = await readFile(path.join(temp, 'ready.json'), 'utf8');
+    assert.match(mapOutput, /<strong>Map-relative<\/strong>/u);
+    assert.match(mapOutput, /data-cem-ssr-external-map=/u);
+    assert.ok(mapOutput.includes(mapBinding));
+    assert.equal(JSON.parse(mapReady).usage.resources, 5);
+    const deniedMap = transform(resourceOrigin);
+    assert.notEqual(deniedMap.status, 0, deniedMap.stdout);
+    assert.match(deniedMap.stderr, /cem\.ssr\.external_import_map/u);
+    assert.equal(await readFile(path.join(temp, 'out.html'), 'utf8'), mapOutput);
+    assert.equal(await readFile(path.join(temp, 'ready.json'), 'utf8'), mapReady);
+    pages.set('/external-map/', mapOutput);
+    pages.set('/frame/external-map/', '<!doctype html><iframe src="/external-map/"></iframe>');
     pages.set('/published/', output);
     pages.set('/client/', authored);
     const grants = Object.keys(modules).map(url => ({
@@ -297,7 +353,45 @@ try {
                         scenario === 'stale' ? [externalPath, relativeModule] : [externalPath]);
                 }
             }
-            console.log(`${engine.name()} ${browser.version()}: scoped imports and external stateful roots hydrate in place; stale maps and ungranted dependencies are refused`);
+            const mapGrants = [
+                ...externalGrants.slice(0, 2),
+                { documentOrigin: pageOrigin, url: resourceOrigin + externalMapPath, contentType: 'application/json' },
+                { documentOrigin: pageOrigin, url: resourceOrigin + externalMapTarget, contentType: 'text/cem-ml' },
+            ];
+            for (const iframe of [false, true]) {
+                const url = pageOrigin + '/external-map/';
+                resourceReads.length = 0;
+                const adopted = await observe(browser, url, mapGrants, 'stateful', iframe);
+                assert.deepEqual(adopted.diagnostics, [], JSON.stringify(adopted));
+                assert.deepEqual(adopted.markers, [false, false]);
+                assert.deepEqual(adopted.initialMutations, []);
+                assert.deepEqual(adopted.text, ['Relative', 'Map-relative']);
+                assert.ok(adopted.retained && adopted.focus && adopted.inputRetained);
+                assert.equal(adopted.updated, 'Edited after hydration');
+                assert.deepEqual(resourceReads.map(entry => entry.path), [externalPath, externalMapPath, externalMapTarget, relativeModule]);
+                assert.ok(resourceReads.every(entry => entry.cookie === undefined));
+                for (const scenario of ['stale-map', 'redirected-map', 'changed-binding', 'missing-receipt', 'no-map-grant', 'no-consumer-grant']) {
+                    if (scenario === 'stale-map') sources.set(externalMapPath, externalMapSource.replace('value', 'other'));
+                    if (scenario === 'redirected-map') redirectMap = true;
+                    if (scenario === 'changed-binding') pages.set('/external-map/', mapOutput.replace(mapBinding,
+                        mapBinding.replace('/maps/imports.json', '/maps/changed.json')));
+                    if (scenario === 'missing-receipt') pages.set('/external-map/',
+                        mapOutput.replace(/ data-cem-ssr-external-map="[^"]*"/u, ''));
+                    resourceReads.length = 0;
+                    const result = await observe(browser, url,
+                        scenario === 'no-map-grant' ? mapGrants.filter(grant => !grant.url.endsWith(externalMapPath)) : mapGrants,
+                        'hydrate', iframe, scenario === 'no-consumer-grant' ? externalMapPath : '');
+                    sources.set(externalMapPath, externalMapSource);
+                    redirectMap = false;
+                    pages.set('/external-map/', mapOutput);
+                    assert.deepEqual(result.markers, [true, true], `${scenario}: ${JSON.stringify(result)}`);
+                    assert.ok(result.retained && result.unchanged && result.diagnostics.some(([code]) =>
+                        code === 'cem-element.hydration_native_refused'));
+                    assert.deepEqual(resourceReads.map(entry => entry.path),
+                        ['stale-map', 'redirected-map'].includes(scenario) ? [externalPath, externalMapPath] : [externalPath]);
+                }
+            }
+            console.log(`${engine.name()} ${browser.version()}: external maps resolve relative to the map URL; stale, redirected, changed and ungranted maps are refused`);
         } finally {
             await browser.close();
         }

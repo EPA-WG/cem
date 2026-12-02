@@ -141,10 +141,13 @@ struct PageResources {
     inputs: BTreeMap<String, ResourceInput>,
     document_map: Result<Option<DocumentMap>, Vec<Diagnostic>>,
 }
+const EXTERNAL_MAP_ERROR: &str = "cem.ssr.external_import_map";
+
 struct DocumentMap {
     frame: cem_ml::module_resolution::CemModuleUrlFrame,
     hash: String,
     bytes: usize,
+    external: Option<crate::ssr_browser_resources::SourceReceipt>,
 }
 
 #[derive(Clone, PartialEq, Eq, serde::Serialize)]
@@ -161,6 +164,8 @@ struct ResourceInput {
     css_asset: Option<CssAssetInput>,
     #[serde(skip_serializing_if = "Option::is_none")]
     module_bytes: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    map_bytes: Option<usize>,
 }
 #[derive(Clone, PartialEq, Eq, serde::Serialize)]
 struct CssAssetInput {
@@ -179,6 +184,7 @@ impl ResourceInput {
             stylesheet: None,
             css_asset: None,
             module_bytes: None,
+            map_bytes: None,
         }
     }
 }
@@ -224,6 +230,7 @@ fn prepare_module_definition(
             stylesheet: None,
             css_asset: None,
             module_bytes: Some(text.len()),
+            map_bytes: None,
         };
         if resources.inputs.get(url).is_some_and(|old| old != &input) {
             return Err(format!("SSR template import identity changed: {url}"));
@@ -255,7 +262,13 @@ fn prepare_module_definition(
             "cem.ssr.template_import", "SSR template receipt exceeds browser admission bounds"));
     }
     if !receipts.is_empty() {
-        definition.document_map_hash = page_map.ok().and_then(Option::as_ref).map(|map| map.hash.clone());
+        if let Some(map) = page_map.ok().and_then(Option::as_ref) {
+            if let Some(receipt) = &map.external {
+                definition.external_map_receipt = Some(receipt.clone());
+            } else {
+                definition.document_map_hash = Some(map.hash.clone());
+            }
+        }
     }
     definition.module_receipts = receipts;
     Ok(definition)
@@ -369,6 +382,7 @@ impl PageResources {
                             payload_bytes: None,
                             stylesheet: None,
                             module_bytes: None,
+                            map_bytes: None,
                             css_asset: Some(CssAssetInput {
                                 byte_length: size,
                                 mime: mime.into(),
@@ -646,15 +660,21 @@ fn prepare_inline_page_mode(
         .retain_native_resource(Arc::new(arena))
         .map_err(|_| fail("cem.ssr.page_bounds", "Native page arena retention refused"))?;
     let tree = &elements.tree;
+    let mut usage = page.usage();
     if let Some(resources) = resources.as_mut() {
-        resources.document_map = read_document_map(&page, &elements, control);
+        let map = read_document_map(&page, &elements, control, read.as_deref_mut(), resources, &mut usage);
+        if let Err(errors) = &map {
+            if errors.iter().any(|error| error.code == EXTERNAL_MAP_ERROR) {
+                return Err(errors.clone());
+            }
+        }
+        resources.document_map = map;
     }
     let mut pending = vec![0];
     let mut definitions = BTreeMap::new();
     let mut registry_owner = None;
     let mut body = None;
     let mut demo_registered = false;
-    let mut usage = page.usage();
     while let Some(id) = pending.pop() {
         check(&page, control)?;
         let node = tree.node(id).unwrap();
@@ -1315,6 +1335,7 @@ impl InlinePageCoordinator {
                 )),
                 css_asset: None,
                 module_bytes: None,
+                map_bytes: None,
             };
             let resources = self.resources.as_ref().unwrap();
             if resources
@@ -1620,37 +1641,82 @@ fn read_document_map(
     page: &CemSsrPageArtifact,
     elements: &RetainedElementImport,
     control: &OperationControl,
+    read: Option<&mut SsrResourceReader<'_>>,
+    resources: &mut PageResources,
+    usage: &mut cem_ml::ssr_artifact::SsrExecutionUsage,
 ) -> Result<Option<DocumentMap>, Vec<Diagnostic>> {
+    use crate::{ssr_browser_resources::SourceReceipt, ssr_modules::{document_map, MAP_TYPE, MAX_MODULE_BYTES}};
     let tree = &elements.tree;
+    let error = |id, message: &str| problem(page, Some(tree), Some(id), "cem.ssr.document_import_map", message);
     let mut found = None;
     let mut pending = vec![0];
     while let Some(id) = pending.pop() {
         check(page, control)?;
-        if html(tree, id, "template") {
+        if html(tree, id, "template") || html(tree, id, "cem-element") {
             continue;
         }
         let node = tree.node(id).unwrap();
-        if html(tree, id, "script") && attr(tree, id, "type").as_deref() == Some("importmap") {
-            let fail = |message: &str| problem(page, Some(tree), Some(id), "cem.ssr.document_import_map", message);
-            if found.is_some() || node.attributes.len() != 1
+        let external = html(tree, id, "meta") && attr(tree, id, "name").as_deref() == Some("cem-module-map");
+        if external || (html(tree, id, "script") && attr(tree, id, "type").as_deref() == Some("importmap")) {
+            if found.is_some() || node.attributes.len() != if external { 2 } else { 1 }
                 || !tree.source_parent(id).is_some_and(|parent| html(tree, parent, "head"))
             {
-                return Err(fail("SSR requires one inline import map directly in the document head"));
+                return Err(error(id, "SSR requires a single inline or external map directly in the document head"));
             }
-            let text = tree.text_fragments(id).ok_or_else(|| fail("Missing document import map"))?
-                .collect::<String>()
-                .replace("\r\n", "\n").replace('\r', "\n");
-            let frame = crate::ssr_modules::document_map(text.as_bytes(), &page.route().document_base_url)
-                .map_err(|error| fail(&error))?;
-            found = Some(DocumentMap {
-                frame,
-                hash: ContentHash::from_blake3(text.as_bytes()).hex,
-                bytes: text.len(),
-            });
+            found = Some((id, external));
         }
         pending.extend(node.children.iter().rev().copied());
     }
-    Ok(found)
+    let Some((id, external)) = found else { return Ok(None) };
+    let fail = |message: &str| {
+        let code = if external { EXTERNAL_MAP_ERROR } else { "cem.ssr.document_import_map" };
+        problem(page, Some(tree), Some(id), code, message)
+    };
+    if !external {
+        let text = tree.text_fragments(id).ok_or_else(|| fail("Missing document import map"))?
+            .collect::<String>().replace("\r\n", "\n").replace('\r', "\n");
+        return Ok(Some(DocumentMap {
+            frame: document_map(text.as_bytes(), &page.route().document_base_url)
+                .map_err(|error| fail(&error))?,
+            hash: ContentHash::from_blake3(text.as_bytes()).hex,
+            bytes: text.len(),
+            external: None,
+        }));
+    }
+
+    let authored = attr(tree, id, "content").ok_or_else(|| fail("Missing external map URL"))?;
+    let request = ssr_resource::public_read_request(page, &authored, None, MAP_TYPE)
+        .ok_or_else(|| fail("External maps require an exact public URL without a query or fragment"))?;
+    let read = read.ok_or_else(|| fail("External maps require an explicit SSR reader"))?;
+    let limit = (page.policy().max_total_bytes - usage.total_bytes).min(MAX_MODULE_BYTES as u64) as usize;
+    if limit == 0 || usage.resources >= page.policy().max_resources {
+        return Err(fail("External map resource budget exhausted"));
+    }
+    let origin = tree.node_source_map(id);
+    let (response, _buffer) = read(&request, limit, origin.as_ref()).map_err(|error| fail(&error))?;
+    check(page, control)?;
+    if response.uri != request.uri || response.bytes.len() > limit
+        || response.content_type.as_deref().map(cem_ml::schema::registry::content_type_essence).as_deref() != Some(MAP_TYPE)
+    {
+        return Err(fail("External maps require the exact application/json response"));
+    }
+    let frame = document_map(&response.bytes, &request.uri).map_err(|error| fail(&error))?;
+    let bytes = response.bytes.len();
+    let hash = ContentHash::from_blake3(&response.bytes);
+    let receipt = SourceReceipt::new(&request.uri, MAP_TYPE, bytes, &hash);
+    resources.inputs.insert(request.uri.clone(), ResourceInput {
+        resolved_uri: request.uri,
+        content: hash.clone(),
+        declaration_bytes: None,
+        payload_bytes: None,
+        stylesheet: None,
+        css_asset: None,
+        module_bytes: None,
+        map_bytes: Some(bytes),
+    });
+    usage.resources += 1;
+    usage.total_bytes += bytes as u64;
+    Ok(Some(DocumentMap { frame, hash: hash.hex, bytes, external: Some(receipt) }))
 }
 
 fn is_application_boundary_markup(tree: &RetainedCemTree, id: AstNodeId) -> bool {

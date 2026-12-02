@@ -282,6 +282,45 @@ pub(crate) fn admit_group_with_stylesheet_grants(
     })
 }
 
+fn verify_document_map(
+    attributes: &BTreeMap<String, String>,
+    base: &str,
+    reads: &BTreeMap<String, Vec<u8>>,
+    used: &mut BTreeSet<String>,
+) -> Result<Option<cem_ml::module_resolution::CemModuleUrlFrame>, String> {
+    use crate::ssr_modules::{
+        document_map, DOCUMENT_MAP_ATTRIBUTE, DOCUMENT_MAP_INPUT, EXTERNAL_MAP_ATTRIBUTE,
+        EXTERNAL_MAP_INPUT, MAP_TYPE, MAX_MODULE_BYTES,
+    };
+    let fail = || "cem.ssr.resume_document_map".to_owned();
+    let binding = || reads.get(DOCUMENT_MAP_INPUT).ok_or_else(fail);
+    let frame = match (attributes.get(DOCUMENT_MAP_ATTRIBUTE), attributes.get(EXTERNAL_MAP_ATTRIBUTE)) {
+        (Some(hash), None) => {
+            let bytes = binding()?;
+            if cem_ml::content_cache::ContentHash::from_blake3(bytes).hex != *hash {
+                return Err(fail());
+            }
+            document_map(bytes, base)?
+        }
+        (None, Some(raw)) if raw.len() <= 8192 => {
+            let authored = std::str::from_utf8(binding()?).map_err(|_| fail())?;
+            let url = crate::ssr_page::ssr_resource::public_resource_url(base, authored, None)
+                .ok_or_else(fail)?;
+            let bytes = reads.get(EXTERNAL_MAP_INPUT).ok_or_else(fail)?;
+            let receipt = SourceReceipt::verify(raw, bytes, MAP_TYPE, MAX_MODULE_BYTES)?;
+            if receipt.url != url {
+                return Err(fail());
+            }
+            used.insert(EXTERNAL_MAP_INPUT.into());
+            document_map(bytes, &url)?
+        }
+        (None, None) => return Ok(None),
+        _ => return Err(fail()),
+    };
+    used.insert(DOCUMENT_MAP_INPUT.into());
+    Ok(Some(frame))
+}
+
 fn verify_template_modules(
     source: &str,
     base: &str,
@@ -625,16 +664,9 @@ impl Group<'_> {
                 .transpose()?;
             let document_base = owner.base_uri().ok_or_else(fail)?;
             let base = declaration_source.as_ref().map_or(document_base, |receipt| receipt.url.as_str());
-            let document_frame = declaration_attributes.get(crate::ssr_modules::DOCUMENT_MAP_ATTRIBUTE)
-                .map(|hash| {
-                    use crate::ssr_modules::{document_map, DOCUMENT_MAP_INPUT};
-                    let bytes = self.module_reads.get(DOCUMENT_MAP_INPUT).ok_or_else(fail)?;
-                    if cem_ml::content_cache::ContentHash::from_blake3(bytes).hex != *hash {
-                        return Err(fail());
-                    }
-                    self.used_modules.insert(DOCUMENT_MAP_INPUT.into());
-                    document_map(bytes, document_base)
-                }).transpose()?;
+            let document_frame = verify_document_map(
+                &declaration_attributes, document_base, &self.module_reads, &mut self.used_modules,
+            )?;
             verify_template_modules(source, base, raw, &options, document_frame.as_ref(),
                 &self.module_reads, &mut self.used_modules)?
         } else {
