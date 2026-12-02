@@ -120,6 +120,7 @@ impl SsrAdoptionIdentity<'_> {
 pub enum SsrArtifactError {
     SourceOwnerMismatch,
     DocumentRequired,
+    BrowserAssetNotGranted,
     InvalidPolicy,
     BudgetExceeded,
     InvalidProgress,
@@ -142,6 +143,80 @@ pub struct CemSsrPageArtifact {
     diagnostics: Vec<Diagnostic>,
 }
 
+fn authorize_browser_assets(
+    source: &HtmlDocumentAst,
+    route: &SsrPageRoute<'_>,
+    browser_assets: &[(&str, &str)],
+    import_map_sha256: Option<&str>,
+) -> Result<(), SsrArtifactError> {
+    let refused = SsrArtifactError::BrowserAssetNotGranted;
+    use crate::validation::html::{ssr_head_content, ssr_head_asset, HtmlEventKind, HtmlNamespace};
+    let page_origin = url::Url::parse(route.page_url()).map_err(|_| refused)?;
+    let base = url::Url::parse(route.document_base_url()).map_err(|_| refused)?;
+    let urls = |url: &str| {
+        let resolved = url::Url::parse(url).ok()?;
+        crate::resolver::ssr_resource_url(url).ok()?;
+        (resolved.origin() == page_origin.origin() && resolved.query().is_none() && resolved.fragment().is_none())
+            .then_some(resolved)
+    };
+    let mut grants = std::collections::BTreeSet::new();
+    for &(kind, url) in browser_assets {
+        if !matches!(kind, "stylesheet" | "module")
+            || !grants.insert((kind, urls(url).ok_or(refused)?))
+        {
+            return Err(refused);
+        }
+    }
+    let head = ssr_head_content(&source.events);
+    let mut bootstrap = None;
+    for event in &source.events {
+        let Some((kind, relative)) = ssr_head_asset(&source.events, &head, event) else {
+            continue;
+        };
+        let uri = base.join(relative).map_err(|_| refused)?;
+        let uri = urls(uri.as_str()).ok_or(refused)?;
+        if !grants.remove(&(kind, uri)) {
+            return Err(refused);
+        }
+        if kind == "module" {
+            bootstrap = Some(event.index);
+        }
+    }
+    if !grants.is_empty() {
+        return Err(refused);
+    }
+    // The module uses the browser's import map. Pin the exact literal before
+    // allowing it to influence a trusted bootstrap's dependency resolution.
+    if let Some(bootstrap) = bootstrap {
+        let mut maps = source.events.iter().filter(|event| {
+            event.kind == HtmlEventKind::StartElement && event.namespace == HtmlNamespace::Html
+                && event.local_name.as_deref() == Some("script") && event.attributes.iter().any(|a|
+                    a.local_name == "type" && a.value.as_deref().is_some_and(|value| value.trim().eq_ignore_ascii_case("importmap")))
+        });
+        if let Some(map) = maps.next() {
+            use sha2::{Digest, Sha256};
+            let [raw, end, ..] = source.events.get(map.index + 1..).ok_or(refused)? else {
+                return Err(refused);
+            };
+            if maps.next().is_some() || map.index >= bootstrap || map.recovered
+                || (map.depth != 2 || !head.contains(&map.index))
+                || !matches!(map.attributes.as_slice(), [a] if a.local_name == "type" && !a.duplicate && a.value.as_deref() == Some("importmap"))
+                || raw.kind != HtmlEventKind::RawText
+                || end.kind != HtmlEventKind::EndElement || end.depth != map.depth
+                || end.local_name.as_deref() != Some("script") || end.recovered
+                || Some(format!("{:x}", Sha256::digest(raw.lexeme.trim().as_bytes())).as_str()) != import_map_sha256
+            {
+                return Err(refused);
+            }
+        } else if import_map_sha256.is_some() {
+            return Err(refused);
+        }
+    } else if import_map_sha256.is_some() {
+        return Err(refused);
+    }
+    Ok(())
+}
+
 impl CemSsrPageArtifact {
     pub fn unrendered(
         source: Arc<HtmlDocumentAst>,
@@ -149,6 +224,20 @@ impl CemSsrPageArtifact {
         document: TransformArtifactBody,
         identity: SsrExecutionIdentity,
         policy: SsrSettlePolicy,
+    ) -> Result<Self, SsrArtifactError> {
+        Self::unrendered_with_browser_assets(source, route, document, identity, policy, &[], None)
+    }
+
+    /// Explicit same-origin browser publication grants from the trusted host.
+    /// Publication preserves the authored head. SSR does not fetch or execute it.
+    pub fn unrendered_with_browser_assets(
+        source: Arc<HtmlDocumentAst>,
+        route: &SsrPageRoute<'_>,
+        document: TransformArtifactBody,
+        identity: SsrExecutionIdentity,
+        policy: SsrSettlePolicy,
+        browser_assets: &[(&str, &str)],
+        import_map_sha256: Option<&str>,
     ) -> Result<Self, SsrArtifactError> {
         if !std::ptr::eq(source.as_ref(), route.source_document()) {
             return Err(SsrArtifactError::SourceOwnerMismatch);
@@ -161,6 +250,7 @@ impl CemSsrPageArtifact {
             | TransformArtifactBody::DomProjection(_) => {}
             _ => return Err(SsrArtifactError::DocumentRequired),
         }
+        authorize_browser_assets(&source, route, browser_assets, import_map_sha256)?;
         policy.validate()?;
         identity.validate_protocol()?;
         let usage = SsrExecutionUsage {
@@ -518,6 +608,7 @@ impl SsrArtifactError {
         match self {
             Self::SourceOwnerMismatch => "cem.ssr.artifact_owner_mismatch",
             Self::DocumentRequired => "cem.ssr.artifact_document_required",
+            Self::BrowserAssetNotGranted => "cem.ssr.browser_asset_not_granted",
             Self::InvalidPolicy => "cem.ssr.settle_policy_invalid",
             Self::BudgetExceeded => "cem.ssr.settle_budget",
             Self::InvalidProgress => "cem.ssr.progress_invalid",

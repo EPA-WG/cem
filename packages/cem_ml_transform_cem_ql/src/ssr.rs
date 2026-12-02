@@ -304,14 +304,26 @@ pub(super) fn render(
             source_map_mode: SsrSourceMapMode::Retained,
             formatter_profile: "dom-safe/1".into(),
         };
-        let page = CemSsrPageArtifact::unrendered(
+        let mut publication_grants = Vec::new();
+        for (kind, key) in [("stylesheet", "page-stylesheet"), ("module", "page-bootstrap")] {
+            if let Some(value) = params.value(key) {
+                publication_grants.push((kind, string(Some(&value), key)?));
+            }
+        }
+        let publication_grants = publication_grants.iter().map(|(kind, value)| (*kind, value.as_str()))
+            .collect::<Vec<_>>();
+        let import_map_sha256 = params.value("page-importmap-sha256")
+            .map(|value| string(Some(&value), "page-importmap-sha256")).transpose()?;
+        let page = CemSsrPageArtifact::unrendered_with_browser_assets(
             source.clone(),
             route,
             TransformArtifactBody::HtmlDomProjection(source.clone()),
             identity,
             policy,
+            &publication_grants,
+            import_map_sha256.as_deref(),
         )
-        .map_err(|e| format!("SSR page admission: {e:?}"))?;
+        .map_err(|e| format!("{}: SSR page admission refused ({e:?})", e.code()))?;
         let context = SsrReadinessContext::new(&page, versions).map_err(diagnostics)?;
         Ok((page, context))
     })();

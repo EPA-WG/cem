@@ -23,86 +23,11 @@
             display: initial;
         }
     </style>
-    <script type="module">
-        import { installCemElementRuntime } from '../dist/index.js';
-        installCemElementRuntime(window);
-    </script>
+    <script type="module" src="./hex-grid-bootstrap.js"></script>
 </head>
 <body>
-<nav class="page-nav"><a href="../index.html">cem-element demo</a><h1>Hex grid</h1></nav>
-
-<main>
-    <section>
-        <h2>Render responsive navigation as a honeycomb</h2>
-        <p>
-            This reusable DCE accepts ordinary links containing images and
-            turns them into a semantic list. Both the link <code>href</code>
-            and image <code>src</code> may be relative to this demo file or full
-            URLs. CSS gives every link the logo-centered hexagon appearance of
-            the legacy demo, then changes between 5–4, 4–3, 3–2, and 2–1
-            staggered rows as the component narrows.
-        </p>
-        <p>
-            A <code>cem-hex-image-link</code> occupies 95% of its responsive
-            <code>.hex</code> cell. Change every cell and link together with
-            the <code>size</code> parameter on <code>cem-hex-grid</code>.
-            It sets the whole honeycomb's maximum width and defaults to
-            <code>72rem</code>. Percentages are relative to the available grid
-            area; CSS lengths such as <code>35rem</code> are also accepted and
-            capped at 100%. Because the cells scale as a group, their staggered
-            honeycomb edges stay together.
-        </p>
-        <p>
-            Background alternation is disabled by default, giving every cell
-            the same gradient. Add <code>alternate="true"</code> to
-            <code>cem-hex-grid</code> to cycle the three backgrounds. The
-            white image plate is only a loading/error fallback; it disappears
-            as soon as the image loads successfully. Keyboard focus uses an
-            inset, hex-shaped zebra ring driven by <code>cem-theme</code>
-            tokens, avoiding a rectangular outline cropped by the hexagon.
-        </p>
-        <p>
-            A wrapper DCE can theme a nested grid without reaching into its
-            private structure. Set the inherited
-            <code>--cem-hex-background-*</code> and
-            <code>--cem-hex-label-*</code> custom properties in the wrapper's
-            style, then project the grid through the wrapper. Per-cell hover
-            colors use <code>--cem-hex-hover-background-*</code>. A button-like
-            presentation can keep the label raised with
-            <code>--cem-hex-label-shift: 0%</code> and supply normal and hover
-            filters through <code>--cem-hex-link-filter</code> and
-            <code>--cem-hex-link-hover-filter</code>.
-        </p>
-        <p>
-            Use <code>layout="row"</code> for a single horizontal strip. Its
-            <code>--cem-hex-row-cell-width</code> defaults to <code>6rem</code>;
-            narrow cards scroll inside the row instead of staggering the cells.
-            Put <code>aria-current="page"</code> on the payload link for this
-            page: it keeps a visible ✓ label and its own colors through
-            <code>--cem-hex-current-background-*</code> and
-            <code>--cem-hex-current-label-*</code>. Tab moves focus without moving the current-page marker;
-            Enter follows the focused link. These are navigation links, not
-            selectable buttons or tabs.
-        </p>
-        <p>
-            The layout adapts the responsive list sizing and alternate-row
-            indentation from
-            <a href="https://web-tiki.github.io/responsive-grid-of-hexagons/">Web Tiki's hexagon grid</a>.
-            Modern <code>aspect-ratio</code> and <code>clip-path</code> replace
-            the original rotated masking elements.
-        </p>
-        <h3>See also</h3>
-        <p><a href="./for-each.html">Render payload records with cem:for-each</a></p>
-        <p><a href="./module-url.html">Resolve relative and full resource URLs</a></p>
-        <p><a href="./scoped-css.html">Keep component CSS local</a></p>
-    </section>
-
-    <cem-demo-element
-        legend="1. Responsive framework link honeycomb"
-        description="A reusable DCE resolves relative or full link and image URLs; resize the page, then hover or focus a hexagon to reveal its label">
-        <template>
-<cem-element tag="cem-hex-image-link">
-    <template type="text/cem-ml">
+<cem-element tag="cem-hex-image-link" version="1.0.0">
+    <template id="cem-hex-image-link" type="text/cem-ml">
 {style |```
     :host {
         position: absolute;
@@ -239,9 +164,9 @@
 {attribute @name=current | false}
 {slice @name=imageState | loading}
 {cem-module-url @slice=linkUrl @src="{$href}"}
-{cem-module-url @slice=imageUrl @src="{$src}"}
+{cem-module-url @slice=imageUrl @src="{$src}" @referrer="#hex-grid-image"}
 {cem:if
-    @test='datadom.slices.linkUrl && datadom.slices.imageUrl' |
+    @test='datadom.slices.linkUrl &amp;&amp; datadom.slices.imageUrl' |
     {a  @class=hex-link
         @href="{$datadom.slices.linkUrl}"
         @aria-label="{$alt}"
@@ -265,8 +190,8 @@
     </template>
 </cem-element>
 
-<cem-element tag="cem-hex-grid">
-    <template type="text/cem-ml">
+<cem-element tag="cem-hex-grid" version="1.0.0">
+    <template id="cem-hex-grid" type="text/cem-ml">
 {style |```
     :host {
         container-type: inline-size;
@@ -355,6 +280,84 @@
     </template>
 </cem-element>
 
+
+<nav class="page-nav"><a href="../index.html">cem-element demo</a><h1>Hex grid</h1></nav>
+
+<main>
+    <section>
+        <h2>Render responsive navigation as a honeycomb</h2>
+        <p>
+            This reusable DCE accepts ordinary links containing images and
+            turns them into a semantic list. Both the link <code>href</code>
+            and image <code>src</code> may be relative to this demo file or full
+            URLs. CSS gives every link the logo-centered hexagon appearance of
+            the legacy demo, then changes between 5–4, 4–3, 3–2, and 2–1
+            staggered rows as the component narrows.
+        </p>
+        <p>
+            A <code>cem-hex-image-link</code> occupies 95% of its responsive
+            <code>.hex</code> cell. Change every cell and link together with
+            the <code>size</code> parameter on <code>cem-hex-grid</code>.
+            It sets the whole honeycomb's maximum width and defaults to
+            <code>72rem</code>. Percentages are relative to the available grid
+            area; CSS lengths such as <code>35rem</code> are also accepted and
+            capped at 100%. Because the cells scale as a group, their staggered
+            honeycomb edges stay together.
+        </p>
+        <p>
+            Background alternation is disabled by default, giving every cell
+            the same gradient. Add <code>alternate="true"</code> to
+            <code>cem-hex-grid</code> to cycle the three backgrounds. The
+            white image plate is only a loading/error fallback; it disappears
+            as soon as the image loads successfully. Keyboard focus uses an
+            inset, hex-shaped zebra ring driven by <code>cem-theme</code>
+            tokens, avoiding a rectangular outline cropped by the hexagon.
+        </p>
+        <p>
+            A wrapper DCE can theme a nested grid without reaching into its
+            private structure. Set the inherited
+            <code>--cem-hex-background-*</code> and
+            <code>--cem-hex-label-*</code> custom properties in the wrapper's
+            style, then project the grid through the wrapper. Per-cell hover
+            colors use <code>--cem-hex-hover-background-*</code>. A button-like
+            presentation can keep the label raised with
+            <code>--cem-hex-label-shift: 0%</code> and supply normal and hover
+            filters through <code>--cem-hex-link-filter</code> and
+            <code>--cem-hex-link-hover-filter</code>.
+        </p>
+        <p>
+            Use <code>layout="row"</code> for a single horizontal strip. Its
+            <code>--cem-hex-row-cell-width</code> defaults to <code>6rem</code>;
+            narrow cards scroll inside the row instead of staggering the cells.
+            Put <code>aria-current="page"</code> on the payload link for this
+            page: it keeps a visible ✓ label and its own colors through
+            <code>--cem-hex-current-background-*</code> and
+            <code>--cem-hex-current-label-*</code>. Tab moves focus without moving the current-page marker;
+            Enter follows the focused link. These are navigation links, not
+            selectable buttons or tabs.
+        </p>
+        <p>
+            The layout adapts the responsive list sizing and alternate-row
+            indentation from
+            <a href="https://web-tiki.github.io/responsive-grid-of-hexagons/">Web Tiki's hexagon grid</a>.
+            Modern <code>aspect-ratio</code> and <code>clip-path</code> replace
+            the original rotated masking elements.
+        </p>
+        <p>
+            All nine examples use the same grid and image-link declarations
+            from the page registry. Each example supplies its own link and
+            image payload.
+        </p>
+        <h3>See also</h3>
+        <p><a href="./for-each.html">Render payload records with cem:for-each</a></p>
+        <p><a href="./module-url.html">Resolve relative and full resource URLs</a></p>
+        <p><a href="./scoped-css.html">Keep component CSS local</a></p>
+    </section>
+
+    <cem-demo-element
+        legend="1. Responsive framework link honeycomb"
+        description="The shared grid and image-link declarations resolve relative or full URLs. Resize the page, then hover or focus a hexagon to reveal its label.">
+        <template>
 <cem-hex-grid>
     <template>
 <a href="./module-url.html"><img src="./framework-logos/wc-square.svg" alt="DCE"></a>
@@ -456,8 +459,8 @@
         legend="7. Wrapper DCE theme"
         description="The wrapper projects an ordinary grid and restyles it through inherited public custom properties, without selecting private grid markup">
         <template>
-<cem-element tag="cem-themed-framework-grid">
-    <template type="text/cem-ml">
+<cem-element tag="cem-themed-framework-grid" version="1.0.0">
+    <template id="cem-themed-framework-grid" type="text/cem-ml">
 {style |```
     :host {
         --cem-hex-background-start: #312e81;
@@ -499,8 +502,8 @@
         legend="8. Image-button presentation"
         description="A wrapper keeps image and text visible together, then increases the hexagonal drop shadow on hover or keyboard focus">
         <template>
-<cem-element tag="cem-image-button-grid">
-    <template type="text/cem-ml">
+<cem-element tag="cem-image-button-grid" version="1.0.0">
+    <template id="cem-image-button-grid" type="text/cem-ml">
 {style |```
     :host {
         --cem-hex-label-shift: 0%;
@@ -542,6 +545,5 @@
         </template>
     </cem-demo-element>
 </main>
-<script type="module" src="../../cem-demo-element/dist/index.js"></script>
 </body>
 </html>

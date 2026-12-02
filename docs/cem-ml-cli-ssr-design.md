@@ -311,9 +311,20 @@ produces the source page AST directly. It retains inert templates, HTML recovery
 semantics, namespaces, raw-text/RCData boundaries, import maps, `<base>`, and
 source ranges.
 
-The SSR compiler preserves page scripts as page content but does not execute
-them. In particular, the client module which installs `cem-elements` remains in
-the result for hydration.
+A trusted publishing host can preserve one external stylesheet link and one
+empty external module script in the document head. Use `page-stylesheet`
+and `page-bootstrap` with exact absolute URLs on the public page's origin.
+Authored relative references resolve against the public document base. A grant
+must match an authored resource of the same kind. SSR never fetches or
+executes these browser assets.
+
+If the bootstrap uses an authored import map, pass `page-importmap-sha256`
+with the lowercase hexadecimal SHA-256 digest of the trimmed raw script
+text. The single map must precede the bootstrap in the head. A missing or
+different map, unused grant, or changed asset URL stops publication. The host
+owns the granted asset responses and their browser dependency closures.
+These parameters apply to the page shell. CEM application resources continue
+to use the consuming application's own grant stack.
 
 ### 4.2 CEM-ML
 

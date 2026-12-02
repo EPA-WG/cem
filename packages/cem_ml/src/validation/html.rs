@@ -1046,7 +1046,50 @@ fn html_document_from_tokens(
     (Some(ast), diagnostics)
 }
 
+/// Direct, passive-to-the-server head asset candidates. The artifact ingress
+/// checks each URL against the publishing host's explicit grant.
+pub(crate) fn ssr_head_asset<'a>(
+    events: &[HtmlEventAst],
+    head: &std::ops::Range<usize>,
+    event: &'a HtmlEventAst,
+) -> Option<(&'static str, &'a str)> {
+    if event.kind != HtmlEventKind::StartElement || event.depth != 2
+        || event.namespace != HtmlNamespace::Html || event.recovered
+        || event.attributes.len() != 2
+        || event.attributes.iter().any(|attribute| attribute.duplicate)
+    {
+        return None;
+    }
+    if !head.contains(&event.index) {
+        return None;
+    }
+    let attribute = |name| html_attribute_value(&event.attributes, name);
+    match event.local_name.as_deref()? {
+        "link" if attribute("rel") == Some("stylesheet") => Some(("stylesheet", attribute("href")?)),
+        "script" if attribute("type") == Some("module") && !event.self_closing
+            && events.get(event.index + 1).is_some_and(|end| {
+                end.kind == HtmlEventKind::EndElement && end.depth == event.depth
+                    && end.local_name.as_deref() == Some("script") && !end.recovered
+            }) => Some(("module", attribute("src")?)),
+        _ => None,
+    }
+}
+
+pub(crate) fn ssr_head_content(events: &[HtmlEventAst]) -> std::ops::Range<usize> {
+    let Some(head) = events.iter().find(|event| {
+        event.kind == HtmlEventKind::StartElement && event.depth == 1
+            && event.namespace == HtmlNamespace::Html && event.local_name.as_deref() == Some("head")
+    }) else {
+        return 0..0;
+    };
+    let end = events[head.index + 1..].iter().find(|event| {
+        event.depth <= head.depth && matches!(event.kind, HtmlEventKind::StartElement | HtmlEventKind::EndElement)
+    });
+    head.index + 1..end.map_or(head.index + 1, |event| event.index)
+}
+
 fn apply_ssr_page_resource_policy(events: &[HtmlEventAst], facts: &mut Vec<HtmlFact>) {
+    let head = ssr_head_content(events);
     let mut bases = events.iter().filter(|event| {
         event.kind == HtmlEventKind::StartElement
             && event.namespace == HtmlNamespace::Html
@@ -1077,6 +1120,19 @@ fn apply_ssr_page_resource_policy(events: &[HtmlEventAst], facts: &mut Vec<HtmlF
                 "SSR accepts a single base element with only href in the document head",
                 Some("base".into()),
             );
+        }
+    }
+
+    if let Some(index) = facts.iter().position(|fact| fact.kind == HtmlFactKind::ScriptRejected) {
+        if let Some(event) = events.iter().find(|event| {
+            event.kind == HtmlEventKind::StartElement && event.namespace == HtmlNamespace::Html
+                && event.local_name.as_deref() == Some("script")
+                && html_script_is_executable(&event.attributes)
+                && ssr_head_asset(events, &head, event).is_none()
+        }) {
+            facts[index].source_range = Some(event.source_range);
+        } else {
+            facts.remove(index);
         }
     }
 
@@ -1114,7 +1170,8 @@ fn apply_ssr_page_resource_policy(events: &[HtmlEventAst], facts: &mut Vec<HtmlF
         } else {
             html_start_tag_requires_resource_policy(name, event.namespace, &event.attributes)
         };
-        Some(event.index) != admitted_base && !declaration_stub && (unmanaged || name == "base" && html)
+        Some(event.index) != admitted_base && !declaration_stub
+            && (unmanaged || name == "base" && html) && ssr_head_asset(events, &head, event).is_none()
     });
     if let Some(event) = violation {
         facts[index].source_range = Some(event.source_range);
@@ -1806,15 +1863,14 @@ fn html_script_is_executable(attributes: &[HtmlAttributeAst]) -> bool {
         return true;
     };
     let script_type = script_type.trim().to_ascii_lowercase();
-    !(script_type.is_empty()
-        || matches!(
-            script_type.as_str(),
-            "application/json"
-                | "application/ld+json"
-                | "importmap"
-                | "speculationrules"
-                | "text/plain"
-        ))
+    !matches!(
+        script_type.as_str(),
+        "application/json"
+            | "application/ld+json"
+            | "importmap"
+            | "speculationrules"
+            | "text/plain"
+    )
 }
 
 fn html_start_tag_requires_resource_policy(

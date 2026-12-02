@@ -881,11 +881,18 @@ through Phase 9 release governance.
       browsers and host types. The CLI refuses imports and URL-valued
       stylesheet assets without replacing published artifacts.
 
-- [ ] Verify the full hex-grid gallery. Establish an explicit SSR host
-      policy for its page stylesheet, bootstrap modules and deferred
-      images, including source bases and consuming app grants. Give each
-      example explicit access to the reusable grid and link declarations.
-      Finish verification against the
+- [x] Verify exact stylesheet, bootstrap and import-map publication grants
+      for an SSR page. The [browser fixture](../packages/cem_ql/tests/verify-ssr-hex-grid.mjs)
+      covers allowed and refused grants, light DOM and same-origin iframes
+      in Chromium and Firefox, and shared declarations and exact image
+      resolution grants in the nine-example client gallery.
+
+- [ ] Finish native SSR and hydration of the full hex-grid gallery. Add
+      deferred image admission under the consuming application's grant and
+      owning source base. The current CLI refuses active image URLs in the
+      sample templates. A passive-source probe also reaches native settlement
+      gaps in generated attributes and nested payload projection. Verify
+      server/client parity for all nine examples against the
       [full demo matrix](cem-ml-cli-ssr-design.md#15-acceptance-matrix).
 
 The native coordinator, readiness proof and named CLI exports are complete.

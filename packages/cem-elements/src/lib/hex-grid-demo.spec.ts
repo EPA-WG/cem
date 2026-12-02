@@ -34,7 +34,7 @@ const LOCAL_LOGOS = [
 describe('hex-grid demo source contract', () => {
     it('maps the local CEM-ML formatter before loading module scripts', () => {
         const importMapIndex = DEMO_SOURCE.indexOf('"@epa-wg/cem-ml/wasm"');
-        const moduleScriptIndex = DEMO_SOURCE.indexOf('<script type="module">');
+        const moduleScriptIndex = DEMO_SOURCE.indexOf('<script type="module" src="./hex-grid-bootstrap.js">');
         expect(importMapIndex).toBeGreaterThan(-1);
         expect(DEMO_SOURCE).toContain(
             '"@epa-wg/cem-ml/wasm": "../../cem-ml-npm/dist/wasm/browser/cem_ml.js"',
@@ -81,14 +81,17 @@ describe('hex-grid demo source contract', () => {
             IMAGE_BUTTON_LEGEND,
             ROW_LEGEND,
         ]);
-        expect(DEMO_SOURCE).toContain('<template>\n<cem-element tag="cem-hex-image-link">');
-        expect(DEMO_SOURCE).toContain('<cem-element tag="cem-hex-grid">');
+        const firstDemo = DEMO_SOURCE.indexOf('<cem-demo-element');
+        const sharedDeclarations = DEMO_SOURCE.slice(DEMO_SOURCE.indexOf('<body>'), firstDemo);
+        expect(sharedDeclarations).toContain('<cem-element tag="cem-hex-image-link" version="1.0.0">');
+        expect(sharedDeclarations).toContain('<cem-element tag="cem-hex-grid" version="1.0.0">');
+        expect(DEMO_SOURCE.match(/<cem-element tag="cem-hex-(?:grid|image-link)"/gu)).toHaveLength(2);
         expect(DEMO_SOURCE).not.toContain('data-testid=');
     });
 
     it('accepts semantic link-with-image payload and resolves both URL attributes', () => {
         expect(DEMO_SOURCE).toContain('{cem-module-url @slice=linkUrl @src="{$href}"}');
-        expect(DEMO_SOURCE).toContain('{cem-module-url @slice=imageUrl @src="{$src}"}');
+        expect(DEMO_SOURCE).toContain('{cem-module-url @slice=imageUrl @src="{$src}" @referrer="#hex-grid-image"}');
         expect(DEMO_SOURCE).toContain('@select=datadom.payload.nodes');
         expect(DEMO_SOURCE).toContain('@select="$link.children"');
         expect(DEMO_SOURCE).toContain('@href="{$link.attributes.href}"');
@@ -165,8 +168,8 @@ describe('hex-grid demo source contract', () => {
     });
 
     it('lets a wrapper DCE theme a projected grid through public properties', () => {
-        expect(DEMO_SOURCE).toContain('<cem-element tag="cem-themed-framework-grid">');
-        expect(DEMO_SOURCE).toContain('<template type="text/cem-ml">\n{style |```');
+        expect(DEMO_SOURCE).toContain('<cem-element tag="cem-themed-framework-grid" version="1.0.0">');
+        expect(DEMO_SOURCE).toContain('<template id="cem-themed-framework-grid" type="text/cem-ml">\n{style |```');
         expect(DEMO_SOURCE).toContain('{section @class=theme-frame');
         expect(DEMO_SOURCE).toContain('{cem:project-payload @select=datadom.payload.nodes | }');
         expect(DEMO_SOURCE).toContain('--hex-start: var(--cem-hex-background-start, #dbeafe)');
@@ -184,7 +187,7 @@ describe('hex-grid demo source contract', () => {
     });
 
     it('offers a wrapper-styled image-button presentation', () => {
-        expect(DEMO_SOURCE).toContain('<cem-element tag="cem-image-button-grid">');
+        expect(DEMO_SOURCE).toContain('<cem-element tag="cem-image-button-grid" version="1.0.0">');
         expect(DEMO_SOURCE).toContain('--label-shift: var(--cem-hex-label-shift, 220%)');
         expect(DEMO_SOURCE).toContain('filter: var(--cem-hex-link-filter, none)');
         expect(DEMO_SOURCE).toContain('filter: var(--cem-hex-link-hover-filter,');
