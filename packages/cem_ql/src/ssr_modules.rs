@@ -5,9 +5,10 @@ use crate::render::{
 use cem_ml::{
     content_cache::ContentHash,
     module_resolution::{
-        CemModuleUrlContext, CemModuleUrlFrame, CemModuleUrlReferrer,
+        CemModuleUrlContext, CemModuleUrlFrame, CemModuleUrlMapping, CemModuleUrlReferrer,
         CemModuleUrlResolutionPurpose, CemModuleUrlResolutionRequest, CemModuleUrlResolver,
-        CemResolutionContextHandle, CemScopedModuleUrlResolver,
+        CemModuleUrlScopedMap, CemModuleUrlSpecifierMap, CemResolutionContextHandle,
+        CemScopedModuleUrlResolver,
     },
     resolver::ssr_resource_url,
     transform_template::{
@@ -23,12 +24,80 @@ pub(crate) const MAX_CLOSURE_BYTES: usize = 1024 * 1024;
 pub(crate) const MAX_MODULES: usize = 64;
 const MAX_DEPTH: usize = 8;
 
+pub(crate) const DOCUMENT_MAP_ATTRIBUTE: &str = "data-cem-ssr-document-map";
+pub(crate) const DOCUMENT_MAP_INPUT: &str = "cem-ssr:document-import-map";
+
+#[derive(Default, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct ImportMap {
+    imports: BTreeMap<String, Option<String>>,
+    scopes: BTreeMap<String, BTreeMap<String, Option<String>>>,
+}
+
+pub(crate) fn document_map(source: &[u8], base: &str) -> Result<CemModuleUrlFrame, String> {
+    if source.len() > MAX_MODULE_BYTES {
+        return Err("SSR document import map exceeds its byte limit".into());
+    }
+    let map: ImportMap = serde_json::from_slice(source)
+        .map_err(|_| "SSR document import map requires a JSON imports/scopes object")?;
+    let base_url = url::Url::parse(base).map_err(|_| "Invalid SSR document import map base")?;
+    let entries = |imports: BTreeMap<String, Option<String>>| {
+        let mut normalized_imports = BTreeMap::new();
+        for (key, target) in imports {
+            let specifier = key.trim();
+            if specifier.is_empty() {
+                return Err("Empty SSR document import map key");
+            }
+            let normalized = if specifier.starts_with(['/', '?', '#'])
+                || specifier.starts_with("./")
+                || specifier.starts_with("../")
+                || url::Url::parse(specifier).is_ok()
+            {
+                base_url
+                    .join(specifier)
+                    .map_err(|_| "Invalid SSR import map key")?
+                    .to_string()
+            } else {
+                specifier.to_owned()
+            };
+            let mapping =
+                target.map_or_else(CemModuleUrlMapping::blocked, CemModuleUrlMapping::target);
+            if normalized_imports.insert(normalized, mapping).is_some() {
+                return Err("Conflicting SSR document import map keys");
+            }
+        }
+        Ok::<_, &str>(CemModuleUrlSpecifierMap {
+            imports: normalized_imports,
+            resources: BTreeMap::new(),
+        })
+    };
+    let mut frame = CemModuleUrlFrame::new("document-import-map", base);
+    frame.specifiers = entries(map.imports)?;
+    for (scope, imports) in map.scopes {
+        let prefix = base_url
+            .join(&scope)
+            .map_err(|_| "Invalid SSR import map scope")?
+            .to_string();
+        if frame.scopes.iter().any(|scope| scope.prefix == prefix) {
+            return Err("Conflicting SSR document import map scopes".into());
+        }
+        frame.scopes.push(CemModuleUrlScopedMap {
+            prefix,
+            specifiers: entries(imports)?,
+        });
+    }
+    Ok(frame)
+}
+
 pub(crate) type ReadModule<'a> = dyn FnMut(&str) -> Result<String, String> + 'a;
+pub(crate) type DocumentFrame<'a> =
+    Result<Option<&'a CemModuleUrlFrame>, &'a [cem_ml::diagnostics::Diagnostic]>;
 
 pub(crate) fn compile(
     source: &str,
     root: &str,
     options: &CompileTemplateOptions,
+    document_frame: Option<&CemModuleUrlFrame>,
     read: &mut ReadModule<'_>,
 ) -> Result<TemplateArtifact, String> {
     let mut imports = Imports {
@@ -38,7 +107,13 @@ pub(crate) fn compile(
         active: vec![root.to_owned()],
         remaining: MAX_CLOSURE_BYTES,
     };
-    imports.visit(source, root, &[], MAX_DEPTH)?;
+    imports.visit(
+        source,
+        root,
+        document_frame.cloned().as_slice(),
+        0,
+        MAX_DEPTH,
+    )?;
     if imports.modules.is_empty() {
         return Ok(render::compile_template(source, options));
     }
@@ -67,6 +142,7 @@ impl Imports<'_, '_> {
         source: &str,
         uri: &str,
         parents: &[CemModuleUrlFrame],
+        depth: usize,
         limit: usize,
     ) -> Result<(), String> {
         let parsed =
@@ -90,7 +166,7 @@ impl Imports<'_, '_> {
             return Ok(());
         }
         let limit = limit.min(options.limits.max_import_depth as usize);
-        if parents.len() >= limit {
+        if depth >= limit {
             return Err("SSR template import depth exceeded".into());
         }
         let compiled = render::compile_template(
@@ -185,14 +261,14 @@ impl Imports<'_, '_> {
             // Count each edge, including aliases to the same source.
             self.modules.push(TemplateModuleSource {
                 alias: import.alias,
-                parent_uri: (!parents.is_empty()).then(|| uri.into()),
+                parent_uri: (depth != 0).then(|| uri.into()),
                 uri: url.clone(),
                 content_hash: ContentHash::from_blake3(imported.as_bytes()).header_value(),
                 source: imported.clone(),
             });
             if fresh {
                 self.active.push(url.clone());
-                self.visit(&imported, &url, &frames, limit)?;
+                self.visit(&imported, &url, &frames, depth + 1, limit)?;
                 self.active.pop();
             }
         }

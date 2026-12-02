@@ -139,7 +139,14 @@ struct PageResources {
     stale: AtomicBool,
     declarations: BTreeMap<String, Arc<CoordinatedStylesheets>>,
     inputs: BTreeMap<String, ResourceInput>,
+    document_map: Result<Option<DocumentMap>, Vec<Diagnostic>>,
 }
+struct DocumentMap {
+    frame: cem_ml::module_resolution::CemModuleUrlFrame,
+    hash: String,
+    bytes: usize,
+}
+
 #[derive(Clone, PartialEq, Eq, serde::Serialize)]
 struct ResourceInput {
     resolved_uri: String,
@@ -179,6 +186,7 @@ fn prepare_module_definition(
     page: &CemSsrPageArtifact,
     elements: &RetainedElementImport,
     declaration: AstNodeId,
+    stylesheet_coordination: bool,
     control: &OperationControl,
     read: &mut SsrResourceReader<'_>,
     resources: &mut PageResources,
@@ -187,6 +195,8 @@ fn prepare_module_definition(
     use crate::{ssr_browser_resources::SourceReceipt, ssr_modules::{MAX_CLOSURE_BYTES, MAX_MODULE_BYTES, MAX_MODULES, MODULE_TYPE}};
     use cem_ml::resolver::{ResolveDirection, ResolvePurpose, ResolveRequest};
     let origin = elements.tree.node_source_map(declaration);
+    let page_map = resources.document_map.as_ref();
+    let document_map_bytes = page_map.ok().and_then(Option::as_ref).map_or(0, |map| map.bytes);
     let mut receipts = Vec::new();
     let mut memory = Vec::new();
     let mut load = |url: &str| {
@@ -221,7 +231,7 @@ fn prepare_module_definition(
         if !resources.inputs.contains_key(url) {
             let admitted = resources.inputs.values().filter_map(|input| input.module_bytes);
             if admitted.clone().count() >= MAX_MODULES
-                || admitted.sum::<usize>() + text.len() > MAX_CLOSURE_BYTES
+                || admitted.sum::<usize>() + text.len() + document_map_bytes > MAX_CLOSURE_BYTES
             {
                 return Err("SSR page template dependencies exceed browser admission bounds".into());
             }
@@ -236,10 +246,16 @@ fn prepare_module_definition(
         receipts.push(SourceReceipt::new(url, MODULE_TYPE, text.len(), &hash));
         Ok(text)
     };
-    let mut definition = compile_inline_definition(page, elements, declaration, control, true, Some(&mut load))?;
+    let frame = page_map.map(|map| map.as_ref().map(|map| &map.frame)).map_err(Vec::as_slice);
+    let mut definition = compile_inline_definition(
+        page, elements, declaration, control, stylesheet_coordination, Some((&mut load, frame)),
+    )?;
     if serde_json::to_vec(&receipts).map_or(true, |raw| raw.len() > 64 * 1024) {
         return Err(problem(page, Some(&elements.tree), Some(declaration),
             "cem.ssr.template_import", "SSR template receipt exceeds browser admission bounds"));
+    }
+    if !receipts.is_empty() {
+        definition.document_map_hash = page_map.ok().and_then(Option::as_ref).map(|map| map.hash.clone());
     }
     definition.module_receipts = receipts;
     Ok(definition)
@@ -530,6 +546,7 @@ fn prepare_resources(
         stale: AtomicBool::new(false),
         declarations: BTreeMap::new(),
         inputs: BTreeMap::new(),
+        document_map: Ok(None),
     })
 }
 fn prepare_inline_page_mode(
@@ -629,6 +646,9 @@ fn prepare_inline_page_mode(
         .retain_native_resource(Arc::new(arena))
         .map_err(|_| fail("cem.ssr.page_bounds", "Native page arena retention refused"))?;
     let tree = &elements.tree;
+    if let Some(resources) = resources.as_mut() {
+        resources.document_map = read_document_map(&page, &elements, control);
+    }
     let mut pending = vec![0];
     let mut definitions = BTreeMap::new();
     let mut registry_owner = None;
@@ -682,26 +702,11 @@ fn prepare_inline_page_mode(
                         "External declaration resource budget exhausted",
                     ));
                 }
-                let remaining = page.policy().max_total_bytes - usage.total_bytes;
-                let definition = external_declaration::read_definition(
-                    &page, tree, id, &src, read, remaining, control,
-                )?;
-                let lease = definition.external.as_ref().unwrap();
-                if resources
-                    .inputs
-                    .insert(lease.uri().into(), lease.input.clone())
-                    .is_some()
-                {
-                    return Err(fail(
-                        "cem.ssr.declaration_identity_conflict",
-                        "External declaration URLs must be unique in the page registry",
-                    ));
-                }
-                usage.resources += 1;
-                usage.total_bytes += lease.bytes() as u64;
-                definition
+                external_declaration::read_definition(
+                    &page, tree, id, &src, read, resources, &mut usage, control,
+                )?
             } else if let (Some(resources), Some(read)) = (resources.as_mut(), read.as_deref_mut()) {
-                prepare_module_definition(&page, &elements, id, control, read, resources, &mut usage)?
+                prepare_module_definition(&page, &elements, id, true, control, read, resources, &mut usage)?
             } else {
                 compile_inline_definition(&page, &elements, id, control, resources.is_some(), None)?
             };
@@ -1493,9 +1498,11 @@ impl InlinePageCoordinator {
             definition.declaration = application
                 .output_for_source(definition.declaration)
                 .ok_or_else(missing)?;
-            definition.template = application
-                .output_for_source(definition.template)
-                .ok_or_else(missing)?;
+            if definition.external.is_none() {
+                definition.template = application
+                    .output_for_source(definition.template)
+                    .ok_or_else(missing)?;
+            }
         }
         if let Some(owner) = self.registry_owner {
             self.registry_owner = Some(application.output_for_source(owner).ok_or_else(missing)?);
@@ -1609,6 +1616,43 @@ impl InlinePageCoordinator {
         })
     }
 }
+fn read_document_map(
+    page: &CemSsrPageArtifact,
+    elements: &RetainedElementImport,
+    control: &OperationControl,
+) -> Result<Option<DocumentMap>, Vec<Diagnostic>> {
+    let tree = &elements.tree;
+    let mut found = None;
+    let mut pending = vec![0];
+    while let Some(id) = pending.pop() {
+        check(page, control)?;
+        if html(tree, id, "template") {
+            continue;
+        }
+        let node = tree.node(id).unwrap();
+        if html(tree, id, "script") && attr(tree, id, "type").as_deref() == Some("importmap") {
+            let fail = |message: &str| problem(page, Some(tree), Some(id), "cem.ssr.document_import_map", message);
+            if found.is_some() || node.attributes.len() != 1
+                || !tree.source_parent(id).is_some_and(|parent| html(tree, parent, "head"))
+            {
+                return Err(fail("SSR requires one inline import map directly in the document head"));
+            }
+            let text = tree.text_fragments(id).ok_or_else(|| fail("Missing document import map"))?
+                .collect::<String>()
+                .replace("\r\n", "\n").replace('\r', "\n");
+            let frame = crate::ssr_modules::document_map(text.as_bytes(), &page.route().document_base_url)
+                .map_err(|error| fail(&error))?;
+            found = Some(DocumentMap {
+                frame,
+                hash: ContentHash::from_blake3(text.as_bytes()).hex,
+                bytes: text.len(),
+            });
+        }
+        pending.extend(node.children.iter().rev().copied());
+    }
+    Ok(found)
+}
+
 fn is_application_boundary_markup(tree: &RetainedCemTree, id: AstNodeId) -> bool {
     html(tree, id, "cem-application")
         || (html(tree, id, "browser-policy")

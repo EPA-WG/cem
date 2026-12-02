@@ -47,7 +47,10 @@ const resourceServer = serve(async (url, request, response) => {
         response.writeHead(404).end();
         return;
     }
-    response.writeHead(200, { 'Content-Type': 'text/cem-ml', 'Access-Control-Allow-Origin': pageOrigin }).end(body);
+    response.writeHead(200, {
+        'Content-Type': url.pathname.endsWith('.html') ? 'text/html' : 'text/cem-ml',
+        'Access-Control-Allow-Origin': pageOrigin,
+    }).end(body);
 });
 
 function transform(origin, readMap = false) {
@@ -58,22 +61,36 @@ function transform(origin, readMap = false) {
     return result;
 }
 
-async function observe(browser, url, grants, mode) {
+async function observe(browser, url, grants, mode, iframe = false) {
     const page = await browser.newPage();
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     try {
-        await page.goto(url);
-        const observation = await page.evaluate(async ({ grants, mode }) => {
+        await page.goto(iframe ? new URL('/frame/', url).href : url);
+        const target = iframe ? page.frames().find(frame => frame.url() === url) : page;
+        assert.ok(target, 'The same-origin fixture frame loaded');
+        const observation = await target.evaluate(async ({ grants, mode }) => {
             const { CemElementRuntime } = await import('/packages/cem-elements/dist/lib/cem-elements.js');
             const outer = document.querySelector('x-module-outer');
             const originalChild = outer.querySelector('x-module-inner');
             const originalOutput = originalChild?.querySelector('article');
             const content = originalOutput?.outerHTML;
+            const form = originalOutput?.querySelector('form');
+            const input = form?.querySelector('input');
+            if (mode === 'stateful' && input) {
+                input.value = 'Edited before hydration';
+                input.focus();
+                input.setSelectionRange(1, 5);
+            }
             const markers = [...outer.querySelectorAll('template[data-cem-ssr-profile]')];
+            const mutations = [];
+            const observer = new MutationObserver(records => mutations.push(...records));
+            observer.observe(outer, { childList: true, characterData: true, subtree: true });
             const runtime = new CemElementRuntime({
                 ssrCrossOriginReads: grants,
-                processingWorkerFactory: () => { throw new Error('Use main-thread runtime'); },
+                ...(mode !== 'stateful' && {
+                    processingWorkerFactory: () => { throw new Error('Use main-thread runtime'); },
+                }),
             });
             runtime.install(window);
             for (const declaration of document.querySelectorAll('cem-element')) {
@@ -84,13 +101,34 @@ async function observe(browser, url, grants, mode) {
             if (mode === 'client' && !child) throw new Error(JSON.stringify(runtime.diagnosticsFor(outer)));
             if (child) await runtime.whenRenderSettled(child);
             const article = child?.querySelector('article');
+            const snapshot = mode === 'stateful' && markers.every(node => !node.hasAttribute('data-cem-ssr-profile'))
+                ? runtime.readInstanceSnapshot(child) : undefined;
+            const initialMutations = [...mutations, ...observer.takeRecords()].map(record => record.target.nodeName);
+            observer.disconnect();
+            const focusRetained = document.activeElement === input && input?.selectionStart === 1 && input?.selectionEnd === 5;
+            let updated;
+            if (snapshot && input) {
+                input.value = 'Edited after hydration';
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                await runtime.whenRenderSettled(child);
+                updated = article.querySelector('p')?.textContent;
+            }
             return {
                 text: [...(article?.querySelectorAll('strong') ?? [])].map(node => node.textContent),
                 retained: !!originalOutput && originalChild === child && originalOutput === article,
                 unchanged: article?.outerHTML === content,
                 markers: markers.map(node => node.hasAttribute('data-cem-ssr-profile')),
-                diagnostics: [...runtime.diagnosticsFor(outer), ...runtime.diagnosticsFor(child ?? outer)]
+                diagnostics: [...runtime.diagnosticsFor(outer), ...runtime.diagnosticsFor(child ?? outer),
+                    ...[...document.querySelectorAll('cem-element')].flatMap(node => runtime.diagnosticsFor(node))]
                     .map(({ code, message }) => [code, message]),
+                ...(mode === 'stateful' && {
+                    focus: focusRetained,
+                    updated,
+                    initialMutations,
+                    inputRetained: input === article?.querySelector('input'),
+                    slice: snapshot?.slices?.message,
+                    formValue: snapshot?.formData?.profile?.message,
+                }),
             };
         }, { grants, mode });
         assert.deepEqual(pageErrors, []);
@@ -116,6 +154,20 @@ try {
         await writeFile(file, text);
         sources.set(url, text);
     }
+    const externalPath = '/external/child.html';
+    const relativeModule = '/external/relative.cemt';
+    const externalSource = '<cem-element tag="x-module-inner" version="1.2.3">'
+        + '<template id="x-module-inner" type="text/cem-ml">'
+        + '{module | {import @as=value @src="./relative.cemt"}{import @as=page @src=page-value}{slice @name=message | Ready}{body |'
+        + '{article | {call @from=value @template=get}{call @from=page @template=get}{p | {$ message}}'
+        + '{form @id=module-form @name=profile | {input @name=message @value=Ready @slice=message @slice-event=input}}}}}'
+        + '</template></cem-element>';
+    const relativeSource = '{module | {template @name=get @visibility=public | {body | {strong | Relative}}}}';
+    await mkdir(path.join(temp, 'mirror', 'external'), { recursive: true });
+    for (const [url, text] of [[externalPath, externalSource], [relativeModule, relativeSource]]) {
+        await writeFile(path.join(temp, 'mirror', url.slice(1)), text);
+        sources.set(url, text);
+    }
     const body = '<cem-element tag="x-module-outer" version="1.2.3">'
         + '<template id="x-module-outer" type="text/cem-ml">{section | {x-module-inner}}</template>'
         + '</cem-element><cem-element tag="x-module-inner" version="1.2.3">'
@@ -125,6 +177,11 @@ try {
         + '{body | {article | {call @from=leaf @template=get}{call @from=entry @template=get}}}}'
         + '</template></cem-element><x-module-outer></x-module-outer>';
     const authored = `<!doctype html><html><head><title>Scoped modules</title></head><body>${body}</body></html>`;
+    const documentMap = JSON.stringify({
+        imports: { 'page-value': resourceOrigin + '/outer.cemt' },
+        scopes: { [resourceOrigin + '/external/']: { 'page-value': resourceOrigin + '/nested/value.cemt' } },
+    });
+    const mapScript = `<script type="importmap">${documentMap}</script>`;
     await writeFile(path.join(temp, 'page.html'), authored);
     const params = {
         'page-url': `${pageOrigin}/published/`,
@@ -155,6 +212,22 @@ try {
     assert.equal(await readFile(path.join(temp, 'ready.json'), 'utf8'), ready);
     assert.deepEqual(resourceReads, []);
 
+    const externalAuthored = authored.slice(0, authored.indexOf('<cem-element tag="x-module-inner"')).replace('</head>', mapScript + '</head>')
+        + `<cem-element tag="x-module-inner" version="1.2.3" src="${resourceOrigin}${externalPath}#x-module-inner"></cem-element>`
+        + '<x-module-outer></x-module-outer></body></html>';
+    await writeFile(path.join(temp, 'page.html'), externalAuthored);
+    const externalBuild = transform(resourceOrigin, true);
+    assert.equal(externalBuild.status, 0, externalBuild.stderr);
+    const externalOutput = await readFile(path.join(temp, 'out.html'), 'utf8');
+    assert.equal(JSON.parse(await readFile(path.join(temp, 'ready.json'), 'utf8')).usage.resources, 3);
+    assert.match(externalOutput, /<strong>Relative<\/strong>/u);
+    assert.match(externalOutput, /data-cem-ssr-declaration=/u);
+    assert.match(externalOutput, /data-cem-ssr-modules=/u);
+    assert.match(externalOutput, /data-cem-ssr-document-map="[0-9a-f]{64}"/u);
+    assert.ok(externalOutput.includes(mapScript));
+    assert.match(externalOutput, /<strong>Inner<\/strong>/u);
+    pages.set('/external-group/', externalOutput);
+    pages.set('/frame/', '<!doctype html><iframe src="/external-group/"></iframe>');
     pages.set('/published/', output);
     pages.set('/client/', authored);
     const grants = Object.keys(modules).map(url => ({
@@ -191,7 +264,40 @@ try {
                 assert.deepEqual(resourceReads.map(entry => entry.path), expectedReads);
                 assert.ok(resourceReads.every(entry => entry.cookie === undefined));
             }
-            console.log(`${engine.name()} ${browser.version()}: nested scoped imports match client render, stale/ungranted modules refuse hydration`);
+            const externalGrants = [
+                { documentOrigin: pageOrigin, url: resourceOrigin + externalPath, contentType: 'text/html' },
+                { documentOrigin: pageOrigin, url: resourceOrigin + relativeModule, contentType: 'text/cem-ml' },
+                { documentOrigin: pageOrigin, url: resourceOrigin + '/nested/value.cemt', contentType: 'text/cem-ml' },
+            ];
+            for (const iframe of [false, true]) {
+                resourceReads.length = 0;
+                const externalGroup = await observe(browser, pageOrigin + '/external-group/', externalGrants, 'stateful', iframe);
+                assert.deepEqual(externalGroup.diagnostics, [], JSON.stringify(externalGroup));
+                assert.deepEqual(externalGroup.markers, [false, false]);
+                assert.deepEqual(externalGroup.text, ['Relative', 'Inner']);
+                assert.ok(externalGroup.retained && externalGroup.inputRetained && externalGroup.focus);
+                assert.deepEqual(externalGroup.initialMutations, []);
+                assert.equal(externalGroup.slice, 'Ready');
+                assert.equal(externalGroup.formValue, 'Edited before hydration');
+                assert.equal(externalGroup.updated, 'Edited after hydration', JSON.stringify(externalGroup));
+                assert.deepEqual(resourceReads.map(entry => entry.path), [externalPath, relativeModule, '/nested/value.cemt']);
+                for (const scenario of ['stale', 'ungranted', 'changed-map']) {
+                    if (scenario === 'stale') sources.set(relativeModule, relativeSource.replace('Relative', 'Modified'));
+                    if (scenario === 'changed-map') pages.set('/external-group/',
+                        externalOutput.replace(mapScript, mapScript.replace('/nested/value.cemt', '/outer.cemt')));
+                    resourceReads.length = 0;
+                    const refused = await observe(browser, pageOrigin + '/external-group/',
+                        scenario === 'ungranted' ? externalGrants.slice(0, 1) : externalGrants, 'hydrate', iframe);
+                    sources.set(relativeModule, relativeSource);
+                    pages.set('/external-group/', externalOutput);
+                    assert.deepEqual(refused.markers, [true, true], JSON.stringify(refused));
+                    assert.ok(refused.retained && refused.unchanged);
+                    assert.ok(refused.diagnostics.some(([code]) => code === 'cem-element.hydration_native_refused'));
+                    assert.deepEqual(resourceReads.map(entry => entry.path),
+                        scenario === 'stale' ? [externalPath, relativeModule] : [externalPath]);
+                }
+            }
+            console.log(`${engine.name()} ${browser.version()}: scoped imports and external stateful roots hydrate in place; stale maps and ungranted dependencies are refused`);
         } finally {
             await browser.close();
         }

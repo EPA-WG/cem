@@ -75,6 +75,7 @@ pub(crate) fn definition(
         shared_scope: None,
         stylesheet_coordination: false,
         external: None,
+        document_map_hash: None,
         module_receipts: vec![],
     })
 }

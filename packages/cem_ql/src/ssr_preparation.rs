@@ -375,7 +375,7 @@ fn compile_source(
     template: AstNodeId,
     stylesheet_coordination: bool,
     control: &OperationControl,
-    modules: Option<&mut crate::ssr_modules::ReadModule<'_>>,
+    modules: Option<(&mut crate::ssr_modules::ReadModule<'_>, crate::ssr_modules::DocumentFrame<'_>)>,
 ) -> Result<Arc<RetainedTemplate>, Vec<Diagnostic>> {
     let tree = &elements.tree;
     let source = elements.inline_cem_template_source(template).map_err(|_| {
@@ -413,8 +413,16 @@ fn compile_source(
         let fail = |error: &str| problem(
             page, Some(tree), Some(template), "cem.ssr.template_import", error,
         );
-        let read = modules.ok_or_else(|| fail("External CEMT imports require a bounded SSR reader"))?;
-        crate::ssr_modules::compile(source.text(), &page.route().document_base_url, &options, read)
+        let (read, document_frame) = modules.ok_or_else(|| fail("External CEMT imports require a bounded SSR reader"))?;
+        let document_frame = document_frame.map_err(<[_]>::to_vec)?;
+        let base = tree.base_uri().unwrap_or_else(|| {
+            if cem_ml::resolver::ssr_resource_url(tree.source_uri()).is_ok() {
+                tree.source_uri()
+            } else {
+                &page.route().document_base_url
+            }
+        });
+        crate::ssr_modules::compile(source.text(), base, &options, document_frame, read)
             .map_err(|error| fail(&error))?
     } else {
         crate::render::compile_template_with_source_map(source.text(), &options, &|range| {
@@ -469,6 +477,7 @@ pub(crate) struct InlineDefinition {
     pub shared_scope: Option<String>,
     pub stylesheet_coordination: bool,
     pub external: Option<Arc<super::ssr_page::ExternalDeclarationLease>>,
+    pub document_map_hash: Option<String>,
     pub module_receipts: Vec<crate::ssr_browser_resources::SourceReceipt>,
 }
 pub(crate) fn compile_inline_definition(
@@ -477,7 +486,7 @@ pub(crate) fn compile_inline_definition(
     declaration: AstNodeId,
     control: &OperationControl,
     stylesheet_coordination: bool,
-    modules: Option<&mut crate::ssr_modules::ReadModule<'_>>,
+    modules: Option<(&mut crate::ssr_modules::ReadModule<'_>, crate::ssr_modules::DocumentFrame<'_>)>,
 ) -> Result<InlineDefinition, Vec<Diagnostic>> {
     let header = declaration_header(
         elements,
@@ -504,6 +513,7 @@ pub(crate) fn compile_inline_definition(
         shared_scope: header.root.get("scope").cloned(),
         stylesheet_coordination,
         external: None,
+        document_map_hash: None,
         module_receipts: vec![],
     })
 }

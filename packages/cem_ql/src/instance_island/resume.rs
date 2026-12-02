@@ -287,6 +287,7 @@ fn verify_template_modules(
     base: &str,
     raw: &str,
     options: &CompileTemplateOptions,
+    document_frame: Option<&cem_ml::module_resolution::CemModuleUrlFrame>,
     reads: &BTreeMap<String, Vec<u8>>,
     used: &mut BTreeSet<String>,
 ) -> Result<crate::render::TemplateArtifact, String> {
@@ -305,7 +306,7 @@ fn verify_template_modules(
             return Err(fail());
         }
     }
-    let artifact = ssr_modules::compile(source, base, options, &mut |url| {
+    let artifact = ssr_modules::compile(source, base, options, document_frame, &mut |url| {
         let receipt = receipts.remove(url).ok_or_else(fail)?;
         let bytes = reads.get(url).ok_or_else(fail)?;
         receipt.check_bytes(bytes, MODULE_TYPE, MAX_MODULE_BYTES)?;
@@ -614,13 +615,28 @@ impl Group<'_> {
             source_uri: Some("cem-resume:declaration".into()),
             ..Default::default()
         };
-        let manifest = declaration.map(island::attrs).transpose()?
-            .and_then(|attributes| attributes.get(crate::ssr_modules::MODULES_ATTRIBUTE).cloned());
-        let artifact = if let Some(raw) = manifest.as_deref() {
+        let declaration_attributes = declaration.map(island::attrs).transpose()?.unwrap_or_default();
+        let manifest = declaration_attributes.get(crate::ssr_modules::MODULES_ATTRIBUTE);
+        let artifact = if let Some(raw) = manifest {
             let node = crate::eval::retained_cem_node(host).ok_or_else(fail)?;
             let owner = node.owner();
-            let base = owner.base_uri().ok_or_else(fail)?;
-            verify_template_modules(source, base, raw, &options, &self.module_reads, &mut self.used_modules)?
+            let declaration_source = declaration_attributes.get(crate::ssr_browser_resources::DECLARATION_ATTRIBUTE)
+                .map(|raw| serde_json::from_str::<SourceReceipt>(raw).map_err(|_| fail()))
+                .transpose()?;
+            let document_base = owner.base_uri().ok_or_else(fail)?;
+            let base = declaration_source.as_ref().map_or(document_base, |receipt| receipt.url.as_str());
+            let document_frame = declaration_attributes.get(crate::ssr_modules::DOCUMENT_MAP_ATTRIBUTE)
+                .map(|hash| {
+                    use crate::ssr_modules::{document_map, DOCUMENT_MAP_INPUT};
+                    let bytes = self.module_reads.get(DOCUMENT_MAP_INPUT).ok_or_else(fail)?;
+                    if cem_ml::content_cache::ContentHash::from_blake3(bytes).hex != *hash {
+                        return Err(fail());
+                    }
+                    self.used_modules.insert(DOCUMENT_MAP_INPUT.into());
+                    document_map(bytes, document_base)
+                }).transpose()?;
+            verify_template_modules(source, base, raw, &options, document_frame.as_ref(),
+                &self.module_reads, &mut self.used_modules)?
         } else {
             if crate::declaration_artifact::has_external_template_imports(source, "cem-resume:declaration") {
                 return Err("cem.ssr.resume_template_import_receipt_missing".into());

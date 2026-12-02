@@ -17,15 +17,25 @@ CPU accounting. The packaged `ssr:render-page` builtin connects native CLI
 Browser adoption supports standalone and nested participants in the bounded
 profile described in the lifecycle contract. It covers passive HTML, SVG and
 MathML, inert CEM source payloads and verified declaration and instance
-stylesheets. Groups with compatible inline declarations and HTML payloads can
+stylesheets. Groups with compatible declarations and HTML payloads can
 also hydrate declaration-owned scalar slices and local native forms. The CLI
 can load external CSS imports through explicit public-URL read maps or pinned
 network grants. HTML, explicit CEM-ML pages and opted-in `.cem.md` converge on
 the native page owner. A mixed config graph can use the packaged template by
 its reserved URI and publish HTML, reports and source maps in one CLI
-transaction. Inline declarations can use bounded static CEMT imports with scoped
-module maps. External map documents, module closures on external declarations,
-general component participants and the `ssr` shorthand remain future work.
+transaction. Inline and external declarations can use bounded static CEMT imports with
+scoped module maps. The native profile admits one authored inline
+`<script type="importmap">` directly in the document head when compiling
+external CEMT imports. The document base resolves its keys, scopes and targets.
+An external declaration's verified public URL supplies its template referrer
+and relative import base. Template-owned maps remain in the same resolution
+stack as the document map.
+
+Browser proof hashes the live import map, checks the exact permitted responses,
+and passes those bytes to native admission. Stateful groups build their patch
+baselines from the verified imports and retain the artifacts only after the
+whole group matches. External map documents and the `ssr` shorthand remain
+open.
 
 **Applies to:** `cem-ml`, CEMT transform graphs, `cem-elements`, Edge/SSR
 hosts, browser hydration, HTML/CEM-ML/Markdown page sources, and repository demo

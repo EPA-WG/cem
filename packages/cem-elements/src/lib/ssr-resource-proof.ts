@@ -3,6 +3,8 @@ import type { applicationNetworkLease } from './application-resources.js';
 // Transport for candidate SSR resource receipts. Native code verifies bytes.
 export const SSR_DECLARATION_RECEIPT = 'data-cem-ssr-declaration';
 export const SSR_PAYLOAD_RECEIPT = 'data-cem-ssr-payload';
+export const SSR_DOCUMENT_MAP_HASH = 'data-cem-ssr-document-map';
+export const SSR_DOCUMENT_MAP_INPUT = 'cem-ssr:document-import-map';
 export const SSR_MODULES_RECEIPT = 'data-cem-ssr-modules';
 export const SSR_STYLESHEETS_RECEIPT = 'data-cem-ssr-stylesheets';
 

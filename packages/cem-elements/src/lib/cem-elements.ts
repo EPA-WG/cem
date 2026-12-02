@@ -118,7 +118,7 @@ import {
 } from './legacy-xslt/template-language.js';
 import { collectSsrStylesheetReceipts, compileSsrCrossOriginReads, fetchSsrSource, readSsrModuleReceipts, readSsrSourceReceipt,
     type CemSsrCrossOriginReadGrant, type SsrNetworkLease,
-    SSR_DECLARATION_RECEIPT, SSR_PAYLOAD_RECEIPT, SSR_MODULES_RECEIPT, SSR_STYLESHEETS_RECEIPT, SSR_STYLESHEET_RESOURCE_TYPES } from './ssr-resource-proof.js';
+    SSR_DECLARATION_RECEIPT, SSR_PAYLOAD_RECEIPT, SSR_MODULES_RECEIPT, SSR_DOCUMENT_MAP_HASH, SSR_DOCUMENT_MAP_INPUT, SSR_STYLESHEETS_RECEIPT, SSR_STYLESHEET_RESOURCE_TYPES } from './ssr-resource-proof.js';
 import { analyzeExternalDeclarationSourceFormat } from './external-declaration-source.js';
 import {
     CemDeclarationScopeError,
@@ -4471,8 +4471,7 @@ export class CemElementRuntime {
                         || this.initializedInstances.has(host) || directDataIslands(host).length !== 1
                         || host.firstElementChild !== memberIsland || declaration.mode !== 'cem-ml'
                         || declaration.cemMlSource === null || declaration.behavior || declaration.pinnedDeclaration || declaration.payloadContract
-                        || declaration.linkBaseUrl
-                        || (members.size > 1 && declaration.sourceRef?.kind !== 'inline')) {
+                        || declaration.linkBaseUrl) {
                         throw new Error('cem.ssr.resume_profile_unsupported');
                     }
                     const element = declaration.declarationElement;
@@ -4522,7 +4521,11 @@ export class CemElementRuntime {
                     }
                     return leases;
                 };
-                const proofCurrent = () => { for (const scope of proofScopes.values()) scope.current(); };
+                let verifyDocumentMap: (() => void) | undefined;
+                const proofCurrent = () => {
+                    for (const scope of proofScopes.values()) scope.current();
+                    verifyDocumentMap?.();
+                };
                 const cssConsumers = new Map<string, Set<HTMLElement>>();
                 for (const { host, island: memberIsland, declaration } of participants) {
                     const verified = this.verifiedSsrDeclarations.get(declaration.declarationElement);
@@ -4547,11 +4550,11 @@ export class CemElementRuntime {
                 const moduleConsumers = new Map<CompiledDeclaration, HTMLElement[]>();
                 for (const { host, declaration } of participants) {
                     if (!declaration.declarationElement.hasAttribute(SSR_MODULES_RECEIPT)) continue;
-                    if (declaration.sourceRef?.kind !== 'inline') throw new Error('cem.ssr.resume_template_import_profile');
                     if (!moduleConsumers.has(declaration)) moduleConsumers.set(declaration, []);
                     moduleConsumers.get(declaration)!.push(host);
                 }
                 const moduleReads = new Map<string, Uint8Array>();
+                const moduleClosures = new Map<CompiledDeclaration, CemMlTemplateModuleClosure>();
                 let moduleBytes = 0;
                 const cssReads: [string, Uint8Array, true?][] = [];
                 if (cssProofs.length && !this.retainedStylesheets) throw new Error('cem.ssr.resume_stylesheets');
@@ -4560,8 +4563,38 @@ export class CemElementRuntime {
                     const element = declaration.declarationElement;
                     const receipts = readSsrModuleReceipts(element.getAttribute(SSR_MODULES_RECEIPT)!);
                     const support = this.renderSupport(declaration.declarationScope);
+                    const expectedMap = element.getAttribute(SSR_DOCUMENT_MAP_HASH);
+                    if (expectedMap !== null) {
+                        const maps = element.ownerDocument.querySelectorAll('script[type="importmap"]');
+                        const map = maps[0];
+                        const text = map?.textContent ?? '';
+                        const bytes = new TextEncoder().encode(text);
+                        const previous = moduleReads.get(SSR_DOCUMENT_MAP_INPUT);
+                        if (maps.length !== 1 || map.parentElement !== element.ownerDocument.head
+                            || map.attributes.length !== 1 || bytes.length > 64 * 1024
+                            || !/^[0-9a-f]{64}$/u.test(expectedMap)) {
+                            throw new Error('cem.ssr.resume_document_map');
+                        }
+                        observe(map);
+                        verifyDocumentMap = () => {
+                            const current = element.ownerDocument.querySelectorAll('script[type="importmap"]');
+                            if (current.length !== 1 || current[0] !== map || map.parentElement !== element.ownerDocument.head
+                                || map.attributes.length !== 1 || map.textContent !== text) {
+                                throw new Error('cem.ssr.resume_document_map');
+                            }
+                        };
+                        const { sourceHash } = await support.cemMlTemplateArtifactPayloadKey(text, 'dev');
+                        if (sourceHash !== `cem-bin/1+blake3:${expectedMap}`
+                            || (previous && new TextDecoder().decode(previous) !== text)) {
+                            throw new Error('cem.ssr.resume_document_map');
+                        }
+                        if (!previous) {
+                            moduleReads.set(SSR_DOCUMENT_MAP_INPUT, bytes);
+                            moduleBytes += bytes.length;
+                        }
+                    }
                     const loader = this.declarationModuleLoader(declaration);
-                    await support.preflightCemMlTemplateModules(declaration.cemMlSource!, {
+                    const closure = await support.preflightCemMlTemplateModules(declaration.cemMlSource!, {
                         ...loader,
                         load: async url => {
                             proofCurrent();
@@ -4571,7 +4604,7 @@ export class CemElementRuntime {
                             let bytes = moduleReads.get(url);
                             if (!bytes) {
                                 moduleBytes += receipt.byteLength;
-                                if (moduleBytes > this.nativeValueLimits.maxBytes || moduleReads.size >= 64) {
+                                if (moduleBytes > this.nativeValueLimits.maxBytes || moduleReads.size >= 64 + Number(moduleReads.has(SSR_DOCUMENT_MAP_INPUT))) {
                                     throw new Error('cem.ssr.resume_template_import_bounds');
                                 }
                                 ({ bytes } = await fetchSsrSource(element.ownerDocument, receipt, ['text/cem-ml'],
@@ -4589,6 +4622,7 @@ export class CemElementRuntime {
                         },
                     });
                     if (receipts.size) throw new Error('cem.ssr.resume_template_import_identity');
+                    moduleClosures.set(declaration, closure);
                 }
                 for (const { receipt, leases } of cssProofs) {
                     proofCurrent();
@@ -4610,10 +4644,11 @@ export class CemElementRuntime {
                     cssReads.length ? cssReads : undefined,
                     moduleReads.size ? [...moduleReads] : undefined,
                 );
-                const resourceDependent = cssReads.length > 0 || payloads.length > 0 || moduleReads.size > 0 || compiled.sourceRef?.kind === 'url';
+                const resourceDependent = cssReads.length > 0 || payloads.length > 0 || moduleReads.size > 0
+                    || participants.some(({ declaration }) => declaration.sourceRef?.kind === 'url');
                 const statefulGroup = decisions.some(decision => decision.stateful);
                 if ((resourceDependent && decisions.some(decision => decision.decision !== 'adopt'))
-                    || (statefulGroup && (payloads.length > 0 || moduleReads.size > 0 || compiled.sourceRef?.kind === 'url'))) {
+                    || (statefulGroup && payloads.length > 0)) {
                     throw new Error('cem.ssr.resume_resource_profile');
                 }
                 if (this.canonicalSsrAdmissions.get(instance) !== entry || !instance.isConnected) return;
@@ -4680,7 +4715,8 @@ export class CemElementRuntime {
                             throw new Error('cem.ssr.resume_stateful_profile');
                         }
                         baselines.set(target.host, await this.prepareCanonicalSsrState(target.host, target.island,
-                            target.declaration, target.bounds, target.snapshot, nestedPayloads));
+                            target.declaration, target.bounds, target.snapshot, nestedPayloads,
+                            moduleClosures.get(target.declaration), proofCurrent));
                         assertCurrent();
                     }
                     assertSharedStylesheetOwners();
@@ -4747,6 +4783,12 @@ export class CemElementRuntime {
                     if (baseline) {
                         baseline.commit();
                         this.processingRenderPlans.set(host, baseline.plan);
+                        if (baseline.stagedArtifact) {
+                            const { key, entry } = baseline.stagedArtifact;
+                            let entries = this.processingArtifacts.get(declaration);
+                            if (!entries) this.processingArtifacts.set(declaration, entries = new WeakMap());
+                            entries.set(key, Promise.resolve(entry));
+                        }
                     }
                     if (decision.stateful) this.canonicalSsrStateful.add(host);
                     if (decision.decision === 'adopt' && root) {
@@ -4793,14 +4835,25 @@ export class CemElementRuntime {
     private async prepareCanonicalSsrState(host: HTMLElement, island: HTMLTemplateElement, compiled: CompiledDeclaration,
         bounds: RenderBounds, snapshot: DataIslandSnapshot,
         nestedPayloads: ReadonlyMap<Element, { container: Element; explicit: boolean }>,
-    ): Promise<ReturnType<typeof prepareRetainedSsrPatchBaseline> & { plan: CemProcessingRenderPlanHandle }> {
+        moduleClosure?: CemMlTemplateModuleClosure,
+        proofCurrent?: () => void,
+    ): Promise<ReturnType<typeof prepareRetainedSsrPatchBaseline> & {
+        plan: CemProcessingRenderPlanHandle;
+        stagedArtifact?: { key: object; entry: ProcessingArtifactEntry };
+    }> {
         const payload = directIslandSection(island, DATA_ISLAND_SECTIONS.payload);
         if (!payload || compiled.xpathFunctionsRef || this.elementReferenceInputsOption || this.nativeSuggestionsInputsOption
             || this.localSuggestionsEnabled || this.checkpointPublicationFor(host)) throw new Error('cem.ssr.resume_stateful_profile');
         const data = wasmTemplateData(snapshot, compiled.declaredAttributes);
         const nativePayload = await this.renderSupport(compiled.declarationScope).captureDomPayload(payload, this.nativeValueLimits);
         const authority = moduleAuthorityFor(compiled, host);
-        const { artifact } = await this.ensureProcessingArtifact(host, compiled, Object.keys(data), authority);
+        const bindings = Object.keys(data);
+        const stagedArtifact = moduleClosure && {
+            key: authority?.key ?? compiled,
+            entry: await this.compileSsrBaselineArtifact(compiled, bindings, moduleClosure, proofCurrent),
+        };
+        const { artifact } = stagedArtifact ? stagedArtifact.entry.result
+            : await this.ensureProcessingArtifact(host, compiled, bindings, authority);
         const revision = {
             instanceId: snapshot.instanceId,
             dataRevision: snapshot.dataRevision,
@@ -4819,7 +4872,34 @@ export class CemElementRuntime {
             || result.hostAttributeUpdates.some(update => host.getAttribute(update.name) !== update.value)) {
             throw new Error('cem.ssr.resume_stateful_profile');
         }
-        return { ...prepareRetainedSsrPatchBaseline(bounds, result.frames, revision, nestedPayloads), plan: result.nextRenderPlan };
+        return { ...prepareRetainedSsrPatchBaseline(bounds, result.frames, revision, nestedPayloads),
+            plan: result.nextRenderPlan, stagedArtifact: stagedArtifact || undefined };
+    }
+
+    private async compileSsrBaselineArtifact(compiled: CompiledDeclaration, renderBindings: readonly string[],
+        closure: CemMlTemplateModuleClosure, current?: () => void): Promise<ProcessingArtifactEntry> {
+        if (!compiled.registrationIdentity || compiled.cemMlSource === null) {
+            throw new Error('cem.ssr.resume_stateful_declaration');
+        }
+        const hostBindings = [
+            ...compiled.declaredAttributes.map(attribute => attribute.name),
+            ...compiled.declaredSlices.map(slice => slice.name),
+            ...renderBindings, 'suggestions',
+        ];
+        const input: CemProcessingCompileInput = {
+            language: 'cem-ml', producedTag: compiled.producedTag, templateArtifactId: compiled.artifactId,
+            registrationIdentity: compiled.registrationIdentity, sourceRef: compiled.sourceRef,
+            source: createCemProcessingTextSource(compiled.cemMlSource), resolverIdentity: compiled.resolverIdentity,
+            scopePolicyStamp: this.scopePolicyStamp, sourceMapMode: 'dev', hostBindings,
+            moduleClosure: { ...closure, parameterContract: [...new Set(hostBindings)].sort() },
+        };
+        current?.();
+        const result = await this.processingHost(compiled).compile(input, current).result;
+        current?.();
+        if (result.diagnostics.some(diagnostic => diagnostic.severity === 'error' || diagnostic.severity === 'fatal')) {
+            throw new Error('cem.ssr.resume_stateful_declaration');
+        }
+        return { result, input };
     }
 
     private disconnectProducedInstance(instance: HTMLElement): void {

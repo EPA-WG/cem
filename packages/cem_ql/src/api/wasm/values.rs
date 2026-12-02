@@ -696,9 +696,9 @@ fn prove_canonical_ssr_host(
     let mut module_inputs = std::collections::BTreeMap::new();
     let mut module_bytes = 0usize;
     if let Some(entries) = modules {
-        use crate::ssr_modules::{MAX_CLOSURE_BYTES, MAX_MODULE_BYTES, MAX_MODULES};
+        use crate::ssr_modules::{DOCUMENT_MAP_INPUT, MAX_CLOSURE_BYTES, MAX_MODULE_BYTES, MAX_MODULES};
         let fail = || JsValue::from_str("cem.ssr.resume_template_import_bounds");
-        if entries.length() as usize > MAX_MODULES { return Err(fail()); }
+        if entries.length() as usize > MAX_MODULES + 1 { return Err(fail()); }
         for entry in entries.iter() {
             let entry = entry.dyn_into::<js_sys::Array>()?;
             if entry.length() != 2 { return Err(fail()); }
@@ -707,6 +707,10 @@ fn prove_canonical_ssr_host(
             module_bytes += bytes.length() as usize;
             if bytes.length() as usize > MAX_MODULE_BYTES || module_bytes > MAX_CLOSURE_BYTES
                 || module_inputs.insert(url, bytes).is_some() { return Err(fail()); }
+        }
+        let map_count = usize::from(module_inputs.contains_key(DOCUMENT_MAP_INPUT));
+        if module_inputs.len() - map_count > MAX_MODULES {
+            return Err(fail());
         }
     }
     let input_bytes = [host_bytes, source.len(), tag.len(), version.len(), nested_bytes, declaration_bytes, payload_bytes, css_bytes, module_bytes]

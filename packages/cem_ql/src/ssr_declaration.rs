@@ -1,8 +1,8 @@
 //! Bounded admission of a canonical external declaration and its source owner.
-use super::{attr, html, ssr_resource::public_read_request, ResourceInput, SsrResourceReader};
+use super::{attr, html, ssr_resource::public_read_request, PageResources, ResourceInput, SsrResourceReader};
 use crate::{
     ssr_browser_resources::{declaration_content_type, MAX_DECLARATION_BYTES},
-    ssr_preparation::{check, compile_inline_definition, problem, InlineDefinition},
+    ssr_preparation::{check, problem, InlineDefinition},
 };
 use cem_ml::{
     content_cache::ContentHash,
@@ -21,7 +21,7 @@ use cem_ml::{
             content_type_essence, HTML_CONTENT_TYPE, HTML_NAMESPACE_URI, XHTML_CONTENT_TYPE,
         },
     },
-    ssr_artifact::CemSsrPageArtifact,
+    ssr_artifact::{CemSsrPageArtifact, SsrExecutionUsage},
     validation::{
         html::{
             html_document_ast_from_source_bytes, HtmlDocumentMode, HtmlSourceValidationRequest,
@@ -54,7 +54,8 @@ pub(super) fn read_definition(
     stub: AstNodeId,
     src: &str,
     read: &mut SsrResourceReader<'_>,
-    remaining: u64,
+    resources: &mut PageResources,
+    usage: &mut SsrExecutionUsage,
     control: &OperationControl,
 ) -> Result<InlineDefinition, Vec<Diagnostic>> {
     let fail =
@@ -82,7 +83,8 @@ pub(super) fn read_definition(
     let content_type = declaration_content_type(uri);
     let xhtml = content_type == XHTML_CONTENT_TYPE;
     request.content_type_hint = Some(content_type.into());
-    let limit = remaining.min(MAX_DECLARATION_BYTES as u64) as usize;
+    let limit = (page.policy().max_total_bytes - usage.total_bytes)
+        .min(MAX_DECLARATION_BYTES as u64) as usize;
     if limit == 0 {
         return Err(fail(
             "cem.ssr.settle_budget",
@@ -148,10 +150,12 @@ pub(super) fn read_definition(
             "Expected a single external cem-element declaration",
         )
     })?;
-    let mut definition = compile_inline_definition(page, &elements, declaration, control, xhtml, None)?;
-    if definition.tag != tag
-        || definition.version.as_deref() != Some(&version)
-        || definition.shared_scope != attr(stub_tree, stub, "scope")
+    let header = crate::ssr_preparation::declaration_header(
+        &elements, declaration, xhtml,
+        |id, code, message| problem(page, Some(&elements.tree), Some(id), code, message),
+    )?;
+    if header.tag != tag || header.root.get("version") != Some(&version)
+        || header.root.get("scope") != attr(stub_tree, stub, "scope").as_ref()
     {
         return Err(problem(
             page,
@@ -162,16 +166,28 @@ pub(super) fn read_definition(
         ));
     }
 
+    let input = ResourceInput {
+        resolved_uri: uri.clone(),
+        content: ContentHash::from_blake3(&response.bytes),
+        declaration_bytes: Some(response.bytes.len()),
+        payload_bytes: None,
+        stylesheet: None,
+        css_asset: None,
+        module_bytes: None,
+    };
+    if resources.inputs.contains_key(uri) {
+        return Err(fail("cem.ssr.declaration_identity_conflict",
+            "External declaration URLs must be unique in the page registry"));
+    }
+    resources.inputs.insert(uri.clone(), input.clone());
+    usage.resources += 1;
+    usage.total_bytes += response.bytes.len() as u64;
+    let mut definition = super::prepare_module_definition(
+        page, &elements, declaration, xhtml, control, read, resources, usage,
+    )?;
+
     definition.external = Some(Arc::new(ExternalDeclarationLease {
-        input: ResourceInput {
-            resolved_uri: uri.clone(),
-            content: ContentHash::from_blake3(&response.bytes),
-            declaration_bytes: Some(response.bytes.len()),
-            payload_bytes: None,
-            stylesheet: None,
-            css_asset: None,
-            module_bytes: None,
-        },
+        input,
         tree: elements.tree.clone(),
         declaration,
         control: control.clone(),
@@ -259,10 +275,12 @@ pub(crate) fn verify_browser_declaration(
     let source = elements
         .inline_cem_template_source(header.template)
         .map_err(|_| fail())?;
-    if source.text().len() > crate::ssr_preparation::MAX_INLINE_TEMPLATE_BYTES
-        || crate::declaration_artifact::has_external_template_imports(source.text(), &response.uri)
-    {
+    if source.text().len() > crate::ssr_preparation::MAX_INLINE_TEMPLATE_BYTES {
         return Err(fail());
+    }
+    if crate::declaration_artifact::has_external_template_imports(source.text(), &response.uri) {
+        // Only the canonical group admission can compile the imported closure.
+        return Ok(source.text().to_owned());
     }
     let artifact = crate::render::compile_template(
         source.text(),

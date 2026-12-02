@@ -837,11 +837,17 @@ through Phase 9 release governance.
       adoption, and refuse altered proof without rebuilding.
       See the [participant contract](cem-ml-cli-ssr-design.md#73-component-ssr-participants).
 
-- [ ] Extend SSR module proof to authored document import maps, external map
-      documents, external declaration roots and stateful participant groups.
-      The inline CEMT profile retains
-      one document-body declaration registry. Nested DOM declaration registries
-      need ownership and resource-grant coverage before admission.
+- [x] Prove SSR imports from an authored inline document import map and
+      an external declaration root. A nested stateful group can adopt the
+      verified closure, keep pre-hydration form edits and focus, and process
+      subsequent input without rereading dependencies. Chromium and Firefox
+      refuse stale maps, stale dependencies, and ungranted reads before
+      committing the group.
+
+- [ ] Extend SSR module proof to external map documents. Bind each map's URL,
+      bytes, map-relative base and consumer grants to native and browser proof.
+      The CEMT profile still uses one document-body declaration registry.
+      Nested DOM registries need separate ownership and grant coverage.
 
 ### Browser and CLI SSR follow-ups
 
@@ -853,8 +859,9 @@ through Phase 9 release governance.
 The native coordinator, readiness proof and named CLI exports are complete.
 Browser adoption covers passive inline HTML, SVG and MathML, inert native
 CEM source payloads, nested participants and resource-free scoped CSS.
-Stateful groups with compatible inline declarations and HTML payloads support
-owned scalar slices, local forms, projected controls and verified stylesheets.
+Stateful groups with compatible declarations and HTML payloads support owned
+scalar slices, local forms, projected controls and verified stylesheets. Verified
+external declaration sources and CEMT module closures can participate.
 The CLI publishes scoped CSS from explicitly mapped stylesheet imports and
 accepts a single authored HTTP(S) document base. Direct and concrete config
 page reads and native HTML parsing share the original SSR CPU budget.
