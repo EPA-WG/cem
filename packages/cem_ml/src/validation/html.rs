@@ -1107,9 +1107,14 @@ fn apply_ssr_page_resource_policy(events: &[HtmlEventAst], facts: &mut Vec<HtmlF
                 !attr.duplicate && attr.value.is_some()
                     && ["tag", "version", "src", "scope", "xmlns"].contains(&attr.local_name.as_str())
             });
-        Some(event.index) != admitted_base && !declaration_stub
-            && (html_start_tag_requires_resource_policy(name, event.namespace, &event.attributes)
-                || name == "base" && html)
+        let unmanaged = if html && name == "cem-demo-element" {
+            // The registered SSR participant resolves src under an explicit read grant.
+            event.attributes.iter().any(|attribute|
+                attribute.local_name != "src" && html_attribute_requires_resource_policy(name, attribute))
+        } else {
+            html_start_tag_requires_resource_policy(name, event.namespace, &event.attributes)
+        };
+        Some(event.index) != admitted_base && !declaration_stub && (unmanaged || name == "base" && html)
     });
     if let Some(event) = violation {
         facts[index].source_range = Some(event.source_range);

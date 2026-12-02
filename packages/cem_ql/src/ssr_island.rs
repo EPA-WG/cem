@@ -16,6 +16,8 @@ pub struct PreparedInlineIsland {
     envelope: Option<RetainedCemNode>,
     data: TemplateData,
     instance_id: String,
+    pub(crate) demo_layout: Option<crate::ssr_demo::AuthoredLayout>,
+    pub(crate) demo_source: Option<crate::ssr_browser_resources::SourceReceipt>,
     pub(crate) css: Option<crate::ssr_css::InstanceCss>,
     pub(crate) coordinated_css:
         Option<std::sync::Arc<crate::ssr_stylesheets::CoordinatedStylesheets>>,
@@ -35,6 +37,11 @@ impl PreparedInlineIsland {
     }
     pub fn payload_envelope(&self) -> Option<&RetainedCemNode> {
         self.envelope.as_ref()
+    }
+    pub(crate) fn record_demo_source(&mut self, receipt: crate::ssr_browser_resources::SourceReceipt) -> Result<(), Vec<Diagnostic>> {
+        self.prepared.record_external_read(receipt.byte_length)?;
+        self.demo_source = Some(receipt);
+        Ok(())
     }
     pub fn bindings(&self) -> &TemplateData {
         &self.data
@@ -136,7 +143,8 @@ pub(crate) fn prepare_inline_island_with_resource_reads(
                     && ["cem-render-start", "cem-render-end"].contains(&n.value.as_str()))
         })
         .count();
-    if !templates.is_empty() && (templates.len() != 1 || meaningful != 1) {
+    let demo_with_regions = prepared.tag() == crate::ssr_demo::TAG && templates.len() == 1 && meaningful > 1;
+    if !templates.is_empty() && (templates.len() != 1 || meaningful != 1) && !demo_with_regions {
         return Err(fail(
             "cem-element.instance_payload_mixed",
             "An unmarked payload template must be the sole meaningful direct child",
@@ -145,6 +153,7 @@ pub(crate) fn prepare_inline_island_with_resource_reads(
     let envelope = templates
         .first()
         .copied()
+        .filter(|_| !demo_with_regions)
         .map(|id| RetainedCemNode::new(tree.clone(), id).unwrap());
     let mut cem_source = false;
     let mut external_src = None;
@@ -543,7 +552,7 @@ pub(crate) fn prepare_inline_island_with_resource_reads(
         .as_ref()
         .and_then(|source| source.external_input())
     {
-        prepared.record_external_payload_bytes(input.byte_length)?;
+        prepared.record_external_read(input.byte_length)?;
     }
     Ok(PreparedInlineIsland {
         prepared,
@@ -553,6 +562,8 @@ pub(crate) fn prepare_inline_island_with_resource_reads(
         envelope,
         data,
         instance_id: instance_id.into(),
+        demo_layout: None,
+        demo_source: None,
         css,
         coordinated_css: None,
     })

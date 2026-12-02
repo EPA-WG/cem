@@ -168,6 +168,8 @@ struct ResourceInput {
     module_bytes: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     map_bytes: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    demo_source: Option<(usize, String)>,
 }
 #[derive(Clone, PartialEq, Eq, serde::Serialize)]
 struct CssAssetInput {
@@ -177,6 +179,19 @@ struct CssAssetInput {
     integrity: Option<String>,
 }
 impl ResourceInput {
+    fn from_demo_source(receipt: &crate::ssr_browser_resources::SourceReceipt) -> Self {
+        Self {
+            resolved_uri: receipt.url.clone(),
+            content: ContentHash { scheme: cem_ml::content_cache::HASH_SCHEME.into(), hex: receipt.hash.clone() },
+            declaration_bytes: None,
+            payload_bytes: None,
+            stylesheet: None,
+            css_asset: None,
+            module_bytes: None,
+            map_bytes: None,
+            demo_source: Some((receipt.byte_length, receipt.content_type.clone())),
+        }
+    }
     fn from_payload(input: &cem_ml::import::element_tree::ExternalCemPayloadInput) -> Self {
         Self {
             resolved_uri: input.uri.clone(),
@@ -187,6 +202,7 @@ impl ResourceInput {
             css_asset: None,
             module_bytes: None,
             map_bytes: None,
+            demo_source: None,
         }
     }
 }
@@ -233,6 +249,7 @@ fn prepare_module_definition(
             css_asset: None,
             module_bytes: Some(text.len()),
             map_bytes: None,
+            demo_source: None,
         };
         if resources.inputs.get(url).is_some_and(|old| old != &input) {
             return Err(format!("SSR template import identity changed: {url}"));
@@ -385,6 +402,7 @@ impl PageResources {
                             stylesheet: None,
                             module_bytes: None,
                             map_bytes: None,
+                            demo_source: None,
                             css_asset: Some(CssAssetInput {
                                 byte_length: size,
                                 mime: mime.into(),
@@ -1142,7 +1160,17 @@ impl InlinePageCoordinator {
         let mut island =
             prepare_inline_island_with_resource_reads(prepared, &instance_id, read.as_deref_mut(), control)?;
         if tag == crate::ssr_demo::TAG {
-            crate::ssr_demo::bind(&mut island, control)?;
+            crate::ssr_demo::bind(&mut island, read.as_deref_mut(), control)?;
+            if let Some(receipt) = &island.demo_source {
+                let witness = ResourceInput::from_demo_source(receipt);
+                let changed = self.fail("cem.ssr.resource_changed",
+                    "External demo source changed within the page operation", Some(instance));
+                let resources = self.resources.as_mut().expect("External demo requires resource authority");
+                if resources.inputs.get(&receipt.url).is_some_and(|old| old != &witness) {
+                    return Err(changed);
+                }
+                resources.inputs.insert(receipt.url.clone(), witness);
+            }
             return self.apply_participant(island, tag, instance_id, depth, control);
         }
         if let Some(input) = island
@@ -1345,6 +1373,7 @@ impl InlinePageCoordinator {
                 css_asset: None,
                 module_bytes: None,
                 map_bytes: None,
+                demo_source: None,
             };
             let resources = self.resources.as_ref().unwrap();
             if resources
@@ -1719,6 +1748,7 @@ fn read_document_map(
         css_asset: None,
         module_bytes: None,
         map_bytes: Some(bytes),
+        demo_source: None,
     });
     usage.resources += 1;
     usage.total_bytes += bytes as u64;

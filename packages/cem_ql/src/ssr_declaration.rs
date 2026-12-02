@@ -175,6 +175,7 @@ pub(super) fn read_definition(
         css_asset: None,
         module_bytes: None,
         map_bytes: None,
+        demo_source: None,
     };
     if resources.inputs.contains_key(uri) {
         return Err(fail("cem.ssr.declaration_identity_conflict",

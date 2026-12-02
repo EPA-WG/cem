@@ -218,6 +218,10 @@ pub fn render_and_apply_inline_dce(
     if let Some(css) = &input.coordinated_css {
         css.strip_sources(&mut projected.nodes);
     }
+    if let Some(layout) = &input.demo_layout {
+        crate::ssr_demo::apply_authored_regions(layout, &mut projected.nodes, control)
+            .map_err(|()| fail("cem.ssr.demo_profile", "Authored demo region projection refused"))?;
+    }
     admit_output_mode(
         &mut projected.nodes,
         false,

@@ -6,6 +6,7 @@ import {
 } from './cem-ml-runtime.js';
 import { highlightedSource } from './source-highlight.js';
 import { hasSsrDemoIsland, REGION_NAMES, verifySsrDemo, type RegionName } from './ssr/adopt.js';
+export { setCemDemoSsrSourceReader, type CemDemoSsrSourceReader } from './ssr/adopt.js';
 
 const STYLE_MARKER = 'data-cem-demo-element-styles';
 const CEM_RESOURCE_BASE_URL = Symbol.for('@epa-wg/cem-elements/resource-base-url');
@@ -42,6 +43,7 @@ export class CemDemoElement extends HTMLElement {
 
     #initialized = false;
     #adoptedSsr = false;
+    #externalSsr = false;
     #demoSuppressed = false;
     #sourceValue: string | undefined;
     #sourceUrl: string | undefined;
@@ -57,6 +59,10 @@ export class CemDemoElement extends HTMLElement {
     }
 
     set source(value: CemDemoSource) {
+        if (this.#externalSsr) {
+            this.#refuseSsrSource(new Error('Changing an external SSR demo requires a fresh proof'));
+            return;
+        }
         this.#sourceValue = sourceText(value);
         this.#sourceUrl = undefined;
         this.#detectedType = undefined;
@@ -116,7 +122,7 @@ export class CemDemoElement extends HTMLElement {
         // an inert payload before this already-queued callback is delivered.
         if (!this.isConnected) return;
         installStyles(this.ownerDocument);
-        if (this.#adoptedSsr && (this.src === null || this.state !== 'loading')) return;
+        if (this.#adoptedSsr && (this.#externalSsr || this.src === null || this.state !== 'loading')) return;
         const generation = ++this.#generation;
         if (!this.#initialized && (hasSsrDemoIsland(this) || this.ownerDocument.readyState === 'loading')) {
             this.#updateComplete = this.#connectAfterParse(generation);
@@ -132,6 +138,10 @@ export class CemDemoElement extends HTMLElement {
 
     attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
         if (!this.#initialized || oldValue === newValue) return;
+        if (this.#externalSsr) {
+            this.#refuseSsrSource(new Error('Changing an external SSR demo requires a fresh proof'));
+            return;
+        }
         if (name === 'src') {
             this.#updateComplete = newValue
                 ? this.#loadSource(newValue)
@@ -148,7 +158,7 @@ export class CemDemoElement extends HTMLElement {
 
     /** Re-render source presentation and any CEM-ML live output. */
     render(): Promise<void> {
-        if (this.#initialized) this.#queueRender();
+        if (this.#initialized && !this.#externalSsr) this.#queueRender();
         return this.#updateComplete;
     }
 
@@ -164,11 +174,16 @@ export class CemDemoElement extends HTMLElement {
             await this.#connectClient(generation);
             return;
         }
+        const controller = new AbortController();
+        this.#abortController = controller;
         try {
-            const adopted = await verifySsrDemo(this, sourceText, CemDemoElement.version);
+            const adopted = await verifySsrDemo(this, sourceText, CemDemoElement.version,
+                () => sourceBaseUrl(this), trustedHtmlFragment, controller.signal);
             if (!current()) return;
-            const sourceOverride = this.#sourceValue;
+            this.#externalSsr = adopted.sourceUrl !== undefined;
+            const sourceOverride = this.#externalSsr ? undefined : this.#sourceValue;
             this.#sourceValue = sourceOverride ?? adopted.source;
+            this.#sourceUrl = adopted.sourceUrl;
             this.#regions = adopted.regions;
             this.#lastResult = adopted.result;
             this.#demoSuppressed = this.getAttribute('demo') === 'false';
@@ -180,9 +195,13 @@ export class CemDemoElement extends HTMLElement {
             }
         } catch (error) {
             if (!current()) return;
-            this.#setState('error');
-            this.dispatchEvent(new CustomEvent('cem-demo-error', { detail: { error } }));
+            this.#refuseSsrSource(error);
         }
+    }
+
+    #refuseSsrSource(error: unknown): void {
+        this.#setState('error');
+        this.dispatchEvent(new CustomEvent('cem-demo-error', { detail: { error } }));
     }
 
     #connectClient(generation: number): Promise<void> {

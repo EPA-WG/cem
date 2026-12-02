@@ -2157,6 +2157,31 @@ export class CemElementRuntime {
         return settle();
     }
 
+    /** Trusted adapter for cem-demo-element's canonical external source proof. */
+    async readCemDemoSsrSource(host: HTMLElement, url: string, raw: string, signal: AbortSignal):
+        Promise<{ source: string; current: () => void }> {
+        const document = host.ownerDocument;
+        const receipt = readSsrSourceReceipt(raw, 32 * 1024);
+        if (receipt.url !== url || host.localName !== 'cem-demo-element' || !host.isConnected) {
+            throw new Error('cem.ssr.resume_demo_source');
+        }
+        const authority = applicationModuleAuthority(host, host);
+        const transport = authority.transport();
+        const current = () => {
+            signal.throwIfAborted();
+            authority.current();
+            if (!host.isConnected || host.ownerDocument !== document) throw new Error('cem.ssr.resume_demo_source');
+        };
+        const { bytes } = await fetchSsrSource(document, receipt, ['text/html', 'text/cem-ml'],
+            this.ssrCrossOriginReads, signal, transport ? [transport] : []);
+        const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+        const scope = this.declarationScopeOption ?? getDefaultCemDeclarationScope(document);
+        const { sourceHash } = await this.renderSupport(scope).cemMlTemplateArtifactPayloadKey(source, 'dev');
+        if (sourceHash !== `cem-bin/1+blake3:${receipt.hash}`) throw new Error('cem.ssr.resume_demo_source');
+        current();
+        return { source, current };
+    }
+
     install(host: CemElementWindow): void {
         if (!this.nativeInvokerRoots.has(host.document) && !this.declarationScopeOption?.disposed) {
             const release = connectCemNativeInvokerFocus(host.document), stops: (() => void)[] = [];

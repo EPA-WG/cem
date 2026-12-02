@@ -3,6 +3,17 @@ import { highlightCemSource, renderCemMlSource } from '../cem-ml-runtime.js';
 const ISLAND_SELECTOR = 'template[data-cem-island="instance"]';
 const PROFILE_ATTRIBUTE = 'data-cem-ssr-demo-profile';
 const PROFILE = 'cem-demo-element/1';
+const SOURCE_RECEIPT = 'data-cem-ssr-demo-source';
+
+export type CemDemoSsrSourceReader = (host: HTMLElement, url: string, receipt: string, signal: AbortSignal)
+    => Promise<{ source: string; current(): void }>;
+
+const sourceReaders = new WeakMap<Document, CemDemoSsrSourceReader>();
+
+/** Install the trusted host's resource adapter before upgrading SSR demos. */
+export function setCemDemoSsrSourceReader(document: Document, reader: CemDemoSsrSourceReader): void {
+    sourceReaders.set(document, reader);
+}
 const ISLAND_VERSION = '0.2.0';
 const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
 const SECTION_TAGS = [
@@ -22,6 +33,9 @@ export async function verifySsrDemo(
     host: HTMLElement,
     captureSource: (node: Element) => string | undefined,
     version: string,
+    baseUrl: () => string,
+    parseHtml: (document: Document, source: string, url: string | undefined) => DocumentFragment,
+    signal: AbortSignal,
 ) {
     const refusal = (part: string) => new Error(`Demo SSR adoption refused: ${part} did not match`);
     const island = host.firstChild;
@@ -35,6 +49,9 @@ export async function verifySsrDemo(
         || root.getAttribute('xmlns:cem-island') !== 'https://cem.dev/ns/runtime/data-island'
         || root.childNodes.length !== SECTION_TAGS.length
         || SECTION_TAGS.some((tag, index) => root.children[index]?.localName !== tag)) throw refusal('island context');
+    const src = host.getAttribute('src');
+    const raw = island.getAttribute(SOURCE_RECEIPT);
+    if ((src === null) !== (raw === null)) throw refusal('source receipt');
     const [identity, attributes, , payload] = Array.from(root.children);
     const fields = new Map(Array.from(identity.children).map(child =>
         [child.getAttribute('name'), child.textContent]));
@@ -43,25 +60,43 @@ export async function verifySsrDemo(
         || !fields.get('instanceId') || fields.get('outputTarget') !== 'light-dom'
         || payload.getAttribute('content-type') !== 'text/html'
         || payload.getAttribute('schema') !== 'https://cem.dev/ns/data/html/1'
-        || payload.getAttribute('data-cem-explicit-payload') !== 'true'
         || payload.hasAttribute('data-cem-external-payload')) throw refusal('island identity');
     // Import into an inert document before normalizing the canonical HTML
     // payload. The original island and all published nodes stay untouched.
     const inert = host.ownerDocument.implementation.createHTMLDocument();
     const authored = inert.importNode(payload, true);
     stripCanonicalHtmlNamespaces(authored);
-    const source = captureSource(authored);
-    if (source === undefined) throw refusal('canonical source');
+    const explicit = payload.getAttribute('data-cem-explicit-payload') === 'true';
+    const sourceControl = explicit ? undefined : Array.from(authored.children)
+        .find((child): child is HTMLTemplateElement => child instanceof HTMLTemplateElement);
+    if (src === null && !explicit && !sourceControl) throw refusal('source control');
+    const expectedRegions = layoutRegions(inert, authored, sourceControl);
+    if (!expectedRegions) throw refusal('authored layout');
+    const sourceNodes = sourceControl?.content ?? authored;
     const language = (host.getAttribute('type') ?? 'html').toLowerCase();
     if (language !== 'html' && language !== 'cem-ml') throw refusal('source language');
     const enabled = host.getAttribute('demo') !== 'false';
     const islandMarkup = island.innerHTML;
     const title = host.getAttribute('legend');
     const description = host.getAttribute('description');
+    const sourceUrl = src === null ? undefined : new URL(src, baseUrl()).href;
+    let external: Awaited<ReturnType<CemDemoSsrSourceReader>> | undefined;
+    if (sourceUrl && raw !== null) {
+        const reader = sourceReaders.get(host.ownerDocument);
+        const receipt = raw.length <= 8192 ? JSON.parse(raw) : null;
+        const expectedType = language === 'html' ? 'text/html' : 'text/cem-ml';
+        if (!reader || !receipt || receipt.url !== sourceUrl || receipt.contentType !== expectedType
+            || Array.from(sourceNodes.childNodes).some(node => node.nodeType !== Node.TEXT_NODE || node.textContent?.trim())) {
+            throw refusal('external source authority');
+        }
+        external = await reader(host, sourceUrl, raw, signal);
+    }
+    const source = external?.source ?? captureSource(sourceControl ?? authored);
+    if (source === undefined) throw refusal('canonical source');
     const { html: highlight, status } = await highlightCemSource(
-        source, language === 'html' ? 'text/html' : 'application/cem',
+        source, language === 'html' ? 'text/html' : 'application/cem', sourceUrl,
     );
-    const result = enabled && language === 'cem-ml' ? await renderCemMlSource(source) : undefined;
+    const result = enabled && language === 'cem-ml' ? await renderCemMlSource(source, sourceUrl) : undefined;
     if (status !== 'highlighted' || (result && (result.status !== 'rendered' || result.diagnostics.length))) {
         throw refusal('source rendering');
     }
@@ -71,17 +106,16 @@ export async function verifySsrDemo(
     if (range.length !== REGION_NAMES.length + 3 || range[0] !== island
         || island.innerHTML !== islandMarkup
         || island.getAttribute(PROFILE_ATTRIBUTE) !== PROFILE
+        || island.getAttribute(SOURCE_RECEIPT) !== raw
+        || (src !== null && new URL(src, baseUrl()).href !== sourceUrl)
         || !recordsMatch(host, attributes)
         || !rangeComment(range[1], 'cem-render-start')
         || !rangeComment(range.at(-1), 'cem-render-end')) throw refusal('owned range');
 
     const regions = new Map<RegionName, HTMLElement>();
-    for (const [index, name] of REGION_NAMES.entries()) {
+    for (const [index, [name, expected]] of expectedRegions.entries()) {
         const actual = range[index + 2];
         if (!(actual instanceof HTMLElement)) throw refusal('region node');
-        const expected = inert.createElement('div');
-        expected.slot = name;
-        expected.dataset.cemDemoRegion = name;
         if (name === 'legend' && title !== null) appendText(expected, 'h3', title);
         if (name === 'description' && description !== null) appendText(expected, 'div', description);
         if (name === 'text') {
@@ -89,15 +123,22 @@ export async function verifySsrDemo(
             code.className = `cem-source-code language-${language}`;
             code.dataset.language = language;
             code.innerHTML = highlight;
-            expected.appendChild(inert.createElement('pre')).append(code);
+            const pre = inert.createElement('pre');
+            pre.append(code);
+            expected.replaceChildren(pre);
         }
         if (name === 'status') {
+            expected.replaceChildren();
             expected.setAttribute('role', 'status');
             expected.setAttribute('aria-live', 'polite');
         }
-        if (name === 'demo' && enabled) {
-            if (result) expected.innerHTML = result.html;
-            else expected.append(...Array.from(authored.childNodes));
+        if (name === 'demo') {
+            expected.replaceChildren();
+            if (enabled) {
+                if (result) expected.innerHTML = result.html;
+                else if (external) expected.append(parseHtml(inert, source, sourceUrl));
+                else expected.append(...Array.from(sourceNodes.childNodes));
+            }
         }
         const snapshot = inert.importNode(actual, true);
         if (name === 'demo') recoverNestedPayloads(snapshot);
@@ -106,7 +147,9 @@ export async function verifySsrDemo(
         if (!expected.isEqualNode(snapshot)) throw refusal(`${name} region`);
         regions.set(name, actual);
     }
-    return { regions, source, result };
+    signal.throwIfAborted();
+    external?.current();
+    return { regions, source, sourceUrl, result };
 }
 
 function recordsMatch(host: HTMLElement, section: Element): boolean {
@@ -131,7 +174,36 @@ function rangeComment(node: Node | undefined, value: string): boolean {
 function appendText(parent: HTMLElement, tag: string, text: string): void {
     const element = parent.ownerDocument.createElement(tag);
     element.textContent = text;
-    parent.append(element);
+    parent.replaceChildren(element);
+}
+
+function layoutRegions(document: Document, authored: Element, source: HTMLTemplateElement | undefined):
+    [RegionName, HTMLElement][] | undefined {
+    const generated = (name: RegionName) => {
+        const node = document.createElement('div');
+        node.slot = name;
+        node.dataset.cemDemoRegion = name;
+        return node;
+    };
+    if (!source) return REGION_NAMES.map(name => [name, generated(name)]);
+    const elements = Array.from(authored.children);
+    const regions = new Map<RegionName, HTMLElement>();
+    for (const node of elements) {
+        if (node === source) continue;
+        if (!(node instanceof HTMLElement) || !REGION_NAMES.includes(node.slot as RegionName)
+            || regions.has(node.slot as RegionName) || node.hasAttribute('data-cem-demo-region')) return undefined;
+        regions.set(node.slot as RegionName, node);
+    }
+    for (const name of REGION_NAMES) {
+        if (regions.has(name)) continue;
+        const region = generated(name);
+        regions.set(name, region);
+        const position = name === 'legend' ? 0 : name === 'description'
+            ? elements.indexOf(regions.get('legend')!) + 1 : elements.indexOf(source);
+        elements.splice(position, 0, region);
+    }
+    return elements.filter(element => element !== source)
+        .map(element => [(element as HTMLElement).slot as RegionName, element as HTMLElement]);
 }
 
 function recoverNestedPayloads(snapshot: Element): void {

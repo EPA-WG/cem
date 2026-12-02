@@ -238,7 +238,10 @@ impl Projection {
                 }
                 let passive = html_attributes
                     .iter()
-                    .filter(|attr| !(local == "base" && attr.local_name == "href"))
+                    .filter(|attr| {
+                        !matches!((local.as_str(), attr.local_name.as_str()),
+                            ("base", "href") | ("cem-demo-element", "src"))
+                    })
                     .map(|attr| {
                         (
                             attr.local_name.as_str(),

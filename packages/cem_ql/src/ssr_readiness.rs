@@ -134,7 +134,11 @@ impl ReadyInlinePage {
                 SourceReceipt::new(&input.uri, "text/cem-ml", input.byte_length, &input.content),
             ))
         });
-        declarations.chain(payloads).collect()
+        let demos = self.settled.participants.iter().filter_map(|participant| {
+            let receipt = participant.pass.input().demo_source.as_ref()?;
+            Some((participant.island, crate::ssr_demo::SOURCE_ATTRIBUTE, receipt.clone()))
+        });
+        declarations.chain(payloads).chain(demos).collect()
     }
     pub fn browser_registry_receipts(&self) -> impl Iterator<Item = (AstNodeId, String)> + '_ {
         self.settled.definitions.values().filter_map(|definition| {
@@ -736,6 +740,14 @@ fn validate(
     }
     for participant in &settled.participants {
         let input = participant.pass.input();
+        if let Some(receipt) = &input.demo_source {
+            let witness = settled.resources.as_ref().and_then(|resources| resources.inputs.get(&receipt.url));
+            if witness != Some(&super::ResourceInput::from_demo_source(receipt)) {
+                return Err(refused("source_lease"));
+            }
+            resources = resources.checked_add(1).ok_or_else(|| refused("accounting"))?;
+            bytes = bytes.checked_add(receipt.byte_length as u64).ok_or_else(|| refused("accounting"))?;
+        }
         if let Some((source, external)) = input
             .bindings()
             .native_payload_source

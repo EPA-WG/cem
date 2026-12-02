@@ -18,6 +18,12 @@
     "types": "./dist/index.d.ts",
     "exports": {
         "./package.json": "./package.json",
+        "./ssr": {
+            "@epa-wg/cem": "./src/cem-demo-element.ts",
+            "types": "./dist/cem-demo-element.d.ts",
+            "import": "./dist/cem-demo-element.js",
+            "default": "./dist/cem-demo-element.js"
+        },
         ".": {
             "@epa-wg/cem": "./src/index.ts",
             "types": "./dist/index.d.ts",

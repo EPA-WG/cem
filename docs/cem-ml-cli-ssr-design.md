@@ -974,9 +974,35 @@ It adopts the existing nodes on a match and reports a refusal while preserving
 them on a mismatch. A nested DCE proves its own rendered range. The demo
 compares that child's authored payload and host shell.
 
-External demo sources, authored regions, and declarations introduced by a
-demo fragment require additional admission. Those declarations need an owned
-registry and resource grants before the normal DCE worklist can settle them.
+Authored regions are direct children alongside one source template. A
+region keeps its wrapper, attributes, and position. The CEMT view supplies
+missing regions and replaces text, live output, and status contents. A
+caption attribute replaces its region's contents. The island retains the
+source selection and authored wrappers for the browser comparison.
+
+A page-owned demo can also declare `src` with an exact UTF-8 `text/html`
+or `text/cem-ml` response up to 32 KiB. Use an empty source template
+alongside authored regions. The CLI requires an explicit resource read
+grant and publishes a URL, MIME, byte count, and BLAKE3 receipt on the
+island. The fetched HTML base resolves the live fragment's URL attributes.
+Source highlighting uses the original fetched text.
+
+Trusted browser bootstrap can install the CEM runtime's proof reader
+before upgrading external demos.
+
+```js
+import { defineCemDemoElement, setCemDemoSsrSourceReader } from '@epa-wg/cem-demo-element/ssr';
+
+setCemDemoSsrSourceReader(document, runtime.readCemDemoSsrSource.bind(runtime));
+defineCemDemoElement(customElements);
+```
+
+The adapter checks the consuming app's network lease and exact cross-origin
+grant, rejects redirects, and hashes a fresh response before comparing the
+published regions. External SSR demos retain their proved source and layout
+for that adoption. Source or region attribute changes require fresh proof.
+Declarations introduced by a live fragment still need an owned registry and
+grant proof before the DCE worklist can settle them.
 
 ## 8. Transform configuration
 

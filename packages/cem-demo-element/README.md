@@ -206,6 +206,17 @@ explicit consumer-supplied preview remains visible. Code presentation consumes
 the shared `--cem-typography-script-*` and `--cem-inset-container` tokens, with
 standalone defaults when those tokens are absent.
 
+## Server-rendered external demos
+
+The SSR profile accepts a granted UTF-8 HTML or CEM-ML fragment up to
+32 KiB. A direct source template can accompany authored named regions.
+Use the `@epa-wg/cem-demo-element/ssr` entrypoint to install a trusted
+reader before calling `defineCemDemoElement`. With a configured
+`CemElementRuntime`, pass `runtime.readCemDemoSsrSource.bind(runtime)`
+to `setCemDemoSsrSourceReader(document, reader)`. The reader checks the
+source receipt, cross-origin grant, and consuming application's network
+lease. See the [SSR participant contract](../../docs/cem-ml-cli-ssr-design.md#73-component-ssr-participants).
+
 ## Tests
 
 Storybook Chromium interaction stories are this package's unit tests.

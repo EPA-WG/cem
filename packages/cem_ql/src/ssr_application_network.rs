@@ -151,7 +151,7 @@ fn element_is_network_free(tree: &RetainedCemTree, id: AstNodeId) -> bool {
             || (local == "src"
                 && !matches!(
                     tag.as_str(),
-                    "cem-element" | "http-request" | "location-element"
+                    "cem-element" | "cem-demo-element" | "http-request" | "location-element"
                 ))
             || (local == "href" && (svg || !tag.contains('-')))
             || ((local == "style" || svg) && !css_is_network_free(value))

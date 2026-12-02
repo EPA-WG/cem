@@ -3,10 +3,12 @@ use crate::{
     eval::{AtomValue, Item, ItemStream, RetainedCemNode},
     render::{compile_template, CompileTemplateOptions, RenderPlan, RenderPlanNode},
     retained_template::RetainedTemplate,
+    ssr_browser_resources::SourceReceipt,
     ssr_island::PreparedInlineIsland,
     ssr_preparation::{check, problem, InlineDefinition},
 };
 use cem_ml::{
+    content_cache::ContentHash,
     diagnostics::Diagnostic,
     import::element_tree::retain_html_elements,
     operation_control::{OperationControl, ROOT_EXECUTION_SCOPE_ID},
@@ -21,8 +23,84 @@ use cem_ml::{
 use std::sync::Arc;
 
 pub(crate) const TAG: &str = "cem-demo-element";
+pub(crate) const SOURCE_ATTRIBUTE: &str = "data-cem-ssr-demo-source";
+pub(crate) const MAX_SOURCE_BYTES: usize = 32 * 1024;
 pub(crate) const PROFILE: (&str, &str) = ("data-cem-ssr-demo-profile", "cem-demo-element/1");
 const VERSION: &str = "0.1.1";
+const REGIONS: &[&str] = &["legend", "description", "text", "demo", "status"];
+
+#[derive(Debug)]
+pub(crate) struct AuthoredLayout {
+    source: RetainedCemNode,
+    regions: Vec<(&'static str, Option<RetainedCemNode>)>,
+}
+
+fn authored_layout(payload: &[RetainedCemNode]) -> Result<AuthoredLayout, &'static str> {
+    let mut source = None;
+    let mut regions = Vec::new();
+    for root in payload {
+        let tree = root.owner();
+        let id = root.node_id();
+        let node = tree.node(id).unwrap();
+        if node.kind == CemTreeNodeKind::Text && node.value.trim().is_empty() {
+            continue;
+        }
+        let attr = |name| super::ssr_page::attr(tree, id, name);
+        let slot = attr("slot");
+        if super::ssr_page::html(tree, id, "template") {
+            let admitted = node.attributes.iter().all(|id| {
+                let attribute = tree.node(*id).unwrap();
+                let name = attribute.name.as_ref().unwrap();
+                name.namespace_uri.is_empty()
+                    && matches!(
+                        (name.local_name.as_str(), attribute.value.as_str()),
+                        ("type", "text/html") | ("slot", "source")
+                    )
+            });
+            if source.is_some() || !admitted {
+                return Err("An authored demo requires a single supported source template");
+            }
+            source = Some(root.clone());
+            regions.push(("source", None));
+            continue;
+        }
+        let region = REGIONS
+            .iter()
+            .copied()
+            .find(|name| Some(*name) == slot.as_deref())
+            .ok_or("Authored demo children require a supported named region")?;
+        if node.kind != CemTreeNodeKind::Element
+            || attr("data-cem-demo-region").is_some()
+            || regions.iter().any(|(name, _)| *name == region)
+        {
+            return Err("Duplicate or invalid authored demo region");
+        }
+        regions.push((region, Some(root.clone())));
+    }
+    let source = source.ok_or("Authored demo regions require a direct source template")?;
+    for region in REGIONS {
+        if regions.iter().any(|(name, _)| name == region) {
+            continue;
+        }
+        let position = match *region {
+            "legend" => 0,
+            "description" => {
+                1 + regions
+                    .iter()
+                    .position(|(name, _)| *name == "legend")
+                    .unwrap()
+            }
+            _ => regions
+                .iter()
+                .position(|(name, _)| *name == "source")
+                .unwrap(),
+        };
+        regions.insert(position, (region, None));
+    }
+    regions.retain(|(name, _)| *name != "source");
+    Ok(AuthoredLayout { source, regions })
+}
+
 const BINDINGS: &[&str] = &[
     "demoHasLegend",
     "demoLegend",
@@ -83,6 +161,7 @@ pub(crate) fn definition(
 
 pub(crate) fn bind(
     island: &mut PreparedInlineIsland,
+    read: Option<&mut crate::ssr_page::SsrResourceReader<'_>>,
     control: &OperationControl,
 ) -> Result<(), Vec<Diagnostic>> {
     let prepared = island.prepared();
@@ -99,21 +178,57 @@ pub(crate) fn bind(
         )
     };
     let attr = |name| super::ssr_page::attr(tree, host, name);
-    let Some(envelope) = island.payload_envelope() else {
-        return Err(fail(
-            "The demo SSR profile requires one direct inline template",
-        ));
+    let src = attr("src");
+    let layout = if island.payload_envelope().is_none()
+        && island
+            .payload()
+            .iter()
+            .any(|node| super::ssr_page::html(tree, node.node_id(), "template"))
+    {
+        Some(authored_layout(island.payload()).map_err(fail)?)
+    } else {
+        None
     };
-    if ["src", "source", "text"]
-        .iter()
-        .any(|name| attr(name).is_some())
-        || super::ssr_page::attr(tree, envelope.node_id(), "type")
-            .is_some_and(|value| value != "text/html")
+    let envelope = island
+        .payload_envelope()
+        .or_else(|| layout.as_ref().map(|layout| &layout.source));
+    if ["source", "text"].iter().any(|name| attr(name).is_some())
+        || envelope.is_some_and(|envelope| {
+            super::ssr_page::attr(tree, envelope.node_id(), "type")
+                .is_some_and(|value| value != "text/html")
+        })
     {
         return Err(fail(
-            "External, overridden and typed template sources need separate admission",
+            "Overridden and typed template sources need separate admission",
         ));
     }
+    if src.is_none() && envelope.is_none() {
+        return Err(fail(
+            "The demo SSR profile requires one direct inline template or an external source",
+        ));
+    }
+    let authored_source = layout.as_ref().map(|layout| {
+        tree.node(layout.source.node_id())
+            .unwrap()
+            .children
+            .iter()
+            .map(|id| RetainedCemNode::new(tree.clone(), *id).unwrap())
+            .collect::<Vec<_>>()
+    });
+    let source_roots = authored_source
+        .as_deref()
+        .unwrap_or_else(|| island.payload());
+    if src.is_some()
+        && source_roots.iter().any(|node| {
+            let node = tree.node(node.node_id()).unwrap();
+            node.kind != CemTreeNodeKind::Text || !node.value.trim().is_empty()
+        })
+    {
+        return Err(fail("An external SSR demo requires an empty source input"));
+    }
+    let anchor = envelope
+        .cloned()
+        .unwrap_or_else(|| RetainedCemNode::new(tree.clone(), host).unwrap());
     let language = attr("type")
         .unwrap_or_else(|| "html".into())
         .to_ascii_lowercase();
@@ -132,23 +247,68 @@ pub(crate) fn bind(
         return Err(fail("Demo legends and descriptions must be plain text"));
     }
     let mut source = String::new();
-    for root in island.payload() {
-        if language == "cem-ml" && tree.node(root.node_id()).unwrap().kind != CemTreeNodeKind::Text
-        {
-            return Err(fail("A CEM-ML demo template must contain text"));
+    let receipt = if let Some(src) = src {
+        let mime = if language == "html" {
+            "text/html"
+        } else {
+            "text/cem-ml"
+        };
+        let request = crate::ssr_page::ssr_resource::public_read_request(page, &src, None, mime)
+            .ok_or_else(|| fail("External demos require an exact public source URL"))?;
+        let read = read.ok_or_else(|| fail("External demos require an explicit SSR reader"))?;
+        let usage = page.usage();
+        let limit = (page.policy().max_total_bytes - usage.total_bytes).min(MAX_SOURCE_BYTES as u64)
+            as usize;
+        if limit == 0 || usage.resources >= page.policy().max_resources {
+            return Err(fail("External demo source exceeds the read budget"));
         }
-        write_source(tree, root.node_id(), &mut source, 0)
-            .map_err(|()| fail("Demo source exceeds the passive HTML serialization profile"))?;
-    }
+        let origin = tree.node_source_map(host);
+        let (response, _buffer) =
+            read(&request, limit, origin.as_ref()).map_err(|error| fail(&error))?;
+        if response.uri != request.uri
+            || response.bytes.len() > limit
+            || response
+                .content_type
+                .as_deref()
+                .map(cem_ml::schema::registry::content_type_essence)
+                .as_deref()
+                != Some(mime)
+        {
+            return Err(fail(
+                "External demo requires the exact URL and media type response",
+            ));
+        }
+        let receipt = SourceReceipt::new(
+            &request.uri,
+            mime,
+            response.bytes.len(),
+            &ContentHash::from_blake3(&response.bytes),
+        );
+        source = String::from_utf8(response.bytes)
+            .map_err(|_| fail("External demo source must be UTF-8"))?;
+        Some(receipt)
+    } else {
+        for root in source_roots {
+            if language == "cem-ml"
+                && tree.node(root.node_id()).unwrap().kind != CemTreeNodeKind::Text
+            {
+                return Err(fail("A CEM-ML demo template must contain text"));
+            }
+            write_source(tree, root.node_id(), &mut source, 0)
+                .map_err(|()| fail("Demo source exceeds the passive HTML serialization profile"))?;
+        }
+        None
+    };
     check(page, control)?;
     let markup = cem_ml::api::source_highlight::highlight_source_fragment(&source, content_type);
     let fragment = |markup: &str| fragment_items(markup).map_err(|error| fail(&error));
     let highlight = fragment(&markup)?;
     let live = if attr("demo").as_deref() == Some("false") {
         vec![]
+    } else if language == "html" && receipt.is_some() {
+        fragment(&source)?
     } else if language == "html" {
-        island
-            .payload()
+        source_roots
             .iter()
             .map(RetainedCemNode::query_item)
             .collect()
@@ -159,13 +319,21 @@ pub(crate) fn bind(
         }
         fragment(&output.rendered)?
     };
-    let highlight = html_projection(highlight, envelope, control)
+    let highlight = html_projection(highlight, &anchor, None, control)
         .map_err(|()| fail("Demo highlight cannot enter its HTML output range"))?;
-    let live = html_projection(live, envelope, control)
+    let base = receipt
+        .as_ref()
+        .filter(|_| language == "html")
+        .map(|receipt| receipt.url.as_str());
+    let live = html_projection(live, &anchor, base, control)
         .map_err(|()| fail("Live demo cannot enter its HTML output range"))?;
     check(page, control)?;
     let string = |value: String| ItemStream::once(Item::Atomic(AtomValue::String(value)));
     let boolean = |value| ItemStream::once(Item::Atomic(AtomValue::Boolean(value)));
+    if let Some(receipt) = receipt {
+        island.record_demo_source(receipt)?;
+    }
+    island.demo_layout = layout;
     island.bindings_mut().extend([
         ("demoHasLegend".into(), boolean(legend.is_some())),
         ("demoLegend".into(), string(legend.unwrap_or_default())),
@@ -188,8 +356,25 @@ pub(crate) fn bind(
 fn html_projection(
     items: Vec<Item>,
     envelope: &RetainedCemNode,
+    base: Option<&str>,
     control: &OperationControl,
 ) -> Result<ItemStream, ()> {
+    let mut nodes = project_fragment(items, envelope, control)?;
+    normalize_fragment(
+        &mut nodes,
+        base.and_then(|base| url::Url::parse(base).ok()).as_ref(),
+    );
+    Ok(crate::eval::output::output_nodes_with_source(
+        nodes,
+        envelope.clone(),
+    ))
+}
+
+fn project_fragment(
+    items: Vec<Item>,
+    envelope: &RetainedCemNode,
+    control: &OperationControl,
+) -> Result<Vec<RenderPlanNode>, ()> {
     let plan = RenderPlan {
         nodes: vec![RenderPlanNode::Reference {
             reference: cem_ml::value::CemReference::new(items),
@@ -201,7 +386,7 @@ fn html_projection(
         diagnostics: vec![],
         host_attribute_updates: vec![],
     };
-    let mut resolved = crate::render::project_render_plan_with_control(
+    let resolved = crate::render::project_render_plan_with_control(
         &plan,
         crate::eval::QueryContextScope(0),
         &crate::instance_island::LIMITS,
@@ -209,16 +394,67 @@ fn html_projection(
         ROOT_EXECUTION_SCOPE_ID,
     )
     .map_err(|_| ())?;
-    strip_xml_declarations(&mut resolved.nodes);
-    Ok(crate::eval::output::output_nodes_with_source(
-        resolved.nodes,
-        envelope.clone(),
-    ))
+    Ok(resolved.nodes)
 }
 
-fn strip_xml_declarations(nodes: &mut [RenderPlanNode]) {
+pub(crate) fn apply_authored_regions(
+    layout: &AuthoredLayout,
+    nodes: &mut Vec<RenderPlanNode>,
+    control: &OperationControl,
+) -> Result<(), ()> {
+    use crate::instance_island::construct::attribute;
+    let mut defaults = std::mem::take(nodes);
+    for (name, authored) in &layout.regions {
+        let index = defaults
+            .iter()
+            .position(|node| match node {
+                RenderPlanNode::Element { attributes, .. } => attributes
+                    .iter()
+                    .any(|attr| attr.name == "slot" && attr.value == *name),
+                _ => false,
+            })
+            .ok_or(())?;
+        let standard = defaults.remove(index);
+        let Some(authored) = authored else {
+            nodes.push(standard);
+            continue;
+        };
+        let mut wrapper = project_fragment(vec![authored.query_item()], authored, control)?;
+        normalize_fragment(&mut wrapper, None);
+        let [RenderPlanNode::Element {
+            attributes,
+            children,
+            source_map,
+            ..
+        }] = wrapper.as_mut_slice()
+        else {
+            return Err(());
+        };
+        let RenderPlanNode::Element {
+            children: content, ..
+        } = standard
+        else {
+            return Err(());
+        };
+        if !matches!(*name, "legend" | "description") || !content.is_empty() {
+            *children = content;
+        }
+        if *name == "status" {
+            attributes.retain(|a| !matches!(a.name.as_str(), "role" | "aria-live"));
+            attributes.extend([
+                attribute("role", "status", source_map),
+                attribute("aria-live", "polite", source_map),
+            ]);
+        }
+        nodes.extend(wrapper);
+    }
+    Ok(())
+}
+
+fn normalize_fragment(nodes: &mut [RenderPlanNode], base: Option<&url::Url>) {
     for node in nodes {
         if let RenderPlanNode::Element {
+            tag,
             namespace,
             attributes,
             children,
@@ -233,7 +469,39 @@ fn strip_xml_declarations(nodes: &mut [RenderPlanNode]) {
                     attribute.namespace.as_deref() != Some("http://www.w3.org/2000/xmlns/")
                 });
             }
-            strip_xml_declarations(children);
+            if let Some(base) = base {
+                for attribute in attributes.iter_mut() {
+                    if matches!(
+                        (tag.as_str(), attribute.name.as_str()),
+                        ("a" | "area" | "base" | "link", "href")
+                            | (
+                                "audio"
+                                    | "embed"
+                                    | "iframe"
+                                    | "img"
+                                    | "input"
+                                    | "script"
+                                    | "source"
+                                    | "track"
+                                    | "video",
+                                "src"
+                            )
+                            | ("blockquote" | "del" | "ins" | "q", "cite")
+                            | ("button" | "input", "formaction")
+                            | ("form", "action")
+                            | ("object", "data")
+                            | ("video", "poster")
+                    ) {
+                        if let Ok(url) = base.join(&attribute.value) {
+                            attribute.value = url.to_string();
+                            attribute.value_stream = ItemStream::once(Item::Atomic(
+                                AtomValue::String(attribute.value.clone()),
+                            ));
+                        }
+                    }
+                }
+            }
+            normalize_fragment(children, (tag != "template").then_some(base).flatten());
         }
     }
 }

@@ -858,10 +858,15 @@ through Phase 9 release governance.
 
 ### Browser and CLI SSR follow-ups
 
-- [ ] Extend demo SSR to explicitly granted external sources, authored
-      source and presentation regions, and declarations activated inside
-      demos such as hex-grid. Verify the source resource base and registry
-      ownership before claiming full [demo acceptance](cem-ml-cli-ssr-design.md#15-acceptance-matrix).
+- [x] Admit explicitly granted HTML and CEM-ML demo sources and authored
+      presentation regions. Chromium and Firefox verify in-place adoption,
+      source-relative HTML links, preserved wrapper order, and refusal of
+      stale, redirected, or ungranted sources in direct and iframe hosts.
+
+- [ ] Activate and settle demo-local declarations such as hex-grid. Assign
+      the live fragment an owned registry, prove source bases and grants for
+      declarations introduced by the participant, and verify independent
+      adoption against the [full demo matrix](cem-ml-cli-ssr-design.md#15-acceptance-matrix).
 
 The native coordinator, readiness proof and named CLI exports are complete.
 Browser adoption covers passive inline HTML, SVG and MathML, inert native

@@ -51,7 +51,7 @@ impl PreparedInlineDce {
     pub fn page(&self) -> &CemSsrPageArtifact {
         &self.page
     }
-    pub(crate) fn record_external_payload_bytes(
+    pub(crate) fn record_external_read(
         &mut self,
         bytes: usize,
     ) -> Result<(), Vec<Diagnostic>> {
@@ -68,7 +68,7 @@ impl PreparedInlineDce {
                     Some(&self.elements.tree),
                     Some(self.instance),
                     "cem.ssr.settle_budget",
-                    "External payload budget was refused",
+                    "External resource budget was refused",
                 )
             })?;
         Ok(())
