@@ -3,6 +3,9 @@
 This contract fixes the sortable-column action for `@epa-wg/cem-components`.
 It is benchmarked against Angular Material `v22.1.1` and the WAI-ARIA sortable
 table pattern while retaining CEM's declarative state and theme vocabulary.
+This page describes the current ARIA-wrapper API. The
+[native table design](native-table-design.md) defines the opt-in composition
+and migration gates.
 
 ## Owner and author vocabulary
 

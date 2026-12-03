@@ -498,6 +498,8 @@ Known deferrals stay outside this trigger:
   ARIA references, token audit, focused fixture, and forced-colors boundary.
 - [Progress spinner contract](./docs/progress-spinner-contract.md) — circular mode/value semantics, stable SVG
   geometry, D0/D2c/D7 token audit, reduced motion, forced colors, and event-neutral fixture matrix.
+- [Native table design](./docs/native-table-design.md) covers table and header ownership,
+  committed sorting, row retention and migration from ARIA wrappers.
 - [Sort header contract](./docs/sort-header-contract.md) — sortable-column ownership, fixed direction cycle,
   native events, application data/announcement boundary, theme audit, and forced-colors matrix.
 - [Paginator contract](./docs/paginator-contract.md) — normalized page/range ownership, native controls, request

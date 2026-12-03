@@ -193,8 +193,20 @@ for the current native work and the conditional diagnostic items on recurrence.
         has no established link to it. The two-theme action contrast fixture
         passed 51 checks after its trusted-hover locator correction.
 
-  - [ ] MW-05: define native table/sort-header composition and migration; preserve
-        header/cell association, focus, row identity and result announcements.
+  - [x] MW-05 define the [native table and sort-header composition](../packages/cem-components/docs/native-table-design.md)
+        and migration. A caption names the table and native headers own
+        cell associations. The application retains focus and record identity
+        and announces the localized result after committing rows and sort
+        direction. The markup probe passed in Chromium and Firefox.
+    - [ ] Migrate the passive Asset Browser table and matching workflow
+          fixture. Add a native table gallery example and verify header
+          associations and dense, narrow, RTL and forced-color layouts.
+    - [ ] Implement the native sort binding and stable record-to-render-node
+          mapping, then migrate sortable callers. Verify compatibility,
+          direct and patch updates, SSR hydration, stale requests, and
+          row/control identity, focus and selection across reorders.
+    - [ ] Verify spoken table context, sort direction and result announcements
+          on supported screen-reader hosts.
   - [ ] MW-06: review tab wrapping and panel tab stops against the retrieved tabs
         guide; verify panels with/without focusable content and narrow/RTL layouts
         while preserving intentional manual activation and retained payloads.
