@@ -172,11 +172,20 @@ for the current native work and the conditional diagnostic items on recurrence.
         stories and is in `dist/reports/component-bulk-stable-2026-12-03`.
         The repeated large refill can still be profiled with the previous
         instrumentation patch on commit `479dd2c7`.
-  - [ ] Diagnose the intermittent `cem-menu` `Empty Submenus` focus
-        assertion under seven-worker Storybook load. It passed the
-        2026-12-03 stabilization run after failing earlier aggregates. Trace
-        focus after blurring the submenu composite and confirm that the popup stays
-        open and Escape returns focus to its trigger.
+  - [x] Diagnose the intermittent `cem-menu` `Empty Submenus` focus
+        assertion under seven-worker Storybook load. A direction change after
+        blur reproduced the focus steal. The composite briefly yielded
+        focus to the document body, then a pending keyboard-entry request
+        refocused it during menu synchronization. Losing focus now clears
+        that request. The story checks both the empty and all-disabled
+        branches. After blur and resynchronization, focus stays on the body
+        and the native popup stays open. From inside the submenu, trusted
+        Escape closes it and restores focus to the associated trigger.
+        On 2026-12-03 all 416 Chromium stories passed across 59 files at the
+        unchanged 30-second deadline. The trace confirmed seven active files
+        when this story ran. All five related surface-reference and menu-task
+        cases passed separately. Logs are in
+        `dist/reports/component-empty-submenus-2026-12-03`.
   - [ ] On recurrence of the silent between-file stall, capture the last
         running browser file and its worker state. The November run stopped
         after 116 passes, including all six menu stories. The historical

@@ -159,19 +159,35 @@ export const EmptySubmenus = meta.story({
         await settled(canvasElement);
         const root = canvasElement.querySelector('cem-menu')!;
         const triggers = root.querySelectorAll<HTMLButtonElement>(':scope > [part="composite"] > cem-menu-item > button');
+        expect([...triggers].map(trigger => trigger.textContent?.trim())).toEqual(['Empty', 'All disabled']);
         for (const trigger of triggers) {
-            trigger.focus(); await userEvent.keyboard('{ArrowDown}');
-            expect(document.activeElement?.getAttribute('role')).toBe('menu');
+            const panel = required(trigger.parentElement!, ':scope > [slot="submenu"]');
+            const box = required(panel, ':scope > [part="composite"]');
+            expect(trigger.popoverTargetElement).toBe(panel);
+            trigger.focus();
+            await userEvent.keyboard('{ArrowDown}');
+            expect(document.activeElement).toBe(box);
+            expect(box.getAttribute('role')).toBe('menu');
             expect(trigger.getAttribute('aria-expanded')).toBe('true');
-            const focused = document.activeElement as HTMLElement;
-            focused.blur();
-            await new Promise(resolve => setTimeout(resolve, 0));
+
+            box.blur();
             expect(document.activeElement).toBe(document.body);
-            expect(trigger.popoverTargetElement?.matches(':popover-open')).toBe(true);
-            focused.focus();
+            // Force menu synchronization after blur as a delayed update would.
+            panel.dir = 'rtl';
+            await whenCemRendered(panel);
+            await nextRenderFrame();
+            expect(document.activeElement, `${trigger.textContent?.trim()} focus after blur and menu synchronization`).toBe(document.body);
+            expect(panel.matches(':popover-open')).toBe(true);
+            expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+            box.focus();
+            expect(document.activeElement).toBe(box);
             await userEvent.keyboard('{Escape}');
-            expect(document.activeElement).toBe(trigger);
-            expect(trigger.getAttribute('aria-expanded')).toBe('false');
+            await waitFor(() => {
+                expect(panel.matches(':popover-open')).toBe(false);
+                expect(trigger.getAttribute('aria-expanded')).toBe('false');
+                expect(document.activeElement).toBe(trigger);
+            });
         }
     },
 });

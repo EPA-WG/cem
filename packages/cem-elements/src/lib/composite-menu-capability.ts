@@ -427,6 +427,8 @@ export const CEM_COMPOSITE_MENU_CAPABILITY: CemProducedElementBehavior = {
             if (items(host).includes(control)) { state.focusedItem = control; synchronize(host); }
         }, options);
         host.addEventListener('focusout', event => {
+            // Deferred entry can follow projected items only while the fallback owns focus.
+            if (state.pendingEntry && event.target === container(host)) state.pendingEntry = undefined;
             // Native focusout can precede activeElement moving to relatedTarget.
             if (insideChain(host, event.relatedTarget as Node | null)) return;
             view.setTimeout(() => {
