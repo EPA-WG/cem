@@ -1270,10 +1270,10 @@ impl InlinePageCoordinator {
             .unwrap()
             .css
             .advance(control)
-            .map_err(|_| {
+            .map_err(|error| {
                 self.fail(
                     "cem.ssr.css_closure_refused",
-                    "Native page resource work refused",
+                    &error,
                     None,
                 )
             })?;

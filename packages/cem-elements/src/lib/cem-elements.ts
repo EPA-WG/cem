@@ -1929,6 +1929,7 @@ export class CemElementRuntime {
     private readonly anonymousSrcPayloads = new WeakMap<HTMLElement, readonly Node[]>();
     private readonly registrationOptions = new WeakMap<object, CemDeclarationRegistrationOptions>();
     private readonly hydratedServerRenders = new WeakSet<HTMLElement>();
+    private readonly adoptedSsrDefaults = new WeakMap<HTMLElement, ReadonlyMap<string, string>>();
     private readonly adoptedDemoStyles = new WeakMap<HTMLElement, Map<HTMLStyleElement, string>>();
     private readonly hydrationSnapshots = new WeakMap<HTMLElement, DataIslandSnapshot>();
     private readonly canonicalSsrAdmissions = new WeakMap<HTMLElement, { cancel(): void }>();
@@ -2158,20 +2159,137 @@ export class CemElementRuntime {
         return settle();
     }
 
+    /** Activate deferred images in a host-approved rendered region. */
+    observeDeferredImages(root: HTMLElement, allow: (url: URL) => boolean): () => void {
+        const images = new Map<HTMLImageElement, { source: string; abort: AbortController }>();
+        const reconcile = () => {
+            for (const [image, request] of images) {
+                if (!root.contains(image) || image.getAttribute('data-cem-deferred-src') !== request.source) {
+                    request.abort.abort();
+                    images.delete(image);
+                }
+            }
+            for (const image of root.querySelectorAll<HTMLImageElement>('img[data-cem-deferred-src]')) {
+                const demo = image.closest('cem-demo-element');
+                const source = image.getAttribute('data-cem-deferred-src');
+                if (!source || images.has(image) || (demo && demo.getAttribute('data-state') !== 'ready')) continue;
+                const abort = new AbortController();
+                images.set(image, { source, abort });
+                void this.readDeferredImage(image, allow, abort.signal).then(async result => {
+                    result.current();
+                    const url = URL.createObjectURL(result.blob);
+                    const parent = image.parentElement;
+                    const frame = parent?.hasAttribute('data-cem-image-frame') ? parent : null;
+                    result.signal.addEventListener('abort', () => {
+                        if (image.getAttribute('src') === url) {
+                            image.removeAttribute('src');
+                            image.classList.remove('cem-image-loaded');
+                            frame?.classList.remove('cem-image-loaded');
+                        }
+                        URL.revokeObjectURL(url);
+                    }, { once: true });
+                    image.src = url;
+                    await image.decode();
+                    result.current();
+                    image.dataset.cemImageState = 'load';
+                    image.classList.add('cem-image-loaded');
+                    frame?.classList.add('cem-image-loaded');
+                }).catch(() => {
+                    if (!abort.signal.aborted) image.dataset.cemImageState = 'error';
+                });
+            }
+        };
+        const observer = new MutationObserver(reconcile);
+        observer.observe(root, {
+            childList: true, subtree: true, attributes: true,
+            attributeFilter: ['data-state', 'data-cem-deferred-src'],
+        });
+        reconcile();
+        return () => {
+            observer.disconnect();
+            for (const request of images.values()) request.abort.abort();
+            images.clear();
+        };
+    }
+
+    /** Resolve and read an inert image only after its owning DCE settles. */
+    private async readDeferredImage(image: HTMLImageElement, allow: (url: URL) => boolean, signal: AbortSignal) {
+        let owner = image.parentElement;
+        let declaration: CompiledDeclaration | undefined;
+        while (owner && !(declaration = this.declarationForInstance(owner))) owner = owner.parentElement;
+        const specifier = image.getAttribute('data-cem-deferred-src');
+        const view = image.ownerDocument.defaultView;
+        if (!owner || !declaration || !specifier || !view) throw new Error('cem.deferred_image_owner');
+        await this.whenRenderSettled(owner);
+
+        const authority = applicationModuleAuthority(declaration.declarationElement, image);
+        const lease = authority.transport();
+        const lifetime = lease ? AbortSignal.any([signal, lease.signal]) : signal;
+        const current = () => {
+            lifetime.throwIfAborted();
+            authority.current();
+            if (!owner.contains(image) || !image.isConnected || image.ownerDocument.defaultView !== view
+                || this.declarationForInstance(owner) !== declaration
+                || this.frozenSerializedInstances.has(owner) || image.getAttribute('data-cem-deferred-src') !== specifier) {
+                throw new Error('cem.deferred_image_owner');
+            }
+        };
+        current();
+        const url = new URL(specifier, declaration.resourceBaseUrl);
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || !allow(url)) {
+            throw new Error('cem.deferred_image_grant');
+        }
+        lease?.check(url, 'GET', 'omit');
+        const deadline = new AbortController();
+        const timer = setTimeout(() => deadline.abort(), 5000);
+        try {
+            const response = await view.fetch(url.href, {
+                credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+                signal: AbortSignal.any([lifetime, deadline.signal]),
+            });
+            const type = (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+            if (response.status !== 200 || response.url !== url.href || !response.body
+                || !['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif', 'image/svg+xml'].includes(type)) {
+                throw new Error('cem.deferred_image_response');
+            }
+            const bytes = new Uint8Array(512 * 1024);
+            let length = 0;
+            const reader = response.body.getReader();
+            try {
+                for (;;) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    if (value.length > bytes.length - length) throw new Error('cem.deferred_image_bounds');
+                    bytes.set(value, length);
+                    length += value.length;
+                }
+            } finally {
+                reader.releaseLock();
+            }
+            current();
+            return { blob: new Blob([bytes.subarray(0, length)], { type }), signal: lifetime, current };
+        } finally {
+            clearTimeout(timer);
+            deadline.abort();
+        }
+    }
+
     /** Trusted adapter for the declarations in a canonical live demo registry. */
-    async verifyCemDemoSsrRegistry(host: HTMLElement, registry: HTMLElement, signal: AbortSignal): Promise<void> {
+    async verifyCemDemoSsrRegistry(host: HTMLElement, region: HTMLElement, registry: HTMLElement | undefined,
+        signal: AbortSignal): Promise<ReadonlyMap<string, ReadonlyMap<string, string>>> {
         const current = () => {
             signal.throwIfAborted();
-            if (!host.isConnected || registry.parentElement?.parentElement !== host
-                || !registry.getAttribute(DECLARATION_REGISTRY_ATTR)?.startsWith('ssr-demo-')
-                || !this.validDomDeclarationRegistry(registry)) throw new Error('cem.ssr.resume_demo_registry');
+            if (!host.isConnected || region.parentElement !== host || region.getAttribute('slot') !== 'demo'
+                || (registry && (registry.parentElement !== region
+                    || !registry.getAttribute(DECLARATION_REGISTRY_ATTR)?.startsWith('ssr-demo-')
+                    || !this.validDomDeclarationRegistry(registry)))) throw new Error('cem.ssr.resume_demo_registry');
         };
         current();
         let changed = false;
         const onChange = new MutationObserver(records => { changed ||= records.length > 0; });
-        onChange.observe(registry, { childList: true });
+        if (registry) onChange.observe(registry, { childList: true });
         try {
-            const declarations = Array.from(registry.children).filter(
+            const declarations = Array.from(registry?.children ?? []).filter(
                 (child): child is HTMLElement => child.localName === this.declarationTag);
             for (const declaration of declarations) onChange.observe(declaration, {
                 attributes: true, childList: true, subtree: true, characterData: true,
@@ -2179,18 +2297,22 @@ export class CemElementRuntime {
             await Promise.all(declarations.map(declaration => this.whenDeclarationSettled(declaration)));
             const compiled = new Set(declarations.map(element => this.declarationOwners.get(element)?.compiled));
             if (compiled.has(undefined)) throw new Error('cem.ssr.resume_demo_declaration');
-            const consumers = Array.from(registry.querySelectorAll<HTMLElement>('*')).filter(instance => {
-                const declaration = this.declarationForInstance(instance);
-                return declaration !== undefined && compiled.has(declaration);
+            const consumers = Array.from(region.querySelectorAll<HTMLElement>('*')).filter(instance => {
+                return this.hydratedServerRenders.has(instance)
+                    || !!instance.querySelector(':scope > template[data-cem-ssr-profile]');
             });
             await Promise.all(consumers.map(instance => this.whenRenderSettled(instance)));
             current();
             if (changed || onChange.takeRecords().length) throw new Error('cem.ssr.resume_demo_registry_changed');
+            const defaults = new Map<string, ReadonlyMap<string, string>>();
             for (const instance of consumers) {
                 const declaration = this.declarationForInstance(instance);
-                if (!declaration || !compiled.has(declaration) || !this.hydratedServerRenders.has(instance)) {
+                const id = this.instanceIds.get(instance);
+                if (!declaration || !id || !this.hydratedServerRenders.has(instance)) {
                     throw new Error('cem.ssr.resume_demo_instance');
                 }
+                const attributes = this.adoptedSsrDefaults.get(instance);
+                if (attributes) defaults.set(id, attributes);
             }
             for (const declaration of declarations) {
                 const styles = declaration.querySelectorAll<HTMLStyleElement>(':scope > style[data-cem-declaration-style]');
@@ -2200,6 +2322,7 @@ export class CemElementRuntime {
                     throw new Error('cem.ssr.resume_demo_stylesheets');
                 }
             }
+            return defaults;
         } finally {
             onChange.disconnect();
         }
@@ -4688,7 +4811,7 @@ export class CemElementRuntime {
                         || this.initializedInstances.has(host) || directDataIslands(host).length !== 1
                         || host.firstElementChild !== memberIsland || declaration.mode !== 'cem-ml'
                         || declaration.cemMlSource === null || declaration.behavior || declaration.pinnedDeclaration || declaration.payloadContract
-                        || declaration.linkBaseUrl) {
+                        || (declaration.linkBaseUrl !== null && declaration.linkBaseUrl !== host.ownerDocument.baseURI)) {
                         throw new Error('cem.ssr.resume_profile_unsupported');
                     }
                     const element = declaration.declarationElement;
@@ -4701,7 +4824,6 @@ export class CemElementRuntime {
                             || element.hasAttribute(SSR_DECLARATION_RECEIPT)
                             || shape.version !== declaration.declarationVersion || !template || templateMode(template) !== 'cem-ml'
                             || templateSourceText(template) !== declaration.cemMlSource
-                            || element.getAttribute('link-base')?.trim() === 'source'
                             || element.getAttribute('capability')?.trim() || template.getAttribute('capability')?.trim()) {
                             throw new Error('cem.ssr.resume_stale_declaration');
                         }
@@ -4935,7 +5057,8 @@ export class CemElementRuntime {
                 const assertCurrent = () => {
                     proofCurrent();
                     if (changed || observer.takeRecords().length || compiled.declarationScope.disposed
-                        || (resourceDependent && instance.ownerDocument.baseURI !== base)
+                        || ((resourceDependent || participants.some(({ declaration }) => declaration.linkBaseUrl !== null))
+                            && instance.ownerDocument.baseURI !== base)
                         || participants.some(({ host, declaration }) => !host.isConnected || !instance.contains(host)
                             || this.canonicalSsrAdmissions.get(host) !== entry || this.declarationForInstance(host) !== declaration)) {
                         throw new Error('cem.ssr.resume_stale');
@@ -5076,6 +5199,7 @@ export class CemElementRuntime {
                         root.setAttribute(RENDER_DATA_REVISION_ATTR, '0');
                         root.setAttribute(SOURCE_FIDELITY_ATTR, 'declaration-only');
                         this.hydratedServerRenders.add(host);
+                        if (decision.reflectedDefaults) this.adoptedSsrDefaults.set(host, new Map(Object.entries(decision.reflectedDefaults)));
                         const declared = declaration.declarationElement;
                         if (declarationRegistryOwner(declared)?.getAttribute(DECLARATION_REGISTRY_ATTR)?.startsWith('ssr-demo-')) {
                             this.adoptedDemoStyles.set(declared, new Map(styleNodes.filter(style => style.parentElement === declared)

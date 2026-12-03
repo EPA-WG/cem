@@ -14,17 +14,8 @@ const imageGrants = new Set([
 ].map(name => new URL('./framework-logos/' + name, import.meta.url).href));
 imageGrants.add('https://upload.wikimedia.org/wikipedia/commons/a/a7/React-icon.svg');
 
-const runtime = installCemElementRuntime(window, {
-    resolveScopedModuleUrl({ authoredSpecifier, currentContext, referrer }) {
-        const base = referrer?.kind === 'url'
-            ? new URL(referrer.value, currentContext.baseUrl)
-            : referrer?.context.baseUrl ?? currentContext.baseUrl;
-        const url = new URL(authoredSpecifier, base);
-        if (referrer?.kind === 'url' && referrer.value === '#hex-grid-image' && !imageGrants.has(url.href)) {
-            throw new Error('The hex-grid host has no image grant for ' + url.href);
-        }
-        return url.href;
-    },
-});
+const runtime = installCemElementRuntime(window);
 setCemDemoSsrRegistryVerifier(document, runtime.verifyCemDemoSsrRegistry.bind(runtime));
 defineCemDemoElement(window.customElements);
+
+runtime.observeDeferredImages(document.body, url => imageGrants.has(url.href));

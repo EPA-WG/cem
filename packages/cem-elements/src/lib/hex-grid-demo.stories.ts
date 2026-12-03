@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { userEvent, waitFor } from 'storybook/test';
-import { cemDiagnosticCodes, whenCemRendered, whenCemSourceRendered } from '../../.storybook/preview.js';
+import { cemDiagnosticCodes, storybookCemRuntime, whenCemRendered, whenCemSourceRendered } from '../../.storybook/preview.js';
 
 const SOURCE_TAG = 'story-hex-grid-demo-document';
 const DEMO_URL = new URL('../../demo/hex-grid.html', import.meta.url);
@@ -57,6 +57,9 @@ export const ResponsiveFrameworkLinks: Story = {
     play: async ({ canvasElement, step }) => {
         const host = requiredElement(canvasElement, SOURCE_TAG);
         await whenCemSourceRendered(host);
+        const logoBase = new URL('./framework-logos/', DEMO_URL);
+        storybookCemRuntime().observeDeferredImages(host, url =>
+            url.href === REACT_LOGO_URL || (url.origin === logoBase.origin && url.pathname.startsWith(logoBase.pathname)));
         for (const [legend, labels] of SAMPLE_LABELS) {
             await step(legend, async () => {
                 await waitForCondition(() => host.querySelectorAll(
@@ -84,7 +87,7 @@ export const ResponsiveFrameworkLinks: Story = {
         assertEqual(links[0]?.href, MODULE_URL_DEMO_URL, 'relative DCE destination');
         assertEqual(links[1]?.href, 'https://react.dev/', 'React destination');
         assertEqual(links[13]?.href, 'https://nextjs.org/', 'Next.js destination');
-        assertEqual(images[1]?.src, REACT_LOGO_URL, 'full React image URL');
+        assertEqual(images[1]?.dataset.cemDeferredSrc, REACT_LOGO_URL, 'full React image URL');
 
         await waitForCondition(
             () =>
@@ -92,13 +95,13 @@ export const ResponsiveFrameworkLinks: Story = {
                 images.filter((_, index) => index !== 1).every((image) => image.complete && image.naturalWidth > 0),
             () => `all relative framework logos load; sources=${JSON.stringify(images.map((image) => image.src))}`,
         );
-        assertIncludes(images[0]?.src ?? '', '/demo/framework-logos/wc-square.svg', 'DCE logo URL');
+        assertEqual(images[0]?.dataset.cemDeferredSrc, './framework-logos/wc-square.svg', 'DCE logo URL');
 
         const helpers = Array.from(sample.querySelectorAll<HTMLElement>('cem-hex-image-link'));
         assertEqual(helpers[0]?.getAttribute('href'), './module-url.html', 'relative href input');
-        assertEqual(helpers[0]?.getAttribute('src'), './framework-logos/wc-square.svg', 'relative src input');
+        assertEqual(helpers[0]?.getAttribute('image-src'), './framework-logos/wc-square.svg', 'relative src input');
         assertEqual(helpers[1]?.getAttribute('href'), 'https://react.dev/', 'full href input');
-        assertEqual(helpers[1]?.getAttribute('src'), REACT_LOGO_URL, 'full src input');
+        assertEqual(helpers[1]?.getAttribute('image-src'), REACT_LOGO_URL, 'full src input');
 
         const defaultCell = requiredElement(sample, '.hex');
         assertApproximately(
@@ -196,14 +199,14 @@ async function assertSampleLinks(sample: HTMLElement, labels: readonly string[])
     assertDeepEqual(images.map(image => image.alt), labels, 'image alternatives');
     for (const [index, helper] of helpers.entries()) {
         assertEqual(links[index].href, new URL(helper.getAttribute('href') ?? '', DEMO_URL).href, 'resolved destination');
-        assertEqual(images[index].src, new URL(helper.getAttribute('src') ?? '', DEMO_URL).href, 'resolved image URL');
+        assertEqual(images[index].dataset.cemDeferredSrc, helper.getAttribute('image-src'), 'deferred image URL');
         assertEqual(links[index].getAttribute('aria-current'),
             sample.getAttribute('legend') === ROW_LEGEND && index === 1 ? 'page' : 'false', 'current-page state');
-        if (images[index].src === REACT_LOGO_URL) continue;
+        if (images[index].dataset.cemDeferredSrc === REACT_LOGO_URL) continue;
         const missing = sample.getAttribute('legend') === FALLBACK_LEGEND;
         await waitForCondition(() => images[index].complete
             && (missing ? images[index].naturalWidth === 0 : images[index].naturalWidth > 0)
-            && images[index].classList.contains(missing ? 'hex-logo-error' : 'hex-logo-load')
+            && images[index].dataset.cemImageState === (missing ? 'error' : 'load')
             && getComputedStyle(requiredElement(helper, '.image-fallback')).visibility === (missing ? 'visible' : 'hidden'),
         `${labels[index]} image state and fallback`);
     }
@@ -314,7 +317,7 @@ async function assertPresentationModes(host: HTMLElement): Promise<void> {
     const loadedFallback = requiredElement(sample, '.image-fallback');
     await waitForCondition(
         () =>
-            loadedImage.classList.contains('hex-logo-load') && getComputedStyle(loadedFallback).visibility === 'hidden',
+            loadedImage.dataset.cemImageState === 'load' && getComputedStyle(loadedFallback).visibility === 'hidden',
         'loaded image replaces its white fallback',
     );
 
@@ -323,7 +326,7 @@ async function assertPresentationModes(host: HTMLElement): Promise<void> {
     const unavailableFallback = requiredElement(fallback, '.image-fallback');
     await waitForCondition(
         () =>
-            unavailableImage.classList.contains('hex-logo-error') &&
+            unavailableImage.dataset.cemImageState === 'error' &&
             getComputedStyle(unavailableImage).opacity === '0' &&
             getComputedStyle(unavailableFallback).visibility === 'visible',
         'unavailable image retains its white fallback',

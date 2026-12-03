@@ -39,6 +39,8 @@ pub struct NativeSsrResume {
     pub source_key: String,
     pub instance_stylesheets: bool,
     pub stateful: bool,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub reflected_defaults: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub controls: Vec<controls::ControlProof>,
 }
@@ -553,9 +555,11 @@ impl Group<'_> {
                 c,
                 (explicit && declaration.is_some()).then_some(&mut payload_styles),
                 Some(&mut payload_controls),
+                Some(&self.registry),
             )?;
         }
         let mut payload_authors = None;
+        let mut parent_attributes = None;
         let under_form = parent.as_ref().is_some_and(|parent| parent.under_form);
         if let Some(mut parent) = parent {
             if !parent.attributes.contains_key("scope") {
@@ -563,9 +567,7 @@ impl Group<'_> {
                     parent.attributes.insert("scope".into(), scope.clone());
                 }
             }
-            if parent.attributes != actual {
-                return Err(fail());
-            }
+            parent_attributes = Some(parent.attributes);
             let mut expected_payload = parent.payload;
             if explicit {
                 let [RenderPlanNode::Element {
@@ -615,6 +617,7 @@ impl Group<'_> {
                     controls: Some(parent.controls),
                     payload: Some(&mut authors),
                     allow_style: explicit,
+                    payload_registry: Some(&self.registry),
                     ..Default::default()
                 }.compare(expected_payload, &payload, depth, c, None)?;
                 if authors.len() != payload_controls.len() {
@@ -684,6 +687,16 @@ impl Group<'_> {
         {
             return Err(fail());
         }
+        let reflected_defaults: BTreeMap<_, _> = crate::render::reflected_attribute_defaults(&artifact)
+            .map(|update| (update.name, update.value)).collect();
+        if let Some(mut expected) = parent_attributes {
+            for (name, value) in &reflected_defaults {
+                expected.entry(name.clone()).or_insert_with(|| value.clone());
+            }
+            if expected != actual {
+                return Err(fail());
+            }
+        }
         if !self.declaration_contexts.contains_key(tag) {
             let context = stylesheets::verify_declaration(
                 declaration, tag, shared_scope.as_deref(), &artifact, &mut self.stylesheet_reads, c,
@@ -744,6 +757,7 @@ impl Group<'_> {
         )
         .map_err(|_| fail())?;
         crate::ssr_css::strip_sources(&mut plan.nodes, &payload_styles.maps);
+        crate::ssr_render::normalize_ssr_text(&mut plan.nodes);
         crate::ssr_render::admit_output_mode(&mut plan.nodes, false, Some(&self.registry))
             .map_err(|_| fail())?;
         let mut pending: Vec<_> = plan.nodes.iter().collect();
@@ -784,7 +798,7 @@ impl Group<'_> {
             if stateful || styled || source_payload.is_some() || !self.registry.is_empty() {
                 return Err(fail());
             }
-            passive_nodes(output, c, None, None)?;
+            passive_nodes(output, c, None, None, None)?;
             self.participants.push(NativeSsrResume {
                 decision: ResumeDecision::RenderOnLoad,
                 instance_id,
@@ -792,6 +806,7 @@ impl Group<'_> {
                 source_key,
                 instance_stylesheets,
                 stateful,
+                reflected_defaults: BTreeMap::new(),
                 controls: vec![],
             });
             return Ok(());
@@ -816,6 +831,7 @@ impl Group<'_> {
             source_key,
             instance_stylesheets,
             stateful,
+            reflected_defaults,
             controls: vec![],
         });
         let mut controls = controls::Projection { author, payload_authors, origins, proofs: vec![] };
@@ -858,6 +874,7 @@ struct Comparison<'a, 'b> {
     controls: Option<&'a mut controls::Projection>,
     payload: Option<&'a mut controls::PayloadAuthors>,
     allow_style: bool,
+    payload_registry: Option<&'a BTreeSet<String>>,
     under_form: bool,
 }
 
@@ -921,7 +938,7 @@ impl Comparison<'_, '_> {
                             c,
                             None,
                         )?;
-                    } else if tag.contains('-') {
+                    } else if tag.contains('-') && self.payload_registry.is_none() {
                         let group = self.group.as_deref_mut().ok_or_else(fail)?;
                         let (version, source) =
                             *group.declarations.get(tag.as_str()).ok_or_else(fail)?;
@@ -934,7 +951,8 @@ impl Comparison<'_, '_> {
                         group.admit_member(item, tag, version, source, Some(input), depth + 1, c)?;
                     } else {
                         let attributes = plan_attributes(attributes)?;
-                        if !profile_tag(tag)
+                        if (!profile_tag(tag) && !self.payload_registry.is_some_and(|registry|
+                            tag == "template" || registry.contains(tag)))
                             || (tag == "style" && !self.allow_style)
                             || attributes != island::attrs(item)?
                         {
@@ -1016,40 +1034,47 @@ fn passive_nodes(
     c: &OperationControl,
     mut styles: Option<&mut stylesheets::PayloadStyles>,
     mut form_controls: Option<&mut Vec<Item>>,
+    registry: Option<&BTreeSet<String>>,
 ) -> Result<(), String> {
-    let mut pending = roots.iter().rev().cloned().collect::<Vec<_>>();
-    while let Some(node) = pending.pop() {
+    let mut pending = roots.iter().rev().cloned().map(|node| (node, false)).collect::<Vec<_>>();
+    while let Some((node, nested_envelope)) = pending.pop() {
         c.check_scope(ROOT_EXECUTION_SCOPE_ID).map_err(|_| fail())?;
         match kind(&node).as_deref() {
             Some("element") => {
                 let tag = island::field(&node, "name").ok_or_else(fail)?;
                 let namespace = island::field(&node, "namespace").ok_or_else(fail)?;
+                let children = island::children(&node)?;
                 if namespace != HTML_NAMESPACE_URI {
                     island::payload::validate_foreign(&node, &namespace, &tag)?;
-                    pending.extend(island::children(&node)?.into_iter().rev());
+                    pending.extend(children.into_iter().rev().map(|child| (child, false)));
                     continue;
                 }
                 if island::is_element(&node, "style", HTML_NAMESPACE_URI) {
                     styles.as_deref_mut().ok_or_else(fail)?.push(&node)?;
                     continue;
                 }
-                // Inert nested templates have a separate DOM mutation root.
-                if !profile_tag(&tag)
+                let registered = registry.is_some_and(|registry| registry.contains(&tag));
+                let envelope = tag == "template" && nested_envelope;
+                if (!profile_tag(&tag) && !registered && !envelope)
                     || !island::is_element(&node, &tag, HTML_NAMESPACE_URI)
                 {
                     return Err(fail());
                 }
                 let attributes = island::attrs(&node)?;
-                let pairs = attributes
-                    .iter()
-                    .map(|(k, v)| (k.as_str(), v.as_str()))
-                    .collect::<Vec<_>>();
-                cem_ml::validation::html::validate_passive_html_projection(&tag, &pairs)
-                    .map_err(|_| fail())?;
+                let pairs = attributes.iter().map(|(key, value)| (key.as_str(), value.as_str())).collect::<Vec<_>>();
+                if registered {
+                    cem_ml::validation::html::validate_passive_html_attributes(&tag, &pairs).map_err(|_| fail())?;
+                } else {
+                    if envelope && !(attributes.is_empty() || attributes == BTreeMap::from([("type".into(), "text/html".into())])) {
+                        return Err(fail());
+                    }
+                    cem_ml::validation::html::validate_passive_html_projection(&tag, &pairs).map_err(|_| fail())?;
+                }
                 if controls::is_form_tag(&tag) {
                     form_controls.as_deref_mut().ok_or_else(fail)?.push(node.clone());
                 }
-                pending.extend(island::children(&node)?.into_iter().rev());
+                let sole_envelope = registered && children.iter().filter(|child| !whitespace(child)).count() == 1;
+                pending.extend(children.into_iter().rev().map(|child| (child, sole_envelope)));
             }
             Some("text" | "whitespace" | "comment") => {}
             _ => return Err(fail()),

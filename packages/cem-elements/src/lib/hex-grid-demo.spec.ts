@@ -83,28 +83,28 @@ describe('hex-grid demo source contract', () => {
         ]);
         const firstDemo = DEMO_SOURCE.indexOf('<cem-demo-element');
         const sharedDeclarations = DEMO_SOURCE.slice(DEMO_SOURCE.indexOf('<body>'), firstDemo);
-        expect(sharedDeclarations).toContain('<cem-element tag="cem-hex-image-link" version="1.0.0">');
+        expect(sharedDeclarations).toContain('<cem-element tag="cem-hex-image-link" version="1.0.0" link-base="source">');
         expect(sharedDeclarations).toContain('<cem-element tag="cem-hex-grid" version="1.0.0">');
         expect(DEMO_SOURCE.match(/<cem-element tag="cem-hex-(?:grid|image-link)"/gu)).toHaveLength(2);
         expect(DEMO_SOURCE).not.toContain('data-testid=');
     });
 
     it('accepts semantic link-with-image payload and resolves both URL attributes', () => {
-        expect(DEMO_SOURCE).toContain('{cem-module-url @slice=linkUrl @src="{$href}"}');
-        expect(DEMO_SOURCE).toContain('{cem-module-url @slice=imageUrl @src="{$src}" @referrer="#hex-grid-image"}');
+        expect(DEMO_SOURCE).toContain('link-base="source"');
+        expect(DEMO_SOURCE).toContain('@data-cem-deferred-src="{$image-src}"');
         expect(DEMO_SOURCE).toContain('@select=datadom.payload.nodes');
         expect(DEMO_SOURCE).toContain('@select="$link.children"');
         expect(DEMO_SOURCE).toContain('@href="{$link.attributes.href}"');
-        expect(DEMO_SOURCE).toContain('@src="{$image.attributes.src}"');
+        expect(DEMO_SOURCE).toContain('@image-src="{$image.attributes.data-cem-deferred-src}"');
         expect(DEMO_SOURCE).toContain('@class="hex-grid hex-grid-{$layout}"');
         expect(DEMO_SOURCE).toContain('{li @class="hex hex-{$alternate}"');
         expect(DEMO_SOURCE).toContain('{a  @class=hex-link');
         expect(DEMO_SOURCE.match(/<a href="[^"]+"(?: aria-current="page")?>\s*<img[\s\S]*?alt="[^"]+">\s*<\/a>/gu)).toHaveLength(38);
         expect(DEMO_SOURCE).toContain(
-            '<a href="./module-url.html"><img src="./framework-logos/wc-square.svg" alt="DCE"></a>',
+            '<a href="./module-url.html"><img data-cem-deferred-src="./framework-logos/wc-square.svg" alt="DCE"></a>',
         );
         expect(DEMO_SOURCE).toContain(
-            '<a href="https://react.dev/"><img src="https://upload.wikimedia.org/wikipedia/commons/a/a7/React-icon.svg" alt="React"></a>',
+            '<a href="https://react.dev/"><img data-cem-deferred-src="https://upload.wikimedia.org/wikipedia/commons/a/a7/React-icon.svg" alt="React"></a>',
         );
         expect(DEMO_SOURCE).not.toContain('assetbase=');
         expect(DEMO_SOURCE).not.toContain(' framework logo=');
@@ -156,15 +156,11 @@ describe('hex-grid demo source contract', () => {
 
     it('shows the white plate only while an image is loading or unavailable', () => {
         expect(DEMO_SOURCE).not.toContain('radial-gradient');
-        expect(DEMO_SOURCE).toContain('{slice @name=imageState | loading}');
-        expect(DEMO_SOURCE).toContain('@class="image-fallback image-fallback-{$datadom.slices.imageState}"');
-        expect(DEMO_SOURCE).toContain('@class="hex-logo hex-logo-{$datadom.slices.imageState}"');
-        expect(DEMO_SOURCE).toContain('@slice-event="load error"');
-        expect(DEMO_SOURCE).toContain('@slice-value="$event.type"');
-        expect(DEMO_SOURCE).toContain('.image-fallback-load');
-        expect(DEMO_SOURCE).toContain('.hex-logo-load { opacity: 1; }');
+        expect(DEMO_SOURCE).toContain('@data-cem-image-frame=""');
+        expect(DEMO_SOURCE).toContain('.cem-image-loaded .image-fallback');
+        expect(DEMO_SOURCE).toContain('.hex-logo.cem-image-loaded { opacity: 1; }');
         expect(DEMO_SOURCE).toContain('alt="Declarative Custom Element Framework With A Long Name"');
-        expect(DEMO_SOURCE).toContain('src="./framework-logos/README.md" alt="Unavailable logo"');
+        expect(DEMO_SOURCE).toContain('data-cem-deferred-src="./framework-logos/README.md" alt="Unavailable logo"');
     });
 
     it('lets a wrapper DCE theme a projected grid through public properties', () => {

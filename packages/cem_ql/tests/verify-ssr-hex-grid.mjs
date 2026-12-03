@@ -74,9 +74,9 @@ try {
         + '{transform @id=ssr @src="builtin:cem-elements/ssr-page.cemt" @entrypoint="ssr:render-page" |'
         + entries.map(([name, value]) => '{param @name=' + name + ' @value="' + value + '"}').join('\n')
         + '{export @id=html @content-type=text/html @out="dist/page.html"}}}}';
-    const run = async (source, authorization) => {
+    const run = async (source, authorization, settings = params) => {
         await writeFile(path.join(temp, 'page.html'), source);
-        await writeFile(path.join(temp, 'ssr.cem'), config([...params, ...authorization]));
+        await writeFile(path.join(temp, 'ssr.cem'), config([...settings, ...authorization]));
         execFileSync(cli, ['transform', '--config', 'ssr.cem', '--no-color'], { cwd: temp, stdio: 'pipe' });
     };
     await run(markup, grants);
@@ -100,6 +100,30 @@ try {
     pages.set('/frame/', '<!doctype html><iframe src="/published/"></iframe>');
     pages.set(galleryPath, gallery);
 
+    const settings = params.map(([name, value]) => [name, ({
+        'page-url': origin + galleryPath,
+        'consumer-versions': 'cem-demo-element=0.1.1,cem-hex-grid=1.0.0,cem-hex-image-link=1.0.0,'
+            + 'cem-themed-framework-grid=1.0.0,cem-image-button-grid=1.0.0',
+        'max-instances': 64, 'max-render-passes': 64, 'max-bytes': 3145728,
+        'cpu-ms': 30000, 'wall-ms': 60000,
+    })[name] ?? value]);
+    const galleryMap = gallery.match(/<script type="importmap">([^]*?)<\/script>/u)[1].trim();
+    await run(gallery, [
+        ['page-stylesheet', new URL('./demo.css', origin + galleryPath).href],
+        ['page-bootstrap', new URL('./hex-grid-bootstrap.js', origin + galleryPath).href],
+        ['page-importmap-sha256', createHash('sha256').update(galleryMap).digest('hex')],
+    ], settings);
+    const ssrGallery = await readFile(path.join(temp, 'dist/page.html'), 'utf8');
+    assert.equal((ssrGallery.match(/data-cem-ssr-demo-profile=/g) ?? []).length, 9);
+
+    pages.set('/image-grants/', '<!doctype html><html><head><base href="/head/"></head><body>'
+        + '<cem-element tag="image-grant-card"><template type="text/cem-ml">'
+        + '{img @data-cem-deferred-src="./probe.svg" @alt=Probe}</template></cem-element>'
+        + '<cem-application id="granted"><image-grant-card></image-grant-card></cem-application>'
+        + '<cem-application id="denied"><image-grant-card></image-grant-card></cem-application></body></html>');
+    assets.set('/head/probe.svg', ['image/svg+xml',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><path d="M0 0H2V2H0Z"/></svg>']);
+
     for (const engine of [chromium, firefox]) {
         const browser = await engine.launch({ headless: true });
         try {
@@ -111,11 +135,14 @@ try {
                 assert.equal(await target.getAttribute('data-boot'), 'granted');
                 assert.equal(await target.locator('asset-card article').textContent(), 'SSR output');
                 assert.equal(await target.locator('#css-proof').evaluate(el => getComputedStyle(el).letterSpacing), '7px');
-                assert.deepEqual(new Set(assetReads), new Set(assets.keys()));
+                assert.deepEqual(new Set(assetReads), new Set(['/head/site.css', '/head/main.js', '/head/dependency.js']));
             }
 
             const remoteBytes = await readFile(path.resolve(root, '.' + logo));
-            await page.route(remoteLogo, route => route.fulfill({ contentType: 'image/svg+xml', body: remoteBytes }));
+            await page.route(remoteLogo, route => route.fulfill({
+                contentType: 'image/svg+xml', body: remoteBytes,
+                headers: { 'Access-Control-Allow-Origin': origin },
+            }));
             const statuses = [];
             page.on('pageerror', error => statuses.push(error.message));
             await page.goto(origin + galleryPath);
@@ -128,19 +155,98 @@ try {
             assert.deepEqual(cards.map(card => card.links), [14, 6, 6, 3, 1, 1, 3, 1, 3]);
             assert.ok(cards.every(card => card.ready === 'ready'));
             assert.equal(await page.locator('.hex-link[aria-current=page]').count(), 1);
-            await page.waitForFunction(() => [...document.querySelectorAll('.hex-logo')].every(image =>
-                image.complete && (image.alt === 'Unavailable logo' ? image.naturalWidth === 0 : image.naturalWidth > 0)));
+            const imagesSettled = () => {
+                const images = [...document.querySelectorAll('.hex-logo')];
+                return images.length === 38 && images.every(image =>
+                    image.dataset.cemImageState === (image.alt === 'Unavailable logo' ? 'error' : 'load'));
+            };
+            await page.waitForFunction(imagesSettled);
             assert.deepEqual(statuses, []);
             const absent = origin + '/packages/cem-elements/demo/framework-logos/not-granted.svg';
             let deniedReads = 0;
             await page.route(absent, route => { deniedReads++; return route.abort(); });
             const firstLogo = page.locator('cem-hex-image-link').first();
-            await firstLogo.evaluate(host => host.setAttribute('src', './framework-logos/not-granted.svg'));
-            await page.waitForFunction(() => !document.querySelector('cem-hex-image-link')?.querySelector('.hex-link'));
+            await firstLogo.evaluate(host => host.setAttribute('image-src', './framework-logos/not-granted.svg'));
+            await page.waitForFunction(() => document.querySelector('cem-hex-image-link .hex-logo')?.dataset.cemImageState === 'error');
             assert.equal(deniedReads, 0);
+            pages.set(galleryPath, ssrGallery);
+            const bootstrapPath = new URL('./hex-grid-bootstrap.js', origin + galleryPath).href;
+            let releaseBootstrap;
+            const released = new Promise(resolve => { releaseBootstrap = resolve; });
+            await page.route(bootstrapPath, async route => { await released; await route.continue(); });
+            try {
+                await page.goto(origin + galleryPath, { waitUntil: 'commit' });
+                await page.waitForFunction(() => document.querySelectorAll('cem-demo-element .hex-link').length === 38);
+                const before = await page.evaluate(() => {
+                    const hosts = [...document.querySelectorAll('cem-demo-element')];
+                    const selector = 'cem-demo-element .hex-link, cem-demo-element .hex-logo, cem-demo-element code';
+                    const keep = [...document.querySelectorAll(selector)];
+                    const focus = document.querySelector('.hex-link');
+                    if (focus instanceof HTMLElement) focus.focus();
+                    const errors = [];
+                    document.addEventListener('cem-error', event => errors.push(event.detail), true);
+                    document.addEventListener('cem-demo-error', event => errors.push(String(event.detail.error)), true);
+                    window.__ssrHexGrid = { hosts, selector, keep, focus, errors };
+                    return [hosts.length, keep.length, document.querySelectorAll('.hex-logo[src]').length];
+                });
+                assert.deepEqual(before, [9, 85, 0]);
+            } finally {
+                releaseBootstrap();
+            }
+            try {
+                await page.waitForFunction(() => [...document.querySelectorAll('cem-demo-element')].every(
+                    host => host.dataset.state === 'ready' || host.dataset.state === 'error'));
+                const states = await page.locator('cem-demo-element').evaluateAll(hosts => hosts.map(host => host.dataset.state));
+                assert.deepEqual(states, Array(9).fill('ready'));
+                await page.waitForFunction(imagesSettled, undefined, { timeout: 60000 });
+            } catch (error) {
+                const summary = await page.evaluate(() => ({
+                    states: [...document.querySelectorAll('cem-demo-element')].map(host => host.dataset.state),
+                    refusalCount: document.querySelectorAll('template[data-cem-ssr-profile]').length,
+                    imageStates: [...document.querySelectorAll('.hex-logo')].map(image => image.dataset.cemImageState),
+                    reasons: window.__ssrHexGrid.errors.slice(0, 8),
+                }));
+                throw new Error(JSON.stringify(summary), { cause: error });
+            }
+            const observed = await page.evaluate(() => {
+                const { hosts, selector, keep, focus } = window.__ssrHexGrid;
+                const live = [...document.querySelectorAll(selector)];
+                return {
+                    states: hosts.map(host => host.dataset.state),
+                    retained: live.length === keep.length && live.every((node, index) => node === keep[index]),
+                    focus: document.activeElement === focus,
+                    links: hosts.map(host => host.querySelectorAll('.hex-link').length),
+                    refusals: document.querySelectorAll('template[data-cem-ssr-profile]').length,
+                };
+            });
+            assert.deepEqual(observed.states, Array(9).fill('ready'));
+            assert.deepEqual(observed.links, [14, 6, 6, 3, 1, 1, 3, 1, 3]);
+            assert.equal(observed.retained && observed.focus, true);
+            assert.equal(observed.refusals, 0);
+            pages.set(galleryPath, gallery);
+            assetReads.length = 0;
+            await page.goto(origin + '/image-grants/');
+            await page.evaluate(async origin => {
+                const { installCemElementRuntime, grantCemApplicationNetwork } =
+                    await import('/packages/cem-elements/dist/index.js');
+                const url = new URL('/head/probe.svg', origin);
+                const ceiling = document.createElement('template');
+                ceiling.innerHTML = '<export api="network" to="granted"><allow transport="http" scheme="http" host="'
+                    + url.hostname + '" port="' + url.port + '" path="' + url.pathname + '" methods="GET" /></export>';
+                const grant = grantCemApplicationNetwork(null, document.querySelector('#granted'),
+                    ceiling.content.firstElementChild);
+                const runtime = installCemElementRuntime(window);
+                runtime.observeDeferredImages(document.body, candidate => candidate.href === url.href);
+                window.__revokeImageGrant = () => grant.revoke();
+            }, origin);
+            await page.waitForFunction(() => document.querySelector('#granted img')?.dataset.cemImageState === 'load'
+                && document.querySelector('#denied img')?.dataset.cemImageState === 'error');
+            assert.deepEqual(assetReads, ['/head/probe.svg']);
+            await page.evaluate(() => window.__revokeImageGrant());
+            await page.waitForFunction(() => !document.querySelector('#granted img').hasAttribute('src'));
             await page.close();
             console.log(engine.name() + ' ' + browser.version()
-                + ': SSR head grants in both host types and all nine client hex-grid examples');
+                + ': SSR head grants and all nine hex-grid examples retain rendered output');
         } finally {
             await browser.close();
         }

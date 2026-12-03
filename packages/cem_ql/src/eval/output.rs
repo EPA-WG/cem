@@ -211,6 +211,12 @@ impl QueryItemView for OutputView {
             ("namespace", RenderPlanNode::Element { namespace, .. }) => {
                 text(namespace.as_deref().unwrap_or(""))
             }
+            ("nodes", RenderPlanNode::Element { tag, namespace, children, .. })
+                if tag == "payload" && namespace.as_deref() == Some(crate::instance_island::PARTS[3].1) =>
+            {
+                let items = (0..children.len()).map(|index| self.child(index)).collect::<Vec<_>>();
+                crate::instance_island::payload::serialized_nodes(&items)
+            }
             ("children", RenderPlanNode::Element { children, .. }) => {
                 Some((0..children.len()).map(|i| self.child(i)).collect())
             }

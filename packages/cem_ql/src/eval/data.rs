@@ -396,6 +396,15 @@ impl QueryItemView for CemAstView {
                     &expanded_name.namespace_uri
                 })
             }
+            (CemAstNode::Element { .. }, "nodes")
+                if tree.canonical_id(id).and_then(|id| tree.node(id))
+                    .and_then(|node| node.name.as_ref()).is_some_and(|name|
+                        name.local_name == "payload" && name.namespace_uri == crate::instance_island::PARTS[3].1) =>
+            {
+                crate::instance_island::payload::serialized_nodes(
+                    &children(node).iter().map(|id| self.item(*id)).collect::<Vec<_>>(),
+                )?
+            }
             (CemAstNode::Element { attributes, .. }, "attributes") => {
                 attributes.iter().map(|id| self.item(*id)).collect()
             }

@@ -887,13 +887,14 @@ through Phase 9 release governance.
       in Chromium and Firefox, and shared declarations and exact image
       resolution grants in the nine-example client gallery.
 
-- [ ] Finish native SSR and hydration of the full hex-grid gallery. Add
-      deferred image admission under the consuming application's grant and
-      owning source base. The current CLI refuses active image URLs in the
-      sample templates. A passive-source probe also reaches native settlement
-      gaps in generated attributes and nested payload projection. Verify
-      server/client parity for all nine examples against the
-      [full demo matrix](cem-ml-cli-ssr-design.md#15-acceptance-matrix).
+- [x] Finish native SSR and hydration of the full hex-grid gallery. The
+      [browser fixture](../packages/cem_ql/tests/verify-ssr-hex-grid.mjs)
+      verifies all nine examples in Chromium and Firefox. Their published
+      links, images, and source views retain node identity and focus. The
+      export leaves all 38 image requests deferred. The browser resolves
+      against the declaration's resource base, checks the consuming app's
+      grant, and clears the displayed image on revocation. Generated host
+      defaults and nested HTML payloads are covered by the retained proof.
 
 The native coordinator, readiness proof and named CLI exports are complete.
 Browser adoption covers passive inline HTML, SVG and MathML, inert native

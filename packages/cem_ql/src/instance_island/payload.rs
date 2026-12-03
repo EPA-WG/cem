@@ -72,6 +72,62 @@ pub(super) fn slots(
     index_slots(payload, control)
 }
 
+/// Project an admitted HTML payload into the same rich-node records as the
+/// browser's datadom.payload.nodes. Preserve the native children/targets path
+/// for callers that need reference identity.
+pub(crate) fn serialized_nodes(items: &[Item]) -> Option<Vec<Item>> {
+    fn visit(items: &[Item], prefix: &str, index: &mut usize, depth: usize, work: &mut usize) -> Option<Vec<Item>> {
+        if depth > 64 {
+            return None;
+        }
+        let mut result = Vec::new();
+        for item in items {
+            *work += 1;
+            if *work > super::LIMITS.max_values {
+                return None;
+            }
+            let kind = field(item, "kind")?;
+            if kind == "reference" {
+                result.extend(visit(&targets(item).ok()?, prefix, index, depth + 1, work)?);
+                continue;
+            }
+            let key = format!("{prefix}{index}");
+            *index += 1;
+            let atom = |value: String| vec![Item::Atomic(AtomValue::String(value))];
+            let mut fields = BTreeMap::from([("key".into(), atom(key.clone()))]);
+            match kind.as_str() {
+                "element" => {
+                    let namespace = field(item, "namespace")?;
+                    let attributes = attrs(item).ok()?;
+                    fields.insert("kind".into(), atom(kind));
+                    fields.insert("tag".into(), atom(field(item, "name")?));
+                    fields.insert("namespace".into(), if namespace == HTML {
+                        vec![Item::Atomic(AtomValue::Null)]
+                    } else {
+                        atom(namespace)
+                    });
+                    fields.insert("slot".into(), atom(attributes.get("slot").cloned().unwrap_or_default()));
+                    fields.insert("attributes".into(), vec![Item::Record(attributes.into_iter()
+                        .map(|(name, value)| (name, atom(value))).collect())]);
+                    fields.insert("children".into(), visit(&children(item).ok()?, &format!("{key}/"), &mut 0, depth + 1, work)?);
+                }
+                "text" | "whitespace" | "raw-text" | "cdata" | "comment" => {
+                    let text = field(item, "value")?;
+                    if kind != "comment" && text.trim().is_empty() {
+                        continue;
+                    }
+                    fields.insert("kind".into(), atom(if kind == "comment" { kind } else { "text".into() }));
+                    fields.insert("text".into(), atom(text));
+                }
+                _ => return None,
+            }
+            result.push(Item::Record(fields));
+        }
+        Some(result)
+    }
+    visit(items, "", &mut 0, 0, &mut 0)
+}
+
 pub(super) fn validate_foreign(item: &Item, namespace: &str, name: &str) -> Result<(), String> {
     let attributes = expanded_attrs(item)?;
     let pairs = attributes

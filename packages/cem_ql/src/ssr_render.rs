@@ -222,6 +222,7 @@ pub fn render_and_apply_inline_dce(
         crate::ssr_demo::apply_authored_regions(layout, &mut projected.nodes, control)
             .map_err(|()| fail("cem.ssr.demo_profile", "Authored demo region projection refused"))?;
     }
+    normalize_ssr_text(&mut projected.nodes);
     let mut registry = input.prepared().registered_participants.as_deref().cloned();
     if let Some(demo) = &input.demo_registry {
         registry.get_or_insert_with(Default::default).extend(demo.declarations.keys().cloned());
@@ -426,6 +427,28 @@ pub fn render_and_apply_inline_dce(
         committed,
     })
 }
+/// Match the HTML DOM and retained tree text topology. Template emission
+/// can separate text around compile-time declarations which produce no nodes.
+pub(crate) fn normalize_ssr_text(nodes: &mut Vec<crate::render::RenderPlanNode>) {
+    use crate::render::RenderPlanNode;
+    let mut normalized = Vec::with_capacity(nodes.len());
+    for mut node in std::mem::take(nodes) {
+        match &mut node {
+            RenderPlanNode::Text { text, .. } if text.is_empty() => continue,
+            RenderPlanNode::Text { text, .. } => {
+                if let Some(RenderPlanNode::Text { text: previous, .. }) = normalized.last_mut() {
+                    previous.push_str(text);
+                    continue;
+                }
+            }
+            RenderPlanNode::Element { children, .. } => normalize_ssr_text(children),
+            _ => {}
+        }
+        normalized.push(node);
+    }
+    *nodes = normalized;
+}
+
 pub(crate) fn admit_output_mode(
     nodes: &mut [crate::render::RenderPlanNode],
     inert: bool,

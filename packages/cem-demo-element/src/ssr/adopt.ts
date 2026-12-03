@@ -16,7 +16,9 @@ const sourceReaders = new WeakMap<Document, CemDemoSsrSourceReader>();
 export function setCemDemoSsrSourceReader(document: Document, reader: CemDemoSsrSourceReader): void {
     sourceReaders.set(document, reader);
 }
-export type CemDemoSsrRegistryVerifier = (host: HTMLElement, registry: HTMLElement, signal: AbortSignal) => Promise<void>;
+type ReflectedDefaults = ReadonlyMap<string, ReadonlyMap<string, string>>;
+export type CemDemoSsrRegistryVerifier = (host: HTMLElement, region: HTMLElement, registry: HTMLElement | undefined,
+    signal: AbortSignal) => Promise<ReflectedDefaults>;
 
 const registryVerifiers = new WeakMap<Document, CemDemoSsrRegistryVerifier>();
 
@@ -114,14 +116,18 @@ export async function verifySsrDemo(
     }
 
     let verifiedRegistry: HTMLElement | undefined;
-    if (src === null && language === 'html' && enabled
-        && Array.from(sourceNodes.children).some(node => node.localName === 'cem-element')) {
+    let defaults: ReflectedDefaults = new Map();
+    if (enabled) {
         const region = Array.from(host.children).find(child => child.getAttribute('slot') === 'demo');
-        const registry = region?.firstElementChild;
+        const local = src === null && language === 'html'
+            && Array.from(sourceNodes.children).some(node => node.localName === 'cem-element');
+        const registry = local ? region?.firstElementChild : undefined;
         const verify = registryVerifiers.get(host.ownerDocument);
-        if (!(registry instanceof HTMLElement) || !verify) throw refusal('demo registry authority');
-        await verify(host, registry, signal);
-        verifiedRegistry = registry;
+        if (local && (!(registry instanceof HTMLElement) || !verify)) throw refusal('demo registry authority');
+        if (verify && region instanceof HTMLElement) {
+            verifiedRegistry = registry instanceof HTMLElement ? registry : undefined;
+            defaults = await verify(host, region, verifiedRegistry, signal);
+        }
     }
 
     const range = Array.from(host.childNodes).filter(node =>
@@ -201,7 +207,7 @@ export async function verifySsrDemo(
             }
             snapshot.normalize();
             expected.normalize();
-            recoverNestedPayloads(snapshot, expected);
+            recoverNestedPayloads(snapshot, expected, defaults);
         }
         snapshot.normalize();
         expected.normalize();
@@ -267,7 +273,7 @@ function layoutRegions(document: Document, authored: Element, source: HTMLTempla
         .map(element => [(element as HTMLElement).slot as RegionName, element as HTMLElement]);
 }
 
-function recoverNestedPayloads(snapshot: Element, expected: Element): void {
+function recoverNestedPayloads(snapshot: Element, expected: Element, defaults: ReflectedDefaults): void {
     const actualNodes = Array.from(snapshot.childNodes);
     const expectedNodes = Array.from(expected.childNodes);
     for (const [index, owner] of actualNodes.entries()) {
@@ -279,7 +285,7 @@ function recoverNestedPayloads(snapshot: Element, expected: Element): void {
             || island.hasAttribute(PROFILE_ATTRIBUTE) || !owner.localName.includes('-')
             || !rangeComment(island.nextSibling ?? undefined, 'cem-render-start')
             || !rangeComment(owner.lastChild ?? undefined, 'cem-render-end')) {
-            recoverNestedPayloads(owner, authored);
+            recoverNestedPayloads(owner, authored, defaults);
             continue;
         }
         const root = island.content.firstElementChild;
@@ -300,6 +306,11 @@ function recoverNestedPayloads(snapshot: Element, expected: Element): void {
                 node === envelope ? reconstructed : node.cloneNode(true)));
         } else {
             owner.replaceChildren(...Array.from(payload.childNodes));
+        }
+        const instance = Array.from(root.firstElementChild?.children ?? [])
+            .find(field => field.getAttribute('name') === 'instanceId')?.textContent;
+        for (const [name, value] of defaults.get(instance ?? '') ?? []) {
+            if (!authored.hasAttribute(name) && owner.getAttribute(name) === value) owner.removeAttribute(name);
         }
         owner.removeAttribute('data-cem-render-scope');
     }

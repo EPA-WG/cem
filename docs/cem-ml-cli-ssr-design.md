@@ -868,10 +868,20 @@ SSR has no implicit browser globals. Capabilities are explicit:
 | layout/computed style | Unavailable. Rendering must not depend on layout measurements. |
 | arbitrary scripts/custom elements | Scripts are preserved but not executed. A custom element runs only through an exact registered CEMT/native SSR participant. |
 
-This matters for the hex-grid image links: the server can resolve `href` and
-`src`, render the image and fallback nodes, and serialize the initial
-`imageState`. It cannot claim that the image loaded. The browser's real `load`
-or `error` event advances that state after hydration.
+The hex-grid gallery emits `img` nodes with inert
+`data-cem-deferred-src` inputs and visible fallbacks. The browser host calls
+`CemElementRuntime.observeDeferredImages` with an explicit URL allowlist.
+The runtime waits for the owning instance to settle, resolves against the
+declaration's resource base, then checks the declaration and consumer app
+grants. The request omits credentials, rejects redirects and reads at most
+512 KiB of supported image bytes. The existing image element displays those
+bytes through an object URL. Revocation aborts pending reads and clears a
+displayed image. The browser's decode result controls the fallback.
+
+The retained native and browser proof compare projected DOM attribute strings,
+including interpolated values, and use the same coalesced text topology.
+HTML payloads expose rich nodes through `datadom.payload.nodes` during SSR
+and browser proof. The native reference and slot projections remain available.
 
 ## 7. CEMT boundary
 

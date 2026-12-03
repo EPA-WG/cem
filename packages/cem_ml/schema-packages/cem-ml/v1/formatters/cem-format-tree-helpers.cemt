@@ -203,10 +203,21 @@
                         set(
                             $subject,
                             "children",
-                            call("cem.format-tree.format-children", {
-                                subject: $subject.children,
-                                depth: $depth,
-                                layout: $layout
+                            match($layout, {
+                                block: call("cem.format-tree.format-block-children", {
+                                    subject: map($subject.children, call("cem.format-tree.format-node", { subject: $item, depth: add($depth, 1) })),
+                                    depth: add($depth, 1),
+                                    indent: $indent,
+                                    lineEnding: $lineEnding
+                                }),
+                                default: fold($subject.children, [], match($item.kind, {
+                                    whitespace: match($formatterProfile, {
+                                        pretty: $acc,
+                                        tabular: $acc,
+                                        default: append($acc, call("cem.format-tree.format-node", { subject: $item, depth: $depth }))
+                                    }),
+                                    default: append($acc, call("cem.format-tree.format-node", { subject: $item, depth: $depth }))
+                                }))
                             })
                         ),
                         "formatLayout",
@@ -226,35 +237,6 @@
                 ),
                 layout: $layout,
                 depth: $depth
-            }) }
-        }
-    }
-
-    {function
-        @name="cem.format-tree.format-children"
-        @visibility="private"
-        @returns="array"
-        @deterministic=true
-        |
-        {param @name="subject" @type="array" @required=true}
-        {param @name="depth" @type="integer" @default="0"}
-        {param @name="layout" @type="string" @required=true}
-        {body |
-            {$ match($layout, {
-                block: call("cem.format-tree.format-block-children", {
-                    subject: map($subject, call("cem.format-tree.format-node", { subject: $item, depth: add($depth, 1) })),
-                    depth: add($depth, 1),
-                    indent: $indent,
-                    lineEnding: $lineEnding
-                }),
-                default: fold($subject, [], match($item.kind, {
-                    whitespace: match($formatterProfile, {
-                        pretty: $acc,
-                        tabular: $acc,
-                        default: append($acc, call("cem.format-tree.format-node", { subject: $item, depth: $depth }))
-                    }),
-                    default: append($acc, call("cem.format-tree.format-node", { subject: $item, depth: $depth }))
-                }))
             }) }
         }
     }

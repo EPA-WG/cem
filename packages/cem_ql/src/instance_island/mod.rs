@@ -132,10 +132,13 @@ fn expanded_attrs(item: &Item) -> Result<BTreeMap<(String, String), String>, Str
         let namespace = field(&attribute, "namespace").ok_or(INVALID)?;
         let name = field(&attribute, "name").ok_or(INVALID)?;
         let view = attribute.view().ok_or(INVALID)?;
-        let values = view
-            .field("values")
-            .or_else(|| view.field("value"))
-            .ok_or(INVALID)?;
+        let values = if view.downcast_ref::<crate::eval::output::OutputView>().is_some() {
+            // A constructed attribute has one projected DOM string even
+            // when its query expression produced multiple typed values.
+            view.field("value")
+        } else {
+            view.field("values").or_else(|| view.field("value"))
+        }.ok_or(INVALID)?;
         let [value] = values.as_slice() else {
             return Err(INVALID.into());
         };

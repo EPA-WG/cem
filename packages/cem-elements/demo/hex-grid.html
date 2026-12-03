@@ -26,7 +26,7 @@
     <script type="module" src="./hex-grid-bootstrap.js"></script>
 </head>
 <body>
-<cem-element tag="cem-hex-image-link" version="1.0.0">
+<cem-element tag="cem-hex-image-link" version="1.0.0" link-base="source">
     <template id="cem-hex-image-link" type="text/cem-ml">
 {style |```
     :host {
@@ -117,7 +117,7 @@
         filter: drop-shadow(0 0.15rem 0.12rem rgb(15 23 42 / 0.2));
         transition: opacity 120ms ease;
     }
-    .hex-logo-load { opacity: 1; }
+    .hex-logo.cem-image-loaded { opacity: 1; }
     .image-fallback {
         position: absolute;
         top: 38%;
@@ -129,7 +129,7 @@
         transform: translate(-50%, -50%);
         transition: opacity 120ms ease;
     }
-    .image-fallback-load {
+    .cem-image-loaded .image-fallback {
         visibility: hidden;
         opacity: 0;
     }
@@ -159,29 +159,24 @@
     }
 ```}
 {attribute @name=href}
-{attribute @name=src}
+{attribute @name=image-src}
 {attribute @name=alt}
 {attribute @name=current | false}
-{slice @name=imageState | loading}
-{cem-module-url @slice=linkUrl @src="{$href}"}
-{cem-module-url @slice=imageUrl @src="{$src}" @referrer="#hex-grid-image"}
 {cem:if
-    @test='datadom.slices.linkUrl &amp;&amp; datadom.slices.imageUrl' |
+    @test='$href' |
     {a  @class=hex-link
-        @href="{$datadom.slices.linkUrl}"
+        @data-cem-image-frame=""
+        @href="{$href}"
         @aria-label="{$alt}"
         @aria-current="{$current}"
         @title="{$alt}" |
-        {span
-            @class="image-fallback image-fallback-{$datadom.slices.imageState}"
-            @aria-hidden=true | }
         {img
-            @class="hex-logo hex-logo-{$datadom.slices.imageState}"
-            @src="{$datadom.slices.imageUrl}"
-            @alt="{$alt}"
-            @slice=imageState
-            @slice-event="load error"
-            @slice-value="$event.type"}
+            @class=hex-logo
+            @data-cem-deferred-src="{$image-src}"
+            @alt="{$alt}"}
+        {span
+            @class=image-fallback
+            @aria-hidden=true | }
         {span @class=hex-label |
             {cem:if @test='current == "page"' |
                 {span @aria-hidden=true | ✓ }
@@ -274,7 +269,7 @@
                     {cem-hex-image-link
                         @href="{$link.attributes.href}"
                         @current='{link.attributes.aria-current ?? "false"}'
-                        @src="{$image.attributes.src}"
+                        @image-src="{$image.attributes.data-cem-deferred-src}"
                         @alt="{$image.attributes.alt}"}
 }   }   }   }   }
     </template>
@@ -289,9 +284,9 @@
         <p>
             This reusable DCE accepts ordinary links containing images and
             turns them into a semantic list. Both the link <code>href</code>
-            and image <code>src</code> may be relative to this demo file or full
-            URLs. CSS gives every link the logo-centered hexagon appearance of
-            the legacy demo, then changes between 5–4, 4–3, 3–2, and 2–1
+            and deferred image URL may be relative to this demo file or absolute.
+            The browser requests a logo only after its preview is ready. CSS
+            gives each link a logo-centered hexagon that changes between 5–4, 4–3, 3–2, and 2–1
             staggered rows as the component narrows.
         </p>
         <p>
@@ -360,20 +355,20 @@
         <template>
 <cem-hex-grid>
     <template>
-<a href="./module-url.html"><img src="./framework-logos/wc-square.svg" alt="DCE"></a>
-<a href="https://react.dev/"><img src="https://upload.wikimedia.org/wikipedia/commons/a/a7/React-icon.svg" alt="React"></a>
-<a href="https://angularjs.org/"><img src="./framework-logos/angular.svg" alt="AngularJS"></a>
-<a href="https://semantic-ui.com/"><img src="./framework-logos/semantic-ui.svg" alt="Semantic UI"></a>
-<a href="https://open-wc.org/"><img src="./framework-logos/open-wc.svg" alt="Open WC"></a>
-<a href="https://flutter.dev/"><img src="./framework-logos/flutter.svg" alt="Flutter"></a>
-<a href="https://refine.dev/"><img src="./framework-logos/refine.svg" alt="Refine"></a>
-<a href="https://getbootstrap.com/"><img src="./framework-logos/bootstrap.svg" alt="Bootstrap"></a>
-<a href="https://vuejs.org/"><img src="./framework-logos/vue.svg" alt="Vue.js"></a>
-<a href="https://lit.dev/"><img src="./framework-logos/lit.svg" alt="Lit"></a>
-<a href="https://redux.js.org/"><img src="./framework-logos/redux.svg" alt="Redux"></a>
-<a href="https://svelte.dev/"><img src="./framework-logos/svelte.svg" alt="Svelte"></a>
-<a href="https://www.solidjs.com/"><img src="./framework-logos/solid.svg" alt="SolidJS"></a>
-<a href="https://nextjs.org/"><img src="./framework-logos/nextjs.svg" alt="Next.js"></a>
+<a href="./module-url.html"><img data-cem-deferred-src="./framework-logos/wc-square.svg" alt="DCE"></a>
+<a href="https://react.dev/"><img data-cem-deferred-src="https://upload.wikimedia.org/wikipedia/commons/a/a7/React-icon.svg" alt="React"></a>
+<a href="https://angularjs.org/"><img data-cem-deferred-src="./framework-logos/angular.svg" alt="AngularJS"></a>
+<a href="https://semantic-ui.com/"><img data-cem-deferred-src="./framework-logos/semantic-ui.svg" alt="Semantic UI"></a>
+<a href="https://open-wc.org/"><img data-cem-deferred-src="./framework-logos/open-wc.svg" alt="Open WC"></a>
+<a href="https://flutter.dev/"><img data-cem-deferred-src="./framework-logos/flutter.svg" alt="Flutter"></a>
+<a href="https://refine.dev/"><img data-cem-deferred-src="./framework-logos/refine.svg" alt="Refine"></a>
+<a href="https://getbootstrap.com/"><img data-cem-deferred-src="./framework-logos/bootstrap.svg" alt="Bootstrap"></a>
+<a href="https://vuejs.org/"><img data-cem-deferred-src="./framework-logos/vue.svg" alt="Vue.js"></a>
+<a href="https://lit.dev/"><img data-cem-deferred-src="./framework-logos/lit.svg" alt="Lit"></a>
+<a href="https://redux.js.org/"><img data-cem-deferred-src="./framework-logos/redux.svg" alt="Redux"></a>
+<a href="https://svelte.dev/"><img data-cem-deferred-src="./framework-logos/svelte.svg" alt="Svelte"></a>
+<a href="https://www.solidjs.com/"><img data-cem-deferred-src="./framework-logos/solid.svg" alt="SolidJS"></a>
+<a href="https://nextjs.org/"><img data-cem-deferred-src="./framework-logos/nextjs.svg" alt="Next.js"></a>
     </template>
 </cem-hex-grid>
         </template>
@@ -385,12 +380,12 @@
         <template>
 <cem-hex-grid size="65%">
     <template>
-<a href="./module-url.html"><img src="./framework-logos/wc-square.svg" alt="DCE"></a>
-<a href="https://react.dev/"><img src="./framework-logos/react.svg" alt="React"></a>
-<a href="https://lit.dev/"><img src="./framework-logos/lit.svg" alt="Lit"></a>
-<a href="https://angularjs.org/"><img src="./framework-logos/angular.svg" alt="AngularJS"></a>
-<a href="https://open-wc.org/"><img src="./framework-logos/open-wc.svg" alt="Open WC"></a>
-<a href="https://flutter.dev/"><img src="./framework-logos/flutter.svg" alt="Flutter"></a>
+<a href="./module-url.html"><img data-cem-deferred-src="./framework-logos/wc-square.svg" alt="DCE"></a>
+<a href="https://react.dev/"><img data-cem-deferred-src="./framework-logos/react.svg" alt="React"></a>
+<a href="https://lit.dev/"><img data-cem-deferred-src="./framework-logos/lit.svg" alt="Lit"></a>
+<a href="https://angularjs.org/"><img data-cem-deferred-src="./framework-logos/angular.svg" alt="AngularJS"></a>
+<a href="https://open-wc.org/"><img data-cem-deferred-src="./framework-logos/open-wc.svg" alt="Open WC"></a>
+<a href="https://flutter.dev/"><img data-cem-deferred-src="./framework-logos/flutter.svg" alt="Flutter"></a>
     </template>
 </cem-hex-grid>
         </template>
@@ -402,12 +397,12 @@
         <template>
 <cem-hex-grid size="35rem">
     <template>
-<a href="./module-url.html"><img src="./framework-logos/wc-square.svg" alt="DCE"></a>
-<a href="https://react.dev/"><img src="./framework-logos/react.svg" alt="React"></a>
-<a href="https://lit.dev/"><img src="./framework-logos/lit.svg" alt="Lit"></a>
-<a href="https://angularjs.org/"><img src="./framework-logos/angular.svg" alt="AngularJS"></a>
-<a href="https://open-wc.org/"><img src="./framework-logos/open-wc.svg" alt="Open WC"></a>
-<a href="https://flutter.dev/"><img src="./framework-logos/flutter.svg" alt="Flutter"></a>
+<a href="./module-url.html"><img data-cem-deferred-src="./framework-logos/wc-square.svg" alt="DCE"></a>
+<a href="https://react.dev/"><img data-cem-deferred-src="./framework-logos/react.svg" alt="React"></a>
+<a href="https://lit.dev/"><img data-cem-deferred-src="./framework-logos/lit.svg" alt="Lit"></a>
+<a href="https://angularjs.org/"><img data-cem-deferred-src="./framework-logos/angular.svg" alt="AngularJS"></a>
+<a href="https://open-wc.org/"><img data-cem-deferred-src="./framework-logos/open-wc.svg" alt="Open WC"></a>
+<a href="https://flutter.dev/"><img data-cem-deferred-src="./framework-logos/flutter.svg" alt="Flutter"></a>
     </template>
 </cem-hex-grid>
         </template>
@@ -419,9 +414,9 @@
         <template>
 <cem-hex-grid alternate="true">
     <template>
-<a href="./module-url.html"><img src="./framework-logos/wc-square.svg" alt="DCE"></a>
-<a href="https://react.dev/"><img src="./framework-logos/react.svg" alt="React"></a>
-<a href="https://lit.dev/"><img src="./framework-logos/lit.svg" alt="Lit"></a>
+<a href="./module-url.html"><img data-cem-deferred-src="./framework-logos/wc-square.svg" alt="DCE"></a>
+<a href="https://react.dev/"><img data-cem-deferred-src="./framework-logos/react.svg" alt="React"></a>
+<a href="https://lit.dev/"><img data-cem-deferred-src="./framework-logos/lit.svg" alt="Lit"></a>
     </template>
 </cem-hex-grid>
         </template>
@@ -435,7 +430,7 @@
     <template>
 <a href="./module-url.html">
     <img
-        src="./framework-logos/wc-square.svg"
+        data-cem-deferred-src="./framework-logos/wc-square.svg"
         alt="Declarative Custom Element Framework With A Long Name">
 </a>
     </template>
@@ -449,7 +444,7 @@
         <template>
 <cem-hex-grid size="35rem">
     <template>
-<a href="./module-url.html"><img src="./framework-logos/README.md" alt="Unavailable logo"></a>
+<a href="./module-url.html"><img data-cem-deferred-src="./framework-logos/README.md" alt="Unavailable logo"></a>
     </template>
 </cem-hex-grid>
         </template>
@@ -488,9 +483,9 @@
     <template>
 <cem-hex-grid size="35rem">
     <template>
-<a href="./module-url.html"><img src="./framework-logos/wc-square.svg" alt="DCE"></a>
-<a href="https://react.dev/"><img src="./framework-logos/react.svg" alt="React"></a>
-<a href="https://lit.dev/"><img src="./framework-logos/lit.svg" alt="Lit"></a>
+<a href="./module-url.html"><img data-cem-deferred-src="./framework-logos/wc-square.svg" alt="DCE"></a>
+<a href="https://react.dev/"><img data-cem-deferred-src="./framework-logos/react.svg" alt="React"></a>
+<a href="https://lit.dev/"><img data-cem-deferred-src="./framework-logos/lit.svg" alt="Lit"></a>
     </template>
 </cem-hex-grid>
     </template>
@@ -523,7 +518,7 @@
     <template>
 <cem-hex-grid size="35rem">
     <template>
-<a href="./module-url.html"><img src="./framework-logos/wc-square.svg" alt="DCE"></a>
+<a href="./module-url.html"><img data-cem-deferred-src="./framework-logos/wc-square.svg" alt="DCE"></a>
     </template>
 </cem-hex-grid>
     </template>
@@ -537,9 +532,9 @@
         <template>
 <cem-hex-grid layout="row" label="Demo page links">
     <template>
-<a href="./for-each.html"><img src="./framework-logos/lit.svg" alt="Loops"></a>
-<a href="./hex-grid.html" aria-current="page"><img src="./framework-logos/wc-square.svg" alt="Hex grid"></a>
-<a href="./scoped-css.html"><img src="./framework-logos/open-wc.svg" alt="CSS"></a>
+<a href="./for-each.html"><img data-cem-deferred-src="./framework-logos/lit.svg" alt="Loops"></a>
+<a href="./hex-grid.html" aria-current="page"><img data-cem-deferred-src="./framework-logos/wc-square.svg" alt="Hex grid"></a>
+<a href="./scoped-css.html"><img data-cem-deferred-src="./framework-logos/open-wc.svg" alt="CSS"></a>
     </template>
 </cem-hex-grid>
         </template>

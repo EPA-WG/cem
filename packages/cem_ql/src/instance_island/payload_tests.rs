@@ -64,6 +64,15 @@ fn references_keep_payload_occurrences_and_source_parents_but_index_rendered_slo
         targets[0].view().unwrap().provenance().unwrap().source_key,
         origin.provenance.as_ref().unwrap().source_key
     );
+    let projected = super::payload::serialized_nodes(&payload).unwrap();
+    let keys = projected.iter().map(|item| {
+        let Item::Record(fields) = item else { panic!("rich payload record") };
+        fields["key"][0].atom().unwrap()
+    }).collect::<Vec<_>>();
+    assert_eq!(keys.len(), 7);
+    for (index, key) in keys.iter().enumerate() {
+        assert!(!keys[..index].contains(key));
+    }
     // A nested reference stays inside its element and does not enter a root slot.
     let nested = children(&slots["body"][1]).unwrap();
     assert_eq!(field(&nested[0], "kind").as_deref(), Some("reference"));

@@ -312,9 +312,10 @@ pub(crate) fn declaration_header(
         .cloned();
     if tag.is_none()
         || root.keys().any(|key| {
-            !(["tag", "version", "xmlns"].contains(&key.as_str())
+            !(["tag", "version", "xmlns", "link-base"].contains(&key.as_str())
                 || stylesheet_coordination && key == "scope")
         })
+        || root.get("link-base").is_some_and(|value| value != "source")
         || root
             .get("xmlns")
             .is_some_and(|value| value != HTML_NAMESPACE_URI)

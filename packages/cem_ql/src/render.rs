@@ -4489,6 +4489,12 @@ fn declaration_default_value(kind: &str, children: &[TemplateNode]) -> AtomValue
     }
 }
 
+pub(crate) fn reflected_attribute_defaults(
+    artifact: &TemplateArtifact,
+) -> impl Iterator<Item = HostAttributeUpdate> {
+    seed_declaration_defaults(&artifact.nodes, &mut BTreeMap::new()).into_iter()
+}
+
 /// Seed binding values from top-level `{attribute @name=X | default}` / `{slice @name=X | default}`
 /// declarations: the declaration's text content is the default for `X` when the host data
 /// omits it (host-provided values win). Applying defaults in the render engine means the
