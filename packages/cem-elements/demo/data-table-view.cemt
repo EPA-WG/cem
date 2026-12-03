@@ -170,8 +170,11 @@
             {cem:variable @name=tableKey @select='data:node_key(seq:first(rows)) ?? key'}
             {cem:variable @name=sortSlice @select='"table.sort." + tableKey'}
             {cem:variable @name=modeSlice @select='"table.mode." + tableKey'}
-            {cem:variable @name=sort @select='seq:first(seq:where(record:entries(datadom.slices),
-                fn(entry) => entry.key == sortSlice)).value ?? ""'}
+            {cem:variable @name=sortEvent @select='seq:first(seq:where(record:entries(datadom.eventPayloads),
+                fn(entry) => entry.key == sortSlice)).value'}
+            {cem:variable @name=sort @select='if (sortEvent.type ?? "") == "cem-sort" {
+                sortEvent.detail.direction + ":" + sortEvent.detail.name
+            } else { "" }'}
             {cem:variable @name=sortColumn @select='if inspection {
                 seq:first(seq:where(headings, fn(heading) =>
                     sort == "ascending:" + heading || sort == "descending:" + heading)) ?? ""
@@ -218,14 +221,11 @@
                                         {th @scope=col |
                                             {cem:if @test='inspection && heading == sortColumn' |
                                                 {attribute @name=aria-sort | {$sortDirection}}}
-                                            {$heading}
-                                            {cem:if @test=inspection |
-                                                {button @type=button @slice="{$sortSlice}" @slice-event=click
-                                                    @value='{"ascending:" + heading}'
-                                                    @aria-label="Sort {$heading} ascending in {$key}" | ↑}
-                                                {button @type=button @slice="{$sortSlice}" @slice-event=click
-                                                    @value='{"descending:" + heading}'
-                                                    @aria-label="Sort {$heading} descending in {$key}" | ↓}}}}}}}}
+                                            {button @type=button @data-cem-sort-key="{$heading}"
+                                                @slice="{$sortSlice}" @slice-event=cem-sort |
+                                                {$heading}
+                                                {span @aria-hidden=true | {$if heading != sortColumn { "◇" }
+                                                    else { if sortDirection == "ascending" { "▲" } else { "▼" } }}}}}}}}}}
                                 {tbody |
                                     {cem:for-each @select=ordered @as=record |
                                         {cem:variable @name=rowSlice @select='"row." + data:node_key(record.source)'}
@@ -233,7 +233,7 @@
                                             seq:any(record:entries(datadom.slices), fn(entry) =>
                                                 entry.key == rowSlice && entry.value == sourceRevision)
                                             } else { selected == record.source.id }'}
-                                        {tr @aria-selected="{$isSelected}" |
+                                        {tr @data-cem-render-key="{$data:node_key(record.source)}" @aria-selected="{$isSelected}" |
                                             {th | {cem:choose |
                                                 {cem:when @test=inspection |
                                                     {label |
@@ -256,7 +256,13 @@
                                                         {call @template=cell-values @with:cells="{$cells}"
                                                             @with:heading="{$heading}"}}}}
                                         }   }   }
-                            }   }   }
+                            }
+                            {cem:if @test=inspection |
+                                {p @role=status |
+                                    {cem:if @test='seq:count(sortEvent) > 0' |
+                                        {$if sortColumn == "" { "Source order restored." }
+                                            else { "Sorted by " + sortColumn + ", " + sortDirection + "." }}}}}
+                            }   }
                 }   }   }   }
 
     {template @name=cell @mode=cell @match=true @priority=-20 |

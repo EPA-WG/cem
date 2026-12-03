@@ -29,6 +29,34 @@ describe('repeated native expression patch identities', () => {
         expect(new Set(changes.map((op) => op.target.id)).size).toBe(3);
     });
 
+    it('uses a keyed record for the row and all of its descendants across reorder', async () => {
+        const source = `{table | {tbody | {cem:for-each @select=rows @as=row |
+            {tr @data-cem-render-key="{$row.id}" | {th @scope=row | {$row.label}}{td | {input @aria-label="Note {$row.label}"}}}}}}`;
+        const rows = [{ id: 'a', label: 'Ada' }, { id: 'b', label: 'Grace' }];
+        const before = await renderCemMlTemplate(source, { rows });
+        const after = await renderCemMlTemplate(source, { rows: [...rows].reverse() });
+        const recordNodes = (nodes: RenderPlanNode[]) => flatten(nodes).filter(node => node.kind === 'element' && node.tag === 'tr');
+        const ids = (nodes: RenderPlanNode[]) => recordNodes(nodes).map(node => flatten([node]).map(child => child.renderNodeId));
+        expect(ids(after.nodes)).toEqual(ids(before.nodes).reverse());
+        expect(JSON.stringify(after.nodes)).not.toContain('data-cem-render-key');
+        const plan = (nodes: RenderPlanNode[], revision: string): RenderPlan => ({
+            producedTag: 'test-table', instanceId: 'one', dataRevision: revision, templateArtifactId: 'table',
+            scopePolicyStamp: 'test', outputTarget: 'light-dom', nodes,
+        });
+        const frames = diffRenderPlansToPatchFrames(plan(before.nodes, '1'), plan(after.nodes, '2'));
+        const changes = frames.flatMap(frame => frame.type === 'ops' ? frame.ops : []);
+        expect(changes).toMatchObject([{ op: 'reconcileChildren', children: ids(after.nodes).map(([renderNodeId]) => ({ encoding: 'structured-node-v1', node: { renderNodeId } })) }]);
+    });
+
+    it('refuses empty and duplicate keys before publishing a candidate', async () => {
+        const source = `{tbody | {cem:for-each @select=rows @as=row | {tr @data-cem-render-key="{$row.id}"}}}`;
+        const diagnostics = (code: string) => ({ diagnostics: [expect.objectContaining({ code })] });
+        await expect(renderCemMlTemplate(source, { rows: [{ id: '' }] }))
+            .rejects.toMatchObject(diagnostics('cem.render.key_invalid'));
+        await expect(renderCemMlTemplate(source, { rows: [{ id: 'same' }, { id: 'same' }] }))
+            .rejects.toMatchObject(diagnostics('cem.render.key_duplicate'));
+    });
+
     it('keeps repeated disclosures and their text identities when conditional labels disappear', async () => {
         const source = `{cem:for-each @select='("first", "second")' @as=name |
             {section | {label | {$name}{cem:if @test=selected | {strong | Selected}}}

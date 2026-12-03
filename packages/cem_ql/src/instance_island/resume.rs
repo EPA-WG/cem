@@ -729,7 +729,9 @@ impl Group<'_> {
             return Err(fail());
         }
         let mut stateful = !defaults.is_empty() || !payload_controls.is_empty();
-        let author = Rc::new(controls::Author { id: instance_id.clone(), defaults });
+        let native_sort = declaration.map(island::attrs).transpose()?
+            .is_some_and(|attrs| attrs.get("capability").is_some_and(|value| value == "native-sort-action"));
+        let author = Rc::new(controls::Author { id: instance_id.clone(), defaults, native_sort });
         let payload_authors = match payload_authors {
             Some(authors) => authors,
             None => controls::admit_payload(payload_controls, &author)?,
@@ -756,6 +758,7 @@ impl Group<'_> {
             },
         )
         .map_err(|_| fail())?;
+        crate::ssr_render::consume_render_keys(&mut plan.nodes).map_err(|_| fail())?;
         crate::ssr_css::strip_sources(&mut plan.nodes, &payload_styles.maps);
         crate::ssr_render::normalize_ssr_text(&mut plan.nodes);
         crate::ssr_render::admit_output_mode(&mut plan.nodes, false, Some(&self.registry))
@@ -962,7 +965,8 @@ impl Comparison<'_, '_> {
                         if controls::is_form_tag(tag) {
                             let controls = self.controls.as_deref_mut().ok_or_else(fail)?;
                             let (origin, author) = controls.take_author()?;
-                            controls::admit_attributes(tag, &attributes, &author.defaults)?;
+                            controls::admit_attributes(tag, &attributes, &author.defaults,
+                                origin.is_none() && author.native_sort)?;
                             let key = controls::capture_key(item)?;
                             if let Some(payload) = self.payload.as_deref_mut() {
                                 if payload.insert(key, author).is_some() {

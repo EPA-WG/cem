@@ -230,6 +230,9 @@ interface WasmStylesheetArtifact {
     scope?: string | null;
 }
 
+// An authored projection directive, consumed before HTML or patch serialization.
+const RENDER_KEY = 'data-cem-render-key';
+
 type WasmRenderNode = (
     | { kind: 'text'; text: string; byteOffset?: number | null }
     | { kind: 'comment'; text: string; byteOffset?: number | null }
@@ -1239,6 +1242,7 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
         const domSliceOrigins = new Map((plan.domSliceOrigins ?? []).map(([path, key]) => [path.join('/'), key]));
         const mapNodes = (nodes: WasmRenderNode[], parent: string, path: string): RenderPlanNode[] => {
             const occurrences = new Map<string, number>();
+            let keyed: { keys: Set<string>; sites: Set<string> } | undefined;
             return nodes.map((node, index) => {
                 const nodePath = domSliceOrigins.size ? (path ? `${path}/${index}` : String(index)) : '';
                 // Native provenance identifies the emitting site, not a unique
@@ -1252,9 +1256,26 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
                     site = edgeContentAddress('render-plan', source).digest;
                     sourceSites.set(key, site);
                 }
+                const candidate = node.kind === 'element'
+                    ? node.attributes?.find(attribute => attribute.name === RENDER_KEY && !attribute.namespace) : undefined;
+                const directive = candidate && !isProjectedDomNode(node) ? candidate : undefined;
                 const occurrence = occurrences.get(site) ?? 0;
                 occurrences.set(site, occurrence + 1);
-                const id = `${prefix}-${edgeContentAddress('render-plan', [parent, site, occurrence]).digest}`;
+                let identity: number | [string, string] = occurrence;
+                if (directive) {
+                    if (occurrence && !keyed?.sites.has(site)) rejectRenderKey('missing', node);
+                    const value = directive.value;
+                    if (typeof value !== 'string' || !value.trim() || value.length > 256 || directive.nativeValueIndex != null)
+                        rejectRenderKey('invalid', node);
+                    keyed ??= { keys: new Set(), sites: new Set() };
+                    if (keyed.keys.has(value)) rejectRenderKey('duplicate', node);
+                    keyed.keys.add(value);
+                    keyed.sites.add(site);
+                    identity = ['key', value];
+                } else if (keyed?.sites.has(site)) {
+                    rejectRenderKey('missing', node);
+                }
+                const id = `${prefix}-${edgeContentAddress('render-plan', [parent, site, identity]).digest}`;
                 const origin = domSliceOrigins.get(nodePath);
                 return mapNode(node, id, children => mapNodes(children, id, nodePath), artifact, origin);
             });
@@ -1409,8 +1430,7 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
     }
 
     function mapNode(node: WasmRenderNode, renderNodeId: string, mapChildren: (nodes: WasmRenderNode[]) => RenderPlanNode[], artifact?: { artifact: ArrayBuffer; contentHash: string }, origin?: string): RenderPlanNode {
-        const source = node.sourceMap as { frames?: {transform?: {kind?: string; uri?: string}}[] } | undefined;
-        const fromDom = source?.frames?.some(frame => frame.transform?.kind === 'SourceBoundary' && frame.transform.uri?.startsWith('cem-dom://')) === true;
+        const fromDom = isProjectedDomNode(node);
         if (fromDom) renderNodeId = origin ? `payload-${origin}:${renderNodeId}` : `payload-${renderNodeId}`;
         const sourceMapRef: SourceMapRef | undefined = fromDom ? {fidelity: 'dom-canonical', frame: `native-source:${JSON.stringify(node.sourceMap)}`} : frameFrom(node.byteOffset);
         if (node.kind === 'text') {
@@ -1423,7 +1443,8 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
             kind: 'element',
             namespace: fromDom && node.namespace === 'http://www.w3.org/1999/xhtml' ? null : node.namespace ?? null,
             tag: node.tag,
-            attributes: (node.attributes ?? []).filter(attribute => !fromDom || !isRenderMetadataAttribute(attribute.name)).map((attribute) => ({
+            attributes: (node.attributes ?? []).filter(attribute => attribute.name !== RENDER_KEY
+                && (!fromDom || !isRenderMetadataAttribute(attribute.name))).map((attribute) => ({
                 name: attribute.namespace === 'http://www.w3.org/1999/xlink'
                     ? `xlink:${attribute.name.slice(attribute.name.lastIndexOf(':') + 1)}`
                     : attribute.name,
@@ -1434,6 +1455,21 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
             children: mapChildren(node.children ?? []),
             sourceMapRef,
         };
+    }
+
+    function isProjectedDomNode(node: WasmRenderNode): boolean {
+        const source = node.sourceMap as { frames?: { transform?: { kind?: string; uri?: string } }[] } | undefined;
+        return source?.frames?.some(frame => frame.transform?.kind === 'SourceBoundary' && frame.transform.uri?.startsWith('cem-dom://')) === true;
+    }
+
+    function rejectRenderKey(reason: 'missing' | 'invalid' | 'duplicate', node: WasmRenderNode): never {
+        const messages = {
+            missing: 'All sibling outputs from a keyed template site require a render key.',
+            invalid: 'A render key must be nonempty text of at most 256 UTF-16 units.',
+            duplicate: 'Render keys must be unique among siblings.',
+        };
+        throw new CemProcessingDiagnosticError([{ code: `cem.render.key_${reason}`, severity: 'error',
+            message: messages[reason], sourceMapRef: frameFrom(node.byteOffset) }]);
     }
 
     function frameFrom(byteOffset: number | null | undefined): SourceMapRef | undefined {

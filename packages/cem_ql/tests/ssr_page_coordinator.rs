@@ -435,3 +435,26 @@ fn retained_payload_headers_require_explicit_ssr_profile_support() {
         assert_eq!(source.source_text, before);
     }
 }
+
+#[test]
+fn native_sort_ssr_admits_only_unique_keys_and_publishes_no_key_directive() {
+    let markup = |second: &str| format!(
+        r#"<cem-element tag="x-sort" capability="native-sort-action"><template id="x-sort" type="text/cem-ml">{{slice @name=sort | }}{{table | {{thead | {{tr | {{th @scope=col | {{button @type=button @data-cem-sort-key=name @slice=sort @slice-event=cem-sort | Name}}}}}}}}{{tbody | {{tr @data-cem-render-key=first | {{td | First}}}}{{tr @data-cem-render-key={second} | {{td | Second}}}}}}}}</template></cem-element><x-sort></x-sort>"#
+    );
+    let c = control();
+    let source = owner(&markup("second"));
+    let mut coordinator = prepare_inline_page(page(&source, "memory:output"), "sort", &c).unwrap();
+    while !matches!(coordinator.advance(&c).unwrap(), SsrPageProgress::Quiescent) {}
+    let settled = coordinator.finish(&c).unwrap();
+    let participant = &settled.participants()[0];
+    let output = observation_node(settled.tree(), participant.host_node(), true, false)
+        .unwrap()
+        .to_string();
+    assert!(output.contains("data-cem-sort-key"));
+    assert!(!output.contains("data-cem-render-key"));
+
+    let c = control();
+    let source = owner(&markup("first"));
+    let mut duplicate = prepare_inline_page(page(&source, "memory:output"), "sort", &c).unwrap();
+    assert!(duplicate.advance(&c).unwrap_err().iter().any(|d| d.code == "cem.render.key_duplicate"));
+}

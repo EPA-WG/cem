@@ -205,10 +205,16 @@ for the current native work and the conditional diagnostic items on recurrence.
           Chromium and Firefox verified the header associations and layouts
           from source and isolated package archives. The focused workflow and
           table-related Storybook cohort passed 26 stories.
-    - [ ] Implement the native sort binding and stable record-to-render-node
-          mapping, then migrate sortable callers. Verify compatibility,
-          direct and patch updates, SSR hydration, stale requests, and
-          row/control identity, focus and selection across reorders.
+    - [x] Implement the native sort binding and stable record-to-render-node
+          mapping. The inspector and sortable gallery use native header
+          buttons. Direct and patch checks retain rows, edited inputs, focus
+          and selection, and reject a stale sort patch. Chromium and Firefox
+          adopted the CLI-rendered compact table and exercised the native
+          sort cycle. Legacy sort-header compatibility passes.
+    - [ ] Align adjacent text during stateful SSR hydration. The compact
+          sortable template adopts in both browsers. Its indented equivalent
+          can produce multiple plan text nodes where SSR serialized one
+          merged whitespace node, so the current baseline refuses adoption.
     - [ ] Verify spoken table context, sort direction and result announcements
           on supported screen-reader hosts.
   - [ ] MW-06: review tab wrapping and panel tab stops against the retrieved tabs

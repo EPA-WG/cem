@@ -35,9 +35,9 @@ composite keyboard model or manufactured tab stops.
 [HTML table model](https://html.spec.whatwg.org/multipage/tables.html#the-table-element)
 · [WAI-ARIA sortable table example](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)
 
-This is example output after an ascending sort is committed. The proposed
-`data-cem-sort-key` binding identifies the native button to a table-owning
-CEM declaration. The marker supplies the same stable column name carried by
+This is example output after an ascending sort is committed.
+`data-cem-sort-key` identifies the native button to a table-owning CEM
+declaration with `capability="native-sort-action"`. The marker supplies the same stable column name carried by
 the existing event. Applications map it to a declared comparator or query.
 
 ```html
@@ -69,23 +69,28 @@ shapes for sortable, ascending and descending states.
 
 ## Activation and commit
 
-The proposed native binding is a second route in the shared `sort-action`
-capability in `cem-elements`. The produced table-owning declaration delegates
-native button clicks to an opted-in button directly inside a `th` in its own
-`thead`. Resolve the nearest table and the active CEM owner before routing.
+The two profiles share sort action code in `cem-elements`. Select
+`native-sort-action` on the table-owning declaration to keep direction
+and announcements under application control. The separate legacy
+`sort-action` profile retains its eager direction slices. The native
+listener attaches after render or hydration and delegates to an opted-in
+button directly inside a `th` in its own `thead`. Resolve the nearest table
+and the active CEM owner before routing.
 Nested tables, legacy headers inside another table, and incidental buttons
 inside cells have separate ownership. Reject ambiguous duplicate keys within
 the managed table. The native binding neither handles arrow keys nor adds
 a second click path for Enter or Space. Use native `disabled` for an
-unavailable sort control. Adopt the shared button/indicator template and token
-styles in the native route during implementation.
+unavailable sort control. For declarative delivery, bind `slice-event=cem-sort`
+on the button and read the event detail from the data island. Declare the slice
+in templates that use canonical SSR. Hydration admits the exact native capability
+and the authored button binding after verifying the server output.
 
 Dispatch one bubbling, composed, non-cancellable `cem-sort` event from the
 native button for each valid activation. Keep the event detail
 `{name, direction, previousDirection}`. Read `previousDirection` from the
 committed direction of that column, or use `none` when it is unsorted. The
-cycle stays none → ascending → descending → none. `none` restores the application's
-defined default order. Preserve a deterministic tie order using the same
+cycle stays none → ascending → descending → none. `none` restores the
+application's defined default order. Preserve a deterministic tie order using the same
 default ordering. For the legacy profile, the existing event target, eager
 direction reflection and nearest-table peer clearing remain compatible.
 
@@ -125,15 +130,15 @@ success announcement. [WAI-ARIA status role](https://www.w3.org/TR/wai-aria-1.2/
   focus change during a pending request. If a result removes the focused
   record, use a deterministic surviving control, normally the initiating sort
   button, only when the retiring row still owns focus.
-- Use the existing CEM projection move path once stable record identities
-  reach the render plan. It preserves same-parent node identity and handles
-  both state-preserving native moves and the insertion fallback. The current
-  repeated table patch test shows cell text changes at stable positions; it
-  supplies no guarantee of record-keyed moves. A generic keyed repeat or
-  projection contract is an implementation dependency for dynamic migration.
-  Setting a DOM `id` or adding a data attribute by itself does not establish
-  renderer identity. Verify the actual record-to-node mapping in direct,
-  patch, and SSR/hydration paths.
+- Put `@data-cem-render-key="{$row.key}"` on an authored CEM-ML row. The
+  renderer combines the nonempty key with the parent and emitting source site
+  and consumes the directive before publishing HTML. Keys are strings of up
+  to 256 UTF-16 units, unique among siblings. Projected DOM content cannot
+  opt into keyed rendering. Unkeyed siblings retain the existing positional
+  behavior. Same-parent native and fallback moves preserve the retained
+  row and descendants, including when patching a same-length reorder.
+  During canonical SSR hydration, the client independently evaluates the
+  retained template to bind those identities to the server's rows.
   [Projection lifecycle](../../../docs/cem-element-lifecycle-principle.md)
   · [Existing table patch test](../../cem-elements/src/lib/data-table-patches.spec.ts)
 
@@ -144,9 +149,9 @@ success announcement. [WAI-ARIA status role](https://www.w3.org/TR/wai-aria-1.2/
    Add a native table gallery example alongside the current ARIA-table fixture.
    Use existing CEM table tokens and check overflow, dense row geometry, RTL,
    inherited themes and forced colors.
-2. Add the shared native sort binding and the renderer's stable record mapping.
-   Add a native sortable gallery using the same declarative ownership as
-   consumers. Keep compatibility stories for existing wrapper templates,
+2. Use the shared native sort binding and the renderer's stable record
+   mapping. The native table inspector and sort-header gallery are
+   declarative consumers. Keep compatibility stories for existing wrapper templates,
    nested peer clearing and legacy `cem-sort` payloads. Move dynamic callers
    after the acceptance checks pass. SSR must publish a coherent caption,
    headers, rows and initial sort with hydration preserving their nodes
@@ -172,9 +177,8 @@ Chromium 148 and Firefox 150 both parsed the example as a named native table
 with column and row header roles. Each delivered one trusted click for
 pointer, Enter and Space. A browser probe moved the same row nodes while the
 header button kept focus, then updated `aria-sort` and the status text.
-This probe exercised the native markup and DOM operations. The proposed CEM
-binding, keyed rendering and spoken announcements have their own acceptance
-gates.
+This probe exercised the native markup and DOM operations. The CEM
+binding, keyed rendering and spoken announcements have separate acceptance
+checks.
 
-This decision closes the design item. The implementation and migration gates
-are tracked in the [checklist](../../../docs/todo.md#component-web-audit-and-runtime-coupling).
+The remaining migration evidence and spoken acceptance are tracked in the [checklist](../../../docs/todo.md#component-web-audit-and-runtime-coupling).

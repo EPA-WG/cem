@@ -164,7 +164,7 @@ import { equalCheckpointState, cemRetainedFormCheckpoint, prepareCemRetainedForm
 import { prepareCemReferenceResume } from './checkpoint-reference-resume.js';
 import { CEM_NAVIGATION_LANDMARK_CAPABILITY, cemNavigationLandmarkCheckpoint } from './navigation-landmark-capability.js';
 import { CEM_DISCLOSURE_PANEL_CAPABILITY, cemDisclosurePanelCheckpoint, prepareCemDisclosurePanelGuard } from './disclosure-panel-capability.js';
-import { CEM_SORT_ACTION_CAPABILITY } from './sort-action-capability.js';
+import { CEM_NATIVE_SORT_ACTION_CAPABILITY, CEM_SORT_ACTION_CAPABILITY } from './sort-action-capability.js';
 import { CEM_PROGRESS_STATUS_CAPABILITY } from './progress-status-capability.js';
 import { CEM_PAGINATION_CAPABILITY } from './pagination-capability.js';
 import { CEM_NATIVE_LIST_CAPABILITY, cemNativeListCheckpoint, prepareCemNativeListGuard } from './native-list-capability.js';
@@ -860,6 +860,7 @@ export const CEM_DECLARATIVE_CAPABILITIES = Object.freeze({
     'progress-status': { behavior: CEM_PROGRESS_STATUS_CAPABILITY, behaviorIdentity: 'cem-elements-progress-status-v1' },
     'disclosure-panel': { behavior: CEM_DISCLOSURE_PANEL_CAPABILITY, behaviorIdentity: 'cem-elements-disclosure-panel-v1' },
     'sort-action': { behavior: CEM_SORT_ACTION_CAPABILITY, behaviorIdentity: 'cem-elements-sort-action-v1' },
+    'native-sort-action': { behavior: CEM_NATIVE_SORT_ACTION_CAPABILITY, behaviorIdentity: 'cem-elements-native-sort-action-v1' },
     'pagination': { behavior: CEM_PAGINATION_CAPABILITY, behaviorIdentity: 'cem-elements-pagination-v1' },
     'native-list': { behavior: CEM_NATIVE_LIST_CAPABILITY, behaviorIdentity: 'cem-elements-native-list-v1' },
     'navigation-landmark': { behavior: CEM_NAVIGATION_LANDMARK_CAPABILITY, behaviorIdentity: 'cem-elements-navigation-landmark-v1' },
@@ -4810,7 +4811,9 @@ export class CemElementRuntime {
                         || !this.matchesSsrDeclarationRegistry(declaration.declarationElement, host)
                         || this.initializedInstances.has(host) || directDataIslands(host).length !== 1
                         || host.firstElementChild !== memberIsland || declaration.mode !== 'cem-ml'
-                        || declaration.cemMlSource === null || declaration.behavior || declaration.pinnedDeclaration || declaration.payloadContract
+                        || declaration.cemMlSource === null || declaration.pinnedDeclaration || declaration.payloadContract
+                        || (declaration.behavior && (declaration.behavior !== CEM_NATIVE_SORT_ACTION_CAPABILITY
+                            || declaration.declarationElement.getAttribute('capability') !== 'native-sort-action'))
                         || (declaration.linkBaseUrl !== null && declaration.linkBaseUrl !== host.ownerDocument.baseURI)) {
                         throw new Error('cem.ssr.resume_profile_unsupported');
                     }
@@ -4824,7 +4827,8 @@ export class CemElementRuntime {
                             || element.hasAttribute(SSR_DECLARATION_RECEIPT)
                             || shape.version !== declaration.declarationVersion || !template || templateMode(template) !== 'cem-ml'
                             || templateSourceText(template) !== declaration.cemMlSource
-                            || element.getAttribute('capability')?.trim() || template.getAttribute('capability')?.trim()) {
+                            || (element.getAttribute('capability')?.trim() && declaration.behavior !== CEM_NATIVE_SORT_ACTION_CAPABILITY)
+                            || template.getAttribute('capability')?.trim()) {
                             throw new Error('cem.ssr.resume_stale_declaration');
                         }
                     } else if (declaration.sourceRef?.kind !== 'url' || !verified
@@ -5111,7 +5115,7 @@ export class CemElementRuntime {
                     return { host, island: memberIsland, declaration, decision, bounds, root, snapshot, forms, payload, explicit, styleNodes };
                 });
                 const baselines = new Map<HTMLElement, Awaited<ReturnType<CemElementRuntime['prepareCanonicalSsrState']>>>();
-                if (statefulGroup || externalModuleRoot) {
+                if (statefulGroup || externalModuleRoot || targets.some(({ declaration }) => declaration.behavior === CEM_NATIVE_SORT_ACTION_CAPABILITY)) {
                     const nestedPayloads = new Map(targets.slice(1).map(({ host, payload, explicit }) => [host, { container: payload, explicit }]));
                     for (const target of targets) {
                         if (target.payload.getAttribute('content-type') !== DATA_ISLAND_HTML_CONTENT_TYPE) {

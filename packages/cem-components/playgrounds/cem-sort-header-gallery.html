@@ -116,6 +116,56 @@ window.cemPlaygroundRuntime = runtime;
 </div></section><cem-demo-element legend="direction variants" description="ascending or descending; none, absent and unsupported values have no active sort. Native activation cycles through all three states."><template slot="source"><cem-table label="Sortable records"><div role="row"><cem-sort-header label="Created" name="created" direction="none"></cem-sort-header><cem-sort-header label="Name" name="name"></cem-sort-header></div><div role="row"><span role="cell">2026-10-12</span><span role="cell">Ada</span></div></cem-table><cem-table label="Sortable records"><div role="row"><cem-sort-header label="Created" name="created" direction="ascending"></cem-sort-header><cem-sort-header label="Name" name="name"></cem-sort-header></div><div role="row"><span role="cell">2026-10-12</span><span role="cell">Ada</span></div></cem-table><cem-table label="Sortable records"><div role="row"><cem-sort-header label="Created" name="created" direction="descending"></cem-sort-header><cem-sort-header label="Name" name="name"></cem-sort-header></div><div role="row"><span role="cell">2026-10-12</span><span role="cell">Ada</span></div></cem-table><cem-table label="Sortable records"><div role="row"><cem-sort-header label="Created" name="created" direction="unsupported"></cem-sort-header><cem-sort-header label="Name" name="name"></cem-sort-header></div><div role="row"><span role="cell">2026-10-12</span><span role="cell">Ada</span></div></cem-table></template></cem-demo-element>
 <cem-demo-element legend="Presence states" description="Empty and false-valued attributes are present."><template slot="source"><cem-table label="Sortable records"><div role="row"><cem-sort-header label="Created" name="created" disabled=""></cem-sort-header><cem-sort-header label="Name" name="name"></cem-sort-header></div><div role="row"><span role="cell">2026-10-12</span><span role="cell">Ada</span></div></cem-table><cem-table label="Sortable records"><div role="row"><cem-sort-header label="Created" name="created" disabled="false"></cem-sort-header><cem-sort-header label="Name" name="name"></cem-sort-header></div><div role="row"><span role="cell">2026-10-12</span><span role="cell">Ada</span></div></cem-table></template></cem-demo-element>
 <cem-demo-element legend="Direction and hidden" description="Native direction and visibility apply to the complete component."><template slot="source"><cem-table label="Sortable records"><div role="row"><cem-sort-header label="Created" name="created" dir="rtl"></cem-sort-header><cem-sort-header label="Name" name="name"></cem-sort-header></div><div role="row"><span role="cell">2026-10-12</span><span role="cell">Ada</span></div></cem-table><cem-table label="Sortable records"><div role="row"><cem-sort-header label="Created" name="created" hidden></cem-sort-header><cem-sort-header label="Name" name="name"></cem-sort-header></div><div role="row"><span role="cell">2026-10-12</span><span role="cell">Ada</span></div></cem-table></template></cem-demo-element>
+<cem-demo-element legend="Native sortable records">
+<template slot="source">
+  <cem-element capability="native-sort-action">
+    <template type="text/cem-ml">
+      {style | ```
+        table { border-collapse: collapse; }
+        th, td { text-align: start; padding-inline: var(--cem-data-row-padding-inline); }
+        th > button {
+          font: inherit; color: var(--cem-action-contextual-default-text);
+          background: var(--cem-action-contextual-default-background);
+          border: var(--cem-stroke-boundary) solid var(--cem-separator-color);
+          min-block-size: var(--cem-coupling-zone-min);
+          padding-inline: var(--cem-control-padding-x);
+        }
+        th > button:focus-visible { outline: var(--cem-stroke-focus) solid var(--cem-zebra-color-1); }
+      ```}
+      {slice @name=sort | }
+      {cem:variable @name=request @select=datadom.eventPayloads.sort.detail}
+      {cem:variable @name=column @select='request.name ?? ""'}
+      {cem:variable @name=direction @select='request.direction ?? "none"'}
+      {cem:variable @name=headings @select='({key: "name", label: "Name"}, {key: "size", label: "Size (KB)"})'}
+      {cem:variable @name=columnLabel @select='seq:first(seq:where(headings, fn(heading) => heading.key == column)).label ?? ""'}
+      {cem:variable @name=records @select='(
+        {key: "policy", name: "Policy.pdf", size: 22},
+        {key: "inventory", name: "Inventory.csv", size: 5},
+        {key: "notes", name: "Notes.txt", size: 5}
+      )'}
+      {cem:variable @name=ordered @select='if direction == "none" { records } else {
+        if column == "size" { seq:sorted(records, fn(row) => row.size, direction, "number") }
+        else { seq:sorted(records, fn(row) => row.name, direction, "text") }
+      }'}
+      {table |
+        {caption | Sortable asset records}
+        {thead | {tr |
+          {cem:for-each @select=headings @as=heading |
+            {th @scope=col @aria-sort={if heading.key == column && direction != "none" { direction } else { null }} |
+              {button @type=button @data-cem-sort-key="{$heading.key}" @slice=sort @slice-event=cem-sort |
+                {$heading.label}
+                {span @aria-hidden=true | {$if heading.key != column || direction == "none" { "◇" }
+                  else { if direction == "ascending" { "▲" } else { "▼" } }}}}}}}}
+        {tbody |
+          {cem:for-each @select=ordered @as=row |
+            {tr @data-cem-render-key="{$row.key}" | {th @scope=row | {$row.name}}{td | {$row.size}}}}}}
+      {p @role=status |
+        {cem:if @test='column != ""' |
+          {$if direction == "none" { "Source order restored." } else { "Sorted by " + columnLabel + ", " + direction + "." }}}}
+    </template>
+  </cem-element>
+</template>
+</cem-demo-element>
 <cem-element><template type="text/cem-ml">{cem-module-url @slice=sourceUrl @src="@epa-wg/cem-components/components/cem-sort-header/cem-sort-header.xhtml"}{cem:if @test="datadom.slices.sourceUrl" | {p | {a @href="{$datadom.slices.sourceUrl}" | Open canonical XHTML}}{cem-demo-element @legend="Canonical source" @src="{$datadom.slices.sourceUrl}" @type=xml @demo=false}}</template></cem-element></main></template>
 </cem-gallery-page>
 </body></html>

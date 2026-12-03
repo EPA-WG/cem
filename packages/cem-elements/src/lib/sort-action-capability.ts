@@ -1,3 +1,5 @@
+import { applicationResources } from './application-resources.js';
+import { isDomInstance } from './dom-realm.js';
 import type { CemProducedElementBehavior } from './cem-elements.js';
 
 export type CemSortDirection = 'none' | 'ascending' | 'descending';
@@ -69,7 +71,7 @@ function indicatorFor(direction: CemSortDirection): string {
 
 function handleClick(instance: HTMLElement, event: Event): void {
     if (event.defaultPrevented) return;
-    const target = event.target instanceof Element ? event.target : null;
+    const target = isDomInstance(event.target, 'Element') ? event.target : null;
     const button = target?.closest<HTMLButtonElement>('button[part~=button]') ?? null;
     if (!button || button.disabled || instance.hasAttribute('disabled') || !isDirectButton(instance, button)) return;
 
@@ -84,7 +86,55 @@ function handleClick(instance: HTMLElement, event: Event): void {
         name: instance.getAttribute('name') ?? '',
         previousDirection,
     };
-    instance.dispatchEvent(new CustomEvent<CemSortDetail>('cem-sort', {
+    dispatchSort(instance, detail);
+}
+
+const nativeSortListeners = new WeakMap<HTMLElement, AbortController>();
+
+/** A controlled native table publishes requests only after its view is ready. */
+export const CEM_NATIVE_SORT_ACTION_CAPABILITY: CemProducedElementBehavior = {
+    rendered(instance) {
+        if (nativeSortListeners.has(instance)) return;
+        const abort = new AbortController();
+        nativeSortListeners.set(instance, abort);
+        instance.addEventListener('click', event => {
+            if (event.defaultPrevented || !isDomInstance(event.target, 'Element')) return;
+            const button = event.target.closest('button[data-cem-sort-key]');
+            if (isDomInstance(button, 'HTMLButtonElement')) dispatchNativeSort(instance, button);
+        }, { signal: abort.signal });
+    },
+    disconnected(instance) {
+        nativeSortListeners.get(instance)?.abort();
+        nativeSortListeners.delete(instance);
+    },
+};
+
+const NATIVE_SORT_BUTTON = ':scope > thead > tr > th > button[data-cem-sort-key]';
+function dispatchNativeSort(instance: HTMLElement, button: HTMLButtonElement): void {
+    if (button.type !== 'button' || button.matches(':disabled')) return;
+    const table = button.closest('table');
+    const name = button.getAttribute('data-cem-sort-key');
+    if (!table || !name?.trim() || !ownsTable(instance, table)) return;
+    const candidates = [...table.querySelectorAll(NATIVE_SORT_BUTTON)]
+        .filter(candidate => candidate.getAttribute('data-cem-sort-key') === name);
+    if (candidates.length !== 1 || candidates[0] !== button) return;
+
+    try { if (applicationResources(instance)?.executionEpoch().current() === false) return; }
+    catch { return; }
+    const previousDirection = normalizedDirection(button.parentElement?.getAttribute('aria-sort') ?? null);
+    dispatchSort(button, { name, previousDirection, direction: nextDirection(previousDirection) });
+}
+
+function ownsTable(instance: HTMLElement, table: HTMLTableElement): boolean {
+    for (let node: HTMLElement | null = table; node; node = node.parentElement) {
+        if (node === instance) return true;
+        if (node.querySelector(':scope > template[data-cem-island="instance"]')) return false;
+    }
+    return false;
+}
+
+function dispatchSort(target: HTMLElement, detail: CemSortDetail): void {
+    target.dispatchEvent(new CustomEvent<CemSortDetail>('cem-sort', {
         bubbles: true,
         composed: true,
         detail,

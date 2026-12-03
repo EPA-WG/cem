@@ -120,14 +120,15 @@ export const ColumnsAndText: Story = {
             const table = () => text.querySelector('table') as HTMLTableElement;
             expect(headings(table())).toEqual(['✓', '#text']);
             expect(matrix(table())).toEqual([['ivysaur'], ['venusaur']]);
-            const sort = within(text).getByRole('button', { name: 'Sort #text descending in document/name' });
+            const sort = within(text).getByRole('button', { name: '#text', exact: true });
             sort.focus();
             await userEvent.keyboard('{Enter}');
+            await waitFor(() => expect(text.querySelector('th[aria-sort]')).toHaveAttribute('aria-sort', 'ascending'));
+            await order(text, ['ivysaur', 'venusaur']);
+            await userEvent.click(sort);
             await order(text, ['venusaur', 'ivysaur']);
             expect(text.querySelector('th[aria-sort]')).toHaveAttribute('aria-sort', 'descending');
-            await userEvent.click(within(text).getByRole('button', { name: 'Sort #text ascending in document/name' }));
-            await order(text, ['ivysaur', 'venusaur']);
-            expect(text.querySelector('th[aria-sort]')).toHaveAttribute('aria-sort', 'ascending');
+            expect(document.activeElement).toBe(sort);
             await userEvent.click(within(text).getByRole('button', { name: 'Restore source order in document/name' }));
             await waitFor(() => expect(text.querySelector('th[aria-sort]')).toBeNull());
             assertSelection(table(), []);
@@ -166,7 +167,7 @@ export const MultipleSelectionAndRecovery: Story = {
         await userEvent.selectOptions(mode, 'number');
         mark('compare-number:dispatched', viewer);
         mark('sort-ascending:start');
-        await userEvent.click(controls.getByRole('button', { name: 'Sort @qty ascending in document/row' }));
+        await userEvent.click(controls.getByRole('button', { name: '@qty', exact: true }));
         mark('sort-ascending:dispatched', viewer);
         await order(viewer, ['Cherry 🍒', 'Apple 🍏', 'Lemon 🍋', 'Banana 🍌']);
         mark('sort-ascending:verified');
@@ -175,7 +176,7 @@ export const MultipleSelectionAndRecovery: Story = {
         expect(mode.value).toBe('number');
         expect(table().querySelector('th[aria-sort]')).toHaveAttribute('aria-sort', 'ascending');
         mark('sort-descending:start');
-        await userEvent.click(controls.getByRole('button', { name: 'Sort @qty descending in document/row' }));
+        await userEvent.click(controls.getByRole('button', { name: '@qty', exact: true }));
         mark('sort-descending:dispatched', viewer);
         await order(viewer, ['Lemon 🍋', 'Cherry 🍒', 'Apple 🍏', 'Banana 🍌']);
         mark('sort-descending:verified');
@@ -267,9 +268,15 @@ export const IndependentNestedTables: Story = {
         await userEvent.click(rows(tables()[1])[0].querySelector('input') as HTMLInputElement);
         await waitFor(() => expect(tables()[1].querySelector('caption output')).toHaveTextContent(/^1$/), { timeout: 10000 });
         expect(selected(tables()[1])).toEqual(['red']);
-        await userEvent.click(within(tables()[1]).getByRole('button', { name: 'Sort #text descending in tags/tag' }));
+        const localSort = within(tables()[1]).getByRole('button', { name: '#text', exact: true });
+        const retainedRow = rows(tables()[1])[0], retainedCheck = retainedRow.querySelector('input');
+        await userEvent.click(localSort);
+        await waitFor(() => expect(tables()[1].querySelector('th[aria-sort]')).toHaveAttribute('aria-sort', 'ascending'));
+        await userEvent.click(localSort);
         await waitFor(() => expect(values(tables()[1])).toEqual(['sweet', 'red']), { timeout: 10000 });
         expect(values(tables()[2])).toEqual(['yellow', 'tart']);
+        expect(rows(tables()[1])[1]).toBe(retainedRow);
+        expect(rows(tables()[1])[1].querySelector('input')).toBe(retainedCheck);
         expect(selected(tables()[1])).toEqual(['red']);
         expect(selected(tables()[2])).toEqual([]);
         expect(rows(tables()[0]).map(row => row.getAttribute('aria-selected'))).toEqual(['false', 'false']);
@@ -290,7 +297,7 @@ export const IndependentNestedTables: Story = {
         expect(disclosure.open).toBe(true);
         expect(disclosure.querySelector('summary')).toBe(summary);
         // Give the second nested table its own sort without changing the first.
-        await userEvent.click(within(tables()[2]).getByRole('button', { name: 'Sort #text ascending in tags/tag' }));
+        await userEvent.click(within(tables()[2]).getByRole('button', { name: '#text', exact: true }));
         await waitFor(() => expect(values(tables()[2])).toEqual(['tart', 'yellow']));
         expect(values(tables()[1])).toEqual(['sweet', 'red']);
         expect(selected(tables()[1])).toEqual(['red']);
@@ -304,7 +311,7 @@ export const IndependentNestedTables: Story = {
 
 function headings(table: HTMLTableElement): string[] {
     return Array.from(table.querySelectorAll(':scope > thead > tr > th'), node =>
-        (node.textContent ?? '').replace(/[↑↓]/gu, '').trim());
+        (node.textContent ?? '').replace(/[◇▲▼]/gu, '').trim());
 }
 
 function matrix(table: HTMLTableElement): string[][] {

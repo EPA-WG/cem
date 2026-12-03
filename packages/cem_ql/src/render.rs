@@ -560,6 +560,8 @@ impl HostAttributeUpdate {
     }
 }
 
+pub(crate) const RENDER_KEY_ATTRIBUTE: &str = "data-cem-render-key";
+
 pub type RenderPlanNode = cem_ml::value::CemValueNode<Item, ItemStream>;
 pub type RenderPlanAttribute = cem_ml::value::CemValueAttribute<ItemStream>;
 
@@ -3858,7 +3860,10 @@ impl PlanRenderer<'_> {
             Some(TemplateAttributeValue::Template(_))
             | Some(TemplateAttributeValue::Expression(_)) => false,
         };
-        if value.is_empty() && !has_nodes && !preserves_empty_value && !attribute.name.starts_with("with:") {
+        // The host validates keyed projection. Preserve an explicitly authored
+        // empty key so it cannot silently degrade to positional identity.
+        if value.is_empty() && !has_nodes && !preserves_empty_value
+            && attribute.name != RENDER_KEY_ATTRIBUTE && !attribute.name.starts_with("with:") {
             return None;
         }
         Some(RenderPlanAttribute {

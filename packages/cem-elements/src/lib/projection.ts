@@ -3925,6 +3925,7 @@ function diffRenderNode(previous: RenderPlanNode, next: RenderPlanNode, ops: Dom
 
         diffAttributes(previous, next, ops);
         if (previous.children.length !== next.children.length
+            || renderChildrenMoved(previous.children, next.children)
             || (!textNodeIdsAvailable && previous.children.some((node, index) => changedTextTarget(node, next.children[index])))) {
             ops.push({
                 op: 'reconcileChildren',
@@ -3940,6 +3941,16 @@ function diffRenderNode(previous: RenderPlanNode, next: RenderPlanNode, ops: Dom
     }
 
     ops.push({ op: 'replace', target: renderNodeTarget(previous), node: structuredPatchNode(next) });
+}
+
+function renderChildrenMoved(previous: readonly RenderPlanNode[], next: readonly RenderPlanNode[]): boolean {
+    let previousIds: Set<string> | undefined;
+    return next.some((node, index) => {
+        const id = renderNodeId(node);
+        if (id === renderNodeId(previous[index])) return false;
+        previousIds ??= new Set(previous.map(renderNodeId));
+        return previousIds.has(id);
+    });
 }
 
 function diffAttributes(

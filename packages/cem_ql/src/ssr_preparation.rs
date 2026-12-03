@@ -313,7 +313,8 @@ pub(crate) fn declaration_header(
     if tag.is_none()
         || root.keys().any(|key| {
             !(["tag", "version", "xmlns", "link-base"].contains(&key.as_str())
-                || stylesheet_coordination && key == "scope")
+                || stylesheet_coordination && key == "scope"
+                || key == "capability" && root.get(key).is_some_and(|value| value == "native-sort-action"))
         })
         || root.get("link-base").is_some_and(|value| value != "source")
         || root

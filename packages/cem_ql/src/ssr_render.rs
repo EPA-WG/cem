@@ -222,6 +222,7 @@ pub fn render_and_apply_inline_dce(
         crate::ssr_demo::apply_authored_regions(layout, &mut projected.nodes, control)
             .map_err(|()| fail("cem.ssr.demo_profile", "Authored demo region projection refused"))?;
     }
+    consume_render_keys(&mut projected.nodes).map_err(|(code, message)| fail(code, message))?;
     normalize_ssr_text(&mut projected.nodes);
     let mut registry = input.prepared().registered_participants.as_deref().cloned();
     if let Some(demo) = &input.demo_registry {
@@ -455,6 +456,51 @@ pub(crate) fn admit_output_mode(
     registry: Option<&std::collections::BTreeSet<String>>,
 ) -> Result<(), ()> {
     admit_output_region(nodes, inert, registry, None, false)
+}
+
+// The browser independently evaluates the retained template to bind its
+// render IDs during hydration. The directive must not enter server HTML.
+pub(crate) fn consume_render_keys(nodes: &mut [crate::render::RenderPlanNode]) -> Result<(), (&'static str, &'static str)> {
+    use crate::render::{RenderPlanNode, RENDER_KEY_ATTRIBUTE};
+    use cem_ml::source_map::TransformKind;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    let key_of = |attributes: &[crate::render::RenderPlanAttribute]| {
+        attributes.iter().position(|attribute| attribute.name == RENDER_KEY_ATTRIBUTE
+            && attribute.namespace.is_none())
+    };
+    // Only keyed groups need a provenance pass. Unkeyed groups keep their
+    // ordinary serialization and avoid hashing all source maps.
+    if nodes.iter().any(|node| matches!(node, RenderPlanNode::Element { attributes, .. } if key_of(attributes).is_some())) {
+        let mut keys = BTreeSet::new();
+        let mut sites = BTreeMap::new();
+        for node in nodes.iter() {
+            let RenderPlanNode::Element { tag, namespace, attributes, source_map, .. } = node else { continue; };
+            if source_map.frames.iter().any(|frame| matches!(&frame.transform,
+                TransformKind::SourceBoundary { uri } if uri.starts_with("cem-dom://"))) { continue; }
+            let key = key_of(attributes).map(|index| &attributes[index].value);
+            let site = (tag, namespace, serde_json::to_string(source_map)
+                .map_err(|_| ("cem.render.key_source", "Could not identify the keyed output site"))?);
+            if sites.insert(site, key.is_some()).is_some_and(|previous| previous != key.is_some()) {
+                return Err(("cem.render.key_missing", "All sibling outputs from a keyed template site require a render key"));
+            }
+            if let Some(key) = key {
+                if key.trim().is_empty() || key.encode_utf16().count() > 256 {
+                    return Err(("cem.render.key_invalid", "A render key must be nonempty text of at most 256 UTF-16 units"));
+                }
+                if !keys.insert(key) {
+                    return Err(("cem.render.key_duplicate", "Render keys must be unique among siblings"));
+                }
+            }
+        }
+    }
+    for node in nodes {
+        if let RenderPlanNode::Element { attributes, children, .. } = node {
+            attributes.retain(|attribute| attribute.name != RENDER_KEY_ATTRIBUTE);
+            consume_render_keys(children)?;
+        }
+    }
+    Ok(())
 }
 
 fn admit_output_region(

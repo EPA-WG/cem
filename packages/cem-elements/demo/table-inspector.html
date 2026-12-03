@@ -26,7 +26,7 @@
             <code>#text</code>, and child elements keep their names. Namespace
             URIs distinguish names; namespace declarations are excluded from data
             columns. <code>∅</code> means missing and <code>""</code> means present but empty.</p>
-        <p>Each table has its own Text/Number comparison and ↑/↓ sort buttons.
+        <p>Each table has its own Text/Number comparison. A column button cycles through ascending, descending and source order.
             Missing or invalid numeric keys stay last in both directions; equal
             keys keep source order. The active heading exposes its sort direction
             to assistive technology. Source order restores the original order.</p>
@@ -47,7 +47,7 @@
         <p>The reusable <a href="./data-table-view.cemt">table template</a> enables
             these controls with <code>inspector="true"</code>. The format-comparison
             and XSLT examples keep their existing single-selection controls.</p>
-        <cem-element tag="cem-table-inspector" src="./data-table-view.cemt"></cem-element>
+        <cem-element tag="cem-table-inspector" src="./data-table-view.cemt" capability="native-sort-action"></cem-element>
         <h3>See also</h3>
         <p><a href="./data-table.html">Multi-format tables and XSLT comparison</a> ·
             <a href="./data-tree.html">Retained document trees</a> ·

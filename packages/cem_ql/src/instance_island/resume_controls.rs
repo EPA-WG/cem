@@ -5,6 +5,7 @@ use std::{collections::VecDeque, rc::Rc};
 
 pub(super) struct Author {
     pub id: String,
+    pub native_sort: bool,
     pub defaults: BTreeMap<String, (AtomValue, SourceMapStack)>,
 }
 
@@ -58,13 +59,14 @@ pub(super) fn admit(
     defaults: &BTreeMap<String, (AtomValue, SourceMapStack)>,
 ) -> Result<(), String> {
     let attributes = plan_attributes(attributes)?;
-    admit_attributes(tag, &attributes, defaults)
+    admit_attributes(tag, &attributes, defaults, false)
 }
 
 pub(super) fn admit_attributes(
     tag: &str,
     attributes: &BTreeMap<String, String>,
     defaults: &BTreeMap<String, (AtomValue, SourceMapStack)>,
+    native_sort: bool,
 ) -> Result<(), String> {
     let get = |name| attributes.get(name).map(String::as_str);
     let is_form = is_form_tag(tag);
@@ -72,11 +74,13 @@ pub(super) fn admit_attributes(
         return Err(fail());
     }
     if let Some(slice) = get("slice") {
-        if !matches!(tag, "input" | "textarea" | "select")
-            || !defaults.contains_key(slice)
-            || get("slice-event").is_some_and(|event| !matches!(event, "input" | "change"))
-            || (tag == "select" && get("multiple").is_some())
-        {
+        let sort = native_sort && tag == "button" && get("type") == Some("button")
+            && get("data-cem-sort-key").is_some_and(|key| !key.trim().is_empty())
+            && get("slice-event") == Some("cem-sort");
+        let form_input = matches!(tag, "input" | "textarea" | "select")
+            && get("slice-event").is_none_or(|event| matches!(event, "input" | "change"))
+            && !(tag == "select" && get("multiple").is_some());
+        if !defaults.contains_key(slice) || !(sort || form_input) {
             return Err(fail());
         }
     } else if get("slice-event").is_some() {
@@ -143,7 +147,7 @@ pub(super) fn admit_payload(
     let mut owners = BTreeMap::new();
     for item in payload {
         let tag = island::field(&item, "name").ok_or_else(fail)?;
-        admit_attributes(&tag, &island::attrs(&item)?, &author.defaults)?;
+        admit_attributes(&tag, &island::attrs(&item)?, &author.defaults, false)?;
         if owners
             .insert(capture_key(&item)?, Rc::clone(author))
             .is_some()
