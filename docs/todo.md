@@ -144,12 +144,31 @@ for the current native work and the conditional diagnostic items on recurrence.
         `cem-menu`'s `Empty Submenus` story, which passed in the initial
         grouped and four-worker runs. The per-file progress and verbose logs
         are in `dist/reports/component-story-groups-2026-12-03`.
-  - [ ] Profile the source editor's `Native Bulk Publication` under
-        aggregate Storybook load. It passed the eight-file group in 22.81s
-        and the four-worker aggregate in 27.33s. With seven active files it
-        hit the 30-second deadline, with a reported duration of 42.43s.
-        Capture the CDP fill and native publication phases separately before
-        changing scheduling or behavior.
+  - [x] Profile the source editor's `Native Bulk Publication` under
+        aggregate Storybook load. On 2026-12-03, Chromium 148 filled the fresh
+        and already-fragmented 994-line buffer in 13.82s and 17.54s with
+        seven active browser files. The story hit its unchanged 30-second
+        deadline. From trusted `beforeinput` to the first trusted `input`,
+        the browser edit took 12.70s and 16.11s. From that first `input` to
+        host publication took 1.5ms and 3.1ms. Each fill produced 1,987 native
+        input events and one host publication. Fragment classification took
+        0.92s and 1.10s across the bursts. The first fill updated the slice
+        in 0.2ms. The identical refill left the slice value intact. At four
+        active files the two fills took 11.99s and 13.58s, with 3.2ms and
+        1.7ms from first input to publication, and the story passed in
+        26.76s. The large paste story passed at both concurrency levels.
+        Four workers passed 416/416. Seven workers finished all 59 files
+        with 414/416, including the bulk timeout and the recurring
+        `Empty Submenus` focus assertion. The per-file logs and temporary
+        instrumentation patch are in
+        `dist/reports/component-bulk-publication-2026-12-03`.
+  - [ ] Stabilize `Native Bulk Publication` at the unchanged 30-second
+        deadline with seven active Storybook files. Keep one large native
+        fill from a fresh buffer and the large native paste regression.
+        Exercise repeated replacement with the smaller multiline input and
+        keep the repeated large refill available in the profiling procedure.
+        Verify publication counts, native selection and undo/redo under
+        aggregate load.
   - [ ] On recurrence of the silent between-file stall, capture the last
         running browser file and its worker state. The November run stopped
         after 116 passes, including all six menu stories. The historical
