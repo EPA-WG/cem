@@ -125,19 +125,37 @@ for the current native work and the conditional diagnostic items on recurrence.
         introduced. Payload migrations remain open; this is not whole-stack
         coupling closure or a resolution of the earlier full-suite stalls.
 
-  - [ ] Diagnose component whole-suite stalls between story files. The first
-        all-component run passed 414/415 and exposed MW-01's stale passive-chip
-        assertion, now repaired and verified in isolation. Two later full runs
-        stopped progressing without a reported assertion failure; the verbose
-        run stopped after 116 passes, including all six menu stories. Both were
-        interrupted. Reproduce in fresh bounded file groups, retain per-file
-        progress and distinguish runtime/worker cleanup from runner/host issues;
-        do not increase timeouts or claim a fully green 415-test run. A shell
-        wall-clock discontinuity was also observed during the verbose attempt;
-        its relationship to the stall is unproven. The separate two-theme action
-        contrast fixture's ambiguous trusted-hover locator was repaired during
-        native-popup verification on 2026-11-16; its focused group now passes 51/51.
-        That locator fix does not resolve or explain the earlier whole-suite stalls.
+  - [x] Recheck the component Storybook stalls in fresh bounded file groups
+        and an instrumented aggregate run. On 2026-12-03, all eight groups
+        finished and covered all 59 files. The initial groups reported 413
+        passes and three theme-switch assertion failures. The aggregate trace
+        also recorded all 59 file finishes and no increase in cgroup OOM
+        counters. It reported the same three failures and a source-editor
+        bulk-insertion timeout. The two dismissal stories now use trusted
+        browser input. The projection story checks the popover and dialog
+        named by the authored command targets. All nine theme-switch stories
+        passed the isolated rerun. The compact menu story now scopes trusted
+        clicks to each sample and waits for the popup's nested controls before
+        checking their geometry. Its final eight-file group passed 56/56.
+        The four-worker comparison (`VITEST_MAX_WORKERS=4`) traced at most
+        four active files and passed 416/416 before that final fixture change.
+        The 30-second story deadline stayed fixed. All aggregate probes
+        finished. One seven-file probe also reported a focus assertion in
+        `cem-menu`'s `Empty Submenus` story, which passed in the initial
+        grouped and four-worker runs. The per-file progress and verbose logs
+        are in `dist/reports/component-story-groups-2026-12-03`.
+  - [ ] Profile the source editor's `Native Bulk Publication` under
+        aggregate Storybook load. It passed the eight-file group in 22.81s
+        and the four-worker aggregate in 27.33s. With seven active files it
+        hit the 30-second deadline, with a reported duration of 42.43s.
+        Capture the CDP fill and native publication phases separately before
+        changing scheduling or behavior.
+  - [ ] On recurrence of the silent between-file stall, capture the last
+        running browser file and its worker state. The November run stopped
+        after 116 passes, including all six menu stories. The historical
+        cause remains unknown, and the shell wall-clock discontinuity still
+        has no established link to it. The two-theme action contrast fixture
+        passed 51 checks after its trusted-hover locator correction.
 
   - [ ] MW-05: define native table/sort-header composition and migration; preserve
         header/cell association, focus, row identity and result announcements.

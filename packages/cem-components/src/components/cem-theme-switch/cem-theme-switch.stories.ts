@@ -107,20 +107,25 @@ export const SavedSelection = meta.story({
 });
 
 export const Keyboard = meta.story({
+    parameters: { docs: { description: { story: 'Browser runner only. Verifies keyboard selection and native Escape dismissal with trigger focus restored.' } } },
     render: () => '<cem-theme-switch storage-key="story-theme-keyboard"></cem-theme-switch>',
     beforeEach: () => { localStorage.removeItem('story-theme-keyboard'); },
     play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent: nativeInput } = await import('vitest/browser');
         const host = required(canvasElement, 'cem-theme-switch'); await whenCemRendered(host);
         await waitFor(() => expect(host.querySelector('[part=trigger] button')).not.toBeNull());
         const trigger = required(host, '[part=trigger] button');
         await waitFor(() => expect(host.querySelectorAll('cem-menu cem-icon-button button')).toHaveLength(6));
-        await userEvent.click(trigger);
-        await userEvent.keyboard('{ArrowDown}{Enter}');
+        await nativeInput.click(trigger);
+        await nativeInput.keyboard('{ArrowDown}{Enter}');
         await waitFor(() => expect(host).toHaveAttribute('data-theme', 'cem-theme-dark'));
-        await userEvent.click(trigger);
-        await userEvent.keyboard('{Escape}');
-        await expect(trigger).toHaveFocus();
-        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await nativeInput.click(trigger);
+        await nativeInput.keyboard('{Escape}');
+        await waitFor(() => {
+            expect(trigger).toHaveFocus();
+            expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        });
     },
 });
 
@@ -190,16 +195,33 @@ export const MenuIndicatorClearance = meta.story({
 });
 
 export const SuperCompactMenuSurface = meta.story({
+    parameters: { docs: { description: { story: 'Browser runner only. Verifies menu geometry and native keyboard dismissal across themes.' } } },
     render: () => ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'].map(theme =>
         `<section data-cem-density="super-compact"><cem-theme-switch value="cem-theme-${theme}" storage-key="story-compact-menu-${theme}"></cem-theme-switch></section>`).join(''),
     play: async ({ canvasElement }) => {
-        for (const host of canvasElement.querySelectorAll<HTMLElement>('cem-theme-switch')) {
+        if (import.meta.env.MODE !== 'test') return;
+        const { page, userEvent: nativeInput } = await import('vitest/browser');
+        const hosts = [...canvasElement.querySelectorAll<HTMLElement>('cem-theme-switch')];
+        const triggers = page.getByRole('button', { name: 'Change theme', exact: true });
+        for (const [index, host] of hosts.entries()) {
             await whenCemRendered(host);
-            await waitFor(() => expect(host.querySelectorAll('cem-menu button')).toHaveLength(6));
-            await Promise.all([...host.querySelectorAll<HTMLElement>('cem-dropdown,cem-menu,cem-icon-button,cem-icon')].map(whenCemRendered));
-            await userEvent.click(required(host, '[part=trigger] button'));
-            const popup = required(host, 'cem-dropdown > [part=popup]');
-            const buttons = [...host.querySelectorAll<HTMLElement>('cem-menu button')];
+            const dropdown = required(host, 'cem-dropdown');
+            const triggerHost = required(host, 'cem-icon-button[part=trigger]');
+            await Promise.all([dropdown, triggerHost].map(whenCemRendered));
+            const trigger = required<HTMLButtonElement>(triggerHost, 'button');
+            const popup = required(dropdown, '[part=popup]');
+            await waitFor(() => expect(trigger.popoverTargetElement).toBe(popup));
+            const triggerLocator = triggers.nth(index);
+            expect(triggerLocator.element()).toBe(trigger);
+            await triggerLocator.click();
+            const menu = await waitFor(() => required(popup, 'cem-menu'));
+            await whenCemRendered(menu);
+            const items = [...menu.querySelectorAll<HTMLElement>('cem-icon-button')];
+            await Promise.all(items.map(whenCemRendered));
+            await Promise.all(items.map(item => whenCemRendered(required(item, 'cem-icon'))));
+            const buttons = items.map(item => required(item, 'button'));
+            expect(buttons).toHaveLength(6);
+            await waitFor(() => expect(popup).toBeVisible());
             const expectSurface = () => {
                 expect(getComputedStyle(popup).backgroundColor).toBe(getComputedStyle(host).backgroundColor);
                 expect(getComputedStyle(popup).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
@@ -221,7 +243,7 @@ export const SuperCompactMenuSurface = meta.story({
             };
             expectSurface();
             const selected = required(host, 'cem-menu cem-icon-button[selected] button');
-            selected.focus(); await userEvent.keyboard('{ArrowDown}');
+            selected.focus(); await nativeInput.keyboard('{ArrowDown}');
             const next = buttons[(buttons.indexOf(selected) + 1) % buttons.length];
             await waitFor(() => expect(next).toHaveFocus());
             expectSurface();
@@ -230,9 +252,11 @@ export const SuperCompactMenuSurface = meta.story({
             host.style.setProperty('--cem-palette-comfort', 'rgb(31, 47, 63)');
             expect(getComputedStyle(popup).backgroundColor).toBe('rgb(31, 47, 63)');
             expectSurface();
-            await userEvent.keyboard('{Escape}');
-            await waitFor(() => expect(popup).not.toBeVisible());
-            expect(required(host, '[part=trigger] button')).toHaveFocus();
+            await nativeInput.keyboard('{Escape}');
+            await waitFor(() => {
+                expect(popup).not.toBeVisible();
+                expect(trigger).toHaveFocus();
+            });
         }
     },
 });
@@ -256,8 +280,11 @@ function required<T extends HTMLElement>(root: ParentNode, selector: string): T 
 }
 
 export const NativeActivationThenThemeProjection = meta.story({
+    parameters: { docs: { description: { story: 'Browser runner only. Checks native popover and dialog activation and retained theme projection.' } } },
     render: () => '<section></section>',
     play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent: nativeInput } = await import('vitest/browser');
         const root = required(canvasElement, 'section');
         for (const fallback of [false, true]) {
             const suffix = crypto.randomUUID();
@@ -292,14 +319,19 @@ export const NativeActivationThenThemeProjection = meta.story({
                 await userEvent.click(within(group).getByRole('button', { name: 'Comfortable' }));
                 await runtime.whenRenderSettled(instance);
                 await waitFor(() => expect(within(group).getByRole('button', { name: 'Comfortable' })).toHaveAttribute('aria-pressed', 'true'));
-                const controls = within(theme), popover = required(theme, '[popover]'), dialog = required<HTMLDialogElement>(theme, 'dialog');
-                await userEvent.click(controls.getByRole('button', { name: 'Toggle details' }));
-                await expect(popover.matches(':popover-open')).toBe(true);
-                await userEvent.click(controls.getByRole('button', { name: 'Close details' }));
-                await userEvent.click(controls.getByRole('button', { name: 'Open task' }));
-                await expect(dialog.matches(':modal')).toBe(true);
-                await userEvent.click(controls.getByRole('button', { name: 'Close task' }));
-                await expect(dialog.open).toBe(false);
+                const controls = within(theme);
+                const popover = required(theme, '#popover-' + suffix);
+                const dialog = required<HTMLDialogElement>(theme, '#dialog-' + suffix);
+                const toggleDetails = controls.getByRole<HTMLButtonElement>('button', { name: 'Toggle details' });
+                expect(toggleDetails.commandForElement).toBe(popover);
+                await nativeInput.click(toggleDetails);
+                await waitFor(() => expect(popover.matches(':popover-open')).toBe(true));
+                await nativeInput.click(controls.getByRole('button', { name: 'Close details' }));
+                await waitFor(() => expect(popover.matches(':popover-open')).toBe(false));
+                await nativeInput.click(controls.getByRole('button', { name: 'Open task' }));
+                await waitFor(() => expect(dialog.matches(':modal')).toBe(true));
+                await nativeInput.click(controls.getByRole('button', { name: 'Close task' }));
+                await waitFor(() => expect(dialog.open).toBe(false));
                 for (const name of ['Dark', 'Native', 'Light']) {
                     await choose(theme, name.toLowerCase());
                     await runtime.whenRenderSettled(theme);
