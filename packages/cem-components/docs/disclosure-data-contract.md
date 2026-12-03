@@ -19,12 +19,12 @@ the component's markup remains visible. `cem-table` is passive and needs no
 capability. See the
 [metadata ownership rules](./conventions.md#41-intrinsic-capability-metadata).
 
-`cem-table` is a passive named table, not an interactive grid. It exposes a
-`part=root` table role and projects authored rows/cells without reordering them.
-Its default label is Table; empty content supplies one No rows cell. It creates
-no focus stop, loading state, selection or announcement. Data typography,
-including numeral features, inherits from the theme. Applications own row
-layout, sort results, loading and result announcements.
+`cem-table` presents passive tabular data and inherits data typography from the
+theme. With `native`, it projects a complete HTML table into a scroll wrapper.
+The authored caption names the table, and native scoped headers identify cells.
+The default profile projects ARIA rows and cells into a named table role, with
+Table as the default label and a No rows cell for empty content. Applications
+own row order, loading and results. See the [native table design](native-table-design.md).
 
 ## CEM principle audit — 2026-10-12
 

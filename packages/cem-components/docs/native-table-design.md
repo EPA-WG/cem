@@ -20,7 +20,13 @@ provides a local reference for a caption, scoped headers and a scroll container.
 | Application view | Owns the order of records, pending sort intent, and the localized result status. |
 
 Use native structural nodes as the immediate children required by the table
-model. Place the CEM host above the whole structure, or reuse a template that
+model. The passive profile accepts a complete authored table inside
+`<cem-table native>`, whose scroll wrapper keeps the native table intact.
+Use the table's own caption. Typography and layout constraints apply at
+the wrapper and table root. The consuming view owns cell styles and may
+use canonical density, stroke and color tokens as the
+[table gallery](../playgrounds/cem-table-gallery.html) does.
+Place other CEM hosts above the whole structure, or reuse a template that
 emits the native button inside a header cell. Author nested tables inside
 cells with separate captions and sort ownership. A scroll wrapper may provide
 keyboard access and a name where needed. Keep native table layout and let the

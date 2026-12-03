@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 import preview, { assertLightDomRendered, assertAriaReferenceIntegrity, nextRenderFrame, loadCemWorkflowDependencies, loadCemComponent, loadCemDeclaration, whenCemRendered, createCemStoryRuntime, assertAccessibleName } from '../../../../cem-elements/.storybook/preview.js';
 import declarationSource from './cem-app-bar.xhtml?raw';
 const meta = preview.meta({ component: 'cem-app-bar', title: 'CEM Components/cem-app-bar', loaders: [async () => { await loadCemDeclaration('cem-app-bar', declarationSource); return {}; }] });
@@ -172,15 +172,16 @@ const assetBrowserWorkflowMarkup = `<cem-app-bar label="Asset browser">
   <cem-chip label="Filtered by owner">Owner</cem-chip>
   <cem-badge tone="success">Ready</cem-badge>
 
-  <cem-table label="Asset table">
-    <div role="row">
-      <span role="columnheader">Name</span>
-      <span role="columnheader">Status</span>
-    </div>
-    <div role="row">
-      <span role="cell">Policy.pdf</span>
-      <span role="cell">Ready</span>
-    </div>
+  <cem-table native>
+    <table>
+      <caption>Asset table</caption>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">Status</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Policy.pdf</th><td>Ready</td></tr>
+      </tbody>
+    </table>
   </cem-table>
 
   <cem-media-preview label="Policy preview">
@@ -203,7 +204,7 @@ export const AssetBrowserWorkflow = meta.story({
         const appBar = workflowQuery<HTMLElement>(canvasElement, 'cem-app-bar header');
         const settings = workflowQuery<HTMLButtonElement>(canvasElement, 'cem-icon-button button');
         const tablist = workflowQuery<HTMLElement>(canvasElement, 'cem-tabs [role="tablist"]');
-        const table = workflowQuery<HTMLElement>(canvasElement, 'cem-table [role="table"]');
+        const table = within(canvasElement).getByRole<HTMLTableElement>('table', { name: 'Asset table' });
         const badge = workflowQuery<HTMLElement>(canvasElement, 'cem-badge .cem-badge');
         const media = workflowQuery<HTMLElement>(canvasElement, 'cem-media-preview figure');
         const image = workflowQuery<HTMLImageElement>(canvasElement, 'cem-media-preview img');
@@ -211,8 +212,17 @@ export const AssetBrowserWorkflow = meta.story({
         expect(assertAccessibleName(appBar, 'Asset browser')).toBe('Asset browser');
         expect(assertAccessibleName(settings, 'Open settings')).toBe('Open settings');
         expect(assertAccessibleName(tablist, 'Asset views')).toBe('Asset views');
-        expect(table.querySelectorAll('[role="row"]')).toHaveLength(2);
-        expect(assertAccessibleName(table, 'Asset table')).toBe('Asset table');
+        expect(table).toBe(workflowQuery(canvasElement, 'cem-table[native] table'));
+        expect(table.caption?.textContent).toBe('Asset table');
+        expect(table.rows).toHaveLength(2);
+        const headers = within(table).getAllByRole('columnheader');
+        expect(headers.map(header => header.textContent)).toEqual(['Name', 'Status']);
+        expect(headers.map(header => header.getAttribute('scope'))).toEqual(['col', 'col']);
+        const record = within(table).getByRole('rowheader', { name: 'Policy.pdf' });
+        const status = within(table).getByRole<HTMLTableCellElement>('cell', { name: 'Ready' });
+        expect(record).toHaveAttribute('scope', 'row');
+        expect(record.parentElement).toBe(status.parentElement);
+        expect(table.tHead?.rows[0].cells[status.cellIndex]).toBe(headers[1]);
         expect(badge.getAttribute('data-tone')).toBe('success');
         expect(badge.textContent?.trim()).toBe('Ready');
         expect(assertAccessibleName(media, 'Policy preview')).toBe('Policy preview');

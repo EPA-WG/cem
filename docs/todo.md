@@ -198,9 +198,13 @@ for the current native work and the conditional diagnostic items on recurrence.
         cell associations. The application retains focus and record identity
         and announces the localized result after committing rows and sort
         direction. The markup probe passed in Chromium and Firefox.
-    - [ ] Migrate the passive Asset Browser table and matching workflow
-          fixture. Add a native table gallery example and verify header
-          associations and dense, narrow, RTL and forced-color layouts.
+    - [x] Migrate the passive Asset Browser table and matching workflow
+          fixture to `cem-table native` with an authored caption and scoped
+          column and row headers. The gallery covers one-line dense rows,
+          Hebrew RTL with wrapping file names at 320px, and forced colors.
+          Chromium and Firefox verified the header associations and layouts
+          from source and isolated package archives. The focused workflow and
+          table-related Storybook cohort passed 26 stories.
     - [ ] Implement the native sort binding and stable record-to-render-node
           mapping, then migrate sortable callers. Verify compatibility,
           direct and patch updates, SSR hydration, stale requests, and

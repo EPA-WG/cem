@@ -67,7 +67,7 @@ try {
     if (!['chromium', 'firefox', 'webkit'].includes(nativeBrowser)) throw new Error('Unknown native browser');
     if (iconsOnly && (navigationOnly || actionOnly || suggestionsOnly)) throw new Error('Choose one focused verification mode');
     if (nativeDatalistOnly && historyOnly) throw new Error('Choose one evidence mode');
-    if (!evidenceOnly && (headed || nativeBrowser !== 'chromium' && !nativeInvokersOnly && !menusOnly && !choicesOnly || evidenceOutput)) throw new Error('Browser selection requires --native-invokers-only, --menus-only, --choices-only or a native evidence mode; headed/output flags require a native evidence mode');
+    if (!evidenceOnly && (headed || nativeBrowser !== 'chromium' && !nativeInvokersOnly && !menusOnly && !choicesOnly && !disclosureDataOnly || evidenceOutput)) throw new Error('Browser selection requires --native-invokers-only, --menus-only, --choices-only, --disclosure-data-only or a native evidence mode; headed/output flags require a native evidence mode');
     browser = await ({ chromium, firefox, webkit })[nativeBrowser].launch({ headless: !headed });
     if (nativeInvokersOnly || actionOnly || menusOnly) await verifyNativeInvokerBaseline();
     let sourceViewerPages;
@@ -2989,12 +2989,104 @@ async function verifyCompactStudio(baseUrl, galleries = true) {
     console.log(`Compact accordion/data-view property behavior verified: ${baseUrl}`);
 }
 
+async function verifyNativeTableGallery(page, baseUrl) {
+    await page.goto(new URL('cem-table-gallery.html', baseUrl).href);
+    const dense = page.getByRole('table', { name: 'Asset records', exact: true });
+    const rtl = page.getByRole('table', { name: 'קבצים', exact: true });
+    await dense.waitFor();
+    await rtl.waitFor();
+
+    for (const [table, fields, names] of [
+        [dense, ['Name', 'Type', 'Status'], ['Policy.pdf', 'Inventory.csv']],
+        [rtl, ['שם', 'מצב'], ['AnnualAssetInventoryAndRetentionPolicyReviewWithSupportingDocumentation.pdf', 'Inventory.csv']],
+    ]) {
+        assert.deepEqual(await table.getByRole('columnheader').allTextContents(), fields);
+        assert.deepEqual(await table.getByRole('rowheader').allTextContents(), names);
+        assert.equal(await table.getByRole('cell').count(), names.length * (fields.length - 1));
+        const structure = await table.evaluate(node => {
+            const groups = [...node.children].map(child => child.localName);
+            const associations = [...node.tBodies[0].rows].map(row => [...row.cells].slice(1).map(cell => {
+                const column = node.tHead.rows[0].cells[cell.cellIndex];
+                const rowHeader = row.cells[0];
+                return [rowHeader.scope, column.scope, rowHeader.textContent, column.textContent];
+            }));
+            return { groups, associations, nativeWrapper: node.parentElement.getAttribute('role') === null
+                && node.parentElement.matches('[part~="scroll"]') && node.parentElement.parentElement.matches('cem-table[native]') };
+        });
+        assert.deepEqual(structure.groups, ['caption', 'thead', 'tbody']);
+        assert.equal(structure.nativeWrapper, true);
+        assert.deepEqual(structure.associations, names.map(name => fields.slice(1).map(field => ['row', 'col', name, field])));
+    }
+
+    const denseMetrics = await dense.evaluate(node => [...node.rows].map(row => {
+        const style = getComputedStyle(row.cells[0]);
+        return { height: row.getBoundingClientRect().height, line: parseFloat(style.lineHeight),
+            padding: [style.paddingBlockStart, style.paddingBlockEnd, style.paddingInlineStart, style.paddingInlineEnd],
+            border: style.borderBlockEndWidth };
+    }));
+    for (const { height, line, padding, border } of denseMetrics) {
+        assert(Math.abs(height - line) < 0.15, `Expected a single text line in dense row, got ${height} for ${line}`);
+        assert.deepEqual(padding, ['0px', '0px', '0px', '0px']);
+        assert.equal(border, '0px');
+    }
+
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 700 });
+    try {
+        for (const table of [dense, rtl]) {
+            const width = await table.evaluate(node => {
+                const scroll = node.parentElement;
+                return { table: node.getBoundingClientRect().width, viewport: scroll.clientWidth, overflow: scroll.scrollWidth - scroll.clientWidth };
+            });
+            assert(width.viewport > 0 && width.viewport <= 320);
+            assert(width.table <= width.viewport + 1 && width.overflow <= 1, JSON.stringify(width));
+        }
+        const direction = await rtl.evaluate(node => {
+            const heading = node.tHead.rows[0], filename = node.querySelector('bdi');
+            const text = document.createRange();
+            text.selectNodeContents(filename);
+            return { table: getComputedStyle(node).direction, filename: getComputedStyle(filename).direction,
+                name: heading.cells[0].getBoundingClientRect().left, status: heading.cells[1].getBoundingClientRect().left,
+                lines: text.getClientRects().length };
+        });
+        assert.equal(direction.table, 'rtl');
+        assert.equal(direction.filename, 'ltr');
+        assert(direction.name > direction.status && direction.lines > 1, JSON.stringify(direction));
+
+        await page.emulateMedia({ forcedColors: 'active' });
+        for (const table of [dense, rtl]) {
+            const forced = await table.evaluate(node => {
+                const tableStyle = getComputedStyle(node), cellStyle = getComputedStyle(node.tBodies[0].rows[0].cells[1]);
+                const sample = document.createElement('span');
+                sample.style.cssText = 'color: CanvasText; background-color: Canvas';
+                document.body.append(sample);
+                const colors = getComputedStyle(sample);
+                const state = { adjustment: tableStyle.forcedColorAdjust, text: cellStyle.color, canvasText: colors.color,
+                    background: tableStyle.backgroundColor, canvas: colors.backgroundColor, border: cellStyle.borderBlockEndColor,
+                    borderSize: parseFloat(cellStyle.borderBlockEndWidth) };
+                sample.remove();
+                return state;
+            });
+            assert.equal(forced.adjustment, 'auto');
+            assert.equal(forced.text, forced.canvasText);
+            assert.equal(forced.background, forced.canvas);
+            assert.equal(forced.border, forced.canvasText);
+            if (table === rtl) assert(forced.borderSize > 0);
+        }
+    } finally {
+        await page.emulateMedia({ forcedColors: 'none' });
+        await page.setViewportSize(viewport);
+    }
+    console.log(`Native asset table semantics and layouts verified at ${baseUrl}`);
+}
+
 async function verifyDisclosureData(baseUrl) {
     const tags = ['cem-expansion', 'cem-table', 'cem-sort-header', 'cem-paginator'];
     await verifyGalleries(baseUrl, tags);
     const context = await browser.newContext(), page = await context.newPage(), errors = [];
     page.on('pageerror', error => errors.push(error.message));
     try {
+        await verifyNativeTableGallery(page, baseUrl);
         for (const tag of tags) {
             console.log(`Disclosure/data properties: ${tag} at ${baseUrl}`);
             await page.goto(new URL(`${tag}.html`, baseUrl).href);
