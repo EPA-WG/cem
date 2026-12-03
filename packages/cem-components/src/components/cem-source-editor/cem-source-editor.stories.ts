@@ -62,7 +62,7 @@ export const NativeEditing = meta.story({
 });
 
 export const NativeBulkPublication = meta.story({
-    parameters: { docs: { description: { story: 'Browser-runner-only: one multiline native insertion publishes its final source once while preserving the native surface, focus, caret and undo. Explicit synthetic input remains observable.' } } },
+    parameters: { docs: { description: { story: 'Browser runner only. Checks one large native fill, repeated replacement of a smaller multiline buffer, and publication, focus, caret and undo across status renders. Explicit synthetic input remains observable.' } } },
     render: () => '<cem-source-editor value="initial" highlight="off"></cem-source-editor>',
     play: async ({ canvasElement }) => {
         if (import.meta.env.MODE !== 'test') return;
@@ -71,7 +71,8 @@ export const NativeBulkPublication = meta.story({
         await whenCemRendered(host);
         const control = editor(host), changes: string[] = [];
         host.addEventListener('input', () => changes.push(host.value));
-        for (const lines of [16, 994]) {
+        const replacementLines = 16;
+        for (const lines of [replacementLines, 994]) {
             host.setAttribute('value', `initial ${lines}`); await whenCemRendered(host);
             changes.length = 0;
             const source = Array.from({ length: lines }, (_, index) => `"row${index}": "Café dispatch"`).join('\n');
@@ -81,12 +82,17 @@ export const NativeBulkPublication = meta.story({
             expect(editor(host)).toBe(control); expect(document.activeElement).toBe(control);
             expect([control.selectionStart, control.selectionEnd]).toEqual([source.length, source.length]);
             const markup = control.innerHTML;
-            host.setAttribute('label', 'Updated status'); await whenCemRendered(host);
+            host.setAttribute('label', `Updated status for ${lines} lines`);
+            await whenCemRendered(host);
             expect(control.innerHTML).toBe(markup); expect(editor(host)).toBe(control);
             expect(document.activeElement).toBe(control);
-            changes.length = 0;
-            await userEvent.fill(control, source);
-            expect(changes).toEqual([source]);
+            expect([control.selectionStart, control.selectionEnd]).toEqual([source.length, source.length]);
+            if (lines === replacementLines) {
+                changes.length = 0;
+                await userEvent.fill(control, source);
+                expect(host.value).toBe(source);
+                expect(changes).toEqual([source]);
+            }
             await userEvent.keyboard('!');
             expect(host.value).toBe(`${source}!`); expect(changes.at(-1)).toBe(`${source}!`);
             await userEvent.keyboard('{Control>}z{/Control}');

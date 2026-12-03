@@ -162,13 +162,21 @@ for the current native work and the conditional diagnostic items on recurrence.
         `Empty Submenus` focus assertion. The per-file logs and temporary
         instrumentation patch are in
         `dist/reports/component-bulk-publication-2026-12-03`.
-  - [ ] Stabilize `Native Bulk Publication` at the unchanged 30-second
-        deadline with seven active Storybook files. Keep one large native
-        fill from a fresh buffer and the large native paste regression.
-        Exercise repeated replacement with the smaller multiline input and
-        keep the repeated large refill available in the profiling procedure.
-        Verify publication counts, native selection and undo/redo under
-        aggregate load.
+  - [x] Stabilize `Native Bulk Publication` at the unchanged 30-second
+        deadline with seven active Storybook files. On 2026-12-03, the
+        994-line fresh fill and 16-line replacement passed in 17.07s in
+        one story, including publication counts, focus, caret retention
+        through status renders, and native undo/redo. The unchanged
+        994-line paste story passed in 3.33s. All 416 stories passed across
+        59 files. The trace confirmed seven active files for both editor
+        stories and is in `dist/reports/component-bulk-stable-2026-12-03`.
+        The repeated large refill can still be profiled with the previous
+        instrumentation patch on commit `479dd2c7`.
+  - [ ] Diagnose the intermittent `cem-menu` `Empty Submenus` focus
+        assertion under seven-worker Storybook load. It passed the
+        2026-12-03 stabilization run after failing earlier aggregates. Trace
+        focus after blurring the submenu composite and confirm that the popup stays
+        open and Escape returns focus to its trigger.
   - [ ] On recurrence of the silent between-file stall, capture the last
         running browser file and its worker state. The November run stopped
         after 116 passes, including all six menu stories. The historical
