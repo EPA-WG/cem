@@ -156,8 +156,24 @@ for the current native work and the conditional diagnostic items on recurrence.
           shared-module sections but fails its existing load-retry expectation;
           the catalog regression runs independently. Full-suite closure is not
           claimed; repair the separate fixture/build issues below.
-        - [ ] Repair the navigation fixture nested declaration setup and rerun
+        - [x] Repair the navigation fixture nested declaration setup and rerun
               `PresenceAndNativeState`; preserve the canonical nested owner.
+          - [x] Fixture: register canonical disclosure dependencies with their
+                shared Storybook owner; settle nested renders and verify
+                native button identity, accessible naming, presence flags and
+                declaration/instance diagnostics through reconnect for isolated
+                worker/fallback parents.
+
+          Verification 2026-12-04: `PresenceAndNativeState` reproduced `Missing
+          button` before repair. It now registers canonical `cem-icon` and
+          `cem-icon-button` through the shared Storybook owner and explicitly
+          settles both nested renders after parent updates/reconnect. Canonical
+          child tags keep their document-wide owner; only the renamed parent
+          capability switches between isolated worker/fallback scopes. Accessible
+          names update to the renamed label, native controls retain identity, and
+          parent/child diagnostics remain empty. All 15 navigation/content and
+          canonical navigation browser stories pass; changed-file ESLint passes.
+          Production declarations/runtime, styles and timing budgets are unchanged.
         - [ ] Restore markup-WASM size compliance without raising the gate, then
               rerun dependency-complete delivery checks.
         - [ ] Refresh the native export-admission audit to recognize guarded
