@@ -40,6 +40,7 @@ type FormControlContext = Pick<CemProducedElementBehaviorContext, 'internals'>
 interface FormControlState {
     context: FormControlContext;
     authoredValue: string | null | undefined;
+    controlId?: string;
     valueRequest: string | null;
     formDisabled: boolean;
     customValidity: string;
@@ -272,10 +273,17 @@ export const CEM_FORM_CONTROL_CAPABILITY = {
         const valueRequest = instance.getAttribute('value-request');
         const valueRequested = Boolean(valueRequest && valueRequest !== state.valueRequest);
         state.valueRequest = valueRequest;
-        const slices: Record<string, unknown> = { formDisabled: state.formDisabled || instance.hasAttribute('disabled') };
+        // Use the committed instance identity so the label still targets the
+        // same control across live updates and retained runtime handoffs.
+        const initial = state.controlId === undefined ? context.snapshot() : undefined;
+        if (initial) state.controlId = `${initial.instanceId}-control`;
+        const slices: Record<string, unknown> = {
+            formDisabled: state.formDisabled || instance.hasAttribute('disabled'),
+            formControlId: state.controlId,
+        };
         if (state.authoredValue !== authored || valueRequested) {
             // On resume, a retained live slice wins over initial host attributes.
-            if (state.authoredValue !== undefined || context.snapshot().slices.value === undefined) {
+            if (state.authoredValue !== undefined || (initial ?? context.snapshot()).slices.value === undefined) {
                 const control = valueRequested ? controlFor(instance) : null;
                 // A value request is explicit even if the template's last
                 // committed value matches; unchanged DOM must not retain an

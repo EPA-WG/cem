@@ -1,10 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect, userEvent } from 'storybook/test';
 import { CemElementRuntime } from './cem-elements.js';
-import { createCemStoryRuntime } from '../../.storybook/preview.js';
+import { createCemStoryRuntime, loadCemDeclaration, whenCemRendered } from '../../.storybook/preview.js';
 import { cemFormControlCheckpoint, getCemEditorProvider } from './form-control-capability.js';
 import { captureCheckpointControls } from './checkpoint-controls.js';
 import { prepareCemRetainedFormResume } from './checkpoint-form-resume.js';
+
+import fieldDeclaration from '../../../cem-components/src/components/cem-field/cem-field.xhtml?raw';
+import textFieldDeclaration from '../../../cem-components/src/components/cem-text-field/cem-text-field.xhtml?raw';
+import textareaDeclaration from '../../../cem-components/src/components/cem-textarea/cem-textarea.xhtml?raw';
 
 const meta: Meta = { title: 'CEM Elements/Form Control', tags: ['test'] };
 export default meta;
@@ -17,6 +21,143 @@ interface FormHost extends HTMLElement {
     setCustomValidity(message: string): void;
     formStateRestoreCallback(value: string, mode: 'restore' | 'autocomplete'): void;
 }
+
+export const NativeFieldNamesAndExternalForms: Story = {
+    loaders: [async () => {
+        await Promise.all([
+            loadCemDeclaration('cem-field', fieldDeclaration),
+            loadCemDeclaration('cem-text-field', textFieldDeclaration),
+            loadCemDeclaration('cem-textarea', textareaDeclaration),
+        ]);
+        return {};
+    }],
+    parameters: { docs: { description: { story: 'Browser-runner-only: trusted external form and explicit label interaction.' } } },
+    render: () => `
+        <p id="native-field-context">Account</p>
+        <p id="native-field-detail">settings</p>
+        <p id="native-field-help">Help text</p>
+        <p id="native-field-error">Error text</p>
+        <form id="native-field-ancestor">
+            <cem-field name="email" label="Email" form="native-field-owner" type="email" value="first@example.com" required></cem-field>
+            <cem-text-field name="code" label="Fallback" form="native-field-owner" pattern="[A-Z]+" value="ABC" required>
+                <strong slot="label">Project code</strong>
+            </cem-text-field>
+            <cem-textarea name="notes" label="Notes" form="native-field-owner" value="Initial note" required></cem-textarea>
+        </form>
+        <form id="native-field-owner">
+            <button type="submit">Save</button>
+            <button type="reset">Reset</button>
+        </form>`,
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent: native } = await import('vitest/browser');
+        const ancestor = canvasElement.querySelector<HTMLFormElement>('#native-field-ancestor')!;
+        const form = canvasElement.querySelector<HTMLFormElement>('#native-field-owner')!;
+        const hosts = Array.from(ancestor.querySelectorAll<FormHost>('cem-field, cem-text-field, cem-textarea'));
+        const settle = async () => { await Promise.all(hosts.map(whenCemRendered)); };
+        await settle();
+
+        const original = ['first@example.com', 'ABC', 'Initial note'];
+        const labels = ['Email', 'Project code', 'Notes'];
+        const controls = hosts.map(host => host.querySelector<HTMLInputElement | HTMLTextAreaElement>('[part~="control"]')!);
+        expect(new Set(controls.map(control => control.id)).size).toBe(3);
+        expect([...form.elements].filter(control => hosts.includes(control as FormHost))).toEqual(hosts);
+        expect(ancestor.elements.length).toBe(0);
+        expect([...new FormData(form).values()]).toEqual(original);
+
+        for (const [index, host] of hosts.entries()) {
+            const control = controls[index]!;
+            const label = host.querySelector<HTMLLabelElement>('label')!;
+            const controlId = control.id;
+            expect(controlId).toBeTruthy();
+            expect(label.htmlFor).toBe(controlId);
+            expect(label.control).toBe(control);
+            expect(label.contains(control)).toBe(false);
+            expect([...control.labels!]).toEqual([label]);
+            expect(control).toHaveAccessibleName(labels[index]!);
+            expect(control.form).toBeNull();
+            expect(control.hasAttribute('name')).toBe(false);
+            expect(host.form).toBe(form);
+            await native.click(label);
+            expect(document.activeElement).toBe(control);
+
+            const attributes = {
+                'aria-label': 'Alternate name', 'aria-labelledby': 'native-field-context native-field-detail',
+                'aria-describedby': 'native-field-help', 'aria-errormessage': 'native-field-error', 'aria-invalid': 'false',
+                autocomplete: 'off', enterkeyhint: 'done', autocorrect: 'off', autocapitalize: 'none',
+                inputmode: 'text', spellcheck: 'false',
+            };
+            for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value);
+            await whenCemRendered(host);
+            for (const [name, value] of Object.entries(attributes)) expect(control.getAttribute(name)).toBe(value);
+            expect(control).toHaveAccessibleName('Account settings');
+            expect(control).toHaveAccessibleDescription('Help text');
+            host.removeAttribute('aria-labelledby');
+            await whenCemRendered(host);
+            expect(control).toHaveAccessibleName('Alternate name');
+            for (const name of Object.keys(attributes)) host.removeAttribute(name);
+            await whenCemRendered(host);
+            for (const name of Object.keys(attributes)) expect(control.hasAttribute(name)).toBe(false);
+            expect(control).toHaveAccessibleName(labels[index]!);
+            expect(host.querySelector('[part~="control"]')).toBe(control);
+            expect(control.id).toBe(controlId);
+            expect(label.control).toBe(control);
+            expect(document.activeElement).toBe(control);
+        }
+
+        const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+        const reset = form.querySelector<HTMLButtonElement>('button[type="reset"]')!;
+        const submissions: FormDataEntryValue[][] = [];
+        const invalid: FormHost[] = [];
+        for (const host of hosts) host.addEventListener('invalid', event => {
+            // Keep the browser's validation popup from obscuring the next
+            // button in the test iframe. Submission must still be blocked.
+            event.preventDefault();
+            invalid.push(host);
+        });
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            submissions.push([...new FormData(form).values()]);
+        });
+        await native.fill(controls[0]!, 'bad-email');
+        await native.fill(controls[1]!, '123');
+        await native.fill(controls[2]!, '');
+        expect(hosts[0]!.validity.typeMismatch).toBe(true);
+        expect(hosts[1]!.validity.patternMismatch).toBe(true);
+        expect(hosts[2]!.validity.valueMissing).toBe(true);
+        expect(ancestor.checkValidity()).toBe(true);
+        expect(form.checkValidity()).toBe(false);
+        expect(invalid.splice(0)).toEqual(hosts);
+        await native.click(submit);
+        expect(invalid).toEqual(hosts);
+        expect(submissions).toEqual([]);
+        ancestor.reset();
+        expect([...new FormData(form).values()]).toEqual(['bad-email', '123', '']);
+        let resets = 0;
+        form.addEventListener('reset', () => resets++);
+        reset.focus();
+        await native.keyboard(' ');
+        expect(resets).toBe(1);
+        await settle();
+        expect(controls.map(control => control.value)).toEqual(original);
+        expect(form.checkValidity()).toBe(true);
+
+        controls[2]!.focus();
+        controls[2]!.setSelectionRange(original[2]!.length, original[2]!.length);
+        await native.keyboard('{Enter}Next line');
+        expect(controls[2]!.value).toBe('Initial note\nNext line');
+        expect(submissions).toEqual([]);
+        hosts[2]!.setCustomValidity('Review notes');
+        expect(form.reportValidity()).toBe(false);
+        hosts[2]!.setCustomValidity('');
+        expect(form.checkValidity()).toBe(true);
+        submit.focus();
+        await native.keyboard(' ');
+        expect(submissions).toEqual([['first@example.com', 'ABC', 'Initial note\nNext line']]);
+        expect([...new FormData(ancestor)]).toEqual([]);
+        for (const [index, host] of hosts.entries()) expect(host.querySelector('[part~="control"]')).toBe(controls[index]);
+    },
+};
 
 async function selectionContract(canvasElement: HTMLElement, fallback: boolean) {
     const { runtime, scope } = createCemStoryRuntime(canvasElement, fallback);

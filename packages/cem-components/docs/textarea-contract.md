@@ -6,9 +6,10 @@ light DOM. `cem-action` supplies submit and reset commands.
 
 ## Attributes and slots
 
-- `label` defaults to `Textarea`; `slot="label"` replaces the visible label.
-- `slot="help"` supplies help content. Set `describedby` to its ID or another
-  description ID; `error` supplies an `aria-errormessage` ID.
+- `label` defaults to `Textarea` and `slot="label"` replaces the visible label.
+  The generated label uses `for` to target the native textarea. The
+  [shared field contract](field-controls-contract.md#attributes-and-ownership)
+  defines accessible-name forwarding and help/error relationships.
 - `value` supplies the initial/reset value. The host `value` property is live;
   `defaultValue` gets/sets the authored value. Input updates the value slice.
 - `value-request` supplies a changed nonempty token to reapply that default
@@ -19,8 +20,10 @@ light DOM. `cem-action` supplies submit and reset commands.
   including the unchanged credential recovery policy.
 - `name` and `form` belong to the host. It submits one value through its form
   internals; the native control has no submission name or form owner.
-- `rows`, `cols`, `minlength`, `maxlength`, `autocomplete`, and `placeholder`
-  forward to the native textarea. Without dimensions, browser defaults apply.
+- `rows` and `cols` forward to the native textarea. Without dimensions, browser
+  defaults apply. The textarea also forwards the shared editing constraints and
+  hints, including `autocomplete`, `inputmode`, `enterkeyhint`, `autocorrect`,
+  `autocapitalize`, and `spellcheck`.
 - `fit="fill"` fills a definite parent width and height. The label and help retain
   their own rows, and the native textarea uses the remaining space without a
   resize grip. Omit it (or use `content`) for browser `rows`/`cols` sizing and

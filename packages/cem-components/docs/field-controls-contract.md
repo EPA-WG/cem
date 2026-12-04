@@ -25,8 +25,16 @@ controls require their own documented capabilities. See the
 
 ## Attributes and ownership
 
-- `label` supplies the fallback accessible label; `slot="label"` overrides it.
-  `slot="help"` supplies help content. Use `describedby` to associate its ID.
+- `label` supplies the visible label and `slot="label"` overrides its content.
+  The generated label's `for` links to the native control's stable, per-instance
+  ID. Clicking the label focuses the control. Use `aria-labelledby` or
+  `aria-label` to name the native control explicitly. The browser applies
+  accessible-name precedence, with the native label as fallback.
+- `slot="help"` supplies help content. Use `aria-describedby` or `describedby`
+  to associate its ID. The native label and accessible-name computation follow
+  the browser standard.
+  [HTML label element](https://html.spec.whatwg.org/multipage/forms.html#the-label-element)
+  [Accessible name computation](https://www.w3.org/TR/accname/#computation-steps)
 - `type` defaults to `text`; use string-valued types such as `email`, `password`,
   `search`, `tel`, or `url`. File and choice controls have separate owners.
 - `value` declares the initial/reset value. Changing this attribute replaces the
@@ -43,12 +51,16 @@ controls require their own documented capabilities. See the
   ancestor form when the host has an explicit external form owner.
 - `disabled`, `required`, `readonly`, and `busy` use presence, including an empty
   value or the text `false`. Remove the attribute to clear the state.
-- `placeholder`, `invalid`, `describedby`, and `error` project to the native input.
-  `invalid` is an ARIA string, not a presence boolean or native custom validity.
-- `min`, `max`, `step`, `minlength`, `maxlength`, `pattern`, `autocomplete`,
-  `inputmode`, `spellcheck`, `autocapitalize` and `list` forward as native attributes.
-  Removing them removes the native binding; the browser applies type-specific
-  constraints. An authored native `list` remains its own suggestions route.
+- `aria-invalid`, `aria-describedby`, and `aria-errormessage` take precedence
+  over the corresponding `invalid`, `describedby`, and `error` aliases.
+  Invalid state supplied through ARIA affects accessibility and styling.
+  Native constraints and custom validity determine form validity.
+- `placeholder`, `autocomplete`, `inputmode`, `enterkeyhint`, `autocorrect`,
+  `autocapitalize`, `spellcheck`, `minlength`, and `maxlength` forward to all
+  three native controls. The two inputs also forward `min`, `max`, `step`,
+  `pattern`, and `list`. The textarea forwards `rows` and `cols`. Removal clears
+  the native binding. The browser interprets the hints and applies type-specific
+  constraints. An authored native `list` owns its own suggestions route.
 - `indicator="underline"` is the default; `outline` selects an outline.
   Unsupported indicator values retain the default.
 - Host `hidden` and `class` retain their native meaning.

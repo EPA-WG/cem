@@ -231,9 +231,14 @@ for the current native work and the conditional diagnostic items on recurrence.
           retained edits with trusted keyboard input. All eight tabs stories
           passed in Chromium and Firefox. Chromium forced colors and the
           non-form widget checkpoint story also passed.
-  - [ ] MW-07: complete native form attribute/name forwarding and explicit label
-        associations; verify FACE value ownership, external forms, reset,
-        validation, autocomplete, enterkeyhint, autocorrect and textarea editing.
+  - [x] MW-07: forward native editing attributes and accessible names on
+        `cem-field`, `cem-text-field`, and `cem-textarea`. Explicit labels
+        target stable native control IDs. [Field contract](../packages/cem-components/docs/field-controls-contract.md)
+    - [x] Verify the three declarations with trusted keyboard and pointer input
+          in Chromium and Firefox. The fixture covers label focus, name
+          precedence and removal, editing hints, one value per field in an
+          external form, native reset, blocked invalid submissions, custom
+          validity, and Enter inserting a textarea newline.
   - [ ] MW-08: reconcile tooltip naming/description deduplication and native hint
         behavior; verify equal-name hints, unnamed triggers, existing author ARIA,
         nested menus, Escape, hover persistence, touch and cleanup.

@@ -877,6 +877,10 @@ bind its value to `datadom.slices.value`, disabled state to
 retains the host's `value` attribute as the reset default, forwards native
 validity, handles fieldset disabling and string state restoration, and exposes
 the form/value/validity host API. It does not change generic input patching.
+For an explicit label, bind the label's `for` and the native control's `id`
+to the same `datadom.slices.formControlId`. The capability derives that ID from
+the produced instance identity. The declaration can forward native naming and
+editing attributes to the control while the host owns form association.
 Trusted Enter in a single-line control delegates implicit submission to the
 host form, preserving default submitter activation and event cancellation.
 It is not a file, checkbox/radio, or multi-value capability. Template-fragment
