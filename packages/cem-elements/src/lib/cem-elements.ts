@@ -864,7 +864,7 @@ export const CEM_DECLARATIVE_CAPABILITIES = Object.freeze({
     'pagination': { behavior: CEM_PAGINATION_CAPABILITY, behaviorIdentity: 'cem-elements-pagination-v1' },
     'native-list': { behavior: CEM_NATIVE_LIST_CAPABILITY, behaviorIdentity: 'cem-elements-native-list-v2' },
     'navigation-landmark': { behavior: CEM_NAVIGATION_LANDMARK_CAPABILITY, behaviorIdentity: 'cem-elements-navigation-landmark-v1' },
-    'tab-panels': { behavior: CEM_TAB_PANELS_CAPABILITY, behaviorIdentity: 'cem-elements-tab-panels-v1' },
+    'tab-panels': { behavior: CEM_TAB_PANELS_CAPABILITY, behaviorIdentity: 'cem-elements-tab-panels-v2' },
     'workflow-panels': { behavior: CEM_WORKFLOW_PANELS_CAPABILITY, behaviorIdentity: 'cem-elements-workflow-panels-v1' },
     'tree-view': { behavior: CEM_TREE_VIEW_CAPABILITY, behaviorIdentity: 'cem-elements-tree-view-v1' },
     'plaintext-editor': { behavior: CEM_PLAINTEXT_EDITOR_CAPABILITY, behaviorIdentity: 'cem-elements-plaintext-editor-v2' },

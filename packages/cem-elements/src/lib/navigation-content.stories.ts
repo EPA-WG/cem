@@ -14,18 +14,22 @@ function key(owner: HTMLElement, value: string, modifiers: KeyboardEventInit = {
 export const PanelOwnershipAndLifecycle: Story = {
     render: () => document.createElement('section'),
     play: async ({ canvasElement }) => {
-        for (const fallback of [false, true]) for (const name of ['tabs', 'stepper']) {
+        for (const fallback of [false, true]) for (const name of ['tabs', 'stepper', 'renamed-tabs']) {
             const { runtime, scope, declare } = createCemStoryRuntime(canvasElement, fallback);
-            const tag = `panel-owner-${crypto.randomUUID()}`, item = name === 'tabs' ? 'cem-tab' : 'cem-step';
-            const source = await declare(await cemComponentDeclarationSource(`cem-${name}`), tag);
+            const tabs = name !== 'stepper';
+            const tag = `panel-owner-${crypto.randomUUID()}`, item = name === 'renamed-tabs' ? 'view-entry' : tabs ? 'cem-tab' : 'cem-step';
+            let declaration = await cemComponentDeclarationSource(tabs ? 'cem-tabs' : 'cem-stepper');
+            if (name === 'renamed-tabs') declaration = declaration.replace(/payload-item="[^"]*"/, 'payload-item="view-entry"');
+            const source = await declare(declaration, tag);
             const fixture = document.createElement('section'); fixture.innerHTML = `<button type="button">Outside</button><${tag} label="Views"><${item} value="one" label="One"><input aria-label="Retained" value="default"></${item}><${item} value="two" label="Two"><button type="button">Panel action</button></${item}><${item} value="three" label="Three" disabled="false"><p>Unavailable</p></${item}></${tag}>`;
             canvasElement.append(fixture);
             const host = required<HTMLElement & { selectedIndex: number }>(fixture, tag);
             try {
+                host.setAttribute('payload-item', 'forged');
                 await runtime.whenRenderSettled(host);
-                const buttons = [...host.querySelectorAll<HTMLButtonElement>(name === 'tabs' ? '[part=tab]' : '[part=header]')];
+                const buttons = [...host.querySelectorAll<HTMLButtonElement>(tabs ? '[part=tab]' : '[part=header]')];
                 const input = required<HTMLInputElement>(host, 'input'); input.value = 'edited';
-                const events: unknown[] = []; host.addEventListener(name === 'tabs' ? 'cem-tab' : 'cem-step', event => events.push((event as CustomEvent).detail));
+                const events: unknown[] = []; host.addEventListener(tabs ? 'cem-tab' : 'cem-step', event => events.push((event as CustomEvent).detail));
                 expect(buttons[2].disabled).toBe(true); buttons[0].focus();
                 for (const modifiers of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { isComposing: true }, { keyCode: 229 }]) {
                     expect(key(buttons[0], 'ArrowRight', modifiers).defaultPrevented).toBe(false);

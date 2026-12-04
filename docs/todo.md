@@ -250,7 +250,26 @@ for the current native work and the conditional diagnostic items on recurrence.
         typecheck, fresh runtime build/package verification, component
         declarative/state-matrix/bundle/package checks and focused ESLint pass. No
         component JavaScript, styles, theme tokens or timing budgets changed.
-      - [ ] Replace component-tag payload readers in tab-panels,
+      - [x] Migrate tab-panels to a declaration-owned flat payload contract.
+        - [x] Fixtures: renamed/namespaced items, strict grammar diagnostics,
+              original panel children, worker/fallback keyboard and reconnect
+              behavior, and fresh-runtime widget recovery.
+
+        Verification 2026-12-04: tab-panels v2 consumes a required flat
+        declaration-owned vocabulary. Canonical tabs declare implicit and explicit
+        XHTML item names; renamed/namespaced names are classified without changing
+        original panel children/keys. Direct-item grammar, nonempty trimmed
+        identities/labels, duplicate refusal and at least one enabled item remain
+        enforced. Widget checkpoint/recovery fixtures retain source metadata.
+        All 26 focused unit tests, 13 canonical/navigation browser stories and
+        three widget checkpoint/fresh-runtime recovery stories pass, including
+        renamed-item worker/fallback lifecycle checks. Uncached typecheck, fresh
+        runtime build, runtime/component package verification and component
+        declarative/state-matrix/bundle checks pass. Focused lint has no errors;
+        one existing non-null assertion warning remains. Component styling,
+        theme tokens, focus/selection policies and timing budgets are unchanged.
+        Passive SSR readiness remains outside the payload-metadata profile.
+      - [ ] Replace component-tag payload readers in
             workflow-panels and tree-view with explicit
             generic retained-payload contracts; preserve grammar diagnostics,
             original source identity, native options, hierarchy and recovery.

@@ -750,7 +750,7 @@ export const NonFormWidgetContracts: Story = {
                 expect(saved).toContain('selected-values'); expect(saved).toContain('expanded-values'); expect(saved).toContain('nodeId');
                 const focused = document.activeElement; await capture(); expect(document.activeElement).toBe(focused);
                 const tabs = await f.create(declarationTemplate(tabsDeclaration), 'cem-ml', root,
-                    '<cem-tab value="one" label="One"><p>First</p></cem-tab><cem-tab value="two" label="Two"><p>Second</p></cem-tab>', 'tab-panels', { label: 'Views' });
+                    '<cem-tab value="one" label="One"><p>First</p></cem-tab><cem-tab value="two" label="Two"><p>Second</p></cem-tab>', 'tab-panels', { label: 'Views' }, tabsDeclaration);
                 await f.runtime.whenRenderSettled(tabs);
                 tabs.querySelectorAll<HTMLButtonElement>('[role=tab]')[1].focus();
                 await f.runtime.whenRenderSettled(tabs);
@@ -3408,10 +3408,17 @@ async function isolatedWidgetResume(base: string, load: (url: string) => Promise
     };
     let admission: any, stage = 'create', diagnostic = () => '';
     try {
-        const create = async (source: string, capability?: string, payload?: string, attributes: Record<string, string> = {}) => {
+        const create = async (source: string, capability?: string, payload?: string, attributes: Record<string, string> = {}, sourceDeclaration?: string) => {
             const declaration = document.createElement('div'), template = document.createElement('template'), tag = `widget-${crypto.randomUUID()}`;
             declaration.setAttribute('tag', tag); if (capability) declaration.setAttribute('capability', capability);
             template.type = 'text/cem-ml'; template.textContent = source;
+            if (sourceDeclaration) {
+                const owner = new DOMParser().parseFromString(sourceDeclaration, 'text/html').querySelector('cem-element');
+                for (const name of ['payload-item', 'payload-group', 'payload-topology']) {
+                    const value = owner?.getAttribute(name);
+                    if (value != null) declaration.setAttribute(name, value);
+                }
+            }
             declaration.append(template); document.body.append(declaration); runtime.registerDeclaration(declaration); await runtime.whenDeclarationSettled(declaration);
             const owner = document.createElement(tag);
             for (const [name, value] of Object.entries(attributes)) owner.setAttribute(name, value);
@@ -3420,7 +3427,7 @@ async function isolatedWidgetResume(base: string, load: (url: string) => Promise
         };
         const template = (source: string) => new DOMParser().parseFromString(source, 'text/html').querySelector('template')!.content.textContent!;
         const tree = await create(template(sources[0]), 'tree-view', '<cem-tree-item value="a" label="Alpha"></cem-tree-item><cem-tree-item value="b" label="Beta"></cem-tree-item>', { label: 'Resources', selection: 'single', 'selected-values': 'b' });
-        const tabs = await create(template(sources[1]), 'tab-panels', '<cem-tab value="one" label="One">First</cem-tab><cem-tab value="two" label="Two">Second</cem-tab>', { 'selected-index': '1', label: 'Views' });
+        const tabs = await create(template(sources[1]), 'tab-panels', '<cem-tab value="one" label="One">First</cem-tab><cem-tab value="two" label="Two">Second</cem-tab>', { 'selected-index': '1', label: 'Views' }, sources[1]);
         const nav = await create(template(sources[2]), 'navigation-landmark', '<a href="#current" aria-current="page">Current</a>');
         const menu = await create(template(sources[3]), 'composite-menu', '<button type="button">First</button><button type="button">Second</button>');
         const popup = await create(template(sources[4]), 'popup', '<input id="widget-popup-focus" value="Popup content">', { open: 'true', 'focus-target': '#widget-popup-focus' });

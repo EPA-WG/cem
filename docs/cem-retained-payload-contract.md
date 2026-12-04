@@ -1,9 +1,9 @@
 # Generic retained-payload item/group contract
 
 Status: implemented declaration-metadata foundation, `cem-retained-payload/1`.
-The `native-list` and `time-input` readers consume flat contracts; the shared
+The `native-list`, `time-input` and `tab-panels` readers consume flat contracts; the shared
 choice reader consumes flat/grouped contracts for select and editable choice.
-Three component-aware readers listed in the
+Two component-aware readers listed in the
 [coupling audit](cem-capability-coupling-audit.md) remain separate migrations. This contract introduces no component JavaScript.
 
 ## Authoring
@@ -159,3 +159,16 @@ min/max/interval and event/focus handling are unchanged. Missing or recursive
 choice contracts and non-flat time contracts are refused. Behavior identities
 are choice-select v4, editable-choice v2 and time-input v2. These reader changes
 do not extend the SSR readiness profile described above.
+
+## Tab reader policy
+
+`tab-panels` v2 requires flat declaration metadata before model normalization.
+Canonical `cem-tabs` declares `cem-tab` in unqualified and explicit XHTML
+namespaces; renamed declarations may use arbitrary retained names. All declared
+flat item aliases may coexist, while values remain unique across them. Only
+comments and direct declared items are admitted; wrappers, text and undeclared
+names fail the complete payload. Each item needs a nonempty trimmed value and
+label, and at least one item must be enabled. Presence of `disabled`, including
+`disabled="false"`, retains its existing meaning. Original children/keys remain
+panel projection inputs. Stable IDs, selection/focus, events and recovery retain
+their existing owners; this migration does not extend passive SSR readiness.

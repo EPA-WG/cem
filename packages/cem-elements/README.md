@@ -1509,8 +1509,14 @@ and fallback ownership, reset, reconnect and malformed-payload checks.
 `navigation-landmark`, `tab-panels`, `workflow-panels`, `tree-view` and
 `native-list` are versioned declarative capabilities. They identify owned native
 nodes through public parts and structural ownership, so declaration tags can be
-renamed. None makes the host form-associated. The tabs/workflow capabilities
-consume direct `cem-tab`/`cem-step` payloads and retain stable panel relationships;
+renamed. None makes the host form-associated. `tab-panels` v2 requires a flat
+[retained-payload contract](../../docs/cem-retained-payload-contract.md) and reads
+only direct declared items, preserving their original panel children. Canonical
+`cem-tabs` declares unqualified and explicit XHTML `cem-tab` names; renamed
+items and semantic namespaces are supported. Nonempty values/labels, unique
+values and at least one enabled item remain required. Missing/non-flat metadata
+is refused; instance attributes cannot supply the vocabulary. Workflow still
+consumes direct `cem-step` payloads. Both retain stable panel relationships;
 `tree-view` consumes recursive `cem-tree-item` payload. Selection/expansion and
 published event details keep their component contracts. `native-list` v2 normalizes
 direct items admitted by the declaration's flat
