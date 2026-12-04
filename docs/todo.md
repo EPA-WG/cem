@@ -103,11 +103,11 @@ for the current native work and the conditional diagnostic items on recurrence.
           use the [coupling audit](cem-capability-coupling-audit.md) for reader status.
       - [x] Migrate `native-list` to the existing declaration-owned flat payload
             contract; retain legacy/native options and source identity.
-            Recovery acceptance remains open below.
+            Recovery acceptance completed by the inventory repair below.
         - [x] Fixture: renamed vocabulary in worker/fallback paths, native selection,
               forged host headers, namespaces, nested/invalid items, missing/non-flat
               metadata refusal and reconnect retention.
-        - [ ] Verify list stories, declaration identity, checkpoint recovery and
+        - [x] Verify list stories, declaration identity, checkpoint recovery and
               source/package delivery; update the coupling audit and commit/push.
 
           Checkpoint 2026-12-04: reader v2 and canonical metadata implemented;
@@ -125,12 +125,48 @@ for the current native work and the conditional diagnostic items on recurrence.
           (and the original navigation fixture failure). Recovery closure is not
           claimed. The full dependency build is also blocked: optimized markup
           WASM is 26,221,367 bytes, 6,967 over the existing 25 MiB gate.
-        - [ ] Repair the native inventory retirement failure and rerun the four
+        - [x] Repair the native inventory retirement failure and rerun the four
               retained action/list recovery cases with declaration metadata.
+          - [x] Regression fixtures: require resource catalogs in the complete
+                native manifest; count live catalogs as blocking, reject their
+                omission/discard, and invalidate census revisions on catalog
+                import/disposal before accepting retirement.
+
+          Root cause: the linked collector already emitted `resource-catalogs`,
+          but both required manifests omitted it. The catalog store also used
+          an unversioned `RefCell`. Added the missing required registry to native
+          and command-client manifests and switched to `NativeRegistry` for catalog
+          ownership. Live catalogs remain non-discardable retirement blockers.
+
+          Verification 2026-12-04: the new Rust case reproduced the original
+          `inventory.incomplete` failure before the fix. Twenty focused native
+          inventory/generation/admission tests now pass. All four retained
+          action/list browser stories pass (14 worker/fallback scenarios),
+          including two recovery cycles per positive path, retained controls,
+          selection/focus/scroll/drafts and stale/coverage refusals. The real-WASM
+          catalog retirement regression passes through
+          `cem_ql:test:resource-catalog-retirement`; command-client validation
+          accepts the fresh native census and rejects an omitted catalog entry.
+          CEM-QL WASM build passes at 24,909,173 bytes. Fresh runtime build and
+          package verification pass; changed TypeScript lint and fixture syntax
+          checks pass. No deadline, inventory safety gate or size limit changed.
+          The uncached project typecheck remains blocked by missing generated
+          command exports/factory from the earlier failed markup-WASM package
+          build. The broad owned-generation script passes its retirement and
+          shared-module sections but fails its existing load-retry expectation;
+          the catalog regression runs independently. Full-suite closure is not
+          claimed; repair the separate fixture/build issues below.
         - [ ] Repair the navigation fixture nested declaration setup and rerun
               `PresenceAndNativeState`; preserve the canonical nested owner.
         - [ ] Restore markup-WASM size compliance without raising the gate, then
               rerun dependency-complete delivery checks.
+        - [ ] Refresh the native export-admission audit to recognize guarded
+              delegates without weakening entry coverage: its existing direct-
+              guard matcher rejects `finishDomPayloadCapture`, which delegates
+              immediately to the guarded `finish_capture`.
+        - [ ] Isolate the module-load retry case in `owned-generation-wasm.mjs`
+              from previously shared compiled-module state; its rejection
+              expectation currently fails after retirement checks pass.
       - [ ] Replace component-tag payload readers in choice-options, time-input,
             tab-panels, workflow-panels and tree-view with explicit
             generic retained-payload contracts; preserve grammar diagnostics,

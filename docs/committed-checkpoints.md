@@ -288,13 +288,15 @@ replay, disposal of another owner's resources or rollback of newer drafts.
 The linked runtime now exports `commandNativeResourceInventory()`: a bounded,
 versioned counter-only census of the retained resource/cache/operation roots
 in the command/reference profile. The current linked-runtime v2 census contains
-all 30 base registries plus six original enrolled owner kinds, as described in
+all 31 base registries plus six original enrolled owner kinds, as described in
 [physical generation enrollment](cem-native-schema-capsules.md#physical-generation-census-and-checkpoint-handoff).
 The v1 collector remains a separate legacy format. Rust checks the exact manifest, including
 empty registries; missing, duplicate, unknown or unsafe counters refuse the
 report. Live documents, templates, reference sources/values/validation/execution/
 snapshots, capability sessions, XPath/XSLT handles, callbacks, resumable hosts,
-render output, active commands and memory reservations block acknowledgement.
+render output, retained resource catalogs, active commands and memory reservations
+block acknowledgement. Catalog import/disposal uses the same versioned registry
+access, including no-op cleanup; catalogs cannot be discarded as cache entries.
 Rebuildable cache entries and terminal artifact request/disposal journals remain
 visible as discardable counts. Live cache leases still block. No AST, source
 content, callback, native ID or live authority crosses this control boundary.

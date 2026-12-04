@@ -17,7 +17,7 @@ const census = runtime => JSON.parse(runtime.call('commandNativeResourceInventor
 const originalCensus = census(first);
 assert.equal(originalCensus.schemaVersion, 2);
 assert.equal(originalCensus.profile, 'cem-ml-cem-ql-generation-v2');
-assert.equal(originalCensus.registries.length, 36);
+assert.equal(originalCensus.registries.length, 37);
 assert.equal(originalCensus.registries.filter(entry => entry.name.startsWith('enrolled-')).length, 6);
 assert.ok(a && b && raw);
 assert.throws(() => first.dispose(), /resources|inventory|retirement/);

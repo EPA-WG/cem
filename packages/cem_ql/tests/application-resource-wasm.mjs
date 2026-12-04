@@ -204,7 +204,7 @@ if (!isMainThread) {
                 await call('closeCommandNativeAdmission');
                 const inventory = JSON.parse(await call('commandNativeResourceInventory'));
                 assert.equal(inventory.schemaVersion, 2); assert.equal(inventory.profile, 'cem-ml-cem-ql-generation-v2');
-                assert.equal(inventory.registries.length, 36); assert.equal(inventory.blockingResources, 0);
+                assert.equal(inventory.registries.length, 37); assert.equal(inventory.blockingResources, 0);
                 await call('prepare', [inventory.revision]);
                 if (!guard()) throw Error('stale checkpoint');
                 const confirmation = await call('dispose'); assert.equal(confirmation.frozen, true);

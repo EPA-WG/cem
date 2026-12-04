@@ -57,10 +57,14 @@ test('census DTO validation remains bounded, immutable and separate from replace
     const snapshot = inventory();
     assert.equal(snapshot.schemaVersion, 2);
     assert.equal(snapshot.profile, 'cem-ml-cem-ql-generation-v2');
-    assert.equal(snapshot.registries.length, 36);
+    assert.equal(snapshot.registries.length, 37);
     assert.equal(snapshot.registries.filter(entry => entry.name.startsWith('enrolled-')).length, 6);
     assert.deepEqual(snapshot.registries.find(entry => entry.name === 'schema-package-owners'),
         { name: 'schema-package-owners', live: 0, discardable: 0 });
+    assert.deepEqual(snapshot.registries.find(entry => entry.name === 'resource-catalogs'),
+        { name: 'resource-catalogs', live: 0, discardable: 0 });
+    assert.throws(() => parseCommandNativeInventory({ ...snapshot,
+        registries: snapshot.registries.filter(entry => entry.name !== 'resource-catalogs') }));
     assert.equal(Object.isFrozen(snapshot.registries[0]), true);
     assert.equal(snapshot.replacementAllowed, false);
     for (const invalid of [{ ...snapshot, complete: false }, { ...snapshot, replacementAllowed: true },

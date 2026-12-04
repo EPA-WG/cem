@@ -142,6 +142,11 @@ Missing/grouped/recursive metadata is refused by this flat reader. Behavior
 identity is v2, so checkpoints cannot silently adopt the old reader semantics.
 The recovery fixture now carries original declaration metadata when recreating
 anonymous declarations. Verification is recorded in `docs/todo.md`. Recovery
-acceptance remains open: all four targeted cases fail with the same native
-inventory error on both this change and the original reader/declaration.
-Source and isolated-package playground delivery pass.
+acceptance now passes after the 2026-12-04 native inventory repair: the collector
+emitted `resource-catalogs` but the required manifests omitted it. Both manifests
+now require that live-root registry, and catalog mutations use `NativeRegistry`.
+All four retained action/list stories pass across 14 worker/fallback scenarios,
+including repeated recovery and stale/coverage refusals. Source and isolated-
+package playground delivery passed in the reader migration; the fresh runtime
+package passes verification with the repaired native WASM. Separate markup build
+and fixture limitations remain recorded in `docs/todo.md`.

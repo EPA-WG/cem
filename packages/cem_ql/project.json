@@ -23,6 +23,15 @@
         ]
     },
     "targets": {
+        "test:resource-catalog-retirement": {
+            "executor": "nx:run-commands",
+            "cache": false,
+            "dependsOn": ["build:wasm"],
+            "options": {
+                "command": "node packages/cem_ql/tests/resource-catalog-retirement-wasm.mjs",
+                "cwd": ""
+            }
+        },
         "test:offline-footprint": {
             "executor": "nx:run-commands",
             "cache": false,

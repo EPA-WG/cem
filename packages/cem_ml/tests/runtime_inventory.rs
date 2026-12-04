@@ -178,12 +178,16 @@ fn wasm_registry_boundaries_are_versioned_instead_of_untracked_raw_refcells() {
             &["COMPILATION_CACHE", "ARTIFACTS"],
         ),
         (
+            include_str!("../../cem_ql/src/api/wasm/localization.rs"),
+            &["CATALOGS"],
+        ),
+        (
             include_str!("../../cem_ql/src/api/wasm/render_reuse.rs"),
             &["RENDERS"],
         ),
         (
             include_str!("../../cem_ql/src/api/wasm/values.rs"),
-            &["INPUTS", "SOURCES", "OUTPUT", "NEXT", "VALIDATIONS"],
+            &["DOM_CAPTURES", "INPUTS", "SOURCES", "OUTPUT", "NEXT", "VALIDATIONS"],
         ),
         (
             include_str!("../../cem_ql/src/api/wasm/values/lifecycle.rs"),
@@ -217,4 +221,23 @@ fn wasm_registry_boundaries_are_versioned_instead_of_untracked_raw_refcells() {
             .collect();
         assert_eq!(&actual, expected);
     }
+}
+
+#[test]
+fn resource_catalogs_are_required_live_roots_not_discardable_cache() {
+    let mut entries = empty();
+    // Supply the actual linked registry even if the manifest accidentally omits it.
+    entries.retain(|entry| entry.name != "resource-catalogs");
+    let missing = entries.clone();
+    entries.push(RegistryInventory::new("resource-catalogs", 1, 0));
+    let inventory = RuntimeResourceInventory::collect(entries.clone()).unwrap();
+    assert_eq!(inventory.blocking_resources, 1);
+    assert!(RuntimeResourceInventory::collect(missing).is_err());
+    let catalog = entries
+        .iter_mut()
+        .find(|entry| entry.name == "resource-catalogs")
+        .unwrap();
+    catalog.live = 0;
+    catalog.discardable = 1;
+    assert!(RuntimeResourceInventory::collect(entries).is_err());
 }

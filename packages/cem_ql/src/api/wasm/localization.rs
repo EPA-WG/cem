@@ -1,13 +1,13 @@
 //! Native lifecycle for the v1 retained message catalogs.
 use cem_ml::{
     import::resource_catalog::ResourceCatalog, runtime_admission,
-    runtime_inventory::RegistryInventory, runtime_memory,
+    runtime_inventory::{NativeRegistry, RegistryInventory}, runtime_memory,
 };
-use std::{cell::RefCell, collections::BTreeMap};
+use std::collections::BTreeMap;
 use wasm_bindgen::prelude::*;
 
 thread_local! {
-    static CATALOGS: RefCell<BTreeMap<u32, ResourceCatalog>> = const { RefCell::new(BTreeMap::new()) };
+    static CATALOGS: NativeRegistry<BTreeMap<u32, ResourceCatalog>> = const { NativeRegistry::new(BTreeMap::new()) };
 }
 
 #[wasm_bindgen(js_name = "importResourceCatalogV1")]

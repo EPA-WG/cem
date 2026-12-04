@@ -29,6 +29,7 @@ pub const COMMAND_REGISTRIES: &[&str] = &[
     "render-output",
     "resolver-read-hooks",
     "resolver-write-hooks",
+    "resource-catalogs",
     "resumable-hosts",
     "schema-package-owners",
     "template-cache",

@@ -76,7 +76,7 @@ const generationRegistries = [
     'native-entries', 'native-values', 'parse-observers',
     'reference-executions', 'reference-snapshots', 'reference-sources',
     'reference-validations', 'render-cache', 'render-output',
-    'resolver-read-hooks', 'resolver-write-hooks', 'resumable-hosts',
+    'resolver-read-hooks', 'resolver-write-hooks', 'resource-catalogs', 'resumable-hosts',
     'schema-package-owners', 'template-cache', 'templates',
     'transform-observers', 'validate-observers', 'xpath-companions',
     'xpath-programs', 'xslt-bundles', 'xslt-components',

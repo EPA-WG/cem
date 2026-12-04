@@ -2176,7 +2176,7 @@ initializes a new native owner. The shared original-participant registry still
 uses actual Worker/Memory identity, never a runtime label or serialized receipt.
 
 `commandNativeResourceInventory` emits schema version 2 and profile
-`cem-ml-cem-ql-generation-v2`: the complete 30-registry base manifest plus
+`cem-ml-cem-ql-generation-v2`: the complete 31-registry base manifest plus
 `enrolled-hosts`, `enrolled-compilations`, `enrolled-registries`,
 `enrolled-publications`, `enrolled-preparations` and `enrolled-evidence`.
 These additional counts come from the original admission object's live ledger.
@@ -2225,6 +2225,8 @@ Studio recovery remain unchanged.
 
 See [native join fixtures](../packages/cem_ml/tests/generation_retirement.rs),
 [real independent-memory checks](../packages/cem_ql/tests/owned-generation-wasm.mjs),
+[resource-catalog retirement checks](../packages/cem_ql/tests/resource-catalog-retirement-wasm.mjs)
+(`yarn nx run cem_ql:test:resource-catalog-retirement`),
 [command worker/handoff checks](../packages/cem-ml-cli-npm/tests/native-retirement.test.mjs)
 and [shared host deadline checks](../packages/cem-elements/src/lib/internal/runtime-support/checkpoint-domain.spec.ts).
 
