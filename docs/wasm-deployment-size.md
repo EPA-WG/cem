@@ -25,7 +25,10 @@ workspace's normal `yarn install --immutable`; no optimizer download occurs
 during the build. Optimization precedes factories, package integrity records,
 vendored runtime copies and native Studio graph publication. Identical browser
 and Node CEM-ML input binaries share one optimization; different inputs are
-optimized independently with their own matching glue.
+optimized independently with their own matching glue. CEM-ML runs exactly two
+`-Oz` pipelines; CEM-QL keeps its single-pipeline default. Reports record the
+`passes` setting. The fixed pass count changes build time, not the Cargo profile,
+exported surface, 30-minute optimizer deadline or size limit.
 
 The optimizer validates both binaries and compares their complete import/export
 name/kind descriptors. It refuses invalid output, descriptor changes, size
@@ -137,6 +140,22 @@ all four files remain strictly below 25 MiB with no added chunks or removed
 capabilities. Original optimizer comparison tables above remain historical
 measurements. Verification is recorded in the
 [mixed-quote inspection evidence](archive/todo-completed-mixed-quote-inspection-2026-10-27.md).
+
+## Markup package compliance checkpoint (2026-12-04)
+
+The default CEM-ML browser and Node binaries are byte-identical at **26,202,237
+bytes (24.9884 MiB)** after two `-Oz` pipelines, leaving **12,163 bytes** below
+the unchanged 26,214,400-byte limit. Headroom remains small. The post-bindgen
+input is 29,904,359 bytes; all 185 exports and 36 imports remain intact. The
+native behavior comparison matches capabilities, worker protocol, queries,
+template output, static HTML rendering and source highlighting against that
+original input. No Cargo profile, feature or schema-package surface was reduced.
+
+The portable optimizer took 830,108 ms (about 13.8 minutes) on the validation
+host. Running with `--converge` exceeded the existing 30-minute deadline, so the
+build uses exactly two pipelines and retains that deadline. Optimization still
+precedes factory generation, command declaration installation and integrity
+metadata; successful completion restores those public package exports together.
 
 ## Reproducing optimizer comparisons
 

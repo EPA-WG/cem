@@ -119,10 +119,12 @@ for (const [target, outputRoot] of [
 const browserBinary = resolve(browserRoot, 'cem_ml_bg.wasm');
 const nodeBinary = resolve(nodeRoot, 'cem_ml_bg.wasm');
 const identicalBinaries = readFileSync(browserBinary).equals(readFileSync(nodeBinary));
-const browserOptimization = optimizeWasm(browserBinary);
+// Run exactly two size-optimization pipelines before enforcing the same
+// 25 MiB gate. Keep every feature/export and the Rust release profile intact.
+const browserOptimization = optimizeWasm(browserBinary, { passes: 2 });
 // Reuse work only for byte-identical bindgen outputs; their glue stays target-specific.
 if (identicalBinaries) copyFileSync(browserBinary, nodeBinary);
-const nodeOptimization = identicalBinaries ? browserOptimization : optimizeWasm(nodeBinary);
+const nodeOptimization = identicalBinaries ? browserOptimization : optimizeWasm(nodeBinary, { passes: 2 });
 const reportRoot = resolve(workspaceRoot, 'dist/reports/wasm-optimization');
 mkdirSync(reportRoot, { recursive: true });
 writeFileSync(resolve(reportRoot, `cem-ml-${requestedProfile}.json`), `${JSON.stringify({ browser: browserOptimization, node: nodeOptimization }, null, 2)}\n`);

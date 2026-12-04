@@ -148,5 +148,5 @@ now require that live-root registry, and catalog mutations use `NativeRegistry`.
 All four retained action/list stories pass across 14 worker/fallback scenarios,
 including repeated recovery and stale/coverage refusals. Source and isolated-
 package playground delivery passed in the reader migration; the fresh runtime
-package passes verification with the repaired native WASM. Separate markup build
-and fixture limitations remain recorded in `docs/todo.md`.
+package passes verification with the repaired native WASM. The markup package size/export blocker is now resolved; separate fixture
+limitations remain recorded in `docs/todo.md`.

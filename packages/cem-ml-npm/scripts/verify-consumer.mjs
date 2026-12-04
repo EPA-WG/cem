@@ -65,18 +65,25 @@ console.log(JSON.stringify({
   writeFileSync(
     resolve(consumerRoot, 'probe-browser.mjs'),
     `import init, { version } from '@epa-wg/cem-ml/wasm';
+import { createCemMlWasmGeneration } from '@epa-wg/cem-ml/wasm/factory';
 import { readFile } from 'node:fs/promises';
 
 const packageUrl = import.meta.resolve('@epa-wg/cem-ml/package.json');
 const wasm = await readFile(new URL('./dist/wasm/browser/cem_ml_bg.wasm', packageUrl));
 await init({ module_or_path: wasm });
-console.log(JSON.stringify({ version: version() }));
+const generation = createCemMlWasmGeneration();
+await generation.initialize(wasm);
+const factoryVersion = generation.call('version', []);
+generation.dispose();
+console.log(JSON.stringify({ version: version(), factoryVersion, factoryDisposed: generation.memory() === undefined }));
 `,
   );
   const browserProbe = JSON.parse(
     capture(process.execPath, ['--conditions=browser', 'probe-browser.mjs']),
   );
   assert.equal(browserProbe.version, packageMetadata.version);
+  assert.equal(browserProbe.factoryVersion, packageMetadata.version);
+  assert.equal(browserProbe.factoryDisposed, true);
 
   const integrity = JSON.parse(readFileSync(resolve(installedRoot, 'dist/integrity.json'), 'utf8'));
   assert.equal(integrity.algorithm, 'sha256');

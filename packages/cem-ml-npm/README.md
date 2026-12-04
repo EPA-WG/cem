@@ -13,8 +13,11 @@ operation, cancellation and subscription APIs. The stripped profile omits the
 debugger bindings and implementations and refuses requests to activate them.
 Each profile has its own ABI identity, factory pins and complete integrity list.
 
-Both builds apply the same pinned Binaryen `-Oz` pass after wasm-bindgen and
-before computing integrity. Optimization reports live in
+Both builds apply two pinned Binaryen `-Oz` pipelines after wasm-bindgen and
+before computing integrity. The fixed pass count retains all features and exports
+and the strict below-25-MiB gate. This takes longer than a single pipeline but
+keeps the existing 30-minute optimizer deadline. Reports include the `passes`
+setting and live in
 `dist/reports/wasm-optimization/cem-ml-{default,stripped}.json` at the workspace
 root. Compare matched source/toolchain cohorts at that same final stage. A
 missing report, mismatched command declarations or old profile output requires

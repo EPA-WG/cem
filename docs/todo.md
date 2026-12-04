@@ -174,8 +174,29 @@ for the current native work and the conditional diagnostic items on recurrence.
           parent/child diagnostics remain empty. All 15 navigation/content and
           canonical navigation browser stories pass; changed-file ESLint passes.
           Production declarations/runtime, styles and timing budgets are unchanged.
-        - [ ] Restore markup-WASM size compliance without raising the gate, then
+        - [x] Restore markup-WASM size compliance without raising the gate, then
               rerun dependency-complete delivery checks.
+          - [x] Fixture: verify two-pass optimization preserves imports/exports,
+                function results, memory and globals, and keeps oversized-output
+                refusal atomic; regenerate and verify every package export.
+
+          Verification 2026-12-04: default browser/Node markup WASM now uses
+          exactly two pinned `-Oz` pipelines and is byte-identical at 26,202,237
+          bytes, 12,163 below the unchanged 25 MiB limit. All 185 exports and 36
+          imports remain intact; the raw/optimized behavior comparison matches
+          capability/protocol metadata, queries, templates, static HTML and
+          highlighting. Seven optimizer tests, 36 package runtime tests and the
+          complete XSLT parser contracts pass. The dependency-complete
+          `@epa-wg/cem-ml:verify:consumer` gate passes build/test/verify/package
+          and a clean install, including public factory initialization/retirement,
+          schema assets, command declarations and integrity records. CLI build,
+          all six CLI inventory tests, uncached `cem-elements:typecheck`, fresh
+          runtime build and package verification pass. Missing generated exports
+          are restored. Changed build/verification files pass ESLint.
+          Optimization took about 13.8 minutes; convergence exceeded the existing
+          30-minute deadline, so the build keeps a fixed two-pipeline count and
+          that deadline. Headroom remains small; no features, schemas, exports,
+          Cargo release settings or size/timeout limits were relaxed.
         - [ ] Refresh the native export-admission audit to recognize guarded
               delegates without weakening entry coverage: its existing direct-
               guard matcher rejects `finishDomPayloadCapture`, which delegates
