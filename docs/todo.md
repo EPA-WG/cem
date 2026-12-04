@@ -217,8 +217,12 @@ for the current native work and the conditional diagnostic items on recurrence.
           rows, edited input, focus and selection. The browser check verifies
           native keyboard dispatch and that the latest sort request wins.
           The patch check verifies that refusal leaves retained text intact.
-    - [ ] Verify spoken table context, sort direction and result announcements
-          on supported screen-reader hosts.
+    - [x] Verify spoken table context, sort direction and completed results
+          with NVDA in Edge and Firefox. Both announced the column and row
+          context and the ascending, descending and source-order results.
+          [Windows speech evidence](../packages/cem-components/docs/native-table-design.md#windows-nvda-verification)
+    - [ ] Repeat the spoken table check with JAWS and VoiceOver when those
+          hosts are available.
   - [ ] MW-06: review tab wrapping and panel tab stops against the retrieved tabs
         guide; verify panels with/without focusable content and narrow/RTL layouts
         while preserving intentional manual activation and retained payloads.

@@ -182,3 +182,33 @@ binding, keyed rendering and spoken announcements have separate acceptance
 checks.
 
 The remaining migration evidence and spoken acceptance are tracked in the [checklist](../../../docs/todo.md#component-web-audit-and-runtime-coupling).
+
+### Windows NVDA verification
+
+On 2026-12-03, NVDA 2026.3.1 with OneCore on Windows 11 26H2 spoke the same
+results in Edge 158.0.4370.45 and Firefox 150.0.2. A temporary probe captured
+NVDA's speech sequences and invoked browse-mode gestures through its input
+dispatcher. The run measured speech sent to the synthesizer.
+
+In the [sort-header gallery](../playgrounds/cem-sort-header-gallery.html),
+focus **Size (KB)** in **Native sortable records** and press Enter three
+times, waiting for the result after each press. Both browsers retained
+focus on the same button while the table changed order. Each press produced
+one completed result and a separate NVDA sort-state announcement.
+
+| Committed state | Completed result | NVDA header state |
+| --- | --- | --- |
+| Ascending | “Sorted by Size (KB), ascending.” | “sorted ascending” |
+| Descending | “Sorted by Size (KB), descending.” | “sorted descending” |
+| Source order | “Source order restored.” | “not sorted” |
+
+The same authored CEM template also ran by itself so the browse-mode table
+shortcut had a single target. From the heading above the table, NVDA's
+`T` gesture announced “Sortable asset records” with four rows and two
+columns. Down Arrow announced the column headers, including “column 2”
+and “Size (KB)”. Ctrl+Alt+Down Arrow in the Size column announced
+“Policy.pdf, row 2, 22” and then “Inventory.csv, row 3, 5” in restored
+source order. Both browsers produced the same context.
+[Browse-mode gestures in the NVDA User Guide](https://api.nvaccess.org/documentation/userGuide.html#BrowseMode)
+
+JAWS and VoiceOver checks remain open.
