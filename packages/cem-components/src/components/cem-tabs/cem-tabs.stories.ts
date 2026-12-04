@@ -51,29 +51,146 @@ export const NativeOwners = meta.story({
             expect(tab.getAttribute('aria-controls')).toBe(panel.id);
             expect(panel.getAttribute('role')).toBe('tabpanel');
             expect(panel.getAttribute('aria-labelledby')).toBe(tab.id);
-            expect(panel.tabIndex).toBe(0);
+            expect(panel.hasAttribute('tabindex')).toBe(false);
         }
         expect(() => assertAriaReferenceIntegrity(root)).not.toThrow();
  },
 });
 
 export const NarrowContainer = meta.story({
- name: "wraps long tab labels within a narrow container while preserving selection",
- render: () => '<div style="inline-size: 240px"><cem-tabs label="Command views"><cem-tab value="command" label="Studio command"><p>Command</p></cem-tab><cem-tab value="form" label="Operation form"><p>Form</p></cem-tab><cem-tab value="changes" label="Semantic changes"><p>Changes</p></cem-tab></cem-tabs></div>',
- play: async ({ canvasElement }) => {
-  const host = requiredElement<TestCemTabs>(canvasElement, 'cem-tabs');
-  await whenCemRendered(host);
-  const parts = tabsParts(canvasElement, 'cem-tabs');
-  expect(parts.list.scrollWidth).toBeLessThanOrEqual(parts.host.clientWidth);
-  for (const tab of parts.tabs) {
-   expect(tab.getBoundingClientRect().right).toBeLessThanOrEqual(parts.host.getBoundingClientRect().right + 1);
-  }
-  expect(parts.tabs[2]!.offsetTop).toBeGreaterThan(parts.tabs[0]!.offsetTop);
-  parts.tabs[2]!.click();
-  await waitForSelection(host, 2);
-  expect(parts.panels[2]!.hidden).toBe(false);
-  assertAriaReferenceIntegrity(canvasElement);
- },
+    name: 'scrolls one row and follows visual arrows in narrow LTR and RTL containers',
+    render: () => ['ltr', 'rtl'].map(dir => `
+        <div dir="${dir}" style="inline-size: 240px">
+            <cem-tabs label="Command views">
+                <cem-tab value="command" label="Studio command"><p>Command</p></cem-tab>
+                <cem-tab value="form" label="Operation form"><p>Form</p></cem-tab>
+                <cem-tab value="changes" label="Semantic changes"><p>Changes</p></cem-tab>
+            </cem-tabs>
+        </div>`).join(''),
+    parameters: { docs: { description: { story: 'Browser-runner-only: trusted native keyboard assertions.' } } },
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent } = await import('vitest/browser');
+        for (const dir of ['ltr', 'rtl']) {
+            const host = requiredElement<TestCemTabs>(canvasElement, `[dir="${dir}"] cem-tabs`);
+            await whenCemRendered(host);
+            const { tabs, list, panels } = tabsParts(canvasElement, `[dir="${dir}"] cem-tabs`);
+            expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth + 1);
+            expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
+            expect(tabs[2]!.getBoundingClientRect().top).toBeCloseTo(tabs[0]!.getBoundingClientRect().top);
+            const events: unknown[] = [];
+            host.addEventListener('cem-tab', event => events.push((event as CustomEvent).detail));
+
+            host.selectedIndex = 2;
+            await waitForSelection(host, 2);
+            assertTabVisible(list, tabs[2]!);
+            expect(document.activeElement).not.toBe(tabs[2]);
+            expect(tabs[2]!.tabIndex).toBe(0);
+
+            tabs[2]!.focus();
+            const pageScroll = window.scrollY;
+            await userEvent.keyboard(dir === 'ltr' ? '{ArrowRight}' : '{ArrowLeft}');
+            await waitFor(() => document.activeElement === tabs[0]);
+            assertTabVisible(list, tabs[0]!);
+            expect(window.scrollY).toBe(pageScroll);
+            expect(host.selectedIndex).toBe(2);
+            expect(panels[2]!.hidden).toBe(false);
+            expect(events).toEqual([]);
+            await userEvent.keyboard(dir === 'ltr' ? '{ArrowLeft}' : '{ArrowRight}');
+            await waitFor(() => document.activeElement === tabs[2]);
+            assertTabVisible(list, tabs[2]!);
+            await userEvent.keyboard('{Home}');
+            await waitFor(() => document.activeElement === tabs[0]);
+            await userEvent.keyboard('{Enter}');
+            await waitForSelection(host, 0);
+            expect(events).toEqual([{ value: 'command', index: 0, previousIndex: 2 }]);
+
+            host.selectedIndex = 2;
+            await waitForSelection(host, 2);
+            expect(document.activeElement).toBe(tabs[0]);
+            assertTabVisible(list, tabs[0]!);
+        }
+        assertAriaReferenceIntegrity(canvasElement);
+    },
+});
+
+function assertTabVisible(list: HTMLElement, tab: HTMLButtonElement): void {
+    const bounds = list.getBoundingClientRect();
+    const button = tab.getBoundingClientRect();
+    expect(button.left).toBeGreaterThanOrEqual(bounds.left - 1);
+    expect(button.right).toBeLessThanOrEqual(bounds.right + 1);
+}
+
+export const ConditionalPanelStops = meta.story({
+    name: 'enters the first panel control directly and keeps a stop for leading static content',
+    render: () => `
+        <button type="button">Before</button>
+        <cem-tabs label="Panel stops">
+            <cem-tab value="edit" label="Editor">
+                <div hidden>Ignore this introduction</div>
+                <div><input aria-label="Draft" value="initial"></div>
+            </cem-tab>
+            <cem-tab value="help" label="Help"><p>Read the instructions.</p><a href="#more">More</a></cem-tab>
+            <cem-tab value="empty" label="Empty"></cem-tab>
+        </cem-tabs>
+        <button type="button">After</button>`,
+    parameters: { docs: { description: { story: 'Browser-runner-only: trusted native keyboard assertions.' } } },
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent } = await import('vitest/browser');
+        const host = requiredElement<TestCemTabs>(canvasElement, 'cem-tabs');
+        await whenCemRendered(host);
+        const { tabs, panels } = tabsParts(canvasElement, 'cem-tabs');
+        const [editor, help, empty] = panels as [HTMLElement, HTMLElement, HTMLElement];
+        const input = requiredElement<HTMLInputElement>(editor, 'input');
+        const more = requiredElement<HTMLAnchorElement>(help, 'a');
+        const events: unknown[] = [];
+        host.addEventListener('cem-tab', event => events.push((event as CustomEvent).detail));
+        expect(panels.every(panel => !panel.hasAttribute('tabindex'))).toBe(true);
+
+        requiredElement<HTMLButtonElement>(canvasElement, 'button').focus();
+        await userEvent.keyboard('{Tab}');
+        expect(document.activeElement).toBe(tabs[0]);
+        await userEvent.keyboard('{ArrowRight}');
+        await waitFor(() => document.activeElement === tabs[1]);
+        expect(host.selectedIndex).toBe(0);
+        await userEvent.keyboard('{Tab}');
+        expect(document.activeElement).toBe(input);
+        input.value = 'retained draft';
+        await waitFor(() => tabs[0]!.tabIndex === 0);
+        await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+        expect(document.activeElement).toBe(tabs[0]);
+
+        await userEvent.keyboard('{ArrowRight}');
+        await waitFor(() => document.activeElement === tabs[1]);
+        await userEvent.keyboard(' ');
+        await waitForSelection(host, 1);
+        expect(help.getAttribute('tabindex')).toBe('0');
+        await userEvent.keyboard('{Tab}');
+        expect(document.activeElement).toBe(help);
+        await userEvent.keyboard('{Tab}');
+        expect(document.activeElement).toBe(more);
+
+        host.selectedIndex = 2;
+        await waitForSelection(host, 2);
+        expect(document.activeElement).toBe(tabs[2]);
+        expect(help.hasAttribute('tabindex')).toBe(false);
+        await userEvent.keyboard('{Tab}');
+        expect(document.activeElement).toBe(empty);
+        host.selectedIndex = 0;
+        await waitForSelection(host, 0);
+        expect(empty.hasAttribute('tabindex')).toBe(false);
+        expect(requiredElement(editor, 'input')).toBe(input);
+        expect(input.value).toBe('retained draft');
+
+        input.disabled = true;
+        await waitFor(() => editor.getAttribute('tabindex') === '0');
+        await userEvent.keyboard('{Tab}');
+        expect(document.activeElement).toBe(editor);
+        input.disabled = false;
+        await waitFor(() => !editor.hasAttribute('tabindex'));
+        expect(events).toEqual([{ value: 'help', index: 1, previousIndex: 0 }]);
+    },
 });
 
 export const NativeActivation = meta.story({

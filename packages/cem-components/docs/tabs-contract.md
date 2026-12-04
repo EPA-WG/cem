@@ -50,11 +50,12 @@ programmatic attribute/property changes emit nothing.
 Activation is deliberately manual. This matches the pinned Angular Material
 keyboard contract and keeps focus browsing separate from potentially expensive
 Studio panel changes. Exactly one enabled tab participates in the roving tab
-order. Horizontal Left/Right and vertical Up/Down move focus, wrap, and skip
-disabled tabs without selecting. Home/End focus the first/last enabled tab in
-either orientation. The other-axis arrows remain untouched. Enter or Space
-activates the focused tab. When focus leaves the complete owner, the selected
-tab becomes the tablist's entry stop again.
+order. Horizontal Left/Right follows the visual direction, including inherited
+RTL. Vertical Up/Down follows the vertical order. Both wrap and skip disabled
+tabs while keeping selection unchanged. Home/End focus the first/last enabled
+tab in authored order. The other-axis arrows retain their browser behavior.
+Enter or Space activates the focused tab. When focus leaves the list, the
+selected tab becomes the entry stop again, including on Shift+Tab from the panel.
 
 Programmatic selection normally does not move focus. If a selection or dynamic
 payload change would hide the panel that currently contains focus, focus moves
@@ -71,15 +72,22 @@ The exact generated owners implement the WAI-ARIA tabs pattern:
 - every generated native button has `role="tab"`, stable `aria-controls`, and
   exact `aria-selected="true|false"`;
 - every generated `role="tabpanel"` has reciprocal `aria-labelledby`, stable
-  identity, and `tabindex="0"`;
-- only the selected panel is visible; all other panels use native `hidden`;
+  identity, and a conditional tab stop;
+- the selected panel gets `tabindex="0"` when it is empty or its first meaningful
+  content is outside the native tab sequence. When content begins with a
+  sequentially focusable control, Tab reaches that control directly. The
+  capability reevaluates the rendered content when it changes;
+- all other panels use native `hidden` and have no panel tab stop;
 - disabled tabs use native `disabled`, remain visible, and have no tab stop;
   and
 - exactly one enabled tab has `tabindex="0"`.
 
-Horizontal tab labels wrap within the available container width; long words may
-wrap without shrinking the themed minimum block hit target. Wrapping preserves
-the horizontal Left/Right focus order and manual activation contract.
+Horizontal tabs stay in one scrollable row. Individual labels can wrap within
+the available list width and keep the themed minimum hit target. The native
+scrollbar provides overflow access where the platform displays it. Keyboard
+focus and selection changes scroll the list alone, keeping a focused tab
+visible when selection changes elsewhere in the list. Vertical lists retain
+their grid layout.
 
 Tab labels are authored plain strings. Rich panel content remains authored CEM
 payload and is never derived from the label or inserted as HTML. The component
@@ -116,11 +124,13 @@ Focused browser and forced-color gates must prove:
 2. click, Enter, and Space selection with exactly one serializable `cem-tab`
    event and silence for current/disabled/programmatic paths;
 3. horizontal/vertical Arrow/Home/End focus movement, wrap, disabled skipping,
-   manual activation, and selected-tab entry restoration;
+   manual activation, selected-tab entry restoration, and a single scrollable
+   row at narrow widths in LTR and RTL;
 4. programmatic selection, clamping, disabled/removal recovery, stable retained IDs,
    retained panel control state, and hidden-panel focus recovery;
 5. exact ARIA roles, labels, orientations, controls/labelledby references,
-   native hidden/disabled behavior, and malformed-authoring failure closure;
+   native hidden/disabled behavior, conditional panel entry stops, and
+   malformed-authoring failure closure;
 6. independent hover, focus-visible, active, selected, and disabled paint with
    stable geometry and no transient semantic mutation; and
 7. forced-color mappings, reduced-motion behavior, token provenance, package
@@ -133,7 +143,7 @@ Focused browser and forced-color gates must prove:
   movement and Space/Enter switching.
 - The WAI-ARIA Authoring Practices tabs pattern defines the tablist/tab/tabpanel
   relationships, roving tab order, orientation behavior, manual activation,
-  and focusable-panel guidance.
+  and focusable-panel guidance. [WAI-ARIA Tabs Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)
 - The existing CEM navigation state, style, accessibility, and forced-color
   contracts remain authoritative for shared paint and input-state behavior.
 

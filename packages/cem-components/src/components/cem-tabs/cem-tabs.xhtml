@@ -3,7 +3,7 @@
 {module | {attribute @name=label | Tabs}
  {slice @name=tabs}
  {template @name=tab-header |  {param @name=tab}  {body |   {button @id="{$tab.buttonId}" @type=button @class=cem-tabs__tab @part="tab" @role=tab @data-tab-index="{$tab.index}" @tabindex="{$tab.tabIndex}" @disabled={if tab.disabled { true } else { null }} @aria-selected="{$tab.selected}" @aria-controls="{$tab.panelId}" | {$tab.label}}}}
- {template @name=tab-panel |  {param @name=tab}  {body |   {div @id="{$tab.panelId}" @class=cem-tabs__panel @part="panel" @role=tabpanel @data-tab-index="{$tab.index}" @tabindex=0 @aria-labelledby="{$tab.buttonId}" @hidden={if tab.selected { null } else { true }} |    {cem:project-payload @select="tab.children" | }}}}
+ {template @name=tab-panel |  {param @name=tab}  {body |   {div @id="{$tab.panelId}" @class=cem-tabs__panel @part="panel" @role=tabpanel @data-tab-index="{$tab.index}" @aria-labelledby="{$tab.buttonId}" @hidden={if tab.selected { null } else { true }} |    {cem:project-payload @select="tab.children" | }}}}
  {body | {style @type=text/css |```
 :scope[hidden]:where(:not([hidden="until-found" i])) { display: none; }
 :scope > :where([role='tablist']) > :where(button[role='tab']) {
@@ -64,8 +64,19 @@
 
 :scope > :where([part~="list"]) {
     display: flex;
-    flex-wrap: wrap;
     gap: var(--cem-gap-related);
+}
+
+:scope > :where([part~="list"])[aria-orientation='horizontal'] {
+    --cem-tabs-outline-space: calc(var(--cem-stroke-focus) + var(--cem-stroke-indicator-offset));
+    overflow-x: auto;
+    padding: var(--cem-tabs-outline-space);
+    scroll-padding-inline: var(--cem-tabs-outline-space);
+}
+
+:scope > :where([part~="list"])[aria-orientation='horizontal'] > :where([part~="tab"]) {
+    flex: none;
+    max-inline-size: 100%;
 }
 
 :scope > :where([part~="list"])[aria-orientation='vertical'] {

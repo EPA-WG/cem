@@ -223,9 +223,14 @@ for the current native work and the conditional diagnostic items on recurrence.
           [Windows speech evidence](../packages/cem-components/docs/native-table-design.md#windows-nvda-verification)
     - [ ] Repeat the spoken table check with JAWS and VoiceOver when those
           hosts are available.
-  - [ ] MW-06: review tab wrapping and panel tab stops against the retrieved tabs
-        guide; verify panels with/without focusable content and narrow/RTL layouts
-        while preserving intentional manual activation and retained payloads.
+  - [x] MW-06: use a single scrollable row for horizontal tabs and conditional
+        panel entry stops. Manual activation, stable IDs and retained payloads
+        stay intact. [Tabs contract](../packages/cem-components/docs/tabs-contract.md)
+    - [x] Verify narrow LTR/RTL layouts, local scroll reveal, empty and
+          static-first panels, direct control entry, reverse tabbing and
+          retained edits with trusted keyboard input. All eight tabs stories
+          passed in Chromium and Firefox. Chromium forced colors and the
+          non-form widget checkpoint story also passed.
   - [ ] MW-07: complete native form attribute/name forwarding and explicit label
         associations; verify FACE value ownership, external forms, reset,
         validation, autocomplete, enterkeyhint, autocorrect and textarea editing.
@@ -499,6 +504,13 @@ for the current native work and the conditional diagnostic items on recurrence.
   Firefox with light DOM and nested same-origin iframes using
   `nx run cem-elements:test:application-isolation`.
   [Atomic tree offload and restore](../packages/cem-components/docs/application.md#atomic-tree-offload-and-restore)
+
+- [ ] Diagnose the runtime inventory refusal in the Storybook
+  `Widget Fresh Runtime Resume` and `Widget Fresh Runtime Refusals`
+  cases. Both fail at retirement with `cem.runtime.inventory.incomplete`
+  on the unchanged `4c6c5328` baseline and with the MW-06 changes.
+  The separate `Non Form Widget Contracts` case passes.
+  [Checkpoint stories](../packages/cem-elements/src/lib/checkpoint-publication.stories.ts)
 
 - [x] **Deliver versioned localized text resources.** Pin the v1 message vocabulary,
   declarative `locate` and `text-key` binding, and read-only `locate(lang)` view.

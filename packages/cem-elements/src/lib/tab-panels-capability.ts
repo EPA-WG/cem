@@ -37,6 +37,9 @@ interface TabsState {
     nextValueId: number;
     focusIndex: number;
     refocusIndex: number;
+    selectedTab?: HTMLButtonElement;
+    observedPanel?: HTMLElement;
+    panelObserver?: MutationObserver;
     onClickCapture?: EventListener;
     onFocusIn?: EventListener;
     onFocusOut?: EventListener;
@@ -77,23 +80,38 @@ export const CEM_TAB_PANELS_CAPABILITY: CemProducedElementBehavior = {
         const focusedPanelIndex = directPanelIndex(instance, instance.ownerDocument.activeElement);
         synchronizeTabs(instance, state, context.snapshot().payload.nodes);
         const selected = selectedIndex(instance, state);
+        if (directTab(instance, state.focusIndex) !== instance.ownerDocument.activeElement && state.refocusIndex < 0) {
+            state.focusIndex = selected;
+        }
         if (focusedPanelIndex >= 0 && focusedPanelIndex !== selected) {
+            state.focusIndex = selected;
             state.refocusIndex = selected;
         }
         context.setSlices(renderSlices(instance, state), { render: false });
     },
     rendered(instance) {
         const state = stateFor(instance);
-        if (state.refocusIndex < 0) return;
-        const index = state.refocusIndex;
+        const selected = directTab(instance, selectedIndex(instance, state));
+        const panel = instance.querySelector<HTMLElement>(':scope > [part~="panels"] > [part~="panel"]:not([hidden])');
+        observePanel(state, panel ?? undefined);
+        const refocus = directTab(instance, state.refocusIndex);
         state.refocusIndex = -1;
-        directTab(instance, index)?.focus({ preventScroll: true });
+        if (refocus) {
+            refocus.focus({ preventScroll: true });
+            revealTab(refocus);
+        } else if (selected && state.selectedTab !== selected) {
+            const focused = directTab(instance, state.focusIndex);
+            revealTab(focused && focused === instance.ownerDocument.activeElement ? focused : selected);
+        }
+        state.selectedTab = selected ?? undefined;
     },
     disconnected(instance) {
         const state = stateFor(instance);
         if (!state.connected) return;
         state.connected = false;
         state.refocusIndex = -1;
+        state.selectedTab = undefined;
+        observePanel(state, undefined);
         if (state.onClickCapture) instance.removeEventListener('click', state.onClickCapture, true);
         if (state.onFocusIn) instance.removeEventListener('focusin', state.onFocusIn);
         if (state.onFocusOut) instance.removeEventListener('focusout', state.onFocusOut);
@@ -270,17 +288,19 @@ function handleKeyDown(instance: HTMLElement, state: TabsState, event: KeyboardE
         ? event.target.closest<HTMLButtonElement>('button[part~="tab"]')
         : null;
     const current = target ? tabIndex(instance, target) : -1;
-    if (current < 0) return;
+    if (!target || current < 0) return;
 
     const orientation = normalizedOrientation(instance);
+    const forward = orientation === 'vertical' ? 'ArrowDown'
+        : getComputedStyle(target.parentElement!).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    const backward = orientation === 'vertical' ? 'ArrowUp'
+        : forward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
     let destination: number;
     if (event.key === 'Home') destination = firstFocusableIndex(state);
     else if (event.key === 'End') destination = lastFocusableIndex(state);
-    else if ((orientation === 'horizontal' && event.key === 'ArrowRight')
-        || (orientation === 'vertical' && event.key === 'ArrowDown')) {
+    else if (event.key === forward) {
         destination = adjacentFocusableIndex(state, current, 1);
-    } else if ((orientation === 'horizontal' && event.key === 'ArrowLeft')
-        || (orientation === 'vertical' && event.key === 'ArrowUp')) {
+    } else if (event.key === backward) {
         destination = adjacentFocusableIndex(state, current, -1);
     } else {
         return;
@@ -307,15 +327,19 @@ function handleFocusIn(instance: HTMLElement, state: TabsState, event: Event): v
         ? event.target.closest<HTMLButtonElement>('button[part~="tab"]')
         : null;
     const index = target ? tabIndex(instance, target) : -1;
-    if (index < 0 || index === state.focusIndex) return;
+    if (!target || index < 0) return;
+    revealTab(target);
+    if (index === state.focusIndex) return;
     state.focusIndex = index;
     state.refocusIndex = index;
     state.context?.setSlices(renderSlices(instance, state));
 }
 
 function handleFocusOut(instance: HTMLElement, state: TabsState, event: FocusEvent): void {
+    const tab = event.target;
+    if (!(tab instanceof HTMLButtonElement) || !isDirectTab(instance, tab)) return;
     const related = event.relatedTarget;
-    if (related instanceof Node && instance.contains(related)) return;
+    if (related instanceof Node && tab.parentElement?.contains(related)) return;
     const selected = selectedIndex(instance, state);
     if (state.focusIndex === selected) return;
     state.focusIndex = selected;
@@ -341,13 +365,70 @@ function directTab(instance: HTMLElement, index: number): HTMLButtonElement | nu
 }
 
 function directPanelIndex(instance: HTMLElement, activeElement: Element | null): number {
-    const panel = activeElement?.closest<HTMLElement>('[part~="panel"]') ?? null;
-    const panels = panel?.parentElement;
-    if (!panel || panels?.matches('[part~="panels"]') !== true || panels.parentElement !== instance) {
-        return -1;
-    }
-    const index = Number.parseInt(panel.dataset.tabIndex ?? '', 10);
+    const panels = instance.querySelector(':scope > [part~="panels"]');
+    const panel = activeElement && Array.from(panels?.children ?? []).find(element => element.contains(activeElement));
+    const index = Number.parseInt(panel?.getAttribute('data-tab-index') ?? '', 10);
     return Number.isFinite(index) ? index : -1;
+}
+
+function revealTab(tab: HTMLButtonElement): void {
+    const list = tab.parentElement;
+    if (!list || list.scrollWidth <= list.clientWidth) return;
+    const bounds = list.getBoundingClientRect();
+    const button = tab.getBoundingClientRect();
+    const style = getComputedStyle(list);
+    const left = bounds.left + list.clientLeft + (parseFloat(style.scrollPaddingLeft) || 0);
+    const right = bounds.left + list.clientLeft + list.clientWidth - (parseFloat(style.scrollPaddingRight) || 0);
+    const delta = style.direction === 'rtl'
+        ? (button.right > right ? button.right - right : Math.min(0, button.left - left))
+        : (button.left < left ? button.left - left : Math.max(0, button.right - right));
+    if (Math.abs(delta) >= 1) list.scrollBy({ left: delta, behavior: 'instant' });
+}
+
+function observePanel(state: TabsState, panel: HTMLElement | undefined): void {
+    if (state.observedPanel !== panel) {
+        state.panelObserver?.disconnect();
+        state.observedPanel?.removeAttribute('tabindex');
+        state.observedPanel = panel;
+        if (panel) {
+            state.panelObserver ??= new MutationObserver(() => updatePanelTabStop(state.observedPanel));
+            state.panelObserver.observe(panel, { subtree: true, attributes: true, childList: true, characterData: true });
+        }
+    }
+    updatePanelTabStop(panel);
+}
+
+function updatePanelTabStop(panel: HTMLElement | undefined): void {
+    if (!panel) return;
+    // An empty panel or one starting with static content needs an entry stop.
+    const needsStop = !panel.hidden && firstPanelContent(panel, false) !== 'tabbable';
+    if (needsStop && panel.getAttribute('tabindex') !== '0') panel.setAttribute('tabindex', '0');
+    else if (!needsStop && panel.hasAttribute('tabindex')) panel.removeAttribute('tabindex');
+}
+
+function firstPanelContent(element: Element, includeSelf = true): 'tabbable' | 'static' | undefined {
+    if (element.matches('template, script, style, link, [inert]')) return undefined;
+    const style = getComputedStyle(element);
+    if (style.display === 'none' || style.contentVisibility === 'hidden') return undefined;
+    const visible = style.visibility === 'visible';
+    if (includeSelf && visible && style.display !== 'contents') {
+        if (element instanceof HTMLElement && !element.matches(':disabled')
+            && (element.tabIndex >= 0 || (!element.hasAttribute('tabindex')
+                && element.isContentEditable && !element.parentElement?.isContentEditable))) return 'tabbable';
+        if (element.matches('a[href], area[href], button, input, select, textarea, img, svg, canvas, video, audio, iframe, object, embed')) return 'static';
+    }
+    if (element.matches('details:not([open])')) {
+        const summary = element.querySelector(':scope > summary');
+        return summary ? firstPanelContent(summary) : visible ? 'tabbable' : undefined;
+    }
+    for (const child of element.childNodes) {
+        if (child.nodeType === 3 && visible && child.textContent?.trim()) return 'static';
+        if (child.nodeType === 1) {
+            const content = firstPanelContent(child as Element);
+            if (content) return content;
+        }
+    }
+    return undefined;
 }
 
 function installHostApi(instance: HTMLElement, state: TabsState): void {
