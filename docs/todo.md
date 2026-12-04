@@ -101,8 +101,38 @@ for the current native work and the conditional diagnostic items on recurrence.
           Completed foundation checks and the 59-component inventory are in the
           [snapshot](archive/todo-snapshot-2026-11-23.md#studio-project-build-command);
           use the [coupling audit](cem-capability-coupling-audit.md) for reader status.
+      - [x] Migrate `native-list` to the existing declaration-owned flat payload
+            contract; retain legacy/native options and source identity.
+            Recovery acceptance remains open below.
+        - [x] Fixture: renamed vocabulary in worker/fallback paths, native selection,
+              forged host headers, namespaces, nested/invalid items, missing/non-flat
+              metadata refusal and reconnect retention.
+        - [ ] Verify list stories, declaration identity, checkpoint recovery and
+              source/package delivery; update the coupling audit and commit/push.
+
+          Checkpoint 2026-12-04: reader v2 and canonical metadata implemented;
+          46 focused unit tests and all six canonical list stories pass. The new
+          renamed-vocabulary browser fixture passes in worker/fallback paths.
+          Runtime build/typecheck/package, component builds/package, declarative
+          and state-matrix checks pass. Navigation/content delivery passes from
+          source and isolated package archives. Changed runtime files have zero
+          ESLint errors; full runtime lint has 26 errors outside changed files.
+          The focused browser cohort is 10 passed / 1 failed: the unchanged nav
+          fixture fails with `Missing button` before its list branch. All four
+          retained action/list recovery cases fail at retirement with
+          `cem.runtime.inventory.incomplete`; restoring the original reader,
+          identity, declaration and recovery fixture reproduces all four failures
+          (and the original navigation fixture failure). Recovery closure is not
+          claimed. The full dependency build is also blocked: optimized markup
+          WASM is 26,221,367 bytes, 6,967 over the existing 25 MiB gate.
+        - [ ] Repair the native inventory retirement failure and rerun the four
+              retained action/list recovery cases with declaration metadata.
+        - [ ] Repair the navigation fixture nested declaration setup and rerun
+              `PresenceAndNativeState`; preserve the canonical nested owner.
+        - [ ] Restore markup-WASM size compliance without raising the gate, then
+              rerun dependency-complete delivery checks.
       - [ ] Replace component-tag payload readers in choice-options, time-input,
-            native-list, tab-panels, workflow-panels and tree-view with explicit
+            tab-panels, workflow-panels and tree-view with explicit
             generic retained-payload contracts; preserve grammar diagnostics,
             original source identity, native options, hierarchy and recovery.
 

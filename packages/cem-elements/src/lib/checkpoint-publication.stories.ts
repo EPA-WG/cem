@@ -3810,6 +3810,11 @@ async function isolatedRetainedGuardResume(base: string, load: (url: string) => 
             const source = new DOMParser().parseFromString(sources[index], 'text/html').querySelector('template')!.content.textContent;
             const declaration = document.createElement('div'), template = document.createElement('template'), tag = `guard-${crypto.randomUUID()}`;
             declaration.setAttribute('tag', tag); declaration.setAttribute('capability', capability); template.type = 'text/cem-ml'; template.textContent = source;
+            const sourceOwner = new DOMParser().parseFromString(sources[index], 'text/html').querySelector('cem-element');
+            for (const name of ['payload-item', 'payload-group', 'payload-topology']) {
+                const value = sourceOwner?.getAttribute(name);
+                if (value != null) declaration.setAttribute(name, value);
+            }
             declaration.append(template); document.head.append(declaration); runtime.registerDeclaration(declaration); await runtime.whenDeclarationSettled(declaration);
             const element = document.createElement(tag); for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
             if (payload) { const inert = document.createElement('template'); inert.innerHTML = payload; element.append(inert); }

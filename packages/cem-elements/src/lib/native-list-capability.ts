@@ -1,12 +1,16 @@
 import type { CemProducedElementBehavior, SerializedPayloadNode } from './cem-elements.js';
+import { classifyRetainedPayloadElement } from './retained-payload-contract.js';
 
 /** A native, non-form-associated listbox over inert direct option payload. */
 export const CEM_NATIVE_LIST_CAPABILITY: CemProducedElementBehavior = {
     beforeRender(instance, context) {
+        const contract = context.payloadContract;
+        if (contract?.topology !== 'flat') throw new TypeError('cem.native_list.payload_contract: expected a flat declaration-owned payload contract');
         const snapshot = context.snapshot();
         const choices = snapshot.payload.nodes.filter(
             (node): node is Extract<SerializedPayloadNode, { kind: 'element' }> =>
-                node.kind === 'element' && node.tag === 'cem-list-option' && Object.hasOwn(node.attributes, 'value'),
+                node.kind === 'element' && classifyRetainedPayloadElement(contract, node)?.role === 'item'
+                && Object.hasOwn(node.attributes, 'value'),
         );
         const requested = snapshot.slices.value ?? instance.getAttribute('value');
         let authored = -1;

@@ -28,8 +28,10 @@ contract is the native input's `slot`.
 
 Source paths below are under
 [`packages/cem-elements/src/lib`](../packages/cem-elements/src/lib/).
-Seventeen capability boundaries use generic native/part contracts. Seven still
-depend on component payload tags, including two through `choice-options.ts`.
+In the original 24-boundary inventory, eighteen capability boundaries now use
+generic contracts. Six still depend on component payload tags, including two
+through `choice-options.ts`. The native-list migration below updates the
+2026-11-16 baseline.
 The choice-control DOM and row-height coupling is corrected in this change;
 the payload migrations remain open in [TODO](todo.md).
 
@@ -40,7 +42,7 @@ the payload migrations remain open in [TODO](todo.md).
 | [disclosure-panel](../packages/cem-elements/src/lib/disclosure-panel-capability.ts) | Native button, heading/panel/root parts and ARIA relationships | Generic |
 | [sort-action](../packages/cem-elements/src/lib/sort-action-capability.ts) | Native button, columnheader role and nearest table/grid ownership | Generic; native-table composition remains MW-05 |
 | [pagination](../packages/cem-elements/src/lib/pagination-capability.ts) | Native nav/button/select owners, range-action and page-size parts | Generic |
-| [native-list](../packages/cem-elements/src/lib/native-list-capability.ts) | Native select/ul output; input filters `cem-list-option` | **Open payload coupling**, including a legacy tag absent from the canonical component catalog |
+| [native-list](../packages/cem-elements/src/lib/native-list-capability.ts) | Native select/ul output; declaration-owned flat item vocabulary | **Payload coupling removed** (2026-12-04) |
 | [navigation-landmark](../packages/cem-elements/src/lib/navigation-landmark-capability.ts) | Direct native nav/link/button owners, content part and disabled semantics | Generic |
 | [tab-panels](../packages/cem-elements/src/lib/tab-panels-capability.ts) | Native buttons, list/panel parts; input accepts only `cem-tab` | **Open payload coupling** |
 | [workflow-panels](../packages/cem-elements/src/lib/workflow-panels-capability.ts) | Native buttons, steps/panels parts; input accepts only `cem-step` | **Open payload coupling** |
@@ -127,3 +129,19 @@ JavaScript or component callback registry was introduced.
 The audit does not establish that every application entry point or every runtime
 helper is free of coupling. Physical assistive-technology acceptance and the
 separate whole-suite stall investigation remain open.
+
+## Native-list reader migration — 2026-12-04
+
+The reader consumes `context.payloadContract` through the shared retained-name
+classifier. The canonical XHTML declaration owns the legacy and native option
+names (including explicit XHTML namespaces); framework code contains neither
+component name. Renamed declarations can choose their own vocabulary. Only direct,
+value-bearing items enter the existing option model. Selection, presence flags,
+source nodes/keys, native controls and passive list behavior retain their owners.
+Missing/grouped/recursive metadata is refused by this flat reader. Behavior
+identity is v2, so checkpoints cannot silently adopt the old reader semantics.
+The recovery fixture now carries original declaration metadata when recreating
+anonymous declarations. Verification is recorded in `docs/todo.md`. Recovery
+acceptance remains open: all four targeted cases fail with the same native
+inventory error on both this change and the original reader/declaration.
+Source and isolated-package playground delivery pass.

@@ -1506,8 +1506,12 @@ nodes through public parts and structural ownership, so declaration tags can be
 renamed. None makes the host form-associated. The tabs/workflow capabilities
 consume direct `cem-tab`/`cem-step` payloads and retain stable panel relationships;
 `tree-view` consumes recursive `cem-tree-item` payload. Selection/expansion and
-published event details keep their component contracts. `native-list` normalizes
-direct `cem-list-option` payload into an options slice for a native select.
+published event details keep their component contracts. `native-list` v2 normalizes
+direct items admitted by the declaration's flat
+`payload-item` contract into an options slice for a native select. It requires
+that metadata and does not inspect component tags or instance-supplied vocabulary.
+The canonical list declaration admits `cem-list-option` and native `option`
+in unqualified and explicit XHTML namespaces. Retained nodes and keys remain intact.
 
 The worker/fallback fixtures in `navigation-content.stories.ts` cover renamed
 hosts, nested panel owners, presence flags, reconnect, native owner retention,

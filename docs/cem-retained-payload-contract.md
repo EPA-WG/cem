@@ -1,8 +1,9 @@
 # Generic retained-payload item/group contract
 
 Status: implemented declaration-metadata foundation, `cem-retained-payload/1`.
-The six component-aware readers listed in the [coupling audit](cem-capability-coupling-audit.md)
-remain separate migrations. This contract introduces no component JavaScript.
+The `native-list` reader now consumes the flat contract. Five component-aware
+readers listed in the [coupling audit](cem-capability-coupling-audit.md) remain
+separate migrations. This contract introduces no component JavaScript.
 
 ## Authoring
 

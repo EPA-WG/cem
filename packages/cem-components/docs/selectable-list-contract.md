@@ -11,7 +11,7 @@
 presence-only `selectable` attribute opts the same host into a visible,
 single-select listbox. Selectable tables and multiple selection are outside v1.
 
-Authors declare choices with direct `cem-list-option` children:
+Authors declare choices with direct `cem-list-option` or native `option` children:
 
 ```html
 <cem-list label="Asset type" selectable value="document" size="4">
@@ -25,6 +25,14 @@ Authors declare choices with direct `cem-list-option` children:
 registered component primitive. Before upgrade its text is readable fallback
 content; during `cem-list` upgrade it is captured into the inert data island and
 normalized into native options.
+
+The XHTML declaration owns `payload-item` and `payload-topology="flat"`. Its
+vocabulary admits both names in unqualified HTML and explicit XHTML namespaces.
+The generic `native-list` runtime classifies retained semantic names through that
+contract; it contains no component-tag discriminator. Host attributes cannot
+replace the declaration vocabulary. Missing or non-flat declaration contracts
+are refused. Other declarations can supply different item names without changing
+the reader. Both admitted vocabularies may coexist, in source order.
 
 ## Public attributes
 
@@ -46,14 +54,14 @@ flat accessible name and cannot provide a second interaction model.
 
 1. If `selectable` is absent, render the existing labeled `<ul>` and project the
    author payload unchanged.
-2. If `selectable` is present, read direct `cem-list-option` payload children in
+2. If `selectable` is present, read direct declaration-admitted option payload children in
    source order and render a native `<select size>` with native `<option>`
    children. Do not register or upgrade the payload children independently.
 3. Copy each option's text, `value`, and `disabled` state. Reflect current
    selectedness through both the native `selected` state and explicit
    `aria-selected="true|false"` evidence.
 4. Resolve initial selectedness in this order: the parent's authored `value`;
-   otherwise the last child carrying `selected`; otherwise no selection. A
+   otherwise the last child carrying `selected`; otherwise the first enabled option. A
    parent value with no matching child also produces no selection. Multiple
    authored defaults retain the last one, matching native single-select
    normalization, and SHOULD produce a validation warning.

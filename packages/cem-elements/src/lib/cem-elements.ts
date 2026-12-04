@@ -862,7 +862,7 @@ export const CEM_DECLARATIVE_CAPABILITIES = Object.freeze({
     'sort-action': { behavior: CEM_SORT_ACTION_CAPABILITY, behaviorIdentity: 'cem-elements-sort-action-v1' },
     'native-sort-action': { behavior: CEM_NATIVE_SORT_ACTION_CAPABILITY, behaviorIdentity: 'cem-elements-native-sort-action-v1' },
     'pagination': { behavior: CEM_PAGINATION_CAPABILITY, behaviorIdentity: 'cem-elements-pagination-v1' },
-    'native-list': { behavior: CEM_NATIVE_LIST_CAPABILITY, behaviorIdentity: 'cem-elements-native-list-v1' },
+    'native-list': { behavior: CEM_NATIVE_LIST_CAPABILITY, behaviorIdentity: 'cem-elements-native-list-v2' },
     'navigation-landmark': { behavior: CEM_NAVIGATION_LANDMARK_CAPABILITY, behaviorIdentity: 'cem-elements-navigation-landmark-v1' },
     'tab-panels': { behavior: CEM_TAB_PANELS_CAPABILITY, behaviorIdentity: 'cem-elements-tab-panels-v1' },
     'workflow-panels': { behavior: CEM_WORKFLOW_PANELS_CAPABILITY, behaviorIdentity: 'cem-elements-workflow-panels-v1' },

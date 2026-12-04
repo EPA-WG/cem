@@ -147,3 +147,48 @@ export const NestedPanelOwners: Story = {
         }
     },
 };
+
+export const NativeListDeclaredVocabulary: Story = {
+    render: () => document.createElement('section'),
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent } = await import('vitest/browser');
+        for (const fallback of [false, true]) {
+            const { runtime, scope, declare } = createCemStoryRuntime(canvasElement, fallback);
+            const tag = `native-list-owner-${crypto.randomUUID()}`;
+            const sourceText = (await cemComponentDeclarationSource('cem-list'))
+                .replace(/payload-item="[^"]+"/, 'payload-item="entry option Q{urn:list}entry"');
+            const source = await declare(sourceText, tag);
+            const host = document.createElement(tag);
+            host.setAttribute('selectable', ''); host.setAttribute('size', '4');
+            host.setAttribute('label', 'Declared choices'); host.setAttribute('payload-item', 'cem-list-option');
+            host.innerHTML = '<x:entry xmlns:x="urn:list" value="namespaced">Namespaced</x:entry><x:entry xmlns:x="urn:wrong" value="wrong">Wrong namespace</x:entry><entry value="one" selected>One</entry><option value="two" selected>Two</option>'
+                + '<entry value="blocked" disabled="false">Blocked</entry><entry>Missing value</entry>'
+                + '<cem-list-option value="foreign">Wrong vocabulary</cem-list-option>'
+                + '<div><entry value="nested">Nested item</entry></div>';
+            canvasElement.append(host);
+            try {
+                await runtime.whenRenderSettled(host);
+                const select = required<HTMLSelectElement>(host, ':scope > select[part~=root]');
+                const retained = runtime.snapshotInstance(host).payload.nodes;
+                expect([...select.options].map(option => option.value)).toEqual(['namespaced', 'one', 'two', 'blocked']);
+                expect(select.value).toBe('two'); expect(select.options[3].disabled).toBe(true);
+                expect(select.name).toBe(''); expect(select.getAttribute('aria-label')).toBe('Declared choices');
+                await userEvent.selectOptions(select, 'one'); await runtime.whenRenderSettled(host);
+                expect(runtime.snapshotInstance(host).slices.value).toBe('one');
+                select.focus(); await userEvent.keyboard('{ArrowDown}'); await runtime.whenRenderSettled(host);
+                expect(select.value).toBe('two'); expect(document.activeElement).toBe(select);
+                await userEvent.keyboard('{ArrowDown}'); await runtime.whenRenderSettled(host);
+                expect(select.value).toBe('two');
+                host.setAttribute('payload-item', 'forged'); host.setAttribute('label', 'Retained choices');
+                await runtime.whenRenderSettled(host);
+                expect(required(host, 'select')).toBe(select);
+                expect(runtime.snapshotInstance(host).payload.nodes).toEqual(retained);
+                host.remove(); canvasElement.append(host); await runtime.whenRenderSettled(host);
+                expect(select.value).toBe('two'); expect(required(host, 'select')).toBe(select);
+                expect(runtime.snapshotInstance(host).payload.nodes).toEqual(retained);
+                expect(runtime.diagnosticsFor(host)).toEqual([]);
+            } finally { host.remove(); source.remove(); scope.dispose(); }
+        }
+    },
+};
