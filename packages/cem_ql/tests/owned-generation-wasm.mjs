@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import * as legacy from '../dist/wasm/cem_ql.js';
 import { createCemQlWasmGeneration } from '../dist/wasm/cem_ql_factory.js';
@@ -80,16 +82,11 @@ try {
 } finally { globalThis.fetch = fetchOriginal; }
 console.log('Default compiled module reuse: single load, distinct memories, independent cancellation and disposed-memory collection passed.');
 
-const retryFactory = await import('../dist/wasm/cem_ql_factory.js?default-load-failure');
-let attempts = 0;
-globalThis.fetch = async () => ++attempts === 1 ? new Response('', { status: 503 }) : new Response(bytes, { headers: { 'content-type': 'application/wasm' } });
-try {
-    const rejected = retryFactory.createCemQlWasmGeneration();
-    await assert.rejects(rejected.initialize(), /generation.load/);
-    await assert.rejects(rejected.initialize(), /retired/);
-    const retry = retryFactory.createCemQlWasmGeneration(); await retry.initialize();
-    assert.equal(attempts, 2); retry.dispose();
-} finally { globalThis.fetch = fetchOriginal; }
+// A query suffix on the factory does not isolate its shared cem_ql_code.js
+// dependency. Start a fresh process so this case exercises an actual cold load.
+execFileSync(process.execPath, [fileURLToPath(new URL('./owned-generation-load-retry-wasm.mjs', import.meta.url))], {
+    stdio: 'inherit', timeout: 30_000,
+});
 
 const pressured = createCemQlWasmGeneration(); await pressured.initialize(bytes);
 const pressureRoot = compile(pressured);

@@ -212,9 +212,22 @@ for the current native work and the conditional diagnostic items on recurrence.
           tests, seven inventory tests and six memory tests pass; changed-file
           rustfmt and diff checks pass. The separate owned-generation retry
           fixture remains next.
-        - [ ] Isolate the module-load retry case in `owned-generation-wasm.mjs`
-              from previously shared compiled-module state; its rejection
-              expectation currently fails after retirement checks pass.
+        - [x] Isolate the module-load retry case in `owned-generation-wasm.mjs`
+              from previously shared compiled-module state.
+          - [x] Fixture: run default-load failure/retry with a fresh module
+                cache; assert failed-owner retirement, successful replacement,
+                shared-code reuse and distinct live memories.
+
+          Verification 2026-12-04: the retry fixture now runs in a fresh Node
+          process; changing only the factory URL cannot reset its shared code
+          dependency. It asserts the current `cem.runtime.code.load` failure,
+          no fetch or memory revival for the retired owner, exactly one retry
+          by a fresh owner, and cached code with distinct memories afterward.
+          The full owned-generation WASM script passes with `--expose-gc`,
+          including disposal/collection, cancellation, stale ownership, legacy
+          independence and hard-pressure retirement. All four code-asset tests,
+          24 uncached `cem_ql:test:native-generation` tests and changed-file
+          ESLint pass. Production code and generated WASM are unchanged.
       - [ ] Replace component-tag payload readers in choice-options, time-input,
             tab-panels, workflow-panels and tree-view with explicit
             generic retained-payload contracts; preserve grammar diagnostics,
