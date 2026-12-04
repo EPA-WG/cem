@@ -197,10 +197,21 @@ for the current native work and the conditional diagnostic items on recurrence.
           30-minute deadline, so the build keeps a fixed two-pipeline count and
           that deadline. Headroom remains small; no features, schemas, exports,
           Cargo release settings or size/timeout limits were relaxed.
-        - [ ] Refresh the native export-admission audit to recognize guarded
-              delegates without weakening entry coverage: its existing direct-
-              guard matcher rejects `finishDomPayloadCapture`, which delegates
-              immediately to the guarded `finish_capture`.
+        - [x] Refresh the native export-admission audit to recognize guarded
+              delegates without weakening entry coverage.
+          - [x] Fixture: accept immediate guarded private delegates and reject
+                missing/delayed guards, computed arguments, extra wrapper work,
+                indirect/shadowed/async delegation and conditional guards. Cover
+                cleanup let-else refusal and explicitly imported admission paths.
+
+          Verification 2026-12-04: the recursive CEM-ML/CEM-QL export audit now
+          checks both capture finishers through their private `finish_capture`
+          helper, cleanup permits retained by let-else, and resource-catalog
+          guards using the explicitly imported native admission module. No
+          export exceptions or production behavior changed. All eight admission
+          tests, seven inventory tests and six memory tests pass; changed-file
+          rustfmt and diff checks pass. The separate owned-generation retry
+          fixture remains next.
         - [ ] Isolate the module-load retry case in `owned-generation-wasm.mjs`
               from previously shared compiled-module state; its rejection
               expectation currently fails after retirement checks pass.
