@@ -6,6 +6,7 @@ import type {
 import { isCemEditorCompositionKey } from './form-control-capability.js';
 import { registerCemSurfaceOwner } from './surface-session.js';
 import { normalizeChoiceOptions } from './choice-options.js';
+import { classifyRetainedPayloadElement, type CemRetainedPayloadContract } from './retained-payload-contract.js';
 
 interface TimeBounds {
     interval: number;
@@ -126,7 +127,8 @@ export const CEM_TIME_INPUT_CAPABILITY: CemProducedElementBehavior = {
     beforeRender(instance, context) {
         const state = stateFor(instance);
         state.context = context;
-        synchronizeModel(instance, state, context.snapshot().payload.nodes);
+        if (context.payloadContract?.topology !== 'flat') throw new TypeError('cem.time_input.payload_contract: expected a flat declaration-owned payload contract');
+        synchronizeModel(instance, state, context.snapshot().payload.nodes, context.payloadContract);
         context.setSlices(renderSlices(state), { render: false });
     },
     rendered(instance) {
@@ -197,11 +199,12 @@ function synchronizeModel(
     instance: HTMLElement,
     state: TimeInputState,
     nodes: readonly SerializedPayloadNode[],
+    contract: CemRetainedPayloadContract,
 ): void {
     state.ownerSlots = [...new Set(nodes.flatMap(node => node.kind === 'element' && ['input', 'toggle'].includes(node.attributes.slot) ? [node.attributes.slot] : []))];
     const signature = JSON.stringify(nodes);
     const bounds = normalizedBounds(instance);
-    const payload = validatePayload(nodes, bounds);
+    const payload = validatePayload(nodes, bounds, contract);
     state.authoringValid = bounds.valid && payload.valid;
     if (signature !== state.payloadSignature) {
         state.payloadSignature = signature;
@@ -225,7 +228,7 @@ function synchronizeModel(
     }
 }
 
-function validatePayload(nodes: readonly SerializedPayloadNode[], bounds: TimeBounds): {
+function validatePayload(nodes: readonly SerializedPayloadNode[], bounds: TimeBounds, contract: CemRetainedPayloadContract): {
     initialValue: string;
     issue: string | null;
     options: TimeOption[];
@@ -236,16 +239,16 @@ function validatePayload(nodes: readonly SerializedPayloadNode[], bounds: TimeBo
     );
     const inputs = elements.filter((node) => node.tag === 'input' && node.attributes.slot === 'input');
     const toggles = elements.filter((node) => node.tag === 'button' && node.attributes.slot === 'toggle');
-    const options = elements.filter((node) => node.tag === 'cem-option');
-    const allowed = new Set(['button', 'cem-option', 'input']);
+    const options = elements.filter((node) => classifyRetainedPayloadElement(contract, node)?.role === 'item');
+    const allowed = new Set(['button', 'input']);
     let issue: string | null = null;
 
     if (inputs.length !== 1 || inputs[0]?.attributes.type?.toLowerCase() !== 'text') {
         issue = 'Author exactly one direct input[slot="input"][type="text"].';
     } else if (toggles.length > 1 || (toggles[0] && toggles[0].attributes.type?.toLowerCase() !== 'button')) {
         issue = 'The optional direct button[slot="toggle"] must use type="button".';
-    } else if (elements.some((node) => !allowed.has(node.tag))) {
-        issue = 'Only the input owner, optional toggle, and direct cem-option choices are allowed.';
+    } else if (elements.some((node) => !allowed.has(node.tag) && !options.includes(node))) {
+        issue = 'Only the input owner, optional toggle, and direct declared choices are allowed.';
     } else if (elements.some((node) => node.tag === 'button' && node.attributes.slot !== 'toggle')) {
         issue = 'Only button[slot="toggle"] is allowed as the optional toggle owner.';
     } else if (elements.some((node) => node.tag === 'input' && node.attributes.slot !== 'input')) {
@@ -254,7 +257,7 @@ function validatePayload(nodes: readonly SerializedPayloadNode[], bounds: TimeBo
 
     let normalizedOptions: TimeOption[] = [];
     if (!issue && options.length > 0) {
-        const normalized = normalizeChoiceOptions(nodes);
+        const normalized = normalizeChoiceOptions(nodes, contract);
         issue = normalized.issue;
         normalizedOptions = normalized.options.map((option) => {
             const minutes = parseTime(option.value);

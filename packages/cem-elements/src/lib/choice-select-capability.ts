@@ -282,7 +282,7 @@ function synchronizeModel(instance: HTMLElement, state: SelectState): void {
     const payloadChanged = signature !== state.payloadSignature;
 
     if (payloadChanged) {
-        const normalized = normalizeChoiceOptions(snapshot.payload.nodes);
+        const normalized = normalizeChoiceOptions(snapshot.payload.nodes, state.context?.payloadContract ?? null);
         state.groups = normalized.groups;
         state.options = normalized.options;
         state.defaultValues = state.options.filter((option) => option.defaultSelected).map((option) => option.value);

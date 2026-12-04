@@ -207,7 +207,7 @@ function synchronizeModel(instance: HTMLElement, state: EditableChoiceState): vo
     const payloadChanged = signature !== state.payloadSignature;
     if (payloadChanged) {
         const activeValue = enabledOptionAt(state, state.activeIndex)?.value;
-        const normalized = normalizeChoiceOptions(snapshot.payload.nodes);
+        const normalized = normalizeChoiceOptions(snapshot.payload.nodes, state.context?.payloadContract ?? null);
         state.groups = normalized.groups;
         state.options = normalized.options;
         state.payloadSignature = signature;

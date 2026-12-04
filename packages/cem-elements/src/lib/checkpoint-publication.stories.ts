@@ -90,11 +90,18 @@ function fixture(root: HTMLElement, fallback: boolean, automatic = false, read?:
     const runtime = new CemElementRuntime({ ...options, declarationTag: `declaration-${suffix}`, declarationScope: scope, checkpointPublication: coordinator,
         moduleUrlRoot: { baseUrl: 'https://example.test/', importMap: {} }, retainedStylesheets: { read },
         ...(fallback ? { processingWorkerFactory: () => { throw new Error('fixture selects fallback'); } } : {}) });
-    async function create(source: string, mode: 'dom' | 'cem-ml' = 'cem-ml', container = root, payload?: string, capability?: string, attributes: Record<string, string> = {}) {
+    async function create(source: string, mode: 'dom' | 'cem-ml' = 'cem-ml', container = root, payload?: string, capability?: string, attributes: Record<string, string> = {}, sourceDeclaration?: string) {
         const tag = `checkpoint-${crypto.randomUUID()}`;
         const declaration = document.createElement('div'); declaration.setAttribute('tag', tag);
         const template = document.createElement('template');
         if (capability) declaration.setAttribute('capability', capability);
+        if (sourceDeclaration) {
+            const owner = new DOMParser().parseFromString(sourceDeclaration, 'text/html').querySelector('cem-element');
+            for (const name of ['payload-item', 'payload-group', 'payload-topology']) {
+                const value = owner?.getAttribute(name);
+                if (value != null) declaration.setAttribute(name, value);
+            }
+        }
         if (mode === 'cem-ml') { template.type = 'text/cem-ml'; template.textContent = source; } else template.innerHTML = source;
         declaration.append(template); root.append(declaration); runtime.registerDeclaration(declaration);
         await runtime.whenDeclarationSettled(declaration);
@@ -698,14 +705,14 @@ export const FormAssociatedChoiceState: Story = {
         for (const fallback of [false, true]) {
             const f = fixture(root, fallback);
             try {
-                const select = await f.create(declarationTemplate(selectDeclaration), 'cem-ml', root, payload, 'choice-select');
+                const select = await f.create(declarationTemplate(selectDeclaration), 'cem-ml', root, payload, 'choice-select', {}, selectDeclaration);
                 await f.runtime.whenRenderSettled(select);
                 (select as HTMLElement & { value: string }).value = 'b';
                 await f.runtime.whenRenderSettled(select); select.querySelector<HTMLButtonElement>('[role=combobox]')!.click();
                 await f.runtime.whenRenderSettled(select); await waitFor(async () => f.coordinator.capture());
                 let saved = decode(f.coordinator).owners[0].island;
                 expect(saved).toContain('choice-select'); expect(saved).toContain('previewSelection'); expect(saved).toContain('Beta');
-                const editor = await f.create(declarationTemplate(autocompleteDeclaration), 'cem-ml', root, payload, 'editable-choice');
+                const editor = await f.create(declarationTemplate(autocompleteDeclaration), 'cem-ml', root, payload, 'editable-choice', {}, autocompleteDeclaration);
                 await f.runtime.whenRenderSettled(editor);
                 const input = editor.querySelector<HTMLInputElement>('input')!;
                 input.value = 'Unsaved choice é'; input.dispatchEvent(new InputEvent('input', { bubbles: true }));
@@ -3224,6 +3231,11 @@ async function isolatedFormResume(base: string, load: (url: string) => Promise<a
             const declaration = document.createElement('div'), template = document.createElement('template'), tag = `form-owner-${crypto.randomUUID()}`;
             declaration.setAttribute('tag', tag); declaration.setAttribute('capability', kinds[index]); template.type = 'text/cem-ml';
             template.textContent = new DOMParser().parseFromString(source, 'text/html').querySelector('template')!.content.textContent;
+            const sourceOwner = new DOMParser().parseFromString(source, 'text/html').querySelector('cem-element');
+            for (const name of ['payload-item', 'payload-group', 'payload-topology']) {
+                const value = sourceOwner?.getAttribute(name);
+                if (value != null) declaration.setAttribute(name, value);
+            }
             declaration.append(template); document.body.append(declaration); runtime.registerDeclaration(declaration); await runtime.whenDeclarationSettled(declaration);
             const owner = document.createElement(tag) as any; owner.setAttribute('name', `control-${index}`);
             if (index === 0) { owner.setAttribute('value', 'Default field'); owner.setAttribute('required', ''); owner.setAttribute('value-request', 'consumed'); owner.setAttribute('selection-request', 'consumed'); owner.setAttribute('selection-start', '0'); owner.setAttribute('selection-end', '1'); }

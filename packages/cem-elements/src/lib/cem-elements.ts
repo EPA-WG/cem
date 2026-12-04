@@ -869,7 +869,7 @@ export const CEM_DECLARATIVE_CAPABILITIES = Object.freeze({
     'tree-view': { behavior: CEM_TREE_VIEW_CAPABILITY, behaviorIdentity: 'cem-elements-tree-view-v1' },
     'plaintext-editor': { behavior: CEM_PLAINTEXT_EDITOR_CAPABILITY, behaviorIdentity: 'cem-elements-plaintext-editor-v2' },
 
-    'time-input': { behavior: CEM_TIME_INPUT_CAPABILITY, behaviorIdentity: 'cem-elements-time-input-v1' },
+    'time-input': { behavior: CEM_TIME_INPUT_CAPABILITY, behaviorIdentity: 'cem-elements-time-input-v2' },
     'range-input': { behavior: CEM_RANGE_INPUT_CAPABILITY, behaviorIdentity: 'cem-elements-range-input-v1' },
     'calendar-input': {
         behavior: CEM_CALENDAR_INPUT_CAPABILITY,
@@ -877,7 +877,7 @@ export const CEM_DECLARATIVE_CAPABILITIES = Object.freeze({
     },
     'editable-choice': {
         behavior: CEM_EDITABLE_CHOICE_CAPABILITY,
-        behaviorIdentity: 'cem-elements-editable-choice-v1',
+        behaviorIdentity: 'cem-elements-editable-choice-v2',
     },
     'checkable-control': {
         behavior: CEM_CHECKABLE_CONTROL_CAPABILITY,
@@ -913,7 +913,7 @@ export const CEM_DECLARATIVE_CAPABILITIES = Object.freeze({
     },
     'choice-select': {
         behavior: CEM_CHOICE_SELECT_CAPABILITY,
-        behaviorIdentity: 'cem-elements-choice-select-v3',
+        behaviorIdentity: 'cem-elements-choice-select-v4',
     },
 } as const satisfies Readonly<Record<string, Required<CemDeclarationRegistrationOptions>>>);
 

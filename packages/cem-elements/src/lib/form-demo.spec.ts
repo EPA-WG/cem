@@ -54,7 +54,7 @@ const SAMPLE_CONTRACTS: readonly SampleContract[] = [
         declarationCount: 2,
         includes: [
             '<cem-element tag="cem-form-fruit-choice">',
-            '<template capability="choice-select" type="text/cem-ml">',
+            '<template capability="choice-select" payload-item="cem-option option Q{http://www.w3.org/1999/xhtml}cem-option Q{http://www.w3.org/1999/xhtml}option" payload-group="cem-option-group optgroup Q{http://www.w3.org/1999/xhtml}cem-option-group Q{http://www.w3.org/1999/xhtml}optgroup" payload-topology="grouped" type="text/cem-ml">',
             'button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }',
             '{fieldset @part=control |',
             '@data-option-index="{$option.index}"',

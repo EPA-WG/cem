@@ -1,9 +1,10 @@
 # Generic retained-payload item/group contract
 
 Status: implemented declaration-metadata foundation, `cem-retained-payload/1`.
-The `native-list` reader now consumes the flat contract. Five component-aware
-readers listed in the [coupling audit](cem-capability-coupling-audit.md) remain
-separate migrations. This contract introduces no component JavaScript.
+The `native-list` and `time-input` readers consume flat contracts; the shared
+choice reader consumes flat/grouped contracts for select and editable choice.
+Three component-aware readers listed in the
+[coupling audit](cem-capability-coupling-audit.md) remain separate migrations. This contract introduces no component JavaScript.
 
 ## Authoring
 
@@ -137,3 +138,24 @@ validation, compiled metadata, shared XML decoding and SSR refusal. Runtime
 build/typecheck/lint/package and component declarative gates pass; existing lint
 warnings remain. No component CSS, public theme tokens, timeout or worker-budget
 settings changed, so this foundation makes no new visual/theme acceptance claim.
+
+## Choice and time reader policy
+
+The choice reader accepts exactly one declared vocabulary per payload, including
+items inside groups. It rejects mixed vocabulary input before producing options.
+Undeclared names are not inferred from component tags. Groups require nonempty
+labels; custom items require explicit values; duplicate values and interactive
+rich descendants are diagnosed and omitted as before. Declared native HTML
+`option` elements (unqualified or explicit XHTML namespace) retain their
+text-derived value fallback. Other namespaces named `option` are custom items.
+Original child nodes/keys remain the rich projection input; classification does
+not copy or reconstruct their source records.
+
+Canonical select/autocomplete declarations list paired legacy and native
+item/group vocabularies, with separate explicit XHTML spellings. Timepicker
+lists its legacy item name and explicit XHTML spelling in a flat contract;
+its native input/toggle owner rules, generated choices, HH:mm validation,
+min/max/interval and event/focus handling are unchanged. Missing or recursive
+choice contracts and non-flat time contracts are refused. Behavior identities
+are choice-select v4, editable-choice v2 and time-input v2. These reader changes
+do not extend the SSR readiness profile described above.

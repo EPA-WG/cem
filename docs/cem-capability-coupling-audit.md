@@ -28,10 +28,10 @@ contract is the native input's `slot`.
 
 Source paths below are under
 [`packages/cem-elements/src/lib`](../packages/cem-elements/src/lib/).
-In the original 24-boundary inventory, eighteen capability boundaries now use
-generic contracts. Six still depend on component payload tags, including two
-through `choice-options.ts`. The native-list migration below updates the
-2026-11-16 baseline.
+In the original 24-boundary inventory, twenty-one capability boundaries now use
+generic contracts. Three still depend on component payload tags: tab-panels,
+workflow-panels and tree-view. The native-list and choice/time migrations below
+update the 2026-11-16 baseline.
 The choice-control DOM and row-height coupling is corrected in this change;
 the payload migrations remain open in [TODO](todo.md).
 
@@ -48,10 +48,10 @@ the payload migrations remain open in [TODO](todo.md).
 | [workflow-panels](../packages/cem-elements/src/lib/workflow-panels-capability.ts) | Native buttons, steps/panels parts; input accepts only `cem-step` | **Open payload coupling** |
 | [tree-view](../packages/cem-elements/src/lib/tree-view-capability.ts) | Native node buttons/tree roles; recursive input requires `cem-tree-item` | **Open payload coupling** |
 | [plaintext-editor](../packages/cem-elements/src/lib/plaintext-editor-capability.ts) | Native contenteditable textbox, Selection/Range, CSS Highlights and syntax roles | Generic |
-| [time-input](../packages/cem-elements/src/lib/time-input-capability.ts) | Native input/button slots and popover; input requires `cem-option` and the shared choice reader | **Open payload coupling** |
+| [time-input](../packages/cem-elements/src/lib/time-input-capability.ts) | Native input/button slots and popover; declaration-owned flat item vocabulary | **Payload coupling removed** (2026-12-04) |
 | [range-input](../packages/cem-elements/src/lib/range-input-capability.ts) | Native range inputs, thumb slots, bounds and dimensionless thumb-position geometry | Generic; legacy attribute alias recorded above |
 | [calendar-input](../packages/cem-elements/src/lib/calendar-input-capability.ts) | Native input/button slots, dialog/grid and date arithmetic | Generic |
-| [editable-choice](../packages/cem-elements/src/lib/editable-choice-capability.ts) | Native input/combobox and option parts; shared choice reader recognizes component tags | **Open payload coupling** |
+| [editable-choice](../packages/cem-elements/src/lib/editable-choice-capability.ts) | Native input/combobox and option parts; declaration-owned item/group vocabulary | **Payload coupling removed** (2026-12-04) |
 | [checkable-control](../packages/cem-elements/src/lib/checkable-control.ts) | Native checkbox indeterminate property, native radio/form semantics and control part | Generic |
 | [suggestions](../packages/cem-elements/src/lib/suggestions-capability.ts) | Native datalist/editor references, retained source/provider and placement contracts | Generic |
 | [native-surface](../packages/cem-elements/src/lib/native-surface.ts) | Native dialog/popover, standard dialog/tooltip roles, preparation/focus/resource policies | Generic; surface kind is a role policy, not component-tag dispatch |
@@ -60,7 +60,7 @@ the payload migrations remain open in [TODO](todo.md).
 | [action-control](../packages/cem-elements/src/lib/action-control-capability.ts) | Native button/link, control part and submenu slot | Generic |
 | [action-command](../packages/cem-elements/src/lib/action-command-capability.ts) | Native invoker/target routes, control/surface parts and retained task invocation | Generic |
 | [composite-menu](../packages/cem-elements/src/lib/composite-menu-capability.ts) | Composite parts, native buttons/links, submenu slot/parent references and shared popover binding | Generic |
-| [choice-select](../packages/cem-elements/src/lib/choice-select-capability.ts) | FACE and choice semantics; private classes, `cem-radio` queries and theme-based inline height removed | **DOM coupling corrected; shared payload coupling remains** |
+| [choice-select](../packages/cem-elements/src/lib/choice-select-capability.ts) | FACE and choice semantics; private classes, `cem-radio` queries and theme-based inline height removed | **DOM and payload coupling removed** (2026-12-04) |
 
 ## Choice-control correction
 
@@ -107,12 +107,14 @@ The completed checklist is in [TODO](todo.md).
 
 ## Remaining migration
 
-Replace the six component-aware readers, rather than merely renaming their
-string literals: [choice-options](../packages/cem-elements/src/lib/choice-options.ts),
-time-input, native-list, tab-panels, workflow-panels and tree-view. The
+The original six-reader inventory comprised
+[choice-options](../packages/cem-elements/src/lib/choice-options.ts), time-input,
+native-list, tab-panels, workflow-panels and tree-view. The first three now use
+declaration metadata; migrate the remaining three without merely renaming their
+string literals. The
 [versioned retained-payload item/group contract](cem-retained-payload-contract.md)
 is now available before the first model normalization in source and compiled
-declarations. Reader adoption remains open and must preserve native option/optgroup compatibility, strict
+declarations. Remaining reader adoption must preserve native option/optgroup compatibility, strict
 authoring diagnostics, recursive topology, original source maps/owners and
 checkpoint behavior. Components should declare their vocabulary through that
 generic contract. A configurable selector must not grant a DOM node data or
@@ -148,5 +150,26 @@ now require that live-root registry, and catalog mutations use `NativeRegistry`.
 All four retained action/list stories pass across 14 worker/fallback scenarios,
 including repeated recovery and stale/coverage refusals. Source and isolated-
 package playground delivery passed in the reader migration; the fresh runtime
-package passes verification with the repaired native WASM. The markup package size/export blocker is now resolved; separate fixture
-limitations remain recorded in `docs/todo.md`.
+package passes verification with the repaired native WASM. The markup package
+size/export blocker, native admission audit and isolated module-load retry
+fixture are now resolved; remaining work is recorded in `docs/todo.md`.
+
+
+## Choice and time reader migration — 2026-12-04
+
+`choice-options.ts` now classifies the original retained names using declaration
+metadata for both choice-select and editable-choice. Canonical declarations own
+the legacy/native names and explicit XHTML variants. One vocabulary is accepted
+per payload, including group children; custom values, duplicate identities,
+interactive descendants and group labels keep their authoring checks. Native
+HTML option value fallback and original rich child nodes are preserved.
+`time-input` uses a flat contract for its authored choices, preserving native
+owner validation, generated choices and time bounds. Behavior identities are
+choice-select v4, editable-choice v2 and time-input v2.
+
+The anonymous form/recovery fixtures retain original declaration headers.
+Renamed-vocabulary worker/fallback stories exercise canonical select, autocomplete
+and timepicker declarations, forged instance metadata and reconnects. Native
+form, keyboard, IME and recovery verification is recorded in `docs/todo.md`.
+Remaining reader work is tab-panels, workflow-panels and tree-view; the passive
+SSR readiness limitation remains explicit in the retained-payload contract.

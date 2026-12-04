@@ -1,4 +1,5 @@
 import type { SerializedPayloadNode } from './cem-elements.js';
+import { classifyRetainedPayloadElement, type CemRetainedPayloadContract } from './retained-payload-contract.js';
 
 export interface NormalizedChoiceOption {
     value: string;
@@ -38,18 +39,27 @@ const INTERACTIVE_DESCENDANTS = new Set([
     'video',
 ]);
 
-export function normalizeChoiceOptions(nodes: readonly SerializedPayloadNode[]): NormalizeChoiceOptionsResult {
+export function normalizeChoiceOptions(nodes: readonly SerializedPayloadNode[], contract: CemRetainedPayloadContract | null): NormalizeChoiceOptionsResult {
+    if (!contract || contract.topology === 'recursive') throw new TypeError('cem.choice.payload_contract: expected a flat or grouped declaration-owned payload contract');
     const authored = nodes.filter(
         (node): node is Extract<SerializedPayloadNode, { kind: 'element' }> =>
             node.kind === 'element' && node.attributes.slot !== 'label' && node.attributes.slot !== 'help',
     );
-    const hasCanonical = authored.some((node) => node.tag === 'cem-option' || node.tag === 'cem-option-group');
-    const hasLegacy = authored.some((node) => node.tag === 'option' || node.tag === 'optgroup');
-    if (hasCanonical && hasLegacy) {
-        return { groups: [], options: [], issue: 'Do not mix cem-option/cem-option-group with option/optgroup.' };
+    const vocabularies = new Set<number>();
+    for (const node of authored) {
+        const role = classifyRetainedPayloadElement(contract, node);
+        if (!role) continue;
+        vocabularies.add(role.vocabulary);
+        if (role.role === 'group') for (const child of node.children) {
+            if (child.kind !== 'element') continue;
+            const item = classifyRetainedPayloadElement(contract, child);
+            if (item?.role === 'item') vocabularies.add(item.vocabulary);
+        }
+    }
+    if (vocabularies.size > 1) {
+        return { groups: [], options: [], issue: 'Do not mix declared choice payload vocabularies.' };
     }
 
-    const canonical = hasCanonical;
     const groups: NormalizedChoiceGroup[] = [];
     let loose: NormalizedChoiceGroup | undefined;
     let issue: string | null = null;
@@ -60,12 +70,12 @@ export function normalizeChoiceOptions(nodes: readonly SerializedPayloadNode[]):
         group: NormalizedChoiceGroup,
         inheritedDisabled: boolean,
     ) => {
-        if (canonical && !Object.hasOwn(node.attributes, 'value')) {
-            issue ??= 'Every cem-option requires an explicit value attribute; the invalid option was omitted.';
+        if (!isNativeOption(node) && !Object.hasOwn(node.attributes, 'value')) {
+            issue ??= 'Every custom choice item requires an explicit value attribute; the invalid option was omitted.';
             return;
         }
         if (containsInteractiveContent(node.children)) {
-            issue ??= 'Interactive descendants are not allowed inside cem-option; the invalid option was omitted.';
+            issue ??= 'Interactive descendants are not allowed inside a choice item; the invalid option was omitted.';
             return;
         }
         const label = node.attributes.label ?? collapseText(node.children);
@@ -89,17 +99,16 @@ export function normalizeChoiceOptions(nodes: readonly SerializedPayloadNode[]):
     };
 
     for (const node of authored) {
-        const optionTag = canonical ? 'cem-option' : 'option';
-        const groupTag = canonical ? 'cem-option-group' : 'optgroup';
-        if (node.tag === optionTag) {
+        const role = classifyRetainedPayloadElement(contract, node);
+        if (role?.role === 'item') {
             loose ??= { label: '', disabled: false, options: [] };
             if (!groups.includes(loose)) groups.push(loose);
             appendOption(node, loose, false);
             continue;
         }
-        if (node.tag !== groupTag) continue;
+        if (role?.role !== 'group') continue;
         const label = node.attributes.label ?? '';
-        if (!label) issue ??= `${groupTag} requires a non-empty label attribute.`;
+        if (!label) issue ??= 'A choice group requires a non-empty label attribute.';
         const group: NormalizedChoiceGroup = {
             label,
             disabled: Object.hasOwn(node.attributes, 'disabled'),
@@ -107,7 +116,7 @@ export function normalizeChoiceOptions(nodes: readonly SerializedPayloadNode[]):
         };
         groups.push(group);
         for (const child of node.children) {
-            if (child.kind === 'element' && child.tag === optionTag) {
+            if (child.kind === 'element' && classifyRetainedPayloadElement(contract, child)?.role === 'item') {
                 appendOption(child, group, group.disabled);
             }
         }
@@ -144,4 +153,11 @@ function collapseText(nodes: readonly SerializedPayloadNode[]): string {
         .join(' ')
         .replace(/\s+/g, ' ')
         .trim();
+}
+
+// Native HTML options retain their text-derived value contract. Custom declared
+// items require explicit identities, regardless of their spelling or namespace.
+function isNativeOption(node: Extract<SerializedPayloadNode, { kind: 'element' }>): boolean {
+    return node.tag.slice(node.tag.lastIndexOf(':') + 1) === 'option'
+        && (!node.namespace || node.namespace === 'http://www.w3.org/1999/xhtml');
 }

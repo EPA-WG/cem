@@ -762,9 +762,12 @@ renders, releases on disconnection and preserves newer outside focus.
 A control with `part="control listbox"` receives only the dimensionless private
 `--_cem-choice-visible-rows` count; declaration CSS owns the row-height token and
 computes its block size. The capability does not set a pixel/token-based height.
-The payload reader's remaining component-tag coupling is tracked in the
-[capability audit](../../docs/cem-capability-coupling-audit.md); the native `option`
-and `optgroup` authoring path remains available.
+The declaration must supply a flat or grouped
+[retained-payload contract](../../docs/cem-retained-payload-contract.md).
+The shared choice reader classifies original retained item/group names instead
+of component tags. Custom items require explicit values; declared native HTML
+`option` items retain text-derived values. Each payload uses one declared
+vocabulary, including group children; mixed vocabularies are diagnosed.
 
 Declarations may opt into `capability="editable-choice"` for a single editable
 combobox whose submitted option identity differs from its visible label. The
@@ -1466,7 +1469,10 @@ from `datadom.slices.options` with stable IDs and `data-option-index`. Native
 input value, labels, validation, reset and form ownership stay on that input.
 Project the slots in `datadom.slices.ownerSlots` order to retain authored owner
 order, including a toggle placed before the input.
-Canonical HH:mm choices use host min/max/interval or direct cem-option payload.
+Canonical HH:mm choices use host min/max/interval or direct items named by the
+declaration's required flat retained-payload contract. Canonical `cem-timepicker`
+declares `cem-option` (implicit HTML and explicit XHTML); renamed declarations
+can supply another vocabulary without changing the capability.
 The silent expanded property controls presentation; commits close the popup and
 focus the input before its input/change event pair. Composition and modified
 editing keys, native readonly and inherited fieldset-disabled state are honored.

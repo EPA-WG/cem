@@ -28,7 +28,8 @@ describe('cem-element declarative capability contract', () => {
         }
         expect(CEM_DECLARATIVE_CAPABILITIES['plaintext-editor'].behaviorIdentity).toBe('cem-elements-plaintext-editor-v2');
         expect(CEM_DECLARATIVE_CAPABILITIES['plaintext-editor'].behavior.formAssociated).toBeUndefined();
-        expect(CEM_DECLARATIVE_CAPABILITIES['time-input'].behaviorIdentity).toBe('cem-elements-time-input-v1');
+        expect(CEM_DECLARATIVE_CAPABILITIES['time-input'].behaviorIdentity).toBe('cem-elements-time-input-v2');
+        expect(CEM_DECLARATIVE_CAPABILITIES['editable-choice'].behaviorIdentity).toBe('cem-elements-editable-choice-v2');
         expect(CEM_DECLARATIVE_CAPABILITIES['range-input'].behaviorIdentity).toBe('cem-elements-range-input-v1');
         expect(CEM_DECLARATIVE_CAPABILITIES['time-input'].behavior.formAssociated).toBeUndefined();
         expect(CEM_DECLARATIVE_CAPABILITIES['range-input'].behavior.formAssociated).toBeUndefined();
@@ -39,7 +40,7 @@ describe('cem-element declarative capability contract', () => {
         expect(CEM_DECLARATIVE_CAPABILITIES['native-surface'].behaviorIdentity).toBe('cem-elements-native-surface-v6');
         expect(CEM_DECLARATIVE_CAPABILITIES['form-control'].behaviorIdentity).toBe('cem-elements-form-control-v4');
         expect(CEM_DECLARATIVE_CAPABILITIES['choice-select'].behaviorIdentity).toBe(
-            'cem-elements-choice-select-v3',
+            'cem-elements-choice-select-v4',
         );
         expect(CEM_DECLARATIVE_CAPABILITIES['choice-select'].behavior.formAssociated).toBe(true);
     });

@@ -6,7 +6,7 @@ const meta: Meta = { title: 'CEM Elements/Editable Choice', tags: ['test'] };
 export default meta;
 type Story = StoryObj;
 type Choice = HTMLElement & { value: string; displayValue: string; selectedIndex: number; expanded: boolean; validity: ValidityState; reportValidity(): boolean; formStateRestoreCallback(value: string, mode: string): void };
-const declarationSource = `<cem-element capability="editable-choice"><template type="text/cem-ml">
+const declarationSource = `<cem-element capability="editable-choice" payload-item="cem-option option Q{http://www.w3.org/1999/xhtml}cem-option Q{http://www.w3.org/1999/xhtml}option" payload-group="cem-option-group optgroup Q{http://www.w3.org/1999/xhtml}cem-option-group Q{http://www.w3.org/1999/xhtml}optgroup" payload-topology="grouped"><template type="text/cem-ml">
 {div @part=root | {input @part=control @role=combobox @aria-label=Choice @value={datadom.slices.displayValue} @aria-expanded={datadom.slices.expanded} @aria-controls={if datadom.slices.expanded {datadom.slices.listboxId} else {null}} @aria-activedescendant={if datadom.slices.expanded {datadom.slices.activeOptionId} else {null}}}
 {cem:if @test=datadom.slices.expanded | {div @part=popup @role=listbox @id={datadom.slices.listboxId} | {cem:for-each @select=datadom.slices.groups @as=group | {cem:for-each @select=group.options @as=option | {div @part=option @role=option @id={option.id} @data-option-index={option.index} @aria-disabled={option.disabled} @aria-selected={option.selected} | {$option.label}}}}}}
 }

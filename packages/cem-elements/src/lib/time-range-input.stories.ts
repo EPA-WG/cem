@@ -5,7 +5,7 @@ import { createCemStoryRuntime } from '../../.storybook/preview.js';
 const meta: Meta = { title: 'CEM Elements/Time And Range Input', tags: ['test'] };
 export default meta;
 type Story = StoryObj;
-const timeDeclaration = `<cem-element capability="time-input"><template type="text/cem-ml">
+const timeDeclaration = `<cem-element capability="time-input" payload-item="cem-option Q{http://www.w3.org/1999/xhtml}cem-option" payload-topology="flat"><template type="text/cem-ml">
 {div @part=root | {slot @name=input}{slot @name=toggle}
  {div @part=popup @role=listbox @popover=manual @id={datadom.slices.listboxId} |
   {cem:for-each @select=datadom.slices.options @as=option |

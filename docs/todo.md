@@ -228,8 +228,30 @@ for the current native work and the conditional diagnostic items on recurrence.
           independence and hard-pressure retirement. All four code-asset tests,
           24 uncached `cem_ql:test:native-generation` tests and changed-file
           ESLint pass. Production code and generated WASM are unchanged.
-      - [ ] Replace component-tag payload readers in choice-options, time-input,
-            tab-panels, workflow-panels and tree-view with explicit
+      - [x] Migrate shared choice-options and time-input to declaration-owned
+            retained-payload contracts.
+        - [x] Fixtures: renamed and namespaced item/group vocabularies, native
+              option fallback, malformed/mixed payloads, original child identity,
+              source-loaded worker/fallback controls and recovery.
+
+        Verification 2026-12-04: choice-select/editable-choice now consume the
+        shared flat/grouped retained-name classifier; time-input requires a flat
+        contract. Canonical select/autocomplete/timepicker, standalone form demo
+        and anonymous recovery declarations retain their original metadata.
+        Native option value fallback, explicit custom identities, disabled
+        inheritance, rich children/keys, selection, native owners and time bounds
+        remain intact; mixed vocabularies (including group children) are refused.
+        Behavior identities are choice-select v4, editable-choice v2 and
+        time-input v2. Missing/nonmatching contracts cannot fall back to component
+        tags. Passive SSR readiness remains outside this metadata profile.
+        All 38 focused unit tests and 62 browser stories pass: 17 reader/control
+        stories, 40 canonical component/metadata stories, four form/choice
+        recovery stories, and the five-sample source-loaded form demo. Uncached
+        typecheck, fresh runtime build/package verification, component
+        declarative/state-matrix/bundle/package checks and focused ESLint pass. No
+        component JavaScript, styles, theme tokens or timing budgets changed.
+      - [ ] Replace component-tag payload readers in tab-panels,
+            workflow-panels and tree-view with explicit
             generic retained-payload contracts; preserve grammar diagnostics,
             original source identity, native options, hierarchy and recovery.
 
