@@ -28,9 +28,8 @@ contract is the native input's `slot`.
 
 Source paths below are under
 [`packages/cem-elements/src/lib`](../packages/cem-elements/src/lib/).
-In the original 24-boundary inventory, twenty-two capability boundaries now use
-generic contracts. Two still depend on component payload tags: workflow-panels
-and tree-view. The native-list, choice/time and tab migrations below
+In the original 24-boundary inventory, twenty-three capability boundaries now use
+generic contracts. Only tree-view still depends on component payload tags. The native-list, choice/time, tab and workflow migrations below
 update the 2026-11-16 baseline.
 The choice-control DOM and row-height coupling is corrected in this change;
 the payload migrations remain open in [TODO](todo.md).
@@ -45,7 +44,7 @@ the payload migrations remain open in [TODO](todo.md).
 | [native-list](../packages/cem-elements/src/lib/native-list-capability.ts) | Native select/ul output; declaration-owned flat item vocabulary | **Payload coupling removed** (2026-12-04) |
 | [navigation-landmark](../packages/cem-elements/src/lib/navigation-landmark-capability.ts) | Direct native nav/link/button owners, content part and disabled semantics | Generic |
 | [tab-panels](../packages/cem-elements/src/lib/tab-panels-capability.ts) | Native buttons, list/panel parts; declaration-owned flat item vocabulary | **Payload coupling removed** (2026-12-04) |
-| [workflow-panels](../packages/cem-elements/src/lib/workflow-panels-capability.ts) | Native buttons, steps/panels parts; input accepts only `cem-step` | **Open payload coupling** |
+| [workflow-panels](../packages/cem-elements/src/lib/workflow-panels-capability.ts) | Native buttons, steps/panels parts; declaration-owned flat item vocabulary | **Payload coupling removed** (2026-12-04) |
 | [tree-view](../packages/cem-elements/src/lib/tree-view-capability.ts) | Native node buttons/tree roles; recursive input requires `cem-tree-item` | **Open payload coupling** |
 | [plaintext-editor](../packages/cem-elements/src/lib/plaintext-editor-capability.ts) | Native contenteditable textbox, Selection/Range, CSS Highlights and syntax roles | Generic |
 | [time-input](../packages/cem-elements/src/lib/time-input-capability.ts) | Native input/button slots and popover; declaration-owned flat item vocabulary | **Payload coupling removed** (2026-12-04) |
@@ -109,8 +108,8 @@ The completed checklist is in [TODO](todo.md).
 
 The original six-reader inventory comprised
 [choice-options](../packages/cem-elements/src/lib/choice-options.ts), time-input,
-native-list, tab-panels, workflow-panels and tree-view. The first four now use
-declaration metadata; migrate the remaining two without merely renaming their
+native-list, tab-panels, workflow-panels and tree-view. The first five now use
+declaration metadata; migrate the remaining tree reader without merely renaming their
 string literals. The
 [versioned retained-payload item/group contract](cem-retained-payload-contract.md)
 is now available before the first model normalization in source and compiled
@@ -171,7 +170,7 @@ The anonymous form/recovery fixtures retain original declaration headers.
 Renamed-vocabulary worker/fallback stories exercise canonical select, autocomplete
 and timepicker declarations, forged instance metadata and reconnects. Native
 form, keyboard, IME and recovery verification is recorded in `docs/todo.md`.
-After the tab migration below, remaining reader work is workflow-panels and tree-view; the passive
+After the tab and workflow migrations below, remaining reader work is tree-view; the passive
 SSR readiness limitation remains explicit in the retained-payload contract.
 
 
@@ -184,3 +183,15 @@ trimmed unique values, required labels, disabled presence, original panel
 children and stable IDs remain intact. Behavior identity is v2. Anonymous widget
 checkpoint/recovery fixtures copy the original declaration metadata. Verification
 and the remaining workflow/tree reader work are recorded in `docs/todo.md`.
+
+
+## Workflow reader migration — 2026-12-04
+
+The workflow reader now classifies direct retained names using a required flat
+contract. Canonical XHTML owns the `cem-step` aliases; renamed/namespaced steps
+need no component branch. Strict grammar, unique trimmed identities, labels,
+original children and all five workflow presence flags remain intact. Behavior
+identity is v2. Worker/fallback lifecycle checks include renamed steps; canonical
+stories retain linear, optional, invalid and editable progression checks. A
+checkpoint fixture confirms the existing unsupported-capture refusal without
+losing the panel draft. Tree-view is the remaining component-aware reader.

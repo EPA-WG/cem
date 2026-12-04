@@ -3,6 +3,7 @@ import type {
     CemProducedElementBehaviorContext,
     SerializedPayloadNode,
 } from './cem-elements.js';
+import { classifyRetainedPayloadElement, type CemRetainedPayloadContract } from './retained-payload-contract.js';
 
 export interface CemStepDetail {
     value: string;
@@ -73,6 +74,7 @@ export const CEM_WORKFLOW_PANELS_CAPABILITY: CemProducedElementBehavior = {
         instance.addEventListener('keydown', state.onKeyDown);
     },
     beforeRender(instance, context) {
+        if (context.payloadContract?.topology !== 'flat') throw new TypeError('cem.workflow_panels.payload_contract: expected a flat declaration-owned payload contract');
         const state = stateFor(instance);
         state.context = context;
         const active = instance.ownerDocument.activeElement;
@@ -80,7 +82,7 @@ export const CEM_WORKFLOW_PANELS_CAPABILITY: CemProducedElementBehavior = {
         const panels = instance.querySelector(':scope > [part~="root"] > [part~="panels"]');
         const focusedIndex = panel?.parentElement === panels && panels
             ? Array.from(panels.children).indexOf(panel) : -1;
-        synchronizeSteps(instance, state, context.snapshot().payload.nodes);
+        synchronizeSteps(instance, state, context.snapshot().payload.nodes, context.payloadContract);
         const selected = selectedIndex(instance, state);
         if (focusedIndex >= 0 && focusedIndex !== selected) {
             state.focusIndex = focusableIndex(instance, state, selected) ? selected : firstFocusableIndex(instance, state);
@@ -127,10 +129,11 @@ function synchronizeSteps(
     instance: HTMLElement,
     state: StepperState,
     nodes: readonly SerializedPayloadNode[],
+    contract: CemRetainedPayloadContract,
 ): void {
     const signature = JSON.stringify(nodes);
     if (signature !== state.payloadSignature) {
-        const normalized = normalizeSteps(nodes);
+        const normalized = normalizeSteps(nodes, contract);
         state.steps = normalized.steps;
         state.issue = normalized.issue;
         state.payloadSignature = signature;
@@ -146,16 +149,17 @@ function synchronizeSteps(
     }
 }
 
-function normalizeSteps(nodes: readonly SerializedPayloadNode[]): NormalizeStepsResult {
+export function normalizeSteps(nodes: readonly SerializedPayloadNode[], contract: CemRetainedPayloadContract | null): NormalizeStepsResult {
+    if (contract?.topology !== 'flat') throw new TypeError('cem.workflow_panels.payload_contract: expected a flat declaration-owned payload contract');
     const elements = nodes.filter(
         (node): node is Extract<SerializedPayloadNode, { kind: 'element' }> => node.kind === 'element',
     );
-    const unexpected = nodes.some((node) => node.kind !== 'comment' && (node.kind !== 'element' || node.tag !== 'cem-step'));
-    if (unexpected || elements.some((node) => node.tag !== 'cem-step')) {
-        return { steps: [], issue: 'Author only direct cem-step element children.' };
+    const unexpected = nodes.some((node) => node.kind !== 'comment' && (node.kind !== 'element' || classifyRetainedPayloadElement(contract, node)?.role !== 'item'));
+    if (unexpected) {
+        return { steps: [], issue: 'Author only direct declared step item children.' };
     }
     if (elements.length === 0) {
-        return { steps: [], issue: 'Author at least one direct cem-step.' };
+        return { steps: [], issue: 'Author at least one direct step item.' };
     }
 
     const steps: NormalizedStep[] = [];
@@ -164,10 +168,10 @@ function normalizeSteps(nodes: readonly SerializedPayloadNode[]): NormalizeSteps
         const value = node.attributes.value?.trim() ?? '';
         const label = node.attributes.label?.trim() ?? '';
         if (!value || !label) {
-            return { steps: [], issue: 'Every cem-step requires non-empty value and label attributes.' };
+            return { steps: [], issue: 'Every step item requires non-empty value and label attributes.' };
         }
         if (values.has(value)) {
-            return { steps: [], issue: `Duplicate cem-step value "${value}" is not allowed.` };
+            return { steps: [], issue: `Duplicate step value "${value}" is not allowed.` };
         }
         values.add(value);
         steps.push({

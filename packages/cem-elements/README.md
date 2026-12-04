@@ -1515,8 +1515,13 @@ only direct declared items, preserving their original panel children. Canonical
 `cem-tabs` declares unqualified and explicit XHTML `cem-tab` names; renamed
 items and semantic namespaces are supported. Nonempty values/labels, unique
 values and at least one enabled item remain required. Missing/non-flat metadata
-is refused; instance attributes cannot supply the vocabulary. Workflow still
-consumes direct `cem-step` payloads. Both retain stable panel relationships;
+is refused; instance attributes cannot supply the vocabulary. `workflow-panels`
+v2 likewise requires a flat declaration contract. Canonical `cem-stepper`
+declares unqualified and explicit XHTML `cem-step` items, with nonempty trimmed
+values/labels and unique values. Completed, editable, optional, invalid and
+disabled remain presence flags; linear progression rules are unchanged. Workflow
+checkpoint/resume remains unsupported and refuses capture. Both capabilities
+retain stable panel relationships;
 `tree-view` consumes recursive `cem-tree-item` payload. Selection/expansion and
 published event details keep their component contracts. `native-list` v2 normalizes
 direct items admitted by the declaration's flat

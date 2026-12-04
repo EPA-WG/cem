@@ -14,12 +14,12 @@ function key(owner: HTMLElement, value: string, modifiers: KeyboardEventInit = {
 export const PanelOwnershipAndLifecycle: Story = {
     render: () => document.createElement('section'),
     play: async ({ canvasElement }) => {
-        for (const fallback of [false, true]) for (const name of ['tabs', 'stepper', 'renamed-tabs']) {
+        for (const fallback of [false, true]) for (const name of ['tabs', 'stepper', 'renamed-tabs', 'renamed-stepper']) {
             const { runtime, scope, declare } = createCemStoryRuntime(canvasElement, fallback);
-            const tabs = name !== 'stepper';
-            const tag = `panel-owner-${crypto.randomUUID()}`, item = name === 'renamed-tabs' ? 'view-entry' : tabs ? 'cem-tab' : 'cem-step';
+            const tabs = name.endsWith('tabs');
+            const tag = `panel-owner-${crypto.randomUUID()}`, item = name.startsWith('renamed-') ? 'view-entry' : tabs ? 'cem-tab' : 'cem-step';
             let declaration = await cemComponentDeclarationSource(tabs ? 'cem-tabs' : 'cem-stepper');
-            if (name === 'renamed-tabs') declaration = declaration.replace(/payload-item="[^"]*"/, 'payload-item="view-entry"');
+            if (name.startsWith('renamed-')) declaration = declaration.replace(/payload-item="[^"]*"/, 'payload-item="view-entry"');
             const source = await declare(declaration, tag);
             const fixture = document.createElement('section'); fixture.innerHTML = `<button type="button">Outside</button><${tag} label="Views"><${item} value="one" label="One"><input aria-label="Retained" value="default"></${item}><${item} value="two" label="Two"><button type="button">Panel action</button></${item}><${item} value="three" label="Three" disabled="false"><p>Unavailable</p></${item}></${tag}>`;
             canvasElement.append(fixture);

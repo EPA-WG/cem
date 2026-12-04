@@ -1,10 +1,11 @@
 # Generic retained-payload item/group contract
 
 Status: implemented declaration-metadata foundation, `cem-retained-payload/1`.
-The `native-list`, `time-input` and `tab-panels` readers consume flat contracts; the shared
-choice reader consumes flat/grouped contracts for select and editable choice.
-Two component-aware readers listed in the
-[coupling audit](cem-capability-coupling-audit.md) remain separate migrations. This contract introduces no component JavaScript.
+The `native-list`, `time-input`, `tab-panels` and `workflow-panels` readers consume
+flat contracts; the shared choice reader consumes flat/grouped contracts for select and editable choice.
+The tree-view reader listed in the
+[coupling audit](cem-capability-coupling-audit.md) remains a separate migration.
+This contract introduces no component JavaScript.
 
 ## Authoring
 
@@ -172,3 +173,20 @@ label, and at least one item must be enabled. Presence of `disabled`, including
 `disabled="false"`, retains its existing meaning. Original children/keys remain
 panel projection inputs. Stable IDs, selection/focus, events and recovery retain
 their existing owners; this migration does not extend passive SSR readiness.
+
+## Workflow reader policy
+
+`workflow-panels` v2 requires flat declaration metadata. Canonical `cem-stepper`
+declares unqualified and explicit XHTML `cem-step` names; other declarations may
+choose their own retained names. Declared aliases may coexist, with unique
+trimmed values across all items. Only comments and direct declared items are
+accepted; an empty payload, wrappers, direct text, undeclared names, blank
+values/labels or duplicates invalidate the whole payload.
+
+Original panel children/keys and authored completed/editable/optional/invalid/
+disabled presence flags remain intact, including attributes whose text is
+`false`. All-disabled payloads remain valid. The reader does not infer step
+completion or validation from descendant controls. Existing linear progression,
+programmatic selection, keyboard, focus and reconnect rules are unchanged.
+Workflow checkpoint capture still refuses because it has no semantic recovery
+adapter; this migration neither adds that adapter nor extends passive SSR.

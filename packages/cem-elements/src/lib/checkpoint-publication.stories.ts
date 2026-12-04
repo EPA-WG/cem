@@ -45,6 +45,8 @@ import treeDeclaration from '../../../cem-components/src/components/cem-tree/cem
 // eslint-disable-next-line @nx/enforce-module-boundaries -- production declarative XHTML is fixture input, not a runtime dependency.
 import tabsDeclaration from '../../../cem-components/src/components/cem-tabs/cem-tabs.xhtml?raw';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- production declarative XHTML is fixture input, not a runtime dependency.
+import stepperDeclaration from '../../../cem-components/src/components/cem-stepper/cem-stepper.xhtml?raw';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- production declarative XHTML is fixture input, not a runtime dependency.
 import navDeclaration from '../../../cem-components/src/components/cem-nav/cem-nav.xhtml?raw';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- production declarative XHTML is fixture input, not a runtime dependency.
 import menuDeclaration from '../../../cem-components/src/components/cem-menu/cem-menu.xhtml?raw';
@@ -729,6 +731,28 @@ export const FormAssociatedChoiceState: Story = {
     },
 };
 
+
+export const WorkflowCheckpointRefusal: Story = {
+    render: () => '<section aria-label="Workflow checkpoint boundary"></section>',
+    play: async ({ canvasElement }) => {
+        await init(); const root = canvasElement.querySelector('section')!;
+        for (const fallback of [false, true]) {
+            const f = fixture(root, fallback);
+            try {
+                const workflow = await f.create(declarationTemplate(stepperDeclaration), 'cem-ml', root,
+                    '<cem-step value="one" label="One"><input aria-label="Draft" value="original"></cem-step><cem-step value="two" label="Two">Second</cem-step>',
+                    'workflow-panels', {}, stepperDeclaration);
+                await f.runtime.whenRenderSettled(workflow);
+                const input = workflow.querySelector('input')!;
+                input.value = 'Retained draft';
+                await expect(f.coordinator.capture()).rejects.toThrow('unavailable');
+                expect(input.value).toBe('Retained draft');
+                expect(workflow.querySelector('input')).toBe(input);
+                expect(f.runtime.diagnosticsFor(workflow)).toEqual([]);
+            } finally { f.dispose(); }
+        }
+    },
+};
 
 export const NonFormWidgetContracts: Story = {
     render: () => '<section aria-label="Non-form checkpoint interaction"></section>',

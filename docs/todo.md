@@ -269,9 +269,28 @@ for the current native work and the conditional diagnostic items on recurrence.
         one existing non-null assertion warning remains. Component styling,
         theme tokens, focus/selection policies and timing budgets are unchanged.
         Passive SSR readiness remains outside the payload-metadata profile.
-      - [ ] Replace component-tag payload readers in
-            workflow-panels and tree-view with explicit
-            generic retained-payload contracts; preserve grammar diagnostics,
+      - [x] Migrate workflow-panels to a declaration-owned flat payload contract.
+        - [x] Fixtures: renamed/namespaced steps, strict grammar, original panel
+              children, workflow presence flags, linear/optional/editable rules,
+              worker/fallback focus and reconnect behavior; preserve unsupported
+              workflow checkpoint refusal.
+
+        Verification 2026-12-04: workflow-panels v2 requires declaration-owned
+        flat metadata and classifies original retained steps by semantic name.
+        Canonical stepper declares implicit/explicit-XHTML item aliases. Strict
+        direct-item grammar, unique trimmed values/labels, original children/keys
+        and completed/editable/optional/invalid/disabled presence flags remain
+        intact; all-disabled payloads remain valid. All 27 focused unit tests,
+        12 canonical/navigation stories and the worker/fallback checkpoint-refusal
+        story pass. Renamed steps retain focus, edits and events across reconnect;
+        canonical stories cover linear, optional, invalid and editable rules.
+        Workflow has no semantic checkpoint adapter: capture still refuses and
+        retains the original panel draft. Uncached typecheck, fresh runtime build,
+        both package verifiers, component declarative/state-matrix/bundle checks
+        and focused ESLint pass. Styling, theme tokens, progression policy and
+        timing budgets are unchanged; passive SSR readiness remains excluded.
+      - [ ] Replace the component-tag payload reader in tree-view with an explicit
+            generic retained-payload contract; preserve grammar diagnostics,
             original source identity, native options, hierarchy and recovery.
 
         Audit checkpoint 2026-11-16: all 24 capability boundaries are reviewed in
