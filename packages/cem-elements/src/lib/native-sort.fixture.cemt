@@ -1,0 +1,18 @@
+{slice @name=sort | }
+{cem:variable @name=request @select=datadom.eventPayloads.sort.detail}
+{cem:variable @name=direction @select='datadom.slices.direction ?? request.direction ?? "none"'}
+{cem:variable @name=records @select='({id: "grace", name: "Grace"}, {id: "ada", name: "Ada"})'}
+{cem:variable @name=ordered @select='if direction == "none" { records }
+    else { seq:sorted(records, fn(row) => row.name, direction, "text") }'}
+{table |
+    {caption | People}
+    {thead | {tr |
+        {th @scope=col @aria-sort={if direction == "none" { null } else { direction }} |
+            {button @type=button @data-cem-sort-key=name @slice=sort @slice-event=cem-sort | Name}}
+        {th @scope=col | Note}}}
+    {tbody | {cem:for-each @select=ordered @as=row |
+        {tr @data-cem-render-key="{$row.id}" |
+            {th @scope=row | {$row.name}}
+            {td | {input @aria-label="Note for {$row.name}"}}}}}}
+{p @role=status |
+    {cem:if @test='direction != "none"' | Sorted by Name, {$direction}.}}

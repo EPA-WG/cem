@@ -2493,15 +2493,75 @@ export function prepareRetainedSsrPatchBaseline(
     };
     const authored = (name: string) => name !== DATA_CEM_RENDER_SCOPE_ATTR
         && name !== 'xmlns' && !name.startsWith('xmlns:');
-    const align = (current: ChildNode | null, end: Node | null, nodes: readonly RenderPlanNode[], live = true) => {
-        for (const node of nodes) {
+    const recordText = (node: ChildNode, id: string, value: string) => {
+        (node as ChildNode & { cemRenderNodeId?: string }).cemRenderNodeId = id;
+        renderedTextValues.set(node, value);
+    };
+    const alignText = (parent: Node, current: ChildNode | null, end: Node | null,
+        parts: ReadonlyArray<{ text: string; id: string }>): ChildNode | null => {
+        let next = current;
+        let matched = 0;
+        while (matched < parts.length && next !== end && next?.nodeType === 3
+            && next.nodeValue === parts[matched].text) {
+            next = next.nextSibling;
+            matched++;
+        }
+        if (matched === parts.length) {
+            writes.push(() => {
+                let text = current!;
+                for (const { id, text: value } of parts) {
+                    recordText(text, id, value);
+                    text = text.nextSibling!;
+                }
+            });
+            return next;
+        }
+
+        // Native SSR serializes adjacent text as one node and discards empty
+        // text. Verify that representation before staging patch identities.
+        const combined = parts.map(part => part.text).join('');
+        const merged = combined ? current : null;
+        if (combined && (!merged || merged === end || merged.nodeType !== 3 || merged.nodeValue !== combined)) throw refuse();
+        const following = merged ? merged.nextSibling : current;
+        writes.push(() => {
+            let remainder = merged as Text | null;
+            for (const { id, text } of parts) {
+                if (!text) {
+                    const empty = bounds.start.ownerDocument.createTextNode('');
+                    parent.insertBefore(empty, remainder ?? following);
+                    recordText(empty, id, text);
+                } else if (remainder) {
+                    const retained = remainder;
+                    remainder = retained.length > text.length ? retained.splitText(text.length) : null;
+                    recordText(retained, id, text);
+                }
+            }
+        });
+        return following;
+    };
+    const align = (parent: Node, current: ChildNode | null, end: Node | null, nodes: readonly RenderPlanNode[], live = true) => {
+        for (let index = 0; index < nodes.length; index += 1) {
+            const node = nodes[index];
+            if (node.kind === 'text') {
+                const parts = [];
+                let text: RenderPlanNode | undefined = node;
+                while (text?.kind === 'text') {
+                    const id = textNodePatchId(text);
+                    unique(id);
+                    parts.push({ id, text: text.text });
+                    text = nodes[++index];
+                }
+                index--;
+                current = alignText(parent, current, end, parts);
+                continue;
+            }
             if (!current || current === end) throw refuse();
-            if (node.kind === 'text' || node.kind === 'comment') {
-                if (current.nodeType !== (node.kind === 'text' ? 3 : 8) || current.nodeValue !== node.text) throw refuse();
-                const retained = current as ChildNode & { cemRenderNodeId?: string };
+            if (node.kind === 'comment') {
+                if (current.nodeType !== 8 || current.nodeValue !== node.text) throw refuse();
+                const retained = current;
                 const id = textNodePatchId(node);
                 unique(id);
-                writes.push(() => { retained.cemRenderNodeId = id; renderedTextValues.set(retained, node.text); });
+                writes.push(() => recordText(retained, id, node.text));
             } else {
                 const element = current as Element;
                 if (element.nodeType !== 1 || element.localName !== node.tag
@@ -2532,7 +2592,7 @@ export function prepareRetainedSsrPatchBaseline(
                     });
                     inputs = desired.children;
                 }
-                align(children.firstChild as ChildNode | null, null, inputs, live && !nested);
+                align(children, children.firstChild as ChildNode | null, null, inputs, live && !nested);
                 writes.push(() => {
                     mirrorRenderIdentity(element, node.renderNodeId, plan.instanceId);
                     renderedAttributeValues.set(element, attributes);
@@ -2553,7 +2613,7 @@ export function prepareRetainedSsrPatchBaseline(
     };
     const parent = bounds.start.parentNode;
     if (!parent || parent !== bounds.end.parentNode) throw refuse();
-    align(bounds.start.nextSibling, bounds.end, plan.nodes);
+    align(parent, bounds.start.nextSibling, bounds.end, plan.nodes);
     return { sliceBindings, commit: () => {
         for (const write of writes) write();
         renderedRangeOwners.set(bounds.start, { end: bounds.end, parent, owner: renderPlanOwnerKey(plan), rootIds: planRootIds(plan, {}) });

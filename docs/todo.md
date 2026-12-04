@@ -209,12 +209,14 @@ for the current native work and the conditional diagnostic items on recurrence.
           mapping. The inspector and sortable gallery use native header
           buttons. Direct and patch checks retain rows, edited inputs, focus
           and selection, and reject a stale sort patch. Chromium and Firefox
-          adopted the CLI-rendered compact table and exercised the native
-          sort cycle. Legacy sort-header compatibility passes.
-    - [ ] Align adjacent text during stateful SSR hydration. The compact
-          sortable template adopts in both browsers. Its indented equivalent
-          can produce multiple plan text nodes where SSR serialized one
-          merged whitespace node, so the current baseline refuses adoption.
+          adopted the CLI-rendered table and exercised the native sort
+          cycle. Legacy sort-header compatibility passes.
+    - [x] Align adjacent text during stateful SSR hydration. Validate merged
+          SSR text before restoring per-fragment patch identities. Chromium
+          and Firefox adopted the indented sortable template with the same
+          rows, edited input, focus and selection. The browser check verifies
+          native keyboard dispatch and that the latest sort request wins.
+          The patch check verifies that refusal leaves retained text intact.
     - [ ] Verify spoken table context, sort direction and result announcements
           on supported screen-reader hosts.
   - [ ] MW-06: review tab wrapping and panel tab stops against the retrieved tabs

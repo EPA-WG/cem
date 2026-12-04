@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect } from 'storybook/test';
-import { applyRenderPlanToRange, preparePatchFramesForRange, diffRenderPlansToPatchFrames,
-    renderPlanIdentity, type RenderPlan } from './projection.js';
+import { applyRenderPlanToRange, preparePatchFramesForRange, prepareRetainedSsrPatchBaseline, diffRenderPlansToPatchFrames,
+    renderPlanIdentity, type RenderPlan, type RenderPlanNode } from './projection.js';
 
 export default { title: 'CEM Elements/Prepared Patch Transactions', tags: ['test'] } satisfies Meta;
 type Story = StoryObj;
@@ -109,5 +109,52 @@ export const ScopeReplacementAdmission: Story = {
         expect(host.textContent).toBe('Before');
         expect(candidate.commit(revision).status).toBe('applied');
         expect(host.textContent).toBe('After');
+    },
+};
+
+export const AdoptSerializedTextRuns: Story = {
+    render: () => '<section></section>',
+    play: ({ canvasElement }) => {
+        const host = canvasElement.querySelector('section')!;
+        host.innerHTML = '<!--start--><p contenteditable="true">LeftRight</p><!--end-->tampered<!--stop-->';
+        const bounds = { start: host.firstChild!, end: host.lastChild! };
+        const paragraph = host.querySelector('p')!;
+        const retained = paragraph.firstChild!;
+        const parts = ['', 'Left', 'Right', ''].map((text, index): RenderPlanNode =>
+            ({ kind: 'text', text, renderNodeId: `fragment-${index}` }));
+        const nextPlan = (right: string, revision: string): RenderPlan => ({
+            ...plan(right, revision),
+            nodes: [
+                { kind: 'element', tag: 'p', namespace: null, attributes: [{ name: 'contenteditable', value: 'true' }],
+                    renderNodeId: 'paragraph', children: parts.map((part, index) => index === 2 ? { ...part, text: right } : part) },
+                { kind: 'comment', text: 'end', renderNodeId: 'separator' },
+                { kind: 'text', text: 'expected', renderNodeId: 'trailing-text' },
+            ],
+        });
+        const before = nextPlan('Right', '1');
+        const prepare = () => prepareRetainedSsrPatchBaseline(bounds,
+            diffRenderPlansToPatchFrames(null, before), renderPlanIdentity(before));
+        expect(prepare).toThrow('cem.ssr.resume_processing_range');
+        expect([...paragraph.childNodes]).toEqual([retained]);
+        expect(retained.nodeValue).toBe('LeftRight');
+
+        bounds.end.previousSibling!.nodeValue = 'expected';
+        const selection = document.getSelection()!;
+        paragraph.focus();
+        selection.setBaseAndExtent(retained, 7, retained, 2);
+        const candidate = prepare();
+        expect(paragraph.childNodes).toHaveLength(1);
+        candidate.commit();
+        expect([...paragraph.childNodes].map(node => node.nodeValue)).toEqual(['', 'Left', 'Right', '']);
+        expect(paragraph.childNodes[1]).toBe(retained);
+        expect(selection.toString()).toBe('ftRig');
+        expect(document.activeElement).toBe(paragraph);
+
+        const revised = nextPlan('Right!', '2');
+        const revision = renderPlanIdentity(revised);
+        const patch = preparePatchFramesForRange(bounds, diffRenderPlansToPatchFrames(before, revised), revision, document);
+        expect(patch.commit(revision).status).toBe('applied');
+        expect(host.querySelector('p')).toBe(paragraph);
+        expect(paragraph.textContent).toBe('LeftRight!');
     },
 };
