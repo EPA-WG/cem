@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+import { chromium, firefox } from 'playwright';
+import { measureTextReflow } from './text-reflow-measurement.mjs';
+
+// Evaluation evidence, not a conformance gate. Text-only enlargement is an explicit
+// computed-font stress test, not OS scaling, native browser zoom or deviceScaleFactor.
+const root = resolve(import.meta.dirname, '../..');
+const output = resolve(process.argv[2] ?? 'dist/reports/text-reflow');
+const available = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
+const browserFilter = process.argv.find(value => value.startsWith('--browser='))?.split('=')[1];
+const pointerFilter = process.argv.find(value => value.startsWith('--pointer='))?.split('=')[1];
+assert.ok(!browserFilter || ['chromium', 'firefox'].includes(browserFilter));
+assert.ok(!pointerFilter || ['fine', 'coarse'].includes(pointerFilter));
+const calibrationOnly = process.argv.includes('--calibration-only');
+const fixtures = calibrationOnly ? [] : process.argv[3]?.split(',') ?? available;
+assert.ok(fixtures.every(value => available.includes(value)));
+const representative = process.argv.includes('--representative');
+const themes = representative ? ['light'] : ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
+const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const server = createServer(async (request, response) => {
+    const file = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
+    if (!file.startsWith(root + '/')) { response.writeHead(403).end(); return; }
+    try { const data = await readFile(file); response.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }).end(data); }
+    catch { response.writeHead(404).end(); }
+});
+const reports = [];
+await mkdir(output, { recursive: true });
+try {
+    await new Promise(done => server.listen(0, '127.0.0.1', done));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    for (const [engineName, engine] of Object.entries({ chromium, firefox })) {
+        if (browserFilter && browserFilter !== engineName) continue;
+        const browser = await engine.launch();
+        try {
+            for (const hasTouch of representative ? [false] : [false, true]) {
+                if (pointerFilter && pointerFilter !== (hasTouch ? 'coarse' : 'fine')) continue;
+                const context = await browser.newContext({ hasTouch, viewport: { width: 1280, height: 900 } });
+                await context.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort());
+                const page = await context.newPage();
+                await page.setViewportSize({ width: 320, height: 900 });
+                await page.setContent('<!doctype html><style>body{margin:0}</style><cem-gallery-page><div part="content"><div style="width:400px">Wide</div><div style="width:40px;height:12px;white-space:nowrap;overflow:hidden">Clipped words need space</div><div style="width:50px;overflow:auto"><span style="display:block;width:120px">Scrollable</span></div><button>Control</button></div></cem-gallery-page>');
+                const deliberate = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });
+                assert.ok(deliberate.pageWidth > deliberate.viewport);
+                assert.ok(deliberate.edgeOwnerCount > 0 && deliberate.clippedTextCount > 0);
+                assert.equal(deliberate.scrollRegions.length, 1);
+                await page.evaluate(() => {
+                    const button = document.createElement('button'); button.textContent = 'Control';
+                    document.querySelector('[part=content]').replaceChildren(button);
+                });
+                const clean = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });
+                assert.equal(clean.pageWidth, clean.viewport); assert.equal(clean.clippedTextCount, 0); assert.equal(clean.edgeOwnerCount, 0);
+                assert.equal(clean.visibleControls, 1);
+                await page.setViewportSize({ width: 1280, height: 900 });
+                console.error(`${engineName} ${hasTouch ? 'coarse' : 'fine'}: measurement calibration passed`);
+                for (const fixture of fixtures) {
+                    const errors = [], onError = error => errors.push(error.message);
+                    page.on('pageerror', onError);
+                    await page.goto(`${origin}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
+                    await page.locator('cem-gallery-page > [part=content] button').first().waitFor();
+                    await page.waitForLoadState('networkidle');
+                    await page.locator('cem-gallery-page').evaluate(async node => {
+                        node.setAttribute('data-cem-density', 'normal');
+                        await window.cemPlaygroundRuntime.whenRenderSettled(node);
+                    });
+                    await page.evaluate(async () => {
+                        for (let round = 0; round < 3; round++) {
+                            await Promise.all([...document.querySelectorAll('template[data-cem-island="instance"]')].map(node => window.cemPlaygroundRuntime.whenRenderSettled(node.parentElement)));
+                            await new Promise(done => setTimeout(done, 100));
+                        }
+                        await document.fonts.ready;
+                    });
+                    if (fixture.endsWith('-open')) {
+                        const demo = page.locator('cem-demo-element[legend="Open submenu selection"] [slot=demo]');
+                        await demo.getByRole('menuitem', { name: 'File', exact: true }).click();
+                        await demo.getByRole('menuitem', { name: 'More', exact: true }).click();
+                        await demo.getByRole('menuitem', { name: 'Deep command', exact: true }).waitFor();
+                    }
+                    for (const theme of themes) for (const colorScheme of theme === 'native' ? ['light', 'dark'] : [theme.includes('dark') ? 'dark' : 'light']) {
+                        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+                        for (const density of ['normal', 'compact', 'super-compact']) {
+                            await page.locator('cem-gallery-page > [part=content]').evaluate((node, values) => {
+                                node.setAttribute('data-theme', `cem-theme-${values.theme}`); node.dataset.cemDensity = values.density;
+                            }, { theme, density });
+                            for (const mode of ['baseline', 'spacing', 'text200', 'reflow320']) {
+                                await page.setViewportSize({ width: mode === 'reflow320' ? 320 : 1280, height: 900 });
+                                await page.evaluate(() => { window.scrollTo(0, 0); });
+                                await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+                                await page.evaluate(mode => {
+                                    if (mode === 'spacing') {
+                                        const style = document.createElement('style');
+                                        style.textContent = '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-block-end: 2em !important; }';
+                                        document.head.append(style); window.reflowProbeRestore = () => style.remove();
+                                    } else if (mode === 'text200') {
+                                        // Snapshot all sizes before mutation, avoiding compounded inheritance.
+                                        const entries = [...document.body.querySelectorAll('*')].filter(node => node instanceof HTMLElement && node.checkVisibility({ checkVisibilityCSS: true }))
+                                            .map(node => ({ node, style: node.getAttribute('style'), font: parseFloat(getComputedStyle(node).fontSize) }));
+                                        for (const { node, font } of entries) node.style.setProperty('font-size', `${font * 2}px`, 'important');
+                                        window.reflowProbeFonts = entries;
+                                        window.reflowProbeRestore = () => {
+                                            for (const { node, style } of entries) { if (style === null) node.removeAttribute('style'); else node.setAttribute('style', style); }
+                                            delete window.reflowProbeFonts;
+                                        };
+                                    }
+                                }, mode);
+                                await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+                                const observed = await page.evaluate(measureTextReflow, { mode, fixture });
+                                assert.equal(observed.viewport, mode === 'reflow320' ? 320 : 1280);
+                                assert.equal(observed.media[hasTouch ? 'coarse' : 'fine'], true);
+                                assert.ok(observed.visibleControls > 0);
+                                if (mode === 'text200') { assert.ok(observed.fontChecks > 0); assert.equal(observed.fontMismatches, 0, 'every snapshotted font must double'); }
+                                if (mode === 'spacing') {
+                                    const s = observed.spacingSample;
+                                    assert.ok(s.lineHeight >= s.fontSize * 1.5 - .05 && s.letterSpacing >= s.fontSize * .12 - .05 && s.wordSpacing >= s.fontSize * .16 - .05 && s.paragraphAfter >= s.fontSize * 2 - .05);
+                                }
+                                reports.push({ browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, mode, ...observed });
+                                if (theme === 'light' && !hasTouch && density === 'super-compact' && mode !== 'baseline') {
+                                    await page.screenshot({ path: resolve(output, `${engineName}-${fixture}-${mode}.png`) });
+                                }
+                                if (representative && mode === 'reflow320') {
+                                    for (const legend of new Set(observed.clippedText.filter(row => row.category !== 'source/code').map(row => row.legend).filter(Boolean))) {
+                                        await page.locator(`cem-demo-element[legend=${JSON.stringify(legend)}]`).scrollIntoViewIfNeeded();
+                                        await page.screenshot({ path: resolve(output, `${engineName}-${fixture}-${density}-${legend.replaceAll(' ', '-')}.png`) });
+                                    }
+                                }
+                                await page.evaluate(() => { window.reflowProbeRestore?.(); delete window.reflowProbeRestore; });
+                            }
+                        }
+                    }
+                    assert.deepEqual(errors, [], `${fixture}: page errors`);
+                    page.off('pageerror', onError);
+                    await writeFile(resolve(output, 'observations.partial.json'), JSON.stringify(reports, null, 2) + '\n');
+                    console.error(`${engineName} ${hasTouch ? 'coarse' : 'fine'} ${fixture}: measured`);
+                }
+                await context.close();
+            }
+        } finally { await browser.close(); }
+    }
+    await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
+    const summary = reports.map(({ edgeOwners, clippedText, scrollRegions, ...row }) => ({ ...row, scrollRegionCount: scrollRegions.length }));
+    await writeFile(resolve(output, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
+    console.log(`Measured ${reports.length} conditions; evidence: ${output}`);
+} finally { await new Promise(done => server.close(done)); }

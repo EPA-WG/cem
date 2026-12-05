@@ -606,6 +606,26 @@ for the current native work and the conditional diagnostic items on recurrence.
         `dist/reports/target-composition-2026-12-04/`.
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow
       across themes/densities.
+      - [x] Add a reproducible rendered reflow/text-stress probe, distinguish shell,
+        demo and scroll-region findings, and record verified failures and decisions.
+      - [x] Repair long diagnostic identifiers clipped in shared demo descriptions
+        and status at 320px; rerun the theme/density matrix after the wrapping fix.
+      - [x] Repair the offline demo-document fixture’s missing SSR adoption blob
+        dependency and rerun the existing demo stories.
+      - [x] Calibrate the measurement helper against deliberate page overflow,
+        clipped text, local scrolling and a clean control fixture.
+        [Evaluation](../packages/cem-components/docs/text-reflow-evaluation.md):
+        1,680 Chromium/Firefox conditions, six themes (Native in both system
+        schemes), three densities and fine/coarse pointers. All captured fonts
+        doubled as intended; shared demo prose clipping is repaired. Super-compact
+        control sizing and canonical density tokens are unchanged.
+      - [ ] Diagnose the 28 normal-density icon-button 200% text conditions with
+        28–30px document overflow; source-scroller candidates alone do not explain it.
+      - [ ] Compare loaded and unavailable icon fonts at 320px; resolve eight
+        clipped link-text candidates per normal-density icon-button condition
+        without changing density floors or silently changing icon fallback policy.
+      - [ ] Verify stressed activation/editing, native browser resize/zoom and
+        remaining component playgrounds; geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
 

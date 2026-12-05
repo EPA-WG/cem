@@ -19,16 +19,21 @@ import wasmLoaderSource from '../../cem-ml-npm/dist/wasm/browser/cem_ml.js?raw';
 import wasmBinaryUrl from '../../cem-ml-npm/dist/wasm/browser/cem_ml_bg.wasm?url';
 import builtElementSource from '../dist/cem-demo-element.js?raw';
 import builtRuntimeSource from '../dist/cem-ml-runtime.js?raw';
+import builtAdoptSource from '../dist/ssr/adopt.js?raw';
 import builtHighlightSource from '../dist/source-highlight.js?raw';
 import { CemDemoElement } from './cem-demo-element.js';
 
 const wasmLoaderUrl = moduleBlobUrl(wasmLoaderSource);
 const highlightModuleUrl = moduleBlobUrl(builtHighlightSource);
 const runtimeModuleUrl = moduleBlobUrl(builtRuntimeSource);
+const adoptModuleUrl = moduleBlobUrl(
+    builtAdoptSource.replaceAll("'../cem-ml-runtime.js'", JSON.stringify(runtimeModuleUrl))
+);
 const elementModuleUrl = moduleBlobUrl(
     builtElementSource
         .replaceAll("'./cem-ml-runtime.js'", JSON.stringify(runtimeModuleUrl))
         .replaceAll("'./source-highlight.js'", JSON.stringify(highlightModuleUrl))
+        .replaceAll("'./ssr/adopt.js'", JSON.stringify(adoptModuleUrl))
 );
 const fetchedHtmlUrl = new URL('../demo/fetched.fixture', import.meta.url).href;
 

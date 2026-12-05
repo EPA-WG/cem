@@ -1,0 +1,140 @@
+# Text spacing, text enlargement and reflow evaluation
+
+Date: 2026-12-04. MW-10 follow-up to the
+[target and spacing evaluation](target-spacing-evaluation.md).
+
+This is rendered geometric evidence for the bundle and three attribute galleries,
+including a separately opened nested-menu state. It does not close accessibility
+acceptance for every component, interaction or browser. The shared demo prose wrapping repair below changes no component control styles,
+canonical tokens or super-compact sizing policy.
+
+## Reproduction and scope
+
+With the existing theme, runtime, component and playground artifacts built:
+
+```sh
+node tools/cem-components/text-reflow-probes.mjs dist/reports/text-reflow
+```
+
+An optional second argument selects comma-separated fixture names:
+`cem-bundle`, `cem-action-gallery`, `cem-icon-button-gallery`,
+`cem-menu-item-gallery`, `cem-menu-item-gallery-open`. For shorter independent
+runs, give each fixture its own output directory. `--calibration-only` in that
+position runs just the deliberate failure/clean-control checks. Optional
+`--browser=chromium|firefox` and `--pointer=fine|coarse` split long runs into
+independent contexts. `--representative` selects Light/fine across all densities
+and both browsers for category triage; it is not the full matrix.
+
+The probe uses Chromium and Firefox, emulated fine and coarse pointers, normal,
+compact and super-compact densities, and Light, Dark, Contrast Light, Contrast
+Dark, Presentation and Native themes. Native runs under both system schemes.
+Theme and density apply to the gallery content; authored theme comparison rows
+retain their explicit theme. The outer page chrome retains its normal profile.
+External requests are blocked, so remote icon-font loading is not covered.
+
+Four independent conditions run for each configuration:
+
+| Condition | Setup |
+| --- | --- |
+| Baseline | 1280 CSS pixels wide, original text styles. |
+| Text spacing | 1280px; line height 1.5, paragraph end spacing 2em, letter spacing .12em and word spacing .16em, overriding only those four properties. |
+| Text 200% | 1280px; snapshot computed font sizes before mutation, then double each visible HTML element's font size without compounding inherited enlargement. Restore exact original inline styles afterward. |
+| Reflow | 320 CSS pixels wide, original text styles. |
+
+The spacing values follow [WCAG text spacing](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html).
+The enlargement is a **synthetic text-only stress test**, not native browser zoom,
+OS text scaling or device pixel ratio. [Resize Text](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html)
+also requires preserved content and functionality; geometric results alone do
+not establish that. The 320px width tests the vertical-content width in
+[Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html). Conditions are
+separate; combined spacing/enlargement/narrow-width stress is not measured here.
+
+## Measurement validation
+
+Before application measurements, each browser/pointer context must detect a
+constructed 400px-wide region in a 320px viewport, clipped text in a fixed hidden
+overflow box, and a local horizontal scroll container. Replacing those regions
+with a clean native button must clear the overflow/clipping findings and retain
+one visible control. All four calibration contexts passed.
+
+Every application condition asserts its viewport and pointer media, a nonempty
+visible control set and absence of page errors. Spacing checks verify the four
+computed properties on a content paragraph. Enlargement checks verify that every
+snapshotted font actually doubled, including connection to the document.
+
+The report separates document overflow, smallest off-viewport element owners,
+text rectangles outside hidden/clip ancestors, and local horizontal scrollers.
+Candidates include the sample legend and source/code, example or documentation
+category for contextual review. A scroller is not automatically content loss or
+an approved exception. Text inside a scrollable child of a clipping ancestor
+can also need manual review. Reports checkpoint after each fixture/context;
+`observations.partial.json` is incomplete evidence until the run finishes.
+
+## Results
+
+The completed bundle/action/menu runs cover 1,344 conditions. The repaired
+icon-button matrix adds 336 conditions (84 per browser/pointer context), for
+**1,680 conditions** total. Browser versions are Chromium 148.0.7778.96 and
+Firefox 150.0.2. There are **28 document-overflow conditions**, all icon-button normal-density
+200% text tests: page width is 1,310px in Chromium and 1,308px in Firefox against
+a 1,280px viewport, across both pointers and all seven theme/system combinations.
+The same overflow is present in the pre-fix representative run. Its layout owner
+still needs diagnosis; the minimal edge-owner sample contains source-code
+scrollers and does not itself explain document width. The other 1,652 conditions
+have no document-level horizontal overflow.
+The bundle has no off-viewport owners, clipped-text candidates or local horizontal
+scrollers in any of its 336 conditions.
+
+A further 96-condition Light/fine gallery triage records category counts before
+truncating detail samples (up to 60 per category), so source highlighting cannot
+hide demo or documentation findings. Its findings distinguish:
+
+| Finding | Disposition |
+| --- | --- |
+| Source-code text outside the demo wrapper | The source `pre` has local horizontal scrolling inside the wrapper's hidden overflow. These are candidates, not evidence of irretrievable text. Source editing/keyboard scroll acceptance remains separate. |
+| Action “Intent and bend” comparison at 320px | Its existing `.matrix` scrolls horizontally; 12 text candidates in the representative densities are inside that region. Retain the two-dimensional comparison and verify keyboard scrolling separately. |
+| Open menu: New, More, Deep command | The scanner walks DOM clipping ancestors, but these menus render in top-layer popovers. The three candidates also appear at baseline and do not establish clipping by the demo wrapper; top-layer painting needs contextual review. |
+| Icon-button diagnostic and “Command buttons” description | Confirmed unbroken identifiers exceed the narrow prose width. Shared demo description/status styles now use `overflow-wrap: anywhere`. The repaired icon-button matrix has zero documentation clipping candidates. Source whitespace and control geometry are unchanged. |
+| Icon-button links at 320px, normal density, remote fonts unavailable | Eight text candidates remain in Icon links, Navigation links and Disabled links, with no local example scroller. Long fallback ligature names such as `shopping_cart` and `arrow_downward` accompany displaced labels. This remains an unresolved narrow-layout failure; page-width containment alone is not a pass. |
+
+The missing-font finding needs comparison with successfully loaded icon fonts and an
+explicit missing-font behavior assessment before selecting an icon/layout repair.
+The contract currently makes font loading caller-owned; this evaluation does not
+silently replace ligatures or alter density floors. Compact and super-compact
+icon-button observations do not show those example-text candidates in this run.
+No new density policy decision was made.
+
+Evidence directories under `dist/reports/` (generated, not committed):
+`text-reflow-bundle-2026-12-04`, `text-reflow-action-2026-12-04`,
+`text-reflow-menu-2026-12-04`, `text-reflow-menu-open-2026-12-04`,
+`text-reflow-icon-fixed-{chromium,firefox}-{fine,coarse}-2026-12-04`, and
+`text-reflow-triage-2026-12-04`. The subsequent
+`text-reflow-icon-inspection-2026-12-04` spot check includes narrow screenshots
+confirming clipped unavailable-font link content; the aggregate counts are in
+`text-reflow-results-2026-12-04.json`. The interrupted combined-gallery run and stopped
+pre-fix icon run are not counted as completed matrix evidence.
+
+The targeted demo build and lint pass (lint reports four warnings, no errors).
+All **22 existing demo stories pass** after
+repairing the offline-document fixture's blob dependency graph: the generated
+SSR adoption module is now embedded and points to the same runtime blob as the
+main element. Before that repair, Offline Demo Documents timed out twice while
+the other 21 stories passed; it could not resolve the new relative SSR import
+from a blob URL. This is a fixture-delivery correction, not production behavior.
+
+## Acceptance limits and next work
+
+The scanner follows DOM ancestors rather than top-layer clipping rules. It does
+not detect sibling overlap, occlusion, clip paths, pseudo-element
+text, text inside native input internals or the usefulness of an ellipsis/full-text
+alternative. Viewport screenshots are spot checks, not full-page reading checks.
+Menus are opened before stress; the matrix does not exercise every control after
+each override or prove focus and activation remain usable. Emulated pointers do
+not establish physical touch behavior.
+
+First diagnose the 200% document overflow and resolve the recorded missing-font narrow-link failure. Then verify stressed keyboard/activation and field editing, native browser text
+resize/zoom and intermediate enlargement levels, and the remaining component
+playgrounds beyond this bundle/gallery sample. Follow with MW-11 supported-host
+WebKit, physical keyboard/touch and the remaining NVDA/VoiceOver acceptance.
+Retain the explicit super-compact zero-floor policy while evaluating these cases;
+content may grow to accommodate larger text without imposing a new target floor.

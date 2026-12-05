@@ -594,6 +594,10 @@ cem-demo-element > [slot="description"] {
     margin: 0;
     background: var(--cem-demo-heading);
 }
+cem-demo-element > [slot="description"],
+cem-demo-element > [slot="status"] {
+    overflow-wrap: anywhere;
+}
 cem-demo-element > [slot="legend"] > h3 {
     margin: 0;
     padding: 0.75rem 1rem 0.35rem;
