@@ -52,7 +52,7 @@ The unchanged native runner also verifies the super-compact zero coupling floor
 and compares control dimensions after zoom reset with the original baseline.
 No component, theme token, or production runtime changes are part of this work.
 
-## Results
+## Initial results (before popup repair)
 
 The Light/compact Chromium reproduction at 400% focuses **Deep command** at
 `y=350.47..378.47` in a `320 × 228` CSS-pixel viewport. It remains there after
@@ -99,10 +99,60 @@ The Chromium report directory also contains the seven failures and first native
 window failure capture. The separate Light reproduction adds the delayed popup
 bounds and inline styles. Pilots are excluded from the 420-condition total.
 
+## Shared popup repair
+
+Two shared fallback issues combined in the nested menu. Releasing a failed
+CSS-anchor attempt restored the native popover's original margin/insets. It also
+removed the child's private anchor-area variables, allowing its parent menu's
+`--_cem-surface-area` and `--_cem-surface-tries` values to inherit. The child then
+combined pixel coordinates with an inherited CSS anchor layout. Reapplying only
+margin/inset normalization did not clear the seven Chromium failures.
+
+The shared pixel-geometry preparation now sets the private area/tries to `none`
+and claims `margin: 0`, `right: auto` and `bottom: auto` before pixel positioning.
+It is used by popup fallback, surface-lease fallback and frozen CSS-anchor
+surfaces. CSS anchoring remains preferred where it fits. Component styles,
+tokens and super-compact sizing are unchanged; release restores authored styles.
+
+`PopupFallbackRestoresPixelGeometryAfterAnchorRelease` reproduces the coordinate
+mismatch before the repair and passes afterward. It uses an inherited parent
+anchor policy without authored popover margin/inset resets, then checks repeated
+pixel fits, switching back to CSS anchoring and back to pixels, original-style
+restoration, and preservation of an author margin mutation. All ten geometry
+stories pass. The package build and focused lint of all three changed TypeScript
+files pass (one existing non-null-assertion warning).
+
+The final six-file surface/menu selection has 39 passing stories and one
+pre-existing lifecycle failure:
+`Nested Native Exit Before Ancestor Disposal` calls `NativeSurface.disconnect`
+before `focusChanges` is initialized. Running the surface-body stories against
+the original popup implementation reproduces the same failure (six pass, one
+fails). Package lint also reports 26 errors in unchanged files (932 warnings),
+including demo module boundaries, application-resource issues and test stubs.
+These unrelated checks are not presented as green.
+
+The final rebuilt-runtime rerun passes **105/105 native enlarged-menu
+conditions**: Chromium page zoom 42, Firefox page zoom 42, Firefox text-only 21.
+It covers all six themes (Native light/dark) and all three densities at 200% and
+400% page zoom or 200% text-only zoom. All seven formerly failing Chromium
+compact/400% configurations pass. All 525 menu focus observations are fully inside
+the viewport, all 35 super-compact conditions retain the zero floor, and all 21
+super-compact reset comparisons match baseline dimensions. No document horizontal
+overflow or page error was recorded; all three runners exit 0.
+
+Evidence:
+
+- `dist/reports/popup-repair-final-chromium-page-2026-12-05/observations.json`
+- `dist/reports/popup-repair-final-firefox-page-2026-12-05/observations.json`
+- `dist/reports/popup-repair-final-firefox-text-2026-12-05/observations.json`
+- `dist/reports/popup-repair-summary-2026-12-05.json`
+
+This rerun covers menus; it does not repeat the initial field/button matrix or
+remove its recorded partial native scrolling observations.
+
 ## Remaining acceptance
 
-Resolve any reproduced offscreen nested-menu focus before treating stressed
-interaction acceptance as complete. Then expand beyond these four fixtures to
+Expand beyond these four fixtures to
 the remaining component playgrounds, including validation and additional input
 and composite patterns. IME, screen readers, physical keyboards/touch, OS text
 scaling and WebKit on a supported host remain outside this run. Geometry and

@@ -142,4 +142,4 @@ appearance, pixel contrast, operating-system text scaling or spoken output.
 
 The [enlarged-text keyboard/editing follow-up](enlarged-interaction-evaluation.md)
 adds real keyboard operation checks to this calibrated runner. Its functional
-results and open menu-focus finding are separate from the geometry results above.
+results and subsequent shared popup repair are separate from the geometry results above.

@@ -236,6 +236,14 @@ export function clearCssSurfaceAnchor(panel: HTMLElement): void {
     restoreGeometryPlacement(panel);
 }
 
+/** Pixel placement must not inherit a containing surface's anchor-area policy. */
+export function preparePixelSurfaceGeometry(panel: HTMLElement): void {
+    writeGeometryStyle(panel, '--_cem-surface-area', 'none');
+    writeGeometryStyle(panel, '--_cem-surface-tries', 'none');
+    writeGeometryStyle(panel, 'margin', '0');
+    writeGeometryStyle(panel, 'right', 'auto'); writeGeometryStyle(panel, 'bottom', 'auto');
+}
+
 export function rememberCssSurfaceAnchor(panel: HTMLElement, point: { left: number; top: number; placement: string }): void {
     const binding = state.anchorBindings.get(panel);
     if (binding) binding.point = point;
@@ -246,8 +254,7 @@ export function freezeCssSurfaceAnchor(panel: HTMLElement): void {
     if (!point) return;
     clearCssSurfaceAnchor(panel);
     writeGeometryStyle(panel, '--_cem-surface-position-mode', 'fixed');
-    writeGeometryStyle(panel, 'position', 'fixed'); writeGeometryStyle(panel, 'margin', '0');
-    writeGeometryStyle(panel, 'right', 'auto'); writeGeometryStyle(panel, 'bottom', 'auto');
+    writeGeometryStyle(panel, 'position', 'fixed'); preparePixelSurfaceGeometry(panel);
     writeGeometryStyle(panel, 'left', `${point.left}px`); writeGeometryStyle(panel, 'top', `${point.top}px`);
     writeGeometryPlacement(panel, point.placement);
 }

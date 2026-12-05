@@ -253,3 +253,42 @@ export const NativeEdgeFallbackSettlesAndKeepsAuthorMutations: Story = {
         } finally { releasePopupGeometry(panel); release(); if (panel.matches(':popover-open')) panel.hidePopover(); }
     },
 };
+
+
+export const PopupFallbackRestoresPixelGeometryAfterAnchorRelease: Story = {
+    // No authored inset/margin reset: the native popover defaults must be owned
+    // by the geometry controller, including after a CSS-anchor attempt fails.
+    render: () => `<section style="--_cem-surface-area:bottom span-right;--_cem-surface-tries:top span-right"><button style="position:fixed;left:0;top:0;width:80px;height:40px">Invoker</button><div popover="manual" style="${cssAnchorPolicy.replace(';inset:auto;margin:0', '')};width:100px;height:50px">Panel</div></section>`,
+    play: async ({ canvasElement }) => {
+        const host = required(canvasElement, 'section'), trigger = required(host, 'button'), panel = required(host, '[popover]');
+        const original = panel.style.cssText;
+        expect(preparePopupGeometry(trigger, panel, host)).toBe(true);
+        panel.showPopover();
+        try {
+            for (const left of ['0px', '120px', '0px']) {
+                trigger.style.left = left;
+                for (let pass = 0; pass < 3; pass++) {
+                    expect(positionPopup(trigger, panel, false, host)).toBe(true); await frames();
+                    const box = panel.getBoundingClientRect();
+                    expect(box.left).toBeGreaterThanOrEqual(3);
+                    expect(box.right).toBeLessThanOrEqual(innerWidth - 3);
+                    expect(box.bottom).toBeLessThanOrEqual(innerHeight - 3);
+                    if (left === '0px') {
+                        expect(panel.style.getPropertyValue('position-anchor')).toBe('');
+                        expect(Math.abs(box.left - parseFloat(panel.style.left))).toBeLessThan(1);
+                        expect(Math.abs(box.top - parseFloat(panel.style.top))).toBeLessThan(1);
+                    } else expect(panel.style.getPropertyValue('position-anchor')).toMatch(/^--cem-surface-/);
+                }
+            }
+            releasePopupGeometry(panel);
+            expect(panel.style.cssText).toBe(original);
+            expect(preparePopupGeometry(trigger, panel, host)).toBe(true);
+            expect(positionPopup(trigger, panel, false, host)).toBe(true);
+            panel.style.setProperty('margin-left', '13px', 'important');
+            releasePopupGeometry(panel);
+            expect(panel.style.marginLeft).toBe('13px');
+            expect(panel.style.getPropertyPriority('margin-left')).toBe('important');
+            expect(panel.style.top).toBe(''); expect(panel.style.right).toBe('');
+        } finally { releasePopupGeometry(panel); panel.hidePopover(); }
+    },
+};

@@ -658,10 +658,19 @@ for the current native work and the conditional diagnostic items on recurrence.
         Chromium compact/400% menu failures. Both Firefox modes pass; all 84
         super-compact reset comparisons match. Partial native focus scrolling is
         recorded separately. Component and density tokens are unchanged.
-      - [ ] Diagnose and repair offscreen nested-menu focus at enlarged page zoom;
-        reproduce File → More → Deep command at Chromium 400%, Light/compact,
-        inspect shared CSS-anchor-to-pixel popup fallback, and repeat the matrix.
-      - [ ] Verify stressed activation/editing and remaining component playgrounds;
+      - [x] Add a shared-popup regression for CSS-anchor fallback to native popover defaults, repeated fitting and author-style restoration.
+      - [x] Diagnose and repair offscreen nested-menu focus at enlarged page zoom.
+        Shared pixel placement now disables inherited anchor-area/try variables
+        and reapplies margin/opposing-inset normalization after anchor release.
+        All 105 menu conditions pass, including the seven former failures; 525
+        focus observations are fully visible and 21 super-compact resets match.
+        Ten geometry stories pass. The broader 40-story selection has 39 passes
+        and one baseline lifecycle failure; package lint has 26 errors in unchanged
+        files, while changed-file lint passes (one existing warning).
+      - [ ] Repair the pre-existing native-surface constructor/disconnect ordering
+        failure in `Nested Native Exit Before Ancestor Disposal`; the popup-repair
+        verification reproduces it against the original controller code too.
+      - [ ] Extend stressed activation/editing to remaining component playgrounds;
         geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

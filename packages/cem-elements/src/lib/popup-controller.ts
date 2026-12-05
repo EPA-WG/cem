@@ -3,7 +3,7 @@ import { interactionReference, reportInteractionReference } from './interaction-
 import { snapshotGeometryRect, type CemInvocationGeometry } from './surface-invocation.js';
 import { surfaceAnchorOptions, surfacePosition, validSurfacePlacement } from './surface-position.js';
 import { checkpointSurfaceGeometryCurrent, claimSurfaceGeometry, ownsSurfaceGeometry, releaseSurfaceGeometryClaim, releaseSurfaceGeometry,
-    bindCssSurfaceAnchor, clearCssSurfaceAnchor, rememberCssSurfaceAnchor, freezeCssSurfaceAnchor, writeGeometryStyle, restoreGeometryStyle, writeGeometryPlacement, watchSurfaceGeometry, observePopupGeometry, queueSurfaceGeometry } from './surface-geometry.js';
+    bindCssSurfaceAnchor, clearCssSurfaceAnchor, preparePixelSurfaceGeometry, rememberCssSurfaceAnchor, freezeCssSurfaceAnchor, writeGeometryStyle, restoreGeometryStyle, writeGeometryPlacement, watchSurfaceGeometry, observePopupGeometry, queueSurfaceGeometry } from './surface-geometry.js';
 export { observePopupGeometry } from './surface-geometry.js';
 
 function popupGeometryInputs(trigger: HTMLElement, panel: HTMLElement, host?: HTMLElement, boundaryHost = host) {
@@ -117,6 +117,10 @@ export function positionPopup(trigger: HTMLElement, panel: HTMLElement, column =
         if (host) popupGeometrySnapshots.set(panel, { host, boundaryHost, trigger, column, anchor, boundary, signature: popupGeometrySignature(trigger, panel, inputs) });
         return true;
     }
+    // Releasing an unsuccessful CSS anchor also restores its inset/margin
+    // claims. Reapply pixel-placement normalization before measuring; native
+    // popover centering must not offset the solver's coordinates.
+    preparePixelSurfaceGeometry(panel);
     const rect = panel.getBoundingClientRect();
     const anchorStyle = getComputedStyle(anchor);
     const { left, top } = /^(vertical|sideways)/.test(anchorStyle.writingMode)
@@ -194,7 +198,7 @@ function fitSurface(host: HTMLElement, panel: HTMLElement, trigger: HTMLElement 
     } else { restoreGeometryStyle(panel, 'min-width'); restoreGeometryStyle(panel, 'min-height'); }
     if (tryCssAnchor(host, panel, anchor, bounds, placement, host.getAttribute('fallback')?.split(',').map(value => value.trim()) ?? [],
         { flip: overflow.includes('flip'), shift: overflow.includes('shift') || overflow.includes('hide') }, 4, boundary)) return true;
-    writeGeometryStyle(panel, 'margin', '0'); writeGeometryStyle(panel, 'right', 'auto'); writeGeometryStyle(panel, 'bottom', 'auto');
+    preparePixelSurfaceGeometry(panel);
     const size = panel.getBoundingClientRect();
     const point = surfacePosition(rect, size.width, size.height, bounds, placement, style.direction === 'rtl', style.writingMode,
         host.getAttribute('fallback')?.split(',').map(value => value.trim()), { flip: overflow.includes('flip'), shift: overflow.includes('shift') });
