@@ -94,7 +94,7 @@ for the current native work and the conditional diagnostic items on recurrence.
         zero-browser-JavaScript interpretation, including removal of the generic
         runtime, is superseded. Shared framework code must not branch on specific
         CEM component tags or conceal component-specific controllers.
-    - [ ] Audit each direct/composed capability for component-specific
+    - [x] Audit each direct/composed capability for component-specific
           coupling. Remove any such dependency by expressing the component
           declaratively over generic native APIs. Generic interaction-pattern
           capabilities are allowed; their names alone do not establish a violation.
@@ -310,12 +310,28 @@ for the current native work and the conditional diagnostic items on recurrence.
         declarative/state-matrix/bundle checks and focused ESLint pass. Styles,
         theme tokens, keyboard/selection policy and timing budgets are unchanged.
         Passive SSR readiness remains excluded. All six reader migrations are
-        individually accepted; combined delivery closure remains below.
-      - [ ] Run a combined six-reader unit/browser/recovery regression pass,
+        individually accepted; combined delivery closure is recorded below.
+      - [x] Run a combined six-reader unit/browser/recovery regression pass,
             including supported resume and unsupported workflow refusal.
-      - [ ] Verify source, isolated-package and bundle delivery in Chromium and
+      - [x] Fixture: add a focused retained-reader delivery mode that runs all
+            migrated reader groups against source and isolated package archives,
+            including canonical bundle loading, in Chromium and Firefox.
+      - [x] Verify source, isolated-package and bundle delivery in Chromium and
             Firefox, then reconcile the complete capability-coupling audit before
             closing the parent audit item.
+
+        Combined closure 2026-12-04: 84 unit tests, 97 browser stories and 12
+        selected recovery stories pass uncached, including supported resume and
+        unsupported workflow refusal. The new `--retained-readers-only` playground
+        mode passes source, isolated package archives and canonical bundle checks
+        in Chromium 148.0.7778.96 and Firefox 150.0.2. Focused script ESLint passes.
+        The audit table now matches all 25 capability registry entries, including
+        generic `native-sort-action`; no component-tag payload predicates remain
+        in the six readers. Logs: `dist/reports/retained-reader-closure-2026-12-04/`.
+        The established four-worker browser setting is retained; no assertions or
+        deadlines were weakened. Workflow recovery and annotated passive SSR remain
+        unsupported. This closes the capability inventory audit, not whole-stack
+        or physical assistive-technology acceptance; MW-08 through MW-11 remain.
 
         Historical audit checkpoint 2026-11-16: all 24 capability boundaries are reviewed in
         the [audit report](cem-capability-coupling-audit.md). Seventeen use generic

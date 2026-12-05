@@ -33,6 +33,7 @@ const canonicalSourcesOnly = process.argv.includes('--canonical-sources-only');
 const navigationContentOnly = process.argv.includes('--navigation-content-only');
 const menusOnly = process.argv.includes('--menus-only');
 const choicesOnly = process.argv.includes('--choices-only');
+const retainedReadersOnly = process.argv.includes('--retained-readers-only');
 const passiveOnly = process.argv.includes('--passive-only');
 const passiveComponent = process.argv.find(value => value.startsWith('--passive-component='))?.slice('--passive-component='.length);
 const passiveTags = ['cem-option', 'cem-option-group', 'cem-badge', 'cem-avatar', 'cem-media-preview', 'cem-tree-item', 'cem-app-bar', 'cem-tab', 'cem-step'].filter(tag => !passiveComponent || tag === passiveComponent);
@@ -67,11 +68,12 @@ try {
     if (!['chromium', 'firefox', 'webkit'].includes(nativeBrowser)) throw new Error('Unknown native browser');
     if (iconsOnly && (navigationOnly || actionOnly || suggestionsOnly)) throw new Error('Choose one focused verification mode');
     if (nativeDatalistOnly && historyOnly) throw new Error('Choose one evidence mode');
-    if (!evidenceOnly && (headed || nativeBrowser !== 'chromium' && !nativeInvokersOnly && !menusOnly && !choicesOnly && !disclosureDataOnly || evidenceOutput)) throw new Error('Browser selection requires --native-invokers-only, --menus-only, --choices-only, --disclosure-data-only or a native evidence mode; headed/output flags require a native evidence mode');
+    if (!evidenceOnly && (headed || nativeBrowser !== 'chromium' && !nativeInvokersOnly && !menusOnly && !choicesOnly && !retainedReadersOnly && !disclosureDataOnly || evidenceOutput)) throw new Error('Browser selection requires --native-invokers-only, --menus-only, --choices-only, --retained-readers-only, --disclosure-data-only or a native evidence mode; headed/output flags require a native evidence mode');
     browser = await ({ chromium, firefox, webkit })[nativeBrowser].launch({ headless: !headed });
     if (nativeInvokersOnly || actionOnly || menusOnly) await verifyNativeInvokerBaseline();
     let sourceViewerPages;
-    if (!installedOnly && nativeInvokersOnly) await verifyNativeInvokerPages(`${origin}/packages/cem-components/playgrounds/`);
+    if (!installedOnly && retainedReadersOnly) await verifyRetainedReaders(`${origin}/packages/cem-components/playgrounds/`);
+    else if (!installedOnly && nativeInvokersOnly) await verifyNativeInvokerPages(`${origin}/packages/cem-components/playgrounds/`);
     else if (!installedOnly && canonicalSourcesOnly) sourceViewerPages = await verifyCanonicalSourceViewers(`${origin}/packages/cem-components/playgrounds/`);
     else if (!installedOnly && recoveryStatusOnly) await verifyRecoveryStatus(`${origin}/packages/cem-components/playgrounds/`);
     else if (!installedOnly && treeOnly) await verifyGalleries(`${origin}/packages/cem-components/playgrounds/`, ['cem-tree']);
@@ -130,7 +132,8 @@ try {
         await mkdir(target, { recursive: true });
         execFileSync('tar', ['-xzf', join(temporary, output[0].filename), '--strip-components=1', '-C', target]);
     }
-    if (nativeInvokersOnly) await verifyNativeInvokerPages(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
+    if (retainedReadersOnly) await verifyRetainedReaders(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
+    else if (nativeInvokersOnly) await verifyNativeInvokerPages(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
     else if (canonicalSourcesOnly) {
         const installedViewerPages = await verifyCanonicalSourceViewers(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
         if (sourceViewerPages) assert.deepEqual(installedViewerPages, sourceViewerPages, 'Installed pages must preserve the source viewer inventory');
@@ -196,7 +199,8 @@ try {
             console.log(JSON.stringify(report, null, 2));
         }
     }
-    if (nativeInvokersOnly) console.log(`Native invocation and generic focus return verified in ${nativeBrowser} ${browser.version()} from ${verifiedLocations}; script-free native baseline passed.`);
+    if (retainedReadersOnly) console.log(`All retained readers verified in ${nativeBrowser} ${browser.version()} from ${verifiedLocations}, including the canonical bundle.`);
+    else if (nativeInvokersOnly) console.log(`Native invocation and generic focus return verified in ${nativeBrowser} ${browser.version()} from ${verifiedLocations}; script-free native baseline passed.`);
     else if (canonicalSourcesOnly) console.log(`Canonical XHTML source viewers verified from ${verifiedLocations}.`);
     else if (treeOnly) console.log(`Tree galleries: normal, sparse and condensed geometry in all five themes verified from ${verifiedLocations}.`);
     else if (compactStudioOnly) console.log(`Compact Studio accordion/data-view properties, all nine affected galleries and the canonical bundle verified from ${verifiedLocations}.`);
@@ -413,6 +417,14 @@ async function verifyActionGallery(page) {
             && card.querySelector('[data-cem-anonymous-instance]') === retained.instance
             && card.querySelector('[aria-label="Layout choice"]') === retained.group;
     }), 'Native activation and theme projection must retain the unrelated demo owners');
+}
+
+async function verifyRetainedReaders(baseUrl) {
+    console.log(`Retained reader delivery (${nativeBrowser}): ${baseUrl}`);
+    await verifyChoices(baseUrl);
+    await verifyNavigationContent(baseUrl);
+    await verifyAutocomplete(baseUrl);
+    await verifyTimeRange(baseUrl);
 }
 
 async function verifyChoices(baseUrl) {

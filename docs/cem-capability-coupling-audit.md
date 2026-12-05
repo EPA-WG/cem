@@ -6,13 +6,15 @@ JavaScript is permitted; component-specific runtime dispatch is not.
 
 ## Scope and method
 
-Reviewed all 24 entries in `CEM_DECLARATIVE_CAPABILITIES`, covering the 28
-direct capability consumers and the two additional composed consumers in the
-[59-component inventory](todo.md). Checked source imports, DOM owner selection,
-retained payload discriminators, CSS writes and shared normalization helpers.
+The original review covered all 24 entries in `CEM_DECLARATIVE_CAPABILITIES`,
+including the 28 direct capability consumers and the two additional composed
+consumers in the [59-component inventory](todo.md). Checked source imports, DOM
+owner selection, retained payload discriminators, CSS writes and shared
+normalization helpers.
 There are no imports of component implementation code in these capability
 modules. The table records the contract boundary, not a claim that every behavior
-has been independently reverified in every browser.
+has been independently reverified in every browser. The 2026-12-04 reconciliation
+adds `native-sort-action` and matches all 25 current registry entries.
 
 A native element, role, owned `part`/`slot`, or explicit reusable attribute is a
 generic contract. Exact component tags and private presentation classes used to
@@ -28,18 +30,20 @@ contract is the native input's `slot`.
 
 Source paths below are under
 [`packages/cem-elements/src/lib`](../packages/cem-elements/src/lib/).
-All 24 boundaries in the original inventory now use generic contracts. The six
+All 25 boundaries in the reconciled inventory now use generic contracts. The six
 retained-payload readers have migrated to declaration metadata, including the
 recursive tree reader. The checkpoints below update the 2026-11-16 baseline.
-A combined source/package delivery and regression pass remains in [TODO](todo.md);
-this inventory result is not a whole-stack coupling or accessibility claim.
+The combined regression and Chromium/Firefox delivery pass below closes the
+capability audit item in [TODO](todo.md). This inventory result is not a
+whole-stack coupling or accessibility claim.
 
 | Capability / source | Boundary reviewed | Result |
 | --- | --- | --- |
 | [live-preview](../packages/cem-elements/src/lib/live-preview-capability.ts) | Owned iframe/root parts, sandbox policy, retained preview service and explicit resource envelope | Generic |
 | [progress-status](../packages/cem-elements/src/lib/progress-status-capability.ts) | Numeric progress attributes and derived slices | Generic |
 | [disclosure-panel](../packages/cem-elements/src/lib/disclosure-panel-capability.ts) | Native button, heading/panel/root parts and ARIA relationships | Generic |
-| [sort-action](../packages/cem-elements/src/lib/sort-action-capability.ts) | Native button, columnheader role and nearest table/grid ownership | Generic; native-table composition remains MW-05 |
+| [sort-action](../packages/cem-elements/src/lib/sort-action-capability.ts) | Native button, columnheader role and nearest table/grid ownership | Generic; native-table composition completed under MW-05 |
+| [native-sort-action](../packages/cem-elements/src/lib/sort-action-capability.ts) | Owned native table/header buttons, explicit sort-key attribute, ARIA direction and execution-epoch admission | Generic; added to inventory 2026-12-04 |
 | [pagination](../packages/cem-elements/src/lib/pagination-capability.ts) | Native nav/button/select owners, range-action and page-size parts | Generic |
 | [native-list](../packages/cem-elements/src/lib/native-list-capability.ts) | Native select/ul output; declaration-owned flat item vocabulary | **Payload coupling removed** (2026-12-04) |
 | [navigation-landmark](../packages/cem-elements/src/lib/navigation-landmark-capability.ts) | Direct native nav/link/button owners, content part and disabled semantics | Generic |
@@ -112,8 +116,8 @@ time-input, native-list, tab-panels, workflow-panels and tree-view—now consume
 before first model normalization in source and compiled declarations. Components
 own the vocabulary; readers retain their grammar, native option compatibility,
 topology and source/recovery boundaries. Classification grants no DOM ownership,
-source lease or recovery authority. Per-reader acceptance is recorded below;
-combined delivery verification remains a separate TODO item.
+source lease or recovery authority. Per-reader acceptance and the completed
+combined delivery verification are recorded below.
 
 ## Guidance and limits
 
@@ -125,7 +129,7 @@ JavaScript or component callback registry was introduced.
 
 The audit does not establish that every application entry point or every runtime
 helper is free of coupling. Physical assistive-technology acceptance and the
-separate whole-suite stall investigation remain open.
+separate browser/device acceptance matrix remain open.
 
 ## Native-list reader migration — 2026-12-04
 
@@ -178,7 +182,8 @@ renamed declarations need no framework tag branch. Strict whole-payload grammar,
 trimmed unique values, required labels, disabled presence, original panel
 children and stable IDs remain intact. Behavior identity is v2. Anonymous widget
 checkpoint/recovery fixtures copy the original declaration metadata. Verification
-and the remaining workflow/tree reader work are recorded in `docs/todo.md`.
+is recorded in `docs/todo.md`; the workflow/tree migrations below complete
+the reader work.
 
 
 ## Workflow reader migration — 2026-12-04
@@ -204,3 +209,34 @@ worker/fallback paths, focus recovery, retained selection and reconnects. Widget
 checkpoint fixtures retain source metadata for fresh-runtime recovery. Detailed
 verification is recorded in `docs/todo.md`; no component JavaScript or styling
 was added, and the passive SSR readiness boundary remains unchanged.
+
+
+## Combined reader verification — 2026-12-04
+
+The audit table matches all 25 current `CEM_DECLARATIVE_CAPABILITIES` entries.
+The added `native-sort-action` boundary uses owned native table/header buttons,
+an explicit reusable sort-key attribute, ARIA state and execution-epoch admission.
+Its instance-island marker is a framework ownership boundary. The reader scan
+finds only generated ID prefixes and documented event names, with no remaining
+component-tag payload predicates. Framework `cem-interaction` descriptors and
+`cem-application` scope ownership are not component dispatch.
+
+The uncached combined regression passes 84 unit tests in eight files, 97 browser
+stories in 14 files and 12 selected checkpoint/recovery stories. Browser stories
+use the established four-worker setting; deadlines and assertions are unchanged.
+The recovery group covers supported resume, stale/coverage refusals and explicit
+unsupported workflow capture. Workflow recovery and annotated passive SSR remain
+unsupported; this work does not extend their authority or readiness profiles.
+
+The reusable delivery command is:
+
+```sh
+yarn nx run @epa-wg/cem-components:verify-playgrounds --excludeTaskDependencies --skipNxCache -- --retained-readers-only --browser=chromium
+```
+
+Use `--browser=firefox` for the second browser. The mode reuses select,
+navigation/content, autocomplete and time/range checks against source pages and
+isolated package archives, including canonical bundle loading. Both complete
+passes succeeded in Chromium 148.0.7778.96 and Firefox 150.0.2. Focused script
+ESLint passes. Local run logs are under
+`dist/reports/retained-reader-closure-2026-12-04/`.
