@@ -33,7 +33,10 @@ Following the [shared label principle](conventions.md#shared-label-principle),
 `label` supplies visible default-slot fallback text and defaults to empty.
 Projected payload replaces the fallback, preserving rich markup and links.
 Live label updates change the fallback without replacing projected payload.
-Both remain outside the glyph wrapper.
+Both remain outside the glyph wrapper. Row content wraps when its glyph and
+text cannot fit together, including enlarged text; wrapped rows follow `align`.
+Column content retains its vertical layout. Wrapping does not change the glyph's
+size or the containing control's density floors.
 
 **Compatibility change:** the `name` glyph alias has been removed; use `image`
 for glyph selection and `label` for visible text. Consumers using `label` solely to name a glyph must

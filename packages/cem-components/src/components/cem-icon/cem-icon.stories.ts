@@ -229,3 +229,44 @@ export const LabelFallbackAndPayload = meta.story({
         }
     },
 });
+
+export const EnlargedContentWraps = meta.story({
+    render: () => '<cem-icon image="recycling" style="inline-size:240px; font:16px monospace; overflow-wrap:anywhere; --cem-icon-size:1em">Recycle</cem-icon>'
+        + '<cem-icon image="recycling" label="Recycle" style="inline-size:240px; font:16px monospace; overflow-wrap:anywhere; --cem-icon-size:1em"></cem-icon>'
+        + '<cem-icon image="recycling" style="inline-size:240px; font:16px monospace; overflow-wrap:anywhere; --cem-icon-size:1em"><a href="#recycle">Recycle</a></cem-icon>',
+    play: async ({ canvasElement }) => {
+        for (const host of canvasElement.querySelectorAll<HTMLElement>('cem-icon')) {
+            await whenCemRendered(host);
+            // Force deterministic unavailable-font text, independent of remote fonts.
+            const glyph = host.querySelector<HTMLElement>('[part=glyph]')!;
+            glyph.style.fontFamily = 'monospace';
+            const entries = [host, ...host.querySelectorAll<HTMLElement>('*')]
+                .map(node => ({ node, style: node.getAttribute('style'), font: parseFloat(getComputedStyle(node).fontSize) }));
+            try {
+                for (const { node, font } of entries) node.style.setProperty('font-size', `${font * 2}px`, 'important');
+                for (const dir of ['ltr', 'rtl']) {
+                    host.dir = dir;
+                    const content = host.querySelector<HTMLElement>('[part=content]')!;
+                    const bounds = host.getBoundingClientRect();
+                    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+                    while (walker.nextNode()) {
+                        if (!walker.currentNode.textContent?.trim()) continue;
+                        const range = document.createRange();
+                        range.selectNodeContents(walker.currentNode);
+                        for (const rect of range.getClientRects()) {
+                            expect(rect.left).toBeGreaterThanOrEqual(bounds.left - 1);
+                            expect(rect.right).toBeLessThanOrEqual(bounds.right + 1);
+                        }
+                    }
+                    // Both glyph and label remain visible on separate rows.
+                    expect(content.getBoundingClientRect().height).toBeGreaterThan(glyph.getBoundingClientRect().height);
+                }
+            } finally {
+                for (const { node, style } of entries) {
+                    if (style === null) node.removeAttribute('style');
+                    else node.setAttribute('style', style);
+                }
+            }
+        }
+    },
+});

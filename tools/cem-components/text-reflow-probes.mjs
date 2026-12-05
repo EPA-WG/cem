@@ -41,10 +41,10 @@ try {
                 await context.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort());
                 const page = await context.newPage();
                 await page.setViewportSize({ width: 320, height: 900 });
-                await page.setContent('<!doctype html><style>body{margin:0}</style><cem-gallery-page><div part="content"><div style="width:400px">Wide</div><div style="width:40px;height:12px;white-space:nowrap;overflow:hidden">Clipped words need space</div><div style="width:50px;overflow:auto"><span style="display:block;width:120px">Scrollable</span></div><button>Control</button></div></cem-gallery-page>');
+                await page.setContent('<!doctype html><style>body{margin:0}</style><cem-gallery-page><div part="content"><div style="width:400px;text-align:right">Wide</div><div style="width:40px;height:12px;white-space:nowrap;overflow:hidden">Clipped words need space</div><div style="width:50px;overflow:auto"><span style="display:block;width:120px">Scrollable</span></div><button>Control</button></div></cem-gallery-page>');
                 const deliberate = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });
                 assert.ok(deliberate.pageWidth > deliberate.viewport);
-                assert.ok(deliberate.edgeOwnerCount > 0 && deliberate.clippedTextCount > 0);
+                assert.ok(deliberate.edgeOwnerCount > 0 && deliberate.clippedTextCount > 0 && deliberate.textEdgeCount > 0);
                 assert.equal(deliberate.scrollRegions.length, 1);
                 await page.evaluate(() => {
                     const button = document.createElement('button'); button.textContent = 'Control';
@@ -52,7 +52,7 @@ try {
                 });
                 const clean = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });
                 assert.equal(clean.pageWidth, clean.viewport); assert.equal(clean.clippedTextCount, 0); assert.equal(clean.edgeOwnerCount, 0);
-                assert.equal(clean.visibleControls, 1);
+                assert.equal(clean.visibleControls, 1); assert.equal(clean.textEdgeCount, 0);
                 await page.setViewportSize({ width: 1280, height: 900 });
                 console.error(`${engineName} ${hasTouch ? 'coarse' : 'fine'}: measurement calibration passed`);
                 for (const fixture of fixtures) {
@@ -106,10 +106,24 @@ try {
                                     }
                                 }, mode);
                                 await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+                                if (fixture === 'cem-icon-button-gallery' && density === 'super-compact' && mode === 'baseline') {
+                                    const comparison = await page.evaluate(() => {
+                                        const controls = [...document.querySelectorAll('cem-gallery-page > [part=content] :is(button,a[href],input:not([type=hidden]),textarea,select)')].filter(node => node.checkVisibility({ checkVisibilityCSS: true }));
+                                        const geometry = () => controls.map(node => { const r = node.getBoundingClientRect(); return [r.width, r.height]; });
+                                        const current = geometry(), style = document.createElement('style');
+                                        style.textContent = 'cem-icon > [part~=content] { flex-wrap: nowrap !important; justify-content: normal !important; }';
+                                        document.head.append(style);
+                                        const previous = geometry(); style.remove();
+                                        return { count: controls.length, changed: current.filter((r, i) => r.some((n, j) => Math.abs(n - previous[i][j]) > .05)).length };
+                                    });
+                                    assert.ok(comparison.count > 0);
+                                    assert.equal(comparison.changed, 0, 'super-compact baseline dimensions must match the previous nonwrapping layout');
+                                }
                                 const observed = await page.evaluate(measureTextReflow, { mode, fixture });
                                 assert.equal(observed.viewport, mode === 'reflow320' ? 320 : 1280);
                                 assert.equal(observed.media[hasTouch ? 'coarse' : 'fine'], true);
                                 assert.ok(observed.visibleControls > 0);
+                                if (fixture === 'cem-icon-button-gallery') assert.ok(observed.pageWidth <= observed.viewport, 'icon-button gallery must not widen the document');
                                 if (mode === 'text200') { assert.ok(observed.fontChecks > 0); assert.equal(observed.fontMismatches, 0, 'every snapshotted font must double'); }
                                 if (mode === 'spacing') {
                                     const s = observed.spacingSample;
@@ -139,7 +153,7 @@ try {
         } finally { await browser.close(); }
     }
     await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
-    const summary = reports.map(({ edgeOwners, clippedText, scrollRegions, ...row }) => ({ ...row, scrollRegionCount: scrollRegions.length }));
+    const summary = reports.map(({ edgeOwners, textEdges, clippedText, scrollRegions, ...row }) => ({ ...row, scrollRegionCount: scrollRegions.length }));
     await writeFile(resolve(output, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
     console.log(`Measured ${reports.length} conditions; evidence: ${output}`);
 } finally { await new Promise(done => server.close(done)); }

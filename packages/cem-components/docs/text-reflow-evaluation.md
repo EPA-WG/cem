@@ -70,7 +70,7 @@ an approved exception. Text inside a scrollable child of a clipping ancestor
 can also need manual review. Reports checkpoint after each fixture/context;
 `observations.partial.json` is incomplete evidence until the run finishes.
 
-## Results
+## 2026-12-04 results (before icon-content repair)
 
 The completed bundle/action/menu runs cover 1,344 conditions. The repaired
 icon-button matrix adds 336 conditions (84 per browser/pointer context), for
@@ -132,9 +132,63 @@ Menus are opened before stress; the matrix does not exercise every control after
 each override or prove focus and activation remain usable. Emulated pointers do
 not establish physical touch behavior.
 
-First diagnose the 200% document overflow and resolve the recorded missing-font narrow-link failure. Then verify stressed keyboard/activation and field editing, native browser text
+The 2026-12-05 follow-up below resolves the measured overflow and narrow-link
+clipping. Next compare successfully loaded icon fonts with the unavailable-font
+case, then verify stressed keyboard/activation and field editing, native browser text
 resize/zoom and intermediate enlargement levels, and the remaining component
 playgrounds beyond this bundle/gallery sample. Follow with MW-11 supported-host
 WebKit, physical keyboard/touch and the remaining NVDA/VoiceOver acceptance.
 Retain the explicit super-compact zero-floor policy while evaluating these cases;
 content may grow to accommodate larger text without imposing a new target floor.
+
+## 2026-12-05: enlarged icon-content repair
+
+The 200% document overflow came from anonymous text flex items in `cem-icon`'s
+content row, specifically the projected “Recycle” labels in the icon-button
+variation matrix. The enclosing element rectangles remained within the viewport,
+but text range rectangles extended past their row and the page edge. Hiding the
+variation matrix removed the overflow; changing either icon/content minimum
+inline size to zero did not. Allowing the content row to wrap restored the 1280px
+document width in the Chromium reproduction.
+
+The canonical `cem-icon` declaration now wraps row content and inherits the
+host's justification, so wrapped rows honor the existing alignment setting.
+Column layout, glyph sizing, control floors, padding and theme tokens are
+unchanged. This fixes the layout owner used by `cem-icon-button` without clipping
+text, shrinking fonts, adding page overflow suppression or replacing glyphs.
+
+The measurement helper now records off-viewport text ranges as well as element
+boxes. Its calibration places text beyond the viewport and requires the text
+candidate to disappear for the clean control. Source-scroller and top-layer
+candidates still require contextual review. The icon-button matrix now asserts
+that document width stays within the viewport. In every super-compact baseline
+configuration it temporarily restores the previous nonwrapping row rule and
+compares all visible native control widths and heights with a 0.05px tolerance.
+
+A colocated icon story doubles snapshotted font sizes with deterministic fallback
+font text and checks actual text-range containment in LTR and RTL, for projected
+plain text, a fallback label and a projected link. Existing alignment and column
+stories continue to exercise the original layouts. All 29 icon/icon-button
+stories pass. All four browser/pointer measurement calibrations pass.
+
+The repeated full icon-button matrix completes **336 conditions** in Chromium
+148.0.7778.96 and Firefox 150.0.2: all six themes (Native in both system schemes),
+three densities, fine/coarse pointers and the four independent stress modes.
+There is **zero document overflow**, zero font-doubling mismatches and zero
+non-source clipping candidates. All 84 enlarged-text conditions also have zero
+non-source off-viewport text ranges. The former 28 normal-density 200% failures
+now fit the 1280px viewport. The former eight narrow link-text clipping candidates
+also disappear through wrapping, without changing icon fallback policy.
+
+All **28 super-compact baseline configurations** preserve native control width
+and height against the previous row rule. Density floors and glyph sizes are
+unchanged; stressed content can grow vertically. The targeted package build
+and playground build pass. Generated evidence is in
+`dist/reports/icon-overflow-{chromium,firefox}-{fine,coarse}-2026-12-05/`, with
+calibration in `icon-overflow-calibration-2026-12-05/` and the original diagnostic
+reproduction in `icon-overflow-diagnosis-2026-12-05/`.
+
+This closes the two measured layout failures, not all of MW-10. External icon
+fonts remain blocked in the matrix; successful font delivery, native browser
+resize/zoom, stressed interaction and the broader component inventory still need
+acceptance. Source-code scroll regions remain intentional measurement candidates.

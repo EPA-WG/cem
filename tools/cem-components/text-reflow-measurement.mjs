@@ -16,13 +16,16 @@ export function measureTextReflow({ mode, fixture }) {
     const scrollRegions = elements.filter(node => {
         const s = getComputedStyle(node); return /auto|scroll/.test(s.overflowX) && node.scrollWidth > node.clientWidth + 1;
     }).map(node => ({ ...describe(node), rect: rect(node), clientWidth: node.clientWidth, scrollWidth: node.scrollWidth }));
-    const clipped = [];
+    const clipped = [], textEdges = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
         const text = walker.currentNode, owner = text.parentElement;
         if (!text.textContent.trim() || !owner || !visible(owner) || owner.closest('script,style,template')) continue;
         const range = document.createRange(); range.selectNodeContents(text);
         const boxes = [...range.getClientRects()].filter(r => r.width && r.height);
+        if (boxes.some(r => r.right > viewport + 1 || r.left < -1)) {
+            textEdges.push({ ...describe(owner), text: text.textContent.trim().slice(0, 100), rect: rect(owner) });
+        }
         for (let ancestor = owner; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
             const s = getComputedStyle(ancestor), r = ancestor.getBoundingClientRect();
             const x = /hidden|clip/.test(s.overflowX), y = /hidden|clip/.test(s.overflowY);
@@ -46,5 +49,6 @@ export function measureTextReflow({ mode, fixture }) {
         fontChecks: fonts.length, fontMismatches,
         spacingSample: { fontSize, lineHeight: parseFloat(ps.lineHeight), letterSpacing: parseFloat(ps.letterSpacing) || 0, wordSpacing: parseFloat(ps.wordSpacing) || 0, paragraphAfter: parseFloat(ps.marginBlockEnd) || 0 },
         visibleControls: inputs.length, edgeOwnerCount: edgeOwners.length, edgeOwnersByCategory: counts(describedEdges), edgeOwners: sample(describedEdges),
+        textEdgeCount: textEdges.length, textEdgesByCategory: counts(textEdges), textEdges: sample(textEdges),
         clippedTextCount: clipped.length, clippedTextByCategory: counts(clipped), clippedText: sample(clipped), scrollRegions };
 }

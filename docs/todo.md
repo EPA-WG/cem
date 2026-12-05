@@ -619,10 +619,19 @@ for the current native work and the conditional diagnostic items on recurrence.
         schemes), three densities and fine/coarse pointers. All captured fonts
         doubled as intended; shared demo prose clipping is repaired. Super-compact
         control sizing and canonical density tokens are unchanged.
-      - [ ] Diagnose the 28 normal-density icon-button 200% text conditions with
-        28–30px document overflow; source-scroller candidates alone do not explain it.
-      - [ ] Compare loaded and unavailable icon fonts at 320px; resolve eight
-        clipped link-text candidates per normal-density icon-button condition
+      - [x] Diagnose and fix the 28 normal-density icon-button 200% text conditions
+        with 28–30px document overflow. Anonymous text flex items in cem-icon's
+        content row overflowed their element boxes; wrap rows with inherited
+        alignment, preserving column layout and all density/glyph tokens.
+        - [x] Add enlarged icon-content regression coverage and text-range overflow
+          measurements; verify the full icon-button matrix and unchanged
+          super-compact baseline control dimensions. All 336 repeated conditions
+          have zero page overflow and non-source clipping; all 28 super-compact
+          baseline comparisons match. All 29 icon/icon-button stories and targeted
+          package/playground builds pass. See the 2026-12-05 evaluation follow-up.
+      - [ ] Compare successfully loaded and unavailable icon fonts at 320px.
+        Row wrapping removed the previous eight clipped link-text candidates in
+        each normal-density condition; verify successful font delivery too,
         without changing density floors or silently changing icon fallback policy.
       - [ ] Verify stressed activation/editing, native browser resize/zoom and
         remaining component playgrounds; geometry alone does not close MW-10.

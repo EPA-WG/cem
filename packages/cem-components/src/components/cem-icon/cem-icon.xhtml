@@ -11,6 +11,7 @@
         :scope:where([align='end']) { justify-content: end; text-align: end; }
         :scope[hidden]:where(:not([hidden="until-found" i])) { display: none; }
         [part~='content'] { display: inline-flex; align-items: center; gap: calc(var(--cem-icon-size) / 4); }
+        [part~='content']:where(:not([data-direction='column'])) { flex-wrap: wrap; justify-content: inherit; }
         [part~='content']:where([data-direction='column']) { flex-direction: column; gap: 0; }
         :scope:where([align='start']) [part~='content']:where([data-direction='column']) { align-items: start; }
         :scope:where([align='end']) [part~='content']:where([data-direction='column']) { align-items: end; }
