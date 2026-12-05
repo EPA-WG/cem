@@ -23,7 +23,24 @@ export async function verifyFamilyInteractions(page, fixture) {
             viewport: [innerWidth, innerHeight], fullyVisible: r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1,
             intersects: r.bottom > 0 && r.top < innerHeight && r.left >= -1 && r.right <= innerWidth + 1 }; });
         checks.push({ focus: state });
-        assert.ok(state.active && state.focusVisible && state.intersects, `unavailable focus: ${JSON.stringify(state)}`);
+        let diagnostics;
+        if (process.argv.includes('--focus-diagnostics') && !state.fullyVisible) {
+            const inspect = () => control.evaluate(node => ({
+                control: node.outerHTML, labels: [...(node.labels ?? [])].map(label => label.textContent),
+                scroll: [scrollX, scrollY], active: document.activeElement === node,
+                bounds: node.getBoundingClientRect().toJSON(),
+                ancestors: (() => { const rows = []; for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+                    const css = getComputedStyle(parent); rows.push({ tag: parent.localName, part: parent.getAttribute('part'),
+                        overflow: [css.overflowX, css.overflowY], scrollBehavior: css.scrollBehavior,
+                        scrollTop: parent.scrollTop, bounds: parent.getBoundingClientRect().toJSON() });
+                } return rows; })(),
+            }));
+            const initial = await inspect(); await page.waitForTimeout(100); const after100 = await inspect();
+            await page.waitForTimeout(400); const after500 = await inspect();
+            diagnostics = { initial, after100, after500 };
+            checks.push({ focusDiagnostics: diagnostics });
+        }
+        assert.ok(state.active && state.focusVisible && state.fullyVisible, `unavailable focus: ${JSON.stringify({ ...state, diagnostics })}`);
     };
     const tabTo = async control => {
         await control.focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab'); await focus(control);

@@ -38,7 +38,10 @@ window stays 1280 pixels wide; page zoom reaches approximately 640/320 CSS pixel
 The test-only helper uses existing labels, demo legends and form/component
 structure. It adds no fixture-only gallery markup or production behaviors.
 Browser keyboard input drives operations; focus is seeded locally, then local
-Tab/Shift+Tab, focus-visible state and viewport intersection are checked. This
+Tab/Shift+Tab, focus-visible state and full control containment are now checked
+(with one CSS pixel of rounding tolerance). The initial audit below permitted
+vertical intersection; the [focus follow-up](firefox-focus-evaluation.md) explains
+the stronger regression check and accepted page-owned scrolling policy. This
 is not a complete document tab-order audit. Tooltip entry uses Tab/Shift+Tab;
 ArrowRight on its button would also scroll an overflowing document and therefore
 is not used as a keyboard-modality shortcut.
@@ -58,8 +61,8 @@ for every super-compact configuration. The canonical zero coupling floor is
 asserted at each enlarged condition. General text clipping observations still
 require contextual review, especially code examples and local scrollers. Baseline
 restoration is a regression guard; it does not establish that the baseline fits
-the viewport. Focus checks permit partial vertical visibility and do not certify
-full label/caret/outline visibility or focus-ring contrast.
+the viewport. Full control containment does not certify full label/caret/outline
+visibility or focus-ring contrast.
 
 ## Initial results (before overflow repair)
 
@@ -176,8 +179,9 @@ behavior remain covered. No component declarations, runtime or theme tokens chan
 
 The runs record 2,340 focus observations, with two partial observations in Firefox
 at 400% page zoom: Light/super-compact text-field gallery (`y=-1.08..16.92`) and
-Light/normal radio gallery (`y=-12.57..1.43`). These remain within the existing
-intersection-based test scope; full focus visibility is still open. No non-source
+Light/normal radio gallery (`y=-12.57..1.43`). These used the earlier
+intersection-based test scope. The subsequent [focus investigation and repair](firefox-focus-evaluation.md)
+addresses control containment with stronger checks. No non-source
 clipped-text candidates were recorded. Syntax and whitespace checks pass.
 
 An additional 18-condition Chromium baseline/resize run passes with

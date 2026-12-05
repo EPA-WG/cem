@@ -2,6 +2,10 @@
 
 Date: 2026-12-05. Follow-up to [native resize and zoom](native-zoom-evaluation.md).
 
+The subsequent [focus-clearance follow-up](firefox-focus-evaluation.md) strengthens
+control containment and covers the standalone bundle. Initial observations below
+are retained as historical evidence.
+
 ## Method
 
 The native zoom runner now accepts `--interactions`. It keeps the calibrated,
@@ -42,11 +46,12 @@ retains all densities for diagnosis.
 
 The probe seeds each local sequence with focus, then checks Tab/Shift+Tab where
 applicable. It verifies actual active element, `:focus-visible`, horizontal
-containment and vertical viewport intersection. This is local operation evidence,
-not a complete document tab-order or focus-ring contrast audit. A textarea can
-remain partially above the viewport after native reverse Tab at 400%; partial
-visibility is recorded separately rather than equated with a fully offscreen
-control. Editing checks still run in that position.
+containment and, following the focus-clearance repair, full vertical containment
+within one CSS pixel of rounding tolerance. The initial audit accepted vertical
+intersection. This is local operation evidence, not a complete document tab-order
+or focus-ring contrast audit. In the initial audit, partially visible textarea
+positions were recorded separately and editing continued. The current containment
+assertion rejects those positions.
 
 The unchanged native runner also verifies the super-compact zero coupling floor
 and compares control dimensions after zoom reset with the original baseline.

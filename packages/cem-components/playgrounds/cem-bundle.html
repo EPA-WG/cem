@@ -24,7 +24,13 @@
 import { installCemElementRuntime } from '@epa-wg/cem-elements';
 window.cemPlaygroundRuntime = installCemElementRuntime(window, { processingPoolPolicy: { queueSize: 512 } });
 </script>
-<style>body { margin: 0; font-family: system-ui, sans-serif; } main { display: grid; gap: 1.5rem; max-width: 40rem; } .record-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--cem-gap-related); } </style>
+<style>
+    /* Page-owned clearance accommodates the large action at 400% zoom. */
+    html { scroll-padding-block: 4em; }
+    body { margin: 0; font-family: system-ui, sans-serif; }
+    main { display: grid; gap: 1.5rem; max-width: 40rem; }
+    .record-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--cem-gap-related); }
+</style>
 </head>
 <body>
 <cem-element hidden><template type="text/cem-ml">

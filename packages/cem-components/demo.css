@@ -1,5 +1,7 @@
 html {
     font-family: system-ui, sans-serif;
+    /* Page-owned focus clearance; component dimensions stay unchanged. */
+    scroll-padding-block: 2em;
 }
 
 body {

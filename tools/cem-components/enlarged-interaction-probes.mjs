@@ -23,7 +23,7 @@ export async function verifyEnlargedInteractions(page, fixture) {
                 inViewport: r.bottom > 0 && r.top < innerHeight && r.left >= -1 && r.right <= innerWidth + 1 };
         });
         checks.push({ focus: state });
-        assert.ok(state.active && state.visible && state.inViewport, `focused control unavailable: ${JSON.stringify(state)}`);
+        assert.ok(state.active && state.visible && state.fullyVisible, `focused control unavailable: ${JSON.stringify(state)}`);
     };
     const roundTrip = async control => {
         // Seed the local sequence explicitly, then use actual browser keyboard navigation.

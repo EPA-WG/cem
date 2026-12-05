@@ -700,9 +700,19 @@ for the current native work and the conditional diagnostic items on recurrence.
         with zero document overflow. All 105 autocomplete editor heights match the
         original measurements; 320 zero-floor checks and 192 distinct super-compact
         resets pass. See the [repair evidence](../packages/cem-components/docs/enlarged-family-evaluation.md#property-playground-overflow-repair).
-      - [ ] Review partial Firefox 400% focus observations (13 in the initial audit;
+      - [x] Add delayed native-focus diagnostics and reproduce the Firefox partial-visibility cases before selecting a repair.
+      - [x] Require full focused-control containment and verify the accepted page-owned clearance across browsers, themes and densities.
+      - [x] Review partial Firefox 400% focus observations (13 in the initial audit;
         two in the repair checks), especially the radio-gallery control with only
         1.43 CSS pixels visible, before closing focus-visibility acceptance.
+        Accepted page-owned clearance: shared demos/action gallery use `2em`,
+        standalone bundle `4em`; no component, density or tooltip-policy changes.
+        All 1,020 interaction conditions pass with 3,240 fully contained focus
+        observations, 340 super-compact zero-floor checks and 204 reset configurations.
+        All 378 baseline field/radio dimensions remain identical. See the
+        [focus-clearance evidence](../packages/cem-components/docs/firefox-focus-evaluation.md).
+      - [ ] Review the action-gallery “Intent and bend” matrix clipping candidates
+        at 320px in both browsers/all densities, including local-scroll access.
       - [ ] Extend stressed activation/editing to the remaining 96 HTML pages;
         next families are fieldsets/list/suggestions, then date/time/range controls;
         geometry alone does not close MW-10.
