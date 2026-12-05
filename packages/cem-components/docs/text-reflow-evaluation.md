@@ -264,3 +264,9 @@ then remaining component playgrounds and MW-11 supported-host WebKit and physica
 keyboard/touch/assistive-technology checks. This matrix verifies delivery and
 sampled geometry; it does not establish pixel contrast, every icon name in either
 font, browser zoom, delayed-font swapping, or screen-reader output.
+
+
+The subsequent [native resize/zoom evaluation](native-zoom-evaluation.md) verifies
+1,680 native browser conditions across the same sample, with no document overflow
+and preserved super-compact reset geometry. Stressed interaction, the broader
+component inventory and physical/WebKit/assistive-technology acceptance remain.

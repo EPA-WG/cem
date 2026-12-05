@@ -1,0 +1,177 @@
+import assert from 'node:assert/strict';
+import { spawn, execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { createServer as createPortServer } from 'node:net';
+import { createServer } from 'node:http';
+import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { resolve, extname, join } from 'node:path';
+import { chromium, firefox } from 'playwright';
+import { measureTextReflow } from './text-reflow-measurement.mjs';
+import { loadIconFonts } from './icon-font-probes.mjs';
+
+const root = resolve(import.meta.dirname, '../..');
+const output = resolve(process.argv[2] ?? 'dist/reports/native-zoom');
+const mode = process.argv[3] ?? 'chromium-page';
+assert.ok(['chromium-page', 'firefox-page', 'firefox-text'].includes(mode));
+const available = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
+const fixtures = process.argv.includes('--calibration-only') ? [] : process.argv[4]?.split(',') ?? available;
+assert.ok(fixtures.every(value => available.includes(value)));
+const representative = process.argv.includes('--representative');
+const themes = representative ? ['light'] : ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
+const textOnly = mode === 'firefox-text';
+const engine = mode.startsWith('chromium') ? chromium : firefox;
+const helper = resolve(import.meta.dirname, 'native-window-input.py');
+const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const server = createServer(async (request, response) => {
+    const file = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
+    if (!file.startsWith(root + '/')) { response.writeHead(403).end(); return; }
+    try { response.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }).end(await readFile(file)); }
+    catch { response.writeHead(404).end(); }
+});
+const reports = [], calibrations = [];
+let xvfb, browser;
+const directory = await mkdtemp(join(tmpdir(), 'cem-native-zoom-'));
+try {
+    await mkdir(output, { recursive: true });
+    // Separate X server: native shortcuts cannot reach the user's desktop.
+    const reservation = createPortServer();
+    await new Promise(done => reservation.listen(0, '127.0.0.1', done));
+    const displayNumber = reservation.address().port - 6000;
+    assert.ok(displayNumber > 0);
+    await new Promise(done => reservation.close(done));
+    const display = `127.0.0.1:${displayNumber}`, auth = join(directory, 'Xauthority');
+    await writeFile(auth, '', { mode: 0o600 });
+    execFileSync('xauth', ['-f', auth, 'add', display, '.', randomBytes(16).toString('hex')]);
+    const env = { ...process.env, DISPLAY: display, XAUTHORITY: auth, MOZ_ENABLE_WAYLAND: '0', GDK_BACKEND: 'x11', WAYLAND_DISPLAY: '' };
+    xvfb = spawn('Xvfb', [`:${displayNumber}`, '-screen', '0', '1920x1200x24', '-nolisten', 'unix', '-listen', 'tcp', '-auth', auth], { stdio: 'ignore' });
+    const input = (...args) => execFileSync('python3', [helper, ...args], { env, timeout: 5000, stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+    for (let attempt = 0; ; attempt++) {
+        try { input('ping'); break; }
+        catch (error) { if (attempt === 49) throw error; await new Promise(done => setTimeout(done, 100)); }
+    }
+    await new Promise(done => server.listen(0, '127.0.0.1', done));
+    browser = await engine.launch({ headless: false, env, args: mode.startsWith('chromium') ? ['--ozone-platform=x11'] : [], firefoxUserPrefs: { 'browser.zoom.full': !textOnly } });
+    const context = await browser.newContext({ viewport: null });
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => {
+        const url = new URL(route.request().url());
+        return url.protocol === 'https:' && ['fonts.googleapis.com', 'fonts.gstatic.com', 'use.fontawesome.com'].includes(url.hostname) ? route.continue() : route.abort();
+    });
+    const page = await context.newPage();
+    const settle = async () => { await page.waitForTimeout(100); await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))); };
+    const nativeMetrics = () => page.evaluate(() => ({ innerWidth, outerWidth, dpr: devicePixelRatio, visualScale: visualViewport.scale,
+        rootFont: parseFloat(getComputedStyle(document.documentElement).fontSize), cssZoom: getComputedStyle(document.documentElement).zoom }));
+    const readyWindow = async () => {
+        for (let attempt = 0; ; attempt++) {
+            try { input('geometry'); return; }
+            catch (error) { if (attempt === 49) throw error; await page.waitForTimeout(100); }
+        }
+    };
+    const reset = async () => { input('key', '0'); await settle(); };
+    const resize = async width => { const bounds = JSON.parse(input('resize', String(width), '1000')); await settle(); assert.equal(bounds.width, width); return bounds; };
+    const advance = async (target, baseline) => {
+        for (let step = 0; step < 12; step++) {
+            const metrics = await nativeMetrics();
+            const factor = textOnly ? metrics.rootFont / baseline.rootFont : metrics.dpr / baseline.dpr;
+            if (Math.abs(factor - target) < .015) return metrics;
+            assert.ok(factor < target + .015, `native zoom overshot ${target}: ${factor}`);
+            input('key', 'equal'); await settle();
+        }
+        throw new Error(`Native shortcut failed to reach ${target}`);
+    };
+    await page.setContent('<title>CEM native zoom probe</title><span style="font:16px monospace">Zoom calibration</span><div style="width:100px;height:100px"></div>');
+    await settle(); await readyWindow(); await resize(1280); await reset();
+    const calibration = () => page.evaluate(() => { const node = document.querySelector('span'), range = document.createRange(); range.selectNodeContents(node);
+        return { font: parseFloat(getComputedStyle(node).fontSize), textWidth: range.getBoundingClientRect().width, boxWidth: document.querySelector('div').getBoundingClientRect().width }; });
+    const original = { ...await nativeMetrics(), ...await calibration() };
+    await advance(2, original);
+    const enlarged = { ...await nativeMetrics(), ...await calibration(), window: JSON.parse(input('geometry')) };
+    assert.equal(enlarged.window.width, 1280); assert.equal(enlarged.boxWidth, 100); assert.equal(enlarged.visualScale, 1);
+    if (textOnly) {
+        assert.equal(enlarged.innerWidth, original.innerWidth); assert.equal(enlarged.dpr, original.dpr);
+        assert.equal(enlarged.font, original.font * 2); assert.ok(Math.abs(enlarged.textWidth / original.textWidth - 2) < .02);
+    } else {
+        assert.equal(enlarged.innerWidth, 640); assert.equal(enlarged.dpr, original.dpr * 2); assert.equal(enlarged.font, original.font);
+    }
+    await reset();
+    const restored = { ...await nativeMetrics(), ...await calibration() };
+    assert.equal(restored.innerWidth, original.innerWidth); assert.equal(restored.font, original.font); assert.equal(restored.dpr, original.dpr);
+    calibrations.push({ mode, original, enlarged, restored });
+    await writeFile(join(output, 'calibration.json'), JSON.stringify(calibrations, null, 2) + '\n');
+    console.error(`${mode}: native shortcut calibration passed`);
+    for (const fixture of fixtures) {
+        const errors = [], onError = error => errors.push(error.message); page.on('pageerror', onError);
+        await page.goto(`http://127.0.0.1:${server.address().port}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
+        await page.evaluate(() => { document.title = 'CEM native zoom probe'; });
+        try { await page.locator('cem-gallery-page > [part=content] button').first().waitFor(); }
+        catch (error) {
+            await writeFile(join(output, `${fixture}-startup.html`), await page.content());
+            await writeFile(join(output, `${fixture}-startup.json`), JSON.stringify({ errors, message: error.message }, null, 2) + '\n');
+            throw error;
+        }
+        await page.waitForLoadState('networkidle');
+        await page.evaluate(async () => {
+            const host = document.querySelector('cem-gallery-page'); host.dataset.cemDensity = 'normal';
+            await window.cemPlaygroundRuntime.whenRenderSettled(host);
+            for (let round = 0; round < 3; round++) {
+                await Promise.all([...document.querySelectorAll('template[data-cem-island="instance"]')].map(node => window.cemPlaygroundRuntime.whenRenderSettled(node.parentElement)));
+                await new Promise(done => setTimeout(done, 100));
+            }
+            await document.fonts.ready;
+        });
+        const fontDelivery = fixture === 'cem-icon-button-gallery' ? await page.evaluate(loadIconFonts) : null;
+        await readyWindow(); await resize(1280); await reset();
+        if (fixture.endsWith('-open')) {
+            const demo = page.locator('cem-demo-element[legend="Open submenu selection"] [slot=demo]');
+            await demo.getByRole('menuitem', { name: 'File', exact: true }).click();
+            await demo.getByRole('menuitem', { name: 'More', exact: true }).click();
+            await demo.getByRole('menuitem', { name: 'Deep command', exact: true }).waitFor();
+        }
+        for (const theme of themes) for (const colorScheme of theme === 'native' ? ['light', 'dark'] : [theme.includes('dark') ? 'dark' : 'light']) {
+            await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+            for (const density of ['normal', 'compact', 'super-compact']) {
+                await page.locator('cem-gallery-page > [part=content]').evaluate((node, values) => { node.dataset.theme = `cem-theme-${values.theme}`; node.dataset.cemDensity = values.density; }, { theme, density });
+                await reset(); const baseline = await nativeMetrics();
+                const heights = await page.locator('cem-gallery-page > [part=content]').evaluate(node => [...node.querySelectorAll('button,a[href],input:not([type=hidden]),textarea,select')].filter(n => n.checkVisibility({ checkVisibilityCSS: true })).map(n => { const r = n.getBoundingClientRect(); return [r.width, r.height]; }));
+                const factors = textOnly ? [1, 1.2, 1.5, 2] : [1, mode.startsWith('chromium') ? 1.25 : 1.2, 1.5, 2, 4];
+                const record = async (factor, kind, metrics) => {
+                    await page.evaluate(() => scrollTo(0, 0)); await settle();
+                    const nativeWindow = JSON.parse(input('geometry'));
+                    assert.equal(nativeWindow.width, kind === 'window-resize-640' ? 640 : 1280);
+                    const observed = await page.evaluate(measureTextReflow, { mode: 'native', fixture });
+                    const zone = await page.locator('cem-gallery-page > [part=content]').evaluate(node => getComputedStyle(node).getPropertyValue('--cem-coupling-zone-min').trim());
+                    assert.ok(observed.visibleControls > 0 && observed.media.fine);
+                    if (density === 'super-compact') assert.equal(zone, '0px');
+                    reports.push({ browser: mode.split('-')[0], version: browser.version(), mode, fixture, theme, colorScheme, density, kind, factor, zone, metrics, nativeWindow, fontDelivery, ...observed });
+                    if (representative && density === 'super-compact' && factor >= 2) input('screenshot', join(output, `${fixture}-${kind}-${factor}.png`));
+                };
+                for (const factor of factors) {
+                    const metrics = await advance(factor, baseline);
+                    assert.equal(metrics.visualScale, 1);
+                    if (textOnly) { assert.equal(metrics.innerWidth, baseline.innerWidth); assert.equal(metrics.dpr, baseline.dpr); }
+                    else assert.ok(Math.abs(metrics.innerWidth - baseline.innerWidth / factor) <= 1);
+                    await record(factor, textOnly ? 'text-zoom' : 'page-zoom', metrics);
+                }
+                await reset();
+                if (!textOnly) { await resize(640); const metrics = await nativeMetrics(); assert.equal(metrics.innerWidth, 640); await record(1, 'window-resize-640', metrics); await resize(1280); }
+                const restored = await nativeMetrics(); assert.equal(restored.innerWidth, baseline.innerWidth); assert.equal(restored.dpr, baseline.dpr); assert.equal(restored.rootFont, baseline.rootFont);
+                const after = await page.locator('cem-gallery-page > [part=content]').evaluate(node => [...node.querySelectorAll('button,a[href],input:not([type=hidden]),textarea,select')].filter(n => n.checkVisibility({ checkVisibilityCSS: true })).map(n => { const r = n.getBoundingClientRect(); return [r.width, r.height]; }));
+                assert.equal(after.length, heights.length);
+                if (density === 'super-compact') assert.ok(after.every((r, i) => r.every((n, j) => Math.abs(n - heights[i][j]) < .1)), 'native zoom reset must restore super-compact baseline geometry');
+            }
+        }
+        assert.deepEqual(errors, []); page.off('pageerror', onError);
+        await writeFile(join(output, 'observations.partial.json'), JSON.stringify(reports, null, 2) + '\n');
+        console.error(`${mode} ${fixture}: measured`);
+    }
+    await writeFile(join(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
+    console.log(`Measured ${reports.length} native conditions; evidence: ${output}`);
+} finally {
+    await browser?.close();
+    if (xvfb && xvfb.exitCode === null && xvfb.signalCode === null) {
+        const stopped = new Promise(done => xvfb.once('exit', done));
+        xvfb.kill(); await stopped;
+    }
+    if (server.listening) await new Promise(done => server.close(done));
+    await rm(directory, { recursive: true, force: true });
+}

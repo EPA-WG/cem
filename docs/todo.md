@@ -639,8 +639,20 @@ for the current native work and the conditional diagnostic items on recurrence.
         no production styling or fallback policy changed. Final assertions pass
         24 additional conditions; visual icon samples match in both browsers.
         See the loaded-font follow-up in the text/reflow evaluation.
-      - [ ] Verify stressed activation/editing, native browser resize/zoom and
-        remaining component playgrounds; geometry alone does not close MW-10.
+      - [x] Verify native browser window resize, page zoom and text-only zoom
+        across the sampled galleries, themes and densities.
+        - [x] Add an isolated native-window/zoom probe, calibrate browser shortcuts
+          against pixel and text measurements, and run the sampled galleries
+          across themes/densities without altering super-compact policy.
+          [Native evaluation](../packages/cem-components/docs/native-zoom-evaluation.md):
+          1,680 native conditions (630 Chromium page/window, 630 Firefox page/window,
+          420 Firefox text-only) have no document overflow. All 105 super-compact
+          reset comparisons match; the zero floor remains intact. Source scrollers,
+          the action comparison matrix and top-layer menu candidates are documented.
+          One Chromium startup timeout did not recur on the remaining-fixture rerun;
+          no runtime or component change was made.
+      - [ ] Verify stressed activation/editing and remaining component playgrounds;
+        geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
 
