@@ -10,6 +10,8 @@
     color: var(--cem-palette-comfort-text);
 }
 
+:scope > :where([part~='root']) > :where([part~='heading']) { margin: 0; font: inherit; }
+
 :scope[layout='panel'] > :where([part~="root"]) > :where([part~="heading"]) {
     align-items: center;
     display: flex;
@@ -118,6 +120,6 @@
 }
 :scope[hidden]:where(:not([hidden="until-found" i])) { display: none; }
 ```}
-{attribute @name=label | Expansion}{div @class=cem-expansion @part=root | {div @class=cem-expansion__heading @part=heading @role=heading @aria-level="{$datadom.slices.headingLevel}" |  {button @id="{$datadom.slices.headingId}" @type=button @class=cem-expansion__header @part=header @disabled={if seq:count(datadom.attributes.disabled) > 0 { true } else { null }} @aria-labelledby="{$datadom.slices.summaryId}" @aria-expanded={if seq:count(datadom.attributes.expanded) > 0 { true } else { false }} @aria-controls="{$datadom.slices.panelId}" |   {span @id="{$datadom.slices.summaryId}" @class=cem-expansion__summary @part=summary | {slot @name=summary | {$label}}}   {span @class=cem-expansion__indicator @part=indicator @aria-hidden=true | {cem:choose |    {cem:when @test="seq:count(datadom.attributes.expanded) > 0" | ▾}    {cem:otherwise | ▸}}}} } {slot @name=header-actions} {div @id="{$datadom.slices.panelId}" @class=cem-expansion__panel @part=panel @role={if seq:count(datadom.attributes.region) > 0 { "region" } else { null }} @aria-labelledby="{$datadom.slices.headingId}" @hidden={if seq:count(datadom.attributes.expanded) > 0 { null } else { true }} | {slot}}}
+{attribute @name=label | Expansion}{div @class=cem-expansion @part=root | {element @name="h{$datadom.slices.headingLevel}" | {attribute @name=class @value=cem-expansion__heading}{attribute @name=part @value=heading}  {button @id="{$datadom.slices.headingId}" @type=button @class=cem-expansion__header @part=header @disabled={if seq:count(datadom.attributes.disabled) > 0 { true } else { null }} @aria-labelledby="{$datadom.slices.summaryId}" @aria-expanded={if seq:count(datadom.attributes.expanded) > 0 { true } else { false }} @aria-controls="{$datadom.slices.panelId}" |   {span @id="{$datadom.slices.summaryId}" @class=cem-expansion__summary @part=summary | {slot @name=summary | {$label}}}   {span @class=cem-expansion__indicator @part=indicator @aria-hidden=true | {cem:choose |    {cem:when @test="seq:count(datadom.attributes.expanded) > 0" | ▾}    {cem:otherwise | ▸}}}} } {slot @name=header-actions} {div @id="{$datadom.slices.panelId}" @class=cem-expansion__panel @part=panel @role={if seq:count(datadom.attributes.region) > 0 { "region" } else { null }} @aria-labelledby="{$datadom.slices.headingId}" @hidden={if seq:count(datadom.attributes.expanded) > 0 { null } else { true }} | {slot}}}
 </template>
 </cem-element>

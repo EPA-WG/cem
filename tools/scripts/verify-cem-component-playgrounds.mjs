@@ -8,6 +8,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import { canonicalSourcesInPage, verifyCanonicalSources } from '../cem-components/canonical-source-checks.mjs';
 import { verifyFieldsetPage } from '../cem-components/fieldset-page-checks.mjs';
 import { verifyDialogPresentations } from '../cem-components/dialog-presentation-checks.mjs';
+import { verifyNativeControls } from '../cem-components/native-control-checks.mjs';
 import { verifySupplementalTooltips } from '../cem-components/tooltip-supplemental-checks.mjs';
 import { verifyModalBackdrops } from '../cem-components/modal-backdrop-checks.mjs';
 
@@ -27,6 +28,7 @@ const navigationOnly = process.argv.includes('--navigation-only');
 const actionOnly = process.argv.includes('--action-only');
 const nativeInvokersOnly = process.argv.includes('--native-invokers-only');
 const iconsOnly = process.argv.includes('--icons-only');
+const nativeControlsOnly = process.argv.includes('--native-controls-only');
 const tooltipsOnly = process.argv.includes('--tooltips-only');
 const surfacesOnly = process.argv.includes('--surfaces-only');
 const sheetOnly = process.argv.includes('--sheet-only');
@@ -70,11 +72,12 @@ try {
     if (!['chromium', 'firefox', 'webkit'].includes(nativeBrowser)) throw new Error('Unknown native browser');
     if (iconsOnly && (navigationOnly || actionOnly || suggestionsOnly)) throw new Error('Choose one focused verification mode');
     if (nativeDatalistOnly && historyOnly) throw new Error('Choose one evidence mode');
-    if (!evidenceOnly && (headed || nativeBrowser !== 'chromium' && !nativeInvokersOnly && !menusOnly && !choicesOnly && !retainedReadersOnly && !tooltipsOnly && !disclosureDataOnly || evidenceOutput)) throw new Error('Browser selection requires --native-invokers-only, --menus-only, --choices-only, --retained-readers-only, --tooltips-only, --disclosure-data-only or a native evidence mode; headed/output flags require a native evidence mode');
+    if (!evidenceOnly && (headed || nativeBrowser !== 'chromium' && !nativeInvokersOnly && !menusOnly && !choicesOnly && !retainedReadersOnly && !tooltipsOnly && !nativeControlsOnly && !disclosureDataOnly || evidenceOutput)) throw new Error('Browser selection requires --native-invokers-only, --menus-only, --choices-only, --retained-readers-only, --tooltips-only, --native-controls-only, --disclosure-data-only or a native evidence mode; headed/output flags require a native evidence mode');
     browser = await ({ chromium, firefox, webkit })[nativeBrowser].launch({ headless: !headed });
     if (nativeInvokersOnly || actionOnly || menusOnly) await verifyNativeInvokerBaseline();
     let sourceViewerPages;
-    if (!installedOnly && tooltipsOnly) await verifyTooltips(`${origin}/packages/cem-components/playgrounds/`);
+    if (!installedOnly && nativeControlsOnly) await verifyNativeControlDelivery(`${origin}/packages/cem-components/playgrounds/`);
+    else if (!installedOnly && tooltipsOnly) await verifyTooltips(`${origin}/packages/cem-components/playgrounds/`);
     else if (!installedOnly && retainedReadersOnly) await verifyRetainedReaders(`${origin}/packages/cem-components/playgrounds/`);
     else if (!installedOnly && nativeInvokersOnly) await verifyNativeInvokerPages(`${origin}/packages/cem-components/playgrounds/`);
     else if (!installedOnly && canonicalSourcesOnly) sourceViewerPages = await verifyCanonicalSourceViewers(`${origin}/packages/cem-components/playgrounds/`);
@@ -135,7 +138,8 @@ try {
         await mkdir(target, { recursive: true });
         execFileSync('tar', ['-xzf', join(temporary, output[0].filename), '--strip-components=1', '-C', target]);
     }
-    if (tooltipsOnly) await verifyTooltips(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
+    if (nativeControlsOnly) await verifyNativeControlDelivery(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
+    else if (tooltipsOnly) await verifyTooltips(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
     else if (retainedReadersOnly) await verifyRetainedReaders(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
     else if (nativeInvokersOnly) await verifyNativeInvokerPages(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
     else if (canonicalSourcesOnly) {
@@ -203,7 +207,8 @@ try {
             console.log(JSON.stringify(report, null, 2));
         }
     }
-    if (tooltipsOnly) console.log(`Supplemental tooltips verified in ${nativeBrowser} ${browser.version()} from ${verifiedLocations}, including the canonical bundle.`);
+    if (nativeControlsOnly) console.log(`Native heading/progress delivery verified in ${nativeBrowser} ${browser.version()} from ${verifiedLocations}, including the canonical bundle.`);
+    else if (tooltipsOnly) console.log(`Supplemental tooltips verified in ${nativeBrowser} ${browser.version()} from ${verifiedLocations}, including the canonical bundle.`);
     else if (retainedReadersOnly) console.log(`All retained readers verified in ${nativeBrowser} ${browser.version()} from ${verifiedLocations}, including the canonical bundle.`);
     else if (nativeInvokersOnly) console.log(`Native invocation and generic focus return verified in ${nativeBrowser} ${browser.version()} from ${verifiedLocations}; script-free native baseline passed.`);
     else if (canonicalSourcesOnly) console.log(`Canonical XHTML source viewers verified from ${verifiedLocations}.`);
@@ -2318,6 +2323,12 @@ async function verifySheet(baseUrl) {
     await verifyBundle(new URL('cem-bundle.html', baseUrl).href);
 }
 
+async function verifyNativeControlDelivery(baseUrl) {
+    await verifyNativeControls(browser, baseUrl);
+    await verifyGalleries(baseUrl, ['cem-expansion', 'cem-progress-spinner']);
+    await verifyBundle(new URL('cem-bundle.html', baseUrl).href);
+}
+
 async function verifyTooltips(baseUrl) {
     await verifySupplementalTooltips(browser, baseUrl);
     await verifyGalleries(baseUrl, ['cem-tooltip']);
@@ -3134,7 +3145,7 @@ async function verifyDisclosureData(baseUrl) {
                 await button.press('Enter'); await settle(); assert.equal(await panel.isVisible(), false);
                 await flag('expanded', 'present'); await flag('region', 'present'); await flag('disabled', 'present');
                 assert.equal(await button.isDisabled(), true); assert.equal(await panel.getAttribute('role'), 'region'); assert.equal(await input.inputValue(), 'Retained edit');
-                await flag('disabled', 'absent'); await flag('heading-level', '2'); assert.equal(await host.locator('[part=heading]').getAttribute('aria-level'), '2');
+                await flag('disabled', 'absent'); await flag('heading-level', '2'); assert.equal(await host.locator('[part=heading]').evaluate(node => node.localName), 'h2');
             } else if (tag === 'cem-sort-header') {
                 const button = host.locator('button'); await button.click(); await settle(); assert.equal(await owner.getAttribute('aria-sort'), 'ascending');
                 await button.press('Enter'); await settle(); assert.equal(await owner.getAttribute('aria-sort'), 'descending');
@@ -3212,20 +3223,18 @@ async function verifyFeedback(baseUrl) {
             await fill('label', 'Updated task');
             if (tag === 'cem-progress' || tag === 'cem-progress-spinner') {
                 await choose('mode', 'determinate'); await fill('max', '12'); await fill('value', '30');
-                if (tag === 'cem-progress') {
-                    assert.equal(await owner.evaluate(node => node.value), 12); assert.equal(await owner.evaluate(node => node.max), 12);
-                } else {
-                    assert.equal(await owner.getAttribute('aria-valuenow'), '12'); assert.equal(await owner.getAttribute('aria-valuemax'), '12');
+                const progress = tag === 'cem-progress-spinner' ? owner.locator('progress') : owner;
+                assert.equal(await progress.evaluate(node => node.value), 12); assert.equal(await progress.evaluate(node => node.max), 12);
+                if (tag === 'cem-progress-spinner') {
                     assert.equal(await host.locator('[part=indicator]').getAttribute('stroke-dasharray'), '100 0');
                 }
-                assert.equal(await owner.getAttribute('aria-label'), 'Updated task');
+                assert.equal(await progress.getAttribute('aria-label'), 'Updated task');
                 await fill('value', '');
                 assert.equal(await host.getAttribute('value'), '');
-                assert.equal(await owner.evaluate(node => node instanceof HTMLProgressElement ? node.position : Number(node.getAttribute('aria-valuenow'))), 0);
+                assert.equal(await progress.evaluate(node => node.position), 0);
                 await choose('mode', 'indeterminate');
                 assert.equal(await host.getAttribute('value'), null);
-                if (tag === 'cem-progress') assert.equal(await owner.evaluate(node => node.position), -1);
-                else assert.equal(await owner.getAttribute('aria-valuenow'), null);
+                assert.equal(await progress.evaluate(node => node.position), -1);
             } else {
                 assert.equal((await owner.textContent()).trim(), 'Updated task');
                 await choose('content', 'projected');

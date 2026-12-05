@@ -62,7 +62,7 @@ async function capturePreference(reducedMotion) {
             <main class="cem-theme-light">
                 <button id="focus-start" type="button">Focus start</button>
                 <cem-progress-spinner id="indeterminate-host" label="Loading account">
-                    <span part="root" class="cem-progress-spinner" role="progressbar" data-mode="indeterminate" aria-label="Loading account">
+                    <span part="root" class="cem-progress-spinner" data-mode="indeterminate"><progress part="progress" max="100" aria-label="Loading account"></progress>
                         <svg part="svg" class="cem-progress-spinner__svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
                             <circle part="track" class="cem-progress-spinner__track" cx="50" cy="50" r="42" pathLength="100"></circle>
                             <circle part="indicator" class="cem-progress-spinner__indicator" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="25 75"></circle>
@@ -70,7 +70,7 @@ async function capturePreference(reducedMotion) {
                     </span>
                 </cem-progress-spinner>
                 <cem-progress-spinner id="determinate-host" label="Uploading files" value="25">
-                    <span part="root" class="cem-progress-spinner" role="progressbar" data-mode="determinate" aria-label="Uploading files" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25">
+                    <span part="root" class="cem-progress-spinner" data-mode="determinate"><progress part="progress" value="25" max="100" aria-label="Uploading files"></progress>
                         <svg part="svg" class="cem-progress-spinner__svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
                             <circle part="track" class="cem-progress-spinner__track" cx="50" cy="50" r="42" pathLength="100"></circle>
                             <circle part="indicator" class="cem-progress-spinner__indicator" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="25 75"></circle>
@@ -140,7 +140,7 @@ function captureState(baselineHtml) {
         const indicatorStyle = getComputedStyle(indicator);
         return {
             animationName: indicatorStyle.animationName,
-            ariaValueNow: owner.getAttribute('aria-valuenow'),
+            ariaValueNow: owner.querySelector('progress').getAttribute('value'),
             dashArray: indicator.getAttribute('stroke-dasharray'),
             forcedColorAdjust: ownerStyle.forcedColorAdjust,
             height: ownerRect.height,

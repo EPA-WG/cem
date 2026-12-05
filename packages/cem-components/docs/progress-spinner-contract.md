@@ -59,14 +59,24 @@ the affected region and for removing the spinner when work completes.
 
 ## Accessibility contract
 
-The rendered visual owner has `role="progressbar"`, its accessible name comes
-from `label`, and its SVG is `aria-hidden="true"` and non-focusable.
+The visual `span[part=root]` retains the SVG and its geometry. One native
+`progress[part=progress]` child owns accessibility semantics; its accessible name
+comes from `label`, and `describedby` is forwarded as `aria-describedby`. The SVG
+remains `aria-hidden="true"` and non-focusable. The wrapper has no progress role,
+name or range ARIA, so consumers should query the native progressbar or the new
+`part=progress` hook for semantics, and keep `part=root` for visual geometry.
 
-Determinate mode exposes normalized `aria-valuemin="0"`, `aria-valuemax`, and
-`aria-valuenow`. Indeterminate mode keeps the implicit `0..100` range and omits
-`aria-valuenow`; absence of a known value, rather than a live-region message,
-communicates indeterminacy. The component does not add `aria-live`, `role=status`,
-or `aria-busy` and does not announce every visual cycle.
+The native node is visually clipped, not hidden from accessibility or removed
+from layout with `display:none`. Determinate mode sets normalized `max`/`value`;
+indeterminate mode omits `value` while retaining normalized `max`. No explicit
+`aria-valuemin/max/now` is required. Normalization remains in shared
+`progress-status` because invalid raw native progress values differ by browser.
+The semantic node and SVG survive value, max, label and mode changes.
+
+The component adds no `aria-live`, `role=status`, `aria-busy` or tab stop and does
+not announce every visual cycle. The SVG remains outside native progress fallback
+contents. Native linear painting is clipped while canonical SVG colors, forced
+colors and reduced-motion behavior remain unchanged.
 
 ## Theme-token audit
 
@@ -125,7 +135,7 @@ colocated `cem-progress-spinner.stories.ts` plays and forced-colors gate cover:
 | Public owner | exact `cem-progress-spinner` light-DOM owner and persistent SVG |
 | Mode | missing `value` is indeterminate; present `value` is determinate |
 | Normalization | default/invalid `max`, invalid value, lower clamp, and upper clamp |
-| Accessibility | name, progressbar role, exact value attributes, hidden/non-focusable SVG |
+| Accessibility | name, progressbar role, normalized native value/max/position, hidden/non-focusable SVG |
 | Live attributes | `value`/`max` updates reuse the owner and do not rewrite author input |
 | Geometry | D2c size/thickness resolve exactly and remain stable across modes/values |
 | Paint | both strokes resolve through the D0 progress token pair |

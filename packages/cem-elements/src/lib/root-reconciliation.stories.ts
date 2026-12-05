@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect } from 'storybook/test';
 import { applyRenderPlanToRange, diffRenderPlansToPatchFrames, preparePatchFramesForRange,
     renderPlanIdentity, type RenderPlan, type RenderPlanNode } from './projection.js';
+import { createCemStoryRuntime } from '../../.storybook/preview.js';
 import { validateLivePreviewFrames } from './live-preview-policy.js';
 
 export default { title: 'CEM Elements/Root Reconciliation', tags: ['test'] } satisfies Meta;
@@ -68,6 +69,91 @@ export const PatchRoots = roots('patch');
 export const SerializedRoots = roots('serialized');
 export const FallbackMoves = roots('fallback');
 
+function requiredRetagElement<T extends Element>(root: ParentNode, selector: string): T {
+    const node = root.querySelector<T>(selector);
+    if (!node) throw new Error(`Missing retag fixture ${selector}`);
+    return node;
+}
+function retag(mode: 'direct' | 'patch', fallback = false): Story {
+    return { render: () => '<section></section>', play: ({ canvasElement }) => {
+        const host = requiredRetagElement<HTMLElement>(canvasElement, 'section');
+        const bounds = { start: document.createComment('start'), end: document.createComment('end') };
+        host.append(bounds.start, bounds.end);
+        let previous: RenderPlan | null = null, revision = 0;
+        const publish = (tag: string, id = 'wrapper') => {
+            const next = plan([element(tag, id, {}, controls())], ++revision);
+            if (mode === 'direct') applyRenderPlanToRange(bounds, next, document);
+            else expect(preparePatchFramesForRange(bounds, diffRenderPlansToPatchFrames(previous, next), renderPlanIdentity(next), document)
+                .commit(renderPlanIdentity(next)).status).toBe('applied');
+            previous = next;
+        };
+        const moveBefore = Object.getOwnPropertyDescriptor(Element.prototype, 'moveBefore');
+        if (fallback) Object.defineProperty(Element.prototype, 'moveBefore', { configurable: true, value: undefined });
+        try {
+            publish('div');
+            const area = requiredRetagElement<HTMLTextAreaElement>(host, 'textarea'), check = requiredRetagElement<HTMLInputElement>(host, '[type=checkbox]');
+            area.value = 'Retained edit'; check.checked = true; area.focus(); area.setSelectionRange(2, 5);
+            for (const tag of ['section', 'article', 'div']) {
+                const old = area.parentElement;
+                publish(tag);
+                expect(host.querySelector('textarea')).toBe(area); expect(area.parentElement).not.toBe(old);
+                expect(area.parentElement?.localName).toBe(tag); expect(area.value).toBe('Retained edit');
+                expect(check.checked).toBe(true); expect(document.activeElement).toBe(area);
+                expect([area.selectionStart, area.selectionEnd]).toEqual([2, 5]);
+            }
+            // A new render identity is a new owner, not a structural retag.
+            publish('section', 'different'); expect(host.querySelector('textarea')).not.toBe(area);
+            const replacement = host.querySelector('textarea');
+            publish('fieldset', 'different'); // Form/interactive owners keep replacement semantics.
+            expect(host.querySelector('textarea')).not.toBe(replacement);
+        } finally {
+            if (fallback) {
+                if (moveBefore) Object.defineProperty(Element.prototype, 'moveBefore', moveBefore);
+                else Reflect.deleteProperty(Element.prototype, 'moveBefore');
+            }
+        }
+    } };
+}
+export const DirectStructuralRetag = retag('direct');
+export const PatchStructuralRetag = retag('patch');
+export const FallbackStructuralRetag = retag('patch', true);
+
+export const ProducedChildrenAcrossStructuralRetag: Story = {
+    render: () => '<section></section>', play: async ({ canvasElement }) => {
+        for (const fallback of [false, true]) {
+            const { runtime, scope, declare } = createCemStoryRuntime(canvasElement, fallback);
+            const childTag = `retag-child-${crypto.randomUUID()}`, parentTag = `retag-parent-${crypto.randomUUID()}`;
+            const childDeclaration = await declare(`<cem-element tag="${childTag}"><template type="text/cem-ml">
+                {style @type=text/css |\`\`\`[part=editor] { color: rgb(1, 2, 3); }\`\`\`}{input @part=editor @value=Initial}
+            </template></cem-element>`, childTag);
+            const declaration = await declare(`<cem-element tag="${parentTag}"><template type="text/cem-ml">
+                {attribute @name=container | div}{element @name="{$container}" | {${childTag}}}
+            </template></cem-element>`, parentTag);
+            const host = document.createElement(parentTag); canvasElement.append(host);
+            const moveBefore = Object.getOwnPropertyDescriptor(Element.prototype, 'moveBefore');
+            try {
+                await runtime.whenRenderSettled(host);
+                const child = requiredRetagElement<HTMLElement>(host, childTag); await runtime.whenRenderSettled(child);
+                const input = requiredRetagElement<HTMLInputElement>(child, 'input'); input.value = 'Edited'; input.focus();
+                const sheets = [...document.styleSheets];
+                if (fallback) Object.defineProperty(Element.prototype, 'moveBefore', { configurable: true, value: undefined });
+                host.setAttribute('container', 'section'); await runtime.whenRenderSettled(host); await runtime.whenRenderSettled(child);
+                expect(host.querySelector(childTag)).toBe(child); expect(child.querySelector('input')).toBe(input);
+                expect(input.value).toBe('Edited'); expect(document.activeElement).toBe(input);
+                expect(getComputedStyle(input).color).toBe('rgb(1, 2, 3)');
+                expect([...document.styleSheets]).toEqual(sheets);
+                expect(runtime.diagnosticsFor(child)).toEqual([]);
+            } finally {
+                if (fallback) {
+                    if (moveBefore) Object.defineProperty(Element.prototype, 'moveBefore', moveBefore);
+                    else Reflect.deleteProperty(Element.prototype, 'moveBefore');
+                }
+                host.remove(); declaration.remove(); childDeclaration.remove(); scope.dispose();
+            }
+        }
+    },
+};
+
 export const EmptyAdmissionAndPreviewPolicy: Story = {
     render: () => '<section></section>', play: ({ canvasElement }) => {
         const host = canvasElement.querySelector('section')!;
@@ -87,7 +173,7 @@ export const EmptyAdmissionAndPreviewPolicy: Story = {
         const unsafe = plan([...controls(), element('script', 'unsafe')], 3);
         expect(() => validateLivePreviewFrames(diffRenderPlansToPatchFrames(before, unsafe))).toThrow('cem.preview.element_denied');
         const incompatible = structuredClone(frames);
-        if (incompatible[0].type === 'begin') incompatible[0].renderEngineVersion = '1.6.0';
+        if (incompatible[0].type === 'begin') incompatible[0].renderEngineVersion = '1.7.0';
         expect(preparePatchFramesForRange(bounds, incompatible, renderPlanIdentity(empty), document).commit(renderPlanIdentity(empty)).status).toBe('aborted');
         const duplicate = diffRenderPlansToPatchFrames(before, plan([...controls(), element('p', 'extra')], 2));
         const rootBatch = duplicate.find(f => f.type === 'ops');

@@ -230,10 +230,10 @@ export class CemStylesheetRegistry {
             const observer = this.observer;
             this.moveObserver = {
                 before: () => this.reconcile(observer.takeRecords()),
-                after: (node, parent) => {
+                after: (node, parent, previousParent = parent) => {
                     const records = observer.takeRecords();
                     const current = node.isConnected && node.parentNode === parent;
-                    this.reconcile(records.filter(record => !(current && record.target === parent
+                    this.reconcile(records.filter(record => !(current && record.target === previousParent
                         && record.removedNodes.length === 1 && record.removedNodes[0] === node
                         && (record.addedNodes.length === 0 || record.addedNodes.length === 1 && record.addedNodes[0] === node))));
                 },

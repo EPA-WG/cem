@@ -9,6 +9,14 @@ describe('repeated native expression patch identities', () => {
     beforeAll(() => {
         initSync({ module: readFileSync(new URL('../../../cem_ql/dist/wasm/cem_ql_bg.wasm', import.meta.url)) });
     });
+    it('keeps a dynamic element site and its descendants identified across tag changes', async () => {
+        const source = '{element @name="h{$level}" | {button @type=button | Section}}';
+        const before = await renderCemMlTemplate(source, { level: '3' });
+        const after = await renderCemMlTemplate(source, { level: '2' });
+        expect(flatten(after.nodes).map(node => node.renderNodeId)).toEqual(flatten(before.nodes).map(node => node.renderNodeId));
+        expect(before.nodes[0]).toMatchObject({ tag: 'h3' });
+        expect(after.nodes[0]).toMatchObject({ tag: 'h2' });
+    });
     it('addresses each changed table cell independently while preserving its shared source frame', async () => {
         const source = '{table | {tbody | {cem:for-each @select=values @as=value | {tr | {td | {$value}}}}}}';
         const before = await renderCemMlTemplate(source, { values: ['10', '2', '3'] });

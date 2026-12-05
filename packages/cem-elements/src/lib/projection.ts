@@ -1,3 +1,4 @@
+import { isStructuralContainer } from './structural-container.js';
 import type { CheckpointRenderProjection } from './checkpoint-interactions.js';
 import { ariaReferenceProfileKey, type CemAriaReferenceProfile } from './aria-reference-profile.js';
 import { sameNativeCemValue, type NativeCemValue, type NativeCemAttributeBinding } from "./native-values.js";
@@ -99,7 +100,7 @@ export type RenderPlanNode =
       };
 
 /** Render-engine / patch-transport schema version (FF-6 SemVer axis, BR-VC-5). */
-export const RENDER_ENGINE_VERSION = '1.7.0';
+export const RENDER_ENGINE_VERSION = '1.8.0';
 
 /** Edge render-state record schema version (FF-6 SemVer axis, BR-VC-5). */
 export const EDGE_RENDER_STATE_VERSION = '1.1.0';
@@ -2337,10 +2338,17 @@ export function applyPatchFramesToRange(
                 renderedChildren.set(element, { plan: children, nodes: [...childContainer.childNodes], owner: renderPlanOwnerKey(plan), origin: checkpointProjectionOrigin(plan) });
             } else {
                 trackSelectChildren(target.parentNode);
-                const replacement = materializeSerializedNode(operation.node.node, parsed.commit.nextRenderPlan, document);
                 const parent = target.parentElement ?? (target.parentNode && authoredInputParents.get(target.parentNode));
                 const inputs = parent?.nodeType === 1 ? renderedChildren.get(parent as Element) : undefined;
                 const index = inputs?.nodes.indexOf(target as ChildNode) ?? -1;
+                const desired = deserializePatchNode(operation.node.node);
+                let replacement: Node;
+                if (target.nodeType === 1 && desired.kind === 'element' && canRetagContainer(target as Element, desired)
+                    && !options.preserveNode?.(target)) {
+                    const match = { first: target as ChildNode, after: target.nextSibling as ChildNode | null };
+                    mergeRenderPlanNode(match, desired, { plan: { ...parsed.commit.nextRenderPlan, nodes: [desired] }, document, options });
+                    replacement = match.first;
+                } else replacement = materializeSerializedNode(operation.node.node, parsed.commit.nextRenderPlan, document);
                 if (inputs && index >= 0) inputs.nodes[index] = replacement as ChildNode;
                 target.parentNode?.replaceChild(replacement, target);
             }
@@ -3039,7 +3047,7 @@ const renderOrderMoves = moveEnvironment[RENDER_ORDER_MOVES] ??= new WeakSet<Nod
 
 export interface CemRenderOrderMoveObserver {
     before(): void;
-    after(node: Node, parent: Node): void;
+    after(node: Node, parent: Node, previousParent: Node | null): void;
 }
 const ORDER_MOVE_OBSERVERS = Symbol.for('cem.render-order-move-observers.v1');
 const observerEnvironment = globalThis as typeof globalThis & { [ORDER_MOVE_OBSERVERS]?: WeakMap<Document, Set<WeakRef<CemRenderOrderMoveObserver>>> };
@@ -3070,9 +3078,10 @@ export function isRenderOrderMove(node: Node): boolean {
     return false;
 }
 
-function moveConnectedNodeBefore(parent: Node, node: Node, reference: Node | null): void {
+function moveConnectedNodeBefore(parent: Node, node: Node, reference: Node | null, retainedWrapperMove = false): void {
     const target = parent as Node & { moveBefore?: (node: Node, reference: Node | null) => void };
-    const reorder = node.parentNode === parent && parent.isConnected && node.isConnected;
+    const previousParent = node.parentNode;
+    const reorder = (previousParent === parent || retainedWrapperMove) && parent.isConnected && node.isConnected && parent.ownerDocument === node.ownerDocument;
     const observers = reorder ? renderOrderMoveObservers(parent.ownerDocument) : [];
     // Drain genuine prior removals before recording this managed move.
     for (const observer of observers) observer.before();
@@ -3083,7 +3092,7 @@ function moveConnectedNodeBefore(parent: Node, node: Node, reference: Node | nul
             target.moveBefore(node, reference);
         } else parent.insertBefore(node, reference);
     } finally {
-        try { for (const observer of observers) observer.after(node, parent); }
+        try { for (const observer of observers) observer.after(node, parent, previousParent); }
         finally { if (reorder && !marked) renderOrderMoves.delete(node); }
     }
 }
@@ -3149,7 +3158,7 @@ function matchRenderPlanNodeAt(
     }
     const element = current as Element;
     if (
-        element.localName !== desired.tag ||
+        (element.localName !== desired.tag && !canRetagContainer(element, desired)) ||
         !renderPlanNamespaceMatches(element.namespaceURI, desired.namespace) ||
         renderIdentity(element) !== desired.renderNodeId
     ) {
@@ -3176,7 +3185,18 @@ function mergeRenderPlanNode(
         return;
     }
 
-    const element = match.first as Element;
+    let element = match.first as Element;
+    if (element.localName !== desired.tag && canRetagContainer(element, desired)) {
+        const replacement = materializeNode({ ...desired, children: [] }, context.plan, context.document) as Element;
+        const parent = element.parentNode;
+        if (!parent) throw new Error('cem.render_plan_apply.detached_container');
+        parent.insertBefore(replacement, element);
+        for (const child of Array.from(element.childNodes)) moveConnectedNodeBefore(replacement, child, null, true);
+        element.remove();
+        renderedChildren.delete(replacement);
+        element = replacement;
+        match.first = replacement;
+    }
     const previousAttributes = renderedAttributeValues.get(element);
     const previousSlice = previousAttributes?.get('slice');
     renderedAttributeValues.set(
@@ -3216,6 +3236,16 @@ function mergeRenderPlanNode(
     if (childContainer !== element) renderedChildren.set(element, {
         plan: desired.children, nodes: Array.from(childContainer.childNodes), owner: renderPlanOwnerKey(context.plan), origin: checkpointProjectionOrigin(context.plan),
     });
+}
+
+// Only structural HTML wrappers can change tag without replacing their child
+// owners. Form, custom, template, editable and namespace boundaries still replace.
+function canRetagContainer(element: Element, desired: Extract<RenderPlanNode, { kind: 'element' }>): boolean {
+    return element.localName !== desired.tag && isStructuralContainer(element.localName, element.namespaceURI) && isStructuralContainer(desired.tag, desired.namespace)
+        && element.namespaceURI === XHTML_NAMESPACE && renderPlanNamespaceMatches(element.namespaceURI, desired.namespace)
+        && renderIdentity(element) === desired.renderNodeId && !element.shadowRoot
+        && !element.hasAttribute('is') && !element.hasAttribute('contenteditable')
+        && !desired.attributes.some(attribute => attribute.name === 'is' || attribute.name === 'contenteditable');
 }
 
 function mergeDynamicRange(

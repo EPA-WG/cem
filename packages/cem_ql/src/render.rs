@@ -5705,6 +5705,23 @@ mod tests {
     }
 
     #[test]
+    fn dynamic_heading_name_preserves_native_button_output() {
+        let artifact = compile_template(
+            r#"{element @name="h{$level}" | {button @type=button | Section}}"#,
+            &CompileTemplateOptions { host_bindings: vec!["level".into()], ..Default::default() },
+        );
+        assert!(artifact.diagnostics.is_empty(), "{:?}", artifact.diagnostics);
+        for level in ["1", "2", "3", "4", "5", "6"] {
+            let data = TemplateData::default().with_binding("level",
+                ItemStream::once(Item::Atomic(AtomValue::String(level.into()))));
+            let plan = render_compiled_template(&artifact, &data);
+            assert!(plan.diagnostics.is_empty(), "{:?}", plan.diagnostics);
+            let html = render_plan_to_html(&plan);
+            assert_eq!(html, format!("<h{level}><button type=\"button\">Section</button></h{level}>"));
+        }
+    }
+
+    #[test]
     fn instance_id_host_binding_interpolates_explicit_resource_values() {
         let source = r##"{style |```[part~=preview] { filter: var(--sample-filter); }```}
             {div @part=preview @style='--sample-filter: url("#{$instanceID}-filter")' | Preview}

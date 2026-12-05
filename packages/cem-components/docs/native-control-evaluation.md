@@ -1,8 +1,10 @@
 # MW-09 native-control evaluation
 
 Evaluated 2026-12-04 against `dc469a7d` and the existing public contracts.
-Status: evaluation complete; the migration recommendation below awaits an owner
-decision. No component, runtime, theme, or published owner changes in this patch.
+Status: staged migration accepted 2026-12-04 and implemented. Native headings and
+normalized native spinner progress semantics preserve the existing disclosure,
+switch and SVG/theme owners. Evaluation evidence below remains the pre-migration
+baseline; implementation acceptance is recorded in TODO.
 
 ## Recommendation and decision boundary
 
@@ -14,11 +16,9 @@ decision. No component, runtime, theme, or published owner changes in this patch
 | Linear `cem-progress` | Retain its existing native `<progress>`. | It already uses the proposed semantic owner and intentionally delegates numeric parsing to the browser. |
 | Circular `cem-progress-spinner` | Prefer a native `<progress>` semantic owner in a separate migration, preserving normalization and the existing SVG visual. | Native semantics are feasible without a gradient rewrite, but the accessibility owner and its testing/consumer hooks change. |
 
-**Decision requested:** accept the staged heading/progress migrations while
-retaining the disclosure and switch behavior, or retain all current owners and
-close MW-09 as a documented compatibility exception. The recommended staged
-path does not authorize switching to `details`, adding a switch polyfill, changing
-theme tokens, or replacing SVG with a CSS gradient.
+**Accepted decision (2026-12-04):** stage the native heading/progress migrations
+while retaining disclosure and switch behavior. No details substitution, switch
+polyfill, theme-token change or SVG-to-gradient rewrite is included.
 
 ## Disclosure and heading compatibility
 
@@ -99,7 +99,7 @@ and Firefox reports -1 (indeterminate). The existing native linear component
 continues to delegate that behavior to its browser; this evaluation does not
 silently unify the two contracts.
 
-The proposed spinner migration keeps the root wrapper/SVG and adds one native
+The implemented spinner migration keeps the root wrapper/SVG and adds one native
 progress node as its semantic owner, with the SVG remaining hidden from AT.
 Bind **normalized** `max`/`value`, omit value only for indeterminate mode, and
 forward `label`/`describedby` to that node. Remove the wrapper's progress role and
@@ -151,3 +151,31 @@ theme/density target/reflow matrix remain outstanding.
 Guides consulted through Modern Web Guidance: `accordion`, `switch`, `progress`,
 `progress-ring`, `html`, and `accessibility`. The recommendations above distinguish
 their native-first defaults from the existing CEM API and theme contracts.
+
+## Migration delivery (2026-12-04)
+
+Expansion now renders a native heading at the validated level. The shared
+controller checks its native tag; disclosure behavior identity is v2. Render
+engine 1.8.0 uses stable source-site identities for structural containers and
+retains child nodes through wrapper replacement in direct and targeted patch
+publication. Old explicit engine frames are refused before mutation. Tests cover
+focused controls, draft edits, native and fallback moves, produced-child styles,
+new identities and form-owner replacement boundaries.
+
+Spinner semantics now belong to `progress[part=progress]`; `part=root` still owns
+visual geometry and the persistent SVG. Shared normalization supplies native
+value/max, and absent value is the only indeterminate state. There is one
+progressbar with the original name/description API and no new focus or live region.
+The [expansion](expansion-contract.md) and [spinner](progress-spinner-contract.md)
+contracts document the updated hooks and retention rules.
+
+The focused delivery gate includes source and isolated package archives,
+canonical galleries/bundle, real keyboard input, live heading levels, invalid
+progress values, forced colors and reduced motion:
+
+```sh
+yarn nx run @epa-wg/cem-components:verify-playgrounds --excludeTaskDependencies --skipNxCache -- --native-controls-only --browser=chromium
+yarn nx run @epa-wg/cem-components:verify-playgrounds --excludeTaskDependencies --skipNxCache -- --native-controls-only --browser=firefox
+```
+
+Final acceptance and logs are recorded in [TODO](../../../docs/todo.md).

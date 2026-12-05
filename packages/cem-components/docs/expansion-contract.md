@@ -53,11 +53,15 @@ pointer and keyboard activation while preserving its current expanded/collapsed 
 
 ## Accessibility contract
 
-The header is the only child of an element with `role="heading"` and a validated `aria-level`. It is a native button
+The header is the only child of a native `h1`–`h6` selected by the validated `heading-level`. It is a native button
 with an exact `aria-labelledby` reference to the persistent summary ID, `aria-expanded="true|false"`, and
 `aria-controls` referencing the persistent panel ID.
 The panel has `aria-labelledby` referencing the persistent header ID. Presence-only `region` adds `role="region"` only
 when the author has determined that the extra landmark helps rather than proliferates regions.
+
+Live heading-level changes replace only the heading wrapper; the header, summary,
+panel, authored payload and focused control remain retained. Native heading margins
+and typography are reset without changing canonical header tokens.
 
 Collapsed content is `hidden`, so nested controls leave the tab sequence. Expanded content returns to its authored
 order. The summary slot must not contain buttons, links, or other interactive descendants.

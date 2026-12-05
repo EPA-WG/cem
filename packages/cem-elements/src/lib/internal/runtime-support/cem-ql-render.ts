@@ -1,4 +1,5 @@
 import { hostAttributeCommitControl, type NativeHostAttributeCommit } from './host-attribute-publication.js';
+import { isStructuralContainer } from '../../structural-container.js';
 import { cemMainThreadCheckpointDomain, nativeCheckpointWorkInDomain, type CemCheckpointNativeClient } from './checkpoint-domain.js';
 import { resolveAriaReferenceProfile, type CemAriaReferenceProfile } from '../../aria-reference-profile.js';
 import { assertElementReferenceInputs, type CemElementReferenceInputs, type CemElementPlacementUse } from '../../element-reference-inputs.js';
@@ -1249,7 +1250,9 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
                 // occurrence. Scope repeated sites to their parent and local
                 // ordinal so conditional output elsewhere cannot renumber them.
                 const source = [node.kind, node.sourceMap ?? node.byteOffset ?? null,
-                    node.kind === 'element' ? [node.namespace ?? null, node.tag] : null];
+                    node.kind === 'element' ? [node.namespace ?? null,
+                        (node.sourceMap != null || node.byteOffset != null) && isStructuralContainer(node.tag, node.namespace)
+                            ? '#structural-container' : node.tag] : null];
                 const key = JSON.stringify(source);
                 let site = sourceSites.get(key);
                 if (site === undefined) {

@@ -160,16 +160,24 @@ still trigger scope recovery; ownership changes still replace the scope. Root
 transactions retain normal revision, cancellation and prepared-range guards.
 Restricted live previews validate every serialized root and descendant, and
 placement markers continue to require fresh native admission. The render engine
-is `1.7.0`, with processing-host protocol `v28`; incompatible explicit frame engine
+is `1.8.0`, with processing-host protocol `v31`; incompatible explicit frame engine
 versions are rejected before mutation.
+
+Source-backed structural HTML container sites (div/span, sectioning wrappers and
+h1–h6) retain their render IDs when their tag changes. Direct and targeted patch
+publication replace only the wrapper and reconcile its retained children. Native
+form controls, templates, custom elements, editable/shadow/customized-built-in
+owners, namespace changes and new render identities retain replacement semantics.
+The renderer's managed wrapper move stays inside the same committed render owner;
+it is not permission to reuse nodes across application ownership boundaries.
 
 Same-parent moves use `moveBefore` when supported and ordinary insertion otherwise.
 A synchronous weak move flag lets produced CEM descendants retain live connections,
-resource consumers and stylesheet ownership through either internal reorder path.
+resource consumers and stylesheet ownership through internal reorders and structural-wrapper replacement.
 The flag holds no state/history and clears in `finally`. Both stylesheet document
 observers drain earlier genuine removals before the operation and exclude only the
 exact verified move records afterward. Weak listener subscriptions retain no prior
-consumer or installation history. Real removal and moves to
+consumer or installation history. Real removal and ordinary moves to
 another parent still follow the ordinary context/disconnect/reconnect lifecycle.
 Focus and input selection survive reorders; connected editable selection endpoints
 are restored on the fallback path. Child evaluation, provenance updates and import

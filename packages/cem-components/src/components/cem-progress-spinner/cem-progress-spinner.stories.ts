@@ -19,9 +19,11 @@ export const Semantics = meta.story({
         const determinate = spinnerParts(root, '#determinate-spinner');
         const custom = spinnerParts(root, '#custom-range-spinner');
 
-        expect(indeterminate.owner.getAttribute('role')).toBe('progressbar');
+        expect(indeterminate.progress).toHaveRole('progressbar');
+        expect(indeterminate.owner.hasAttribute('role')).toBe(false);
+        expect(indeterminate.progress.position).toBe(-1);
         expect(indeterminate.owner.getAttribute('data-mode')).toBe('indeterminate');
-        expect(assertAccessibleName(indeterminate.owner, 'Loading account')).toBe('Loading account');
+        expect(assertAccessibleName(indeterminate.progress, 'Loading account')).toBe('Loading account');
         expect(indeterminate.owner.hasAttribute('aria-valuenow')).toBe(false);
         expect(indeterminate.owner.hasAttribute('aria-valuemin')).toBe(false);
         expect(indeterminate.owner.hasAttribute('aria-valuemax')).toBe(false);
@@ -29,11 +31,18 @@ export const Semantics = meta.story({
 
         expectDeterminate(determinate, { max: 100, value: 25, dash: '25 75' });
         expectDeterminate(custom, { max: 12, value: 3, dash: '25 75' });
-        expect(custom.owner.getAttribute('aria-describedby')).toBe('records-help');
+        expect(custom.progress.getAttribute('aria-describedby')).toBe('records-help');
 
         for (const parts of [indeterminate, determinate, custom]) {
             expect(parts.host.querySelectorAll(':scope > .cem-progress-spinner')).toHaveLength(1);
             expect(parts.owner.parentElement).toBe(parts.host);
+            expect(parts.progress).toHaveRole('progressbar');
+            expect(parts.progress.tabIndex).toBe(-1);
+            expect(parts.progress.hidden).toBe(false);
+            expect(parts.progress.hasAttribute('aria-hidden')).toBe(false);
+            expect(getComputedStyle(parts.progress).display).not.toBe('none');
+            expect(getComputedStyle(parts.progress).visibility).toBe('visible');
+            expect(getComputedStyle(parts.progress).clipPath).toBe('inset(50%)');
             expect(Object.prototype.toString.call(parts.svg)).toBe('[object SVGSVGElement]');
             expect(parts.svg.namespaceURI).toBe('http://www.w3.org/2000/svg');
             expect(Object.prototype.toString.call(parts.track)).toBe('[object SVGCircleElement]');
@@ -47,7 +56,8 @@ export const Semantics = meta.story({
             expect(parts.indicator.getAttribute('pathLength')).toBe('100');
         }
 
-        expect(root.querySelector('progress, [role="status"], [aria-live], [aria-busy]')).toBeNull();
+        expect(root.querySelector('[role="progressbar"], [role="status"], [aria-live], [aria-busy]')).toBeNull();
+        expect(root.querySelectorAll('progress')).toHaveLength(root.querySelectorAll('cem-progress-spinner').length);
         expect(() => assertAriaReferenceIntegrity(root)).not.toThrow();
     },
 });
@@ -74,7 +84,7 @@ export const Normalization = meta.story({
         expect(invalid.host.getAttribute('value')).toBe('not-a-number');
         expect(invalid.host.getAttribute('max')).toBe('0');
         expectDeterminate(fallback, { max: 100, value: 0, dash: '0 100' });
-        expect(assertAccessibleName(fallback.owner, 'Progress')).toBe('Progress');
+        expect(assertAccessibleName(fallback.progress, 'Progress')).toBe('Progress');
     },
 });
 
@@ -88,6 +98,7 @@ export const RetainedGeometry = meta.story({
         await nextRenderFrame();
         const parts = spinnerParts(root, '#determinate-spinner');
         const originalOwner = parts.owner;
+        const originalProgress = parts.progress;
         const originalSvg = parts.svg;
         const originalTrack = parts.track;
         const originalIndicator = parts.indicator;
@@ -105,6 +116,7 @@ export const RetainedGeometry = meta.story({
         await waitForSpinner(parts.host, 'indeterminate', null);
         const indeterminate = spinnerParts(root, '#determinate-spinner');
         expect(indeterminate.owner).toBe(originalOwner);
+        expect(indeterminate.progress).toBe(originalProgress);
         expect(indeterminate.svg).toBe(originalSvg);
         expect(indeterminate.track).toBe(originalTrack);
         expect(indeterminate.indicator).toBe(originalIndicator);
@@ -186,6 +198,7 @@ export const NativeInputNeutrality = meta.story({
 });
 
 interface SpinnerParts {
+    progress: HTMLProgressElement;
     host: HTMLElement;
     indicator: SVGCircleElement;
     owner: HTMLElement;
@@ -198,6 +211,7 @@ function spinnerParts(root: ParentNode, selector: string): SpinnerParts {
     const owner = required<HTMLElement>(host, ':scope > .cem-progress-spinner');
     return {
         host,
+        progress: required<HTMLProgressElement>(owner, 'progress[part=progress]'),
         indicator: required<SVGCircleElement>(owner, ':scope > svg > .cem-progress-spinner__indicator'),
         owner,
         svg: required<SVGSVGElement>(owner, ':scope > svg'),
@@ -207,9 +221,10 @@ function spinnerParts(root: ParentNode, selector: string): SpinnerParts {
 
 function expectDeterminate(parts: SpinnerParts, expected: { dash: string; max: number; value: number }): void {
     expect(parts.owner.getAttribute('data-mode')).toBe('determinate');
-    expect(parts.owner.getAttribute('aria-valuemin')).toBe('0');
-    expect(parts.owner.getAttribute('aria-valuemax')).toBe(String(expected.max));
-    expect(parts.owner.getAttribute('aria-valuenow')).toBe(String(expected.value));
+    expect(parts.progress.position).toBe(expected.value / expected.max);
+    expect(parts.progress.max).toBe(expected.max);
+    expect(parts.progress.value).toBe(expected.value);
+    expect(parts.progress.hasAttribute('value')).toBe(true);
     expect(parts.indicator.getAttribute('stroke-dasharray')).toBe(expected.dash);
 }
 
@@ -272,7 +287,7 @@ function pixels(value: string): number {
 async function waitForSpinner(host: HTMLElement, mode: string, value: string | null): Promise<void> {
     for (let attempt = 0; attempt < 60; attempt += 1) {
         const owner = host.querySelector<HTMLElement>(':scope > .cem-progress-spinner');
-        if (owner?.getAttribute('data-mode') === mode && owner.getAttribute('aria-valuenow') === value) return;
+        if (owner?.getAttribute('data-mode') === mode && owner.querySelector('progress')?.getAttribute('value') === value) return;
         await nextRenderFrame();
     }
     throw new Error(`Timed out waiting for progress spinner mode=${mode} value=${String(value)}`);
@@ -292,15 +307,22 @@ export const WorkerRetention = meta.story({
         const host = document.createElement(tag); host.innerHTML = ''; canvasElement.append(host);
         try {
             await runtime.whenRenderSettled(host);
-            const owner = required<HTMLElement>(host, '[part=root]'), child = host.querySelector('strong'), svg = host.querySelector('svg');
+            const owner = required<HTMLElement>(host, '[part=root]'), progress = required<HTMLProgressElement>(host, 'progress'), svg = host.querySelector('svg');
             const events: string[] = []; for (const type of ['input', 'change', 'cem-progress']) host.addEventListener(type, () => events.push(type));
             host.setAttribute('label', 'Updated'); host.setAttribute('value', '30'); host.setAttribute('max', '12');
             await runtime.whenRenderSettled(host);
-            expect(host.querySelector('[part=root]')).toBe(owner); expect(host.querySelector('strong')).toBe(child); expect(host.querySelector('svg')).toBe(svg);
-            expect(owner.getAttribute('aria-valuenow')).toBe('12'); expect(owner.getAttribute('aria-valuemax')).toBe('12');
+            expect(host.querySelector('[part=root]')).toBe(owner); expect(host.querySelector('progress')).toBe(progress); expect(host.querySelector('svg')).toBe(svg);
+            expect(progress.value).toBe(12); expect(progress.max).toBe(12);
+            for (const value of ['', 'bad', '12px', '-1']) {
+                host.setAttribute('value', value); host.setAttribute('max', '0'); await runtime.whenRenderSettled(host);
+                expect(progress.value).toBe(0); expect(progress.max).toBe(100); expect(progress.position).toBe(0);
+                expect(host.getAttribute('value')).toBe(value); expect(host.querySelector('progress')).toBe(progress);
+            }
+            host.removeAttribute('value'); await runtime.whenRenderSettled(host); expect(progress.position).toBe(-1);
+            expect(progress).toHaveAccessibleName('Updated');
             owner.click(); expect(events).toEqual([]);
             host.remove(); canvasElement.append(host); await runtime.whenRenderSettled(host);
-            expect(host.querySelector('[part=root]')).toBe(owner); expect(host.querySelector('strong')).toBe(child);
+            expect(host.querySelector('[part=root]')).toBe(owner); expect(host.querySelector('progress')).toBe(progress);
             host.hidden = true; await runtime.whenRenderSettled(host); expect(getComputedStyle(host).display).toBe('none');
             expect(runtime.diagnosticsFor(host).map(({code, message}) => ({code, message}))).toEqual([]);
         } finally { host.remove(); declaration.remove(); scope.dispose(); }
@@ -315,15 +337,22 @@ export const FallbackRetention = meta.story({
         const host = document.createElement(tag); host.innerHTML = ''; canvasElement.append(host);
         try {
             await runtime.whenRenderSettled(host);
-            const owner = required<HTMLElement>(host, '[part=root]'), child = host.querySelector('strong'), svg = host.querySelector('svg');
+            const owner = required<HTMLElement>(host, '[part=root]'), progress = required<HTMLProgressElement>(host, 'progress'), svg = host.querySelector('svg');
             const events: string[] = []; for (const type of ['input', 'change', 'cem-progress']) host.addEventListener(type, () => events.push(type));
             host.setAttribute('label', 'Updated'); host.setAttribute('value', '30'); host.setAttribute('max', '12');
             await runtime.whenRenderSettled(host);
-            expect(host.querySelector('[part=root]')).toBe(owner); expect(host.querySelector('strong')).toBe(child); expect(host.querySelector('svg')).toBe(svg);
-            expect(owner.getAttribute('aria-valuenow')).toBe('12'); expect(owner.getAttribute('aria-valuemax')).toBe('12');
+            expect(host.querySelector('[part=root]')).toBe(owner); expect(host.querySelector('progress')).toBe(progress); expect(host.querySelector('svg')).toBe(svg);
+            expect(progress.value).toBe(12); expect(progress.max).toBe(12);
+            for (const value of ['', 'bad', '12px', '-1']) {
+                host.setAttribute('value', value); host.setAttribute('max', '0'); await runtime.whenRenderSettled(host);
+                expect(progress.value).toBe(0); expect(progress.max).toBe(100); expect(progress.position).toBe(0);
+                expect(host.getAttribute('value')).toBe(value); expect(host.querySelector('progress')).toBe(progress);
+            }
+            host.removeAttribute('value'); await runtime.whenRenderSettled(host); expect(progress.position).toBe(-1);
+            expect(progress).toHaveAccessibleName('Updated');
             owner.click(); expect(events).toEqual([]);
             host.remove(); canvasElement.append(host); await runtime.whenRenderSettled(host);
-            expect(host.querySelector('[part=root]')).toBe(owner); expect(host.querySelector('strong')).toBe(child);
+            expect(host.querySelector('[part=root]')).toBe(owner); expect(host.querySelector('progress')).toBe(progress);
             host.hidden = true; await runtime.whenRenderSettled(host); expect(getComputedStyle(host).display).toBe('none');
             expect(runtime.diagnosticsFor(host).map(({code, message}) => ({code, message}))).toEqual([]);
         } finally { host.remove(); declaration.remove(); scope.dispose(); }

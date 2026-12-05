@@ -26,34 +26,34 @@ try {
             <button id="focus-start" type="button">Focus start</button>
             <cem-expansion id="collapsed-host">
                 <div class="cem-expansion" part="root">
-                    <div class="cem-expansion__heading" part="heading" role="heading" aria-level="3">
+                    <h3 class="cem-expansion__heading" part="heading">
                         <button id="collapsed-header" type="button" class="cem-expansion__header" part="header" aria-labelledby="collapsed-summary" aria-expanded="false" aria-controls="collapsed-panel">
                             <span id="collapsed-summary" class="cem-expansion__summary" part="summary">Account details</span>
                             <span class="cem-expansion__indicator" part="indicator" aria-hidden="true">▸</span>
                         </button>
-                    </div>
+                    </h3>
                     <div id="collapsed-panel" class="cem-expansion__panel" part="panel" aria-labelledby="collapsed-header" hidden>Account content</div>
                 </div>
             </cem-expansion>
             <cem-expansion id="expanded-host" expanded>
                 <div class="cem-expansion" part="root">
-                    <div class="cem-expansion__heading" part="heading" role="heading" aria-level="3">
+                    <h3 class="cem-expansion__heading" part="heading">
                         <button id="expanded-header" type="button" class="cem-expansion__header" part="header" aria-labelledby="expanded-summary" aria-expanded="true" aria-controls="expanded-panel">
                             <span id="expanded-summary" class="cem-expansion__summary" part="summary">Account details</span>
                             <span class="cem-expansion__indicator" part="indicator" aria-hidden="true">▾</span>
                         </button>
-                    </div>
+                    </h3>
                     <div id="expanded-panel" class="cem-expansion__panel" part="panel" aria-labelledby="expanded-header">Account content</div>
                 </div>
             </cem-expansion>
             <cem-expansion id="disabled-host" disabled>
                 <div class="cem-expansion" part="root">
-                    <div class="cem-expansion__heading" part="heading" role="heading" aria-level="3">
+                    <h3 class="cem-expansion__heading" part="heading">
                         <button id="disabled-header" type="button" class="cem-expansion__header" part="header" aria-labelledby="disabled-summary" aria-expanded="false" aria-controls="disabled-panel" disabled>
                             <span id="disabled-summary" class="cem-expansion__summary" part="summary">Disabled details</span>
                             <span class="cem-expansion__indicator" part="indicator" aria-hidden="true">▸</span>
                         </button>
-                    </div>
+                    </h3>
                     <div id="disabled-panel" class="cem-expansion__panel" part="panel" aria-labelledby="disabled-header" hidden>Disabled content</div>
                 </div>
             </cem-expansion>

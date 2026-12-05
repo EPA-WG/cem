@@ -858,7 +858,7 @@ interface AdmittedCompiledDeclaration {
 export const CEM_DECLARATIVE_CAPABILITIES = Object.freeze({
     'live-preview': { behavior: CEM_LIVE_PREVIEW_CAPABILITY, behaviorIdentity: 'cem-elements-live-preview-v1' },
     'progress-status': { behavior: CEM_PROGRESS_STATUS_CAPABILITY, behaviorIdentity: 'cem-elements-progress-status-v1' },
-    'disclosure-panel': { behavior: CEM_DISCLOSURE_PANEL_CAPABILITY, behaviorIdentity: 'cem-elements-disclosure-panel-v1' },
+    'disclosure-panel': { behavior: CEM_DISCLOSURE_PANEL_CAPABILITY, behaviorIdentity: 'cem-elements-disclosure-panel-v2' },
     'sort-action': { behavior: CEM_SORT_ACTION_CAPABILITY, behaviorIdentity: 'cem-elements-sort-action-v1' },
     'native-sort-action': { behavior: CEM_NATIVE_SORT_ACTION_CAPABILITY, behaviorIdentity: 'cem-elements-native-sort-action-v1' },
     'pagination': { behavior: CEM_PAGINATION_CAPABILITY, behaviorIdentity: 'cem-elements-pagination-v1' },

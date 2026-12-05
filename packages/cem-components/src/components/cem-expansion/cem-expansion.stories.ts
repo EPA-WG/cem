@@ -1,7 +1,44 @@
 import { expect } from 'storybook/test';
-import preview, { loadCemDeclaration, loadCemWorkflowDependencies, whenCemRendered, nextRenderFrame, assertAccessibleName, assertAriaReferenceIntegrity } from '../../../../cem-elements/.storybook/preview.js';
+import preview, { loadCemDeclaration, loadCemWorkflowDependencies, whenCemRendered, nextRenderFrame, assertAccessibleName, assertAriaReferenceIntegrity, createCemStoryRuntime } from '../../../../cem-elements/.storybook/preview.js';
 import declarationSource from './cem-expansion.xhtml?raw';
 const meta = preview.meta({ component: 'cem-expansion', title: 'CEM Components/cem-expansion', loaders: [async () => { await loadCemDeclaration('cem-expansion', declarationSource); await loadCemWorkflowDependencies(); return {}; }] });
+
+async function verifyHeadingRetention(canvasElement: HTMLElement, fallback: boolean) {
+    const { runtime, scope, declare } = createCemStoryRuntime(canvasElement, fallback);
+    const tag = `native-heading-${crypto.randomUUID()}`, declaration = await declare(declarationSource, tag);
+    const host = document.createElement(tag);
+    host.setAttribute('expanded', '');
+    host.innerHTML = '<span slot="summary">Retained <strong>summary</strong></span><input aria-label="Draft" value="Initial">';
+    canvasElement.append(host);
+    try {
+        await runtime.whenRenderSettled(host);
+        const button = requiredElement<HTMLButtonElement>(host, '[part=header]');
+        const summary = requiredElement(host, '[slot=summary]'), panel = requiredElement(host, '[part=panel]');
+        const draft = requiredElement<HTMLInputElement>(host, 'input');
+        const ids = [button.id, panel.id, button.getAttribute('aria-labelledby')];
+        draft.value = 'User draft'; button.focus();
+        for (const level of ['1', '2', '4', '6', '9', '3']) {
+            host.setAttribute('heading-level', level); await runtime.whenRenderSettled(host);
+            const heading = requiredElement(host, '[part=heading]');
+            expect(heading.localName).toBe(`h${level === '9' ? '3' : level}`);
+            expect(heading).toHaveRole('heading'); expect(heading.hasAttribute('aria-level')).toBe(false);
+            expect(host.querySelector('[part=header]')).toBe(button);
+            expect(host.querySelector('[slot=summary]')).toBe(summary); expect(host.querySelector('[part=panel]')).toBe(panel);
+            expect(host.querySelector('input')).toBe(draft); expect(draft.value).toBe('User draft');
+            expect([button.id, panel.id, button.getAttribute('aria-labelledby')]).toEqual(ids);
+            expect(document.activeElement).toBe(button); expect(getComputedStyle(heading).marginBlockStart).toBe('0px');
+        }
+        button.click(); await runtime.whenRenderSettled(host); expect(panel.hidden).toBe(true);
+        button.click(); await runtime.whenRenderSettled(host); expect(panel.hidden).toBe(false);
+        draft.focus(); host.removeAttribute('expanded'); await runtime.whenRenderSettled(host);
+        expect(document.activeElement).toBe(button); expect(draft.value).toBe('User draft');
+        expect(runtime.diagnosticsFor(host)).toEqual([]);
+    } finally { host.remove(); declaration.remove(); scope.dispose(); }
+}
+export const WorkerNativeHeadingRetention = meta.story({ render: () => '<div></div>',
+    play: async ({ canvasElement }) => verifyHeadingRetention(canvasElement, false) });
+export const FallbackNativeHeadingRetention = meta.story({ render: () => '<div></div>',
+    play: async ({ canvasElement }) => verifyHeadingRetention(canvasElement, true) });
 
 export const ExplicitToggleNotification = meta.story({
     render: () => '<cem-expansion label="Project panel" notify-toggle value="projects"><p>Persistent content</p></cem-expansion>',
@@ -40,8 +77,9 @@ export const NativeOwners = meta.story({
         expect(account.heading.parentElement).toBe(account.surface);
         expect(account.heading.children).toHaveLength(1);
         expect(account.heading.firstElementChild).toBe(account.button);
-        expect(account.heading.getAttribute('role')).toBe('heading');
-        expect(account.heading.getAttribute('aria-level')).toBe('2');
+        expect(account.heading.getAttribute('role')).toBeNull();
+        expect(account.heading.localName).toBe('h2');
+        expect(account.heading).toHaveRole('heading');
         expect(account.button).toBeInstanceOf(HTMLButtonElement);
         expect(account.button.type).toBe('button');
         expect(account.button.disabled).toBe(false);
@@ -62,7 +100,7 @@ export const NativeOwners = meta.story({
         expect(open.panel.hasAttribute('role')).toBe(false);
         expect(assertAccessibleName(open.button, 'Open summary')).toBe('Open summary');
         expect(open.button.querySelector('strong')?.textContent).toBe('summary');
-        expect(fallback.heading.getAttribute('aria-level')).toBe('3');
+        expect(fallback.heading.localName).toBe('h3');
         expect(root.querySelector('details, summary, nav, [role="tablist"]')).toBeNull();
         expect(new Set([account.button.id, account.panel.id, open.button.id, open.panel.id]).size).toBe(4);
         expect(() => assertAriaReferenceIntegrity(root)).not.toThrow();

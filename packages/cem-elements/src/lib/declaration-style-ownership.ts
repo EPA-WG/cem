@@ -109,12 +109,12 @@ export class DeclarationStyleOwnership {
             observer.observe(document, { childList: true, subtree: true });
             const moveObserver: CemRenderOrderMoveObserver = {
                 before: () => reconcileDocument(registrations, observer.takeRecords()),
-                after: (node, parent) => {
+                after: (node, parent, previousParent = parent) => {
                     const records = observer.takeRecords();
-                    // Only the exact verified same-parent renderer move is exempt.
+                    // Only the exact verified renderer move is exempt.
                     // Earlier removals were drained; all other records still retire owners.
                     const current = node.isConnected && node.parentNode === parent;
-                    reconcileDocument(registrations, records.filter(record => !(current && record.target === parent
+                    reconcileDocument(registrations, records.filter(record => !(current && record.target === previousParent
                         && record.removedNodes.length === 1 && record.removedNodes[0] === node
                         && (record.addedNodes.length === 0 || record.addedNodes.length === 1 && record.addedNodes[0] === node))));
                 },

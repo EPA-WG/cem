@@ -525,7 +525,7 @@ for the current native work and the conditional diagnostic items on recurrence.
       Styles, theme tokens and native touch activation remain unchanged. Physical
       assistive-technology and WebKit acceptance remain in MW-11.
       Logs: `dist/reports/tooltip-dedup-2026-12-04/`.
-  - [ ] MW-09: evaluate native details/heading, switch and progress alternatives
+  - [x] MW-09: evaluate native details/heading, switch and progress alternatives
         against existing public APIs; document decisions before changing owners.
     - [x] Evaluate current public APIs, shared state/retention owners and native
           alternatives in the [MW-09 assessment](../packages/cem-components/docs/native-control-evaluation.md).
@@ -533,18 +533,42 @@ for the current native work and the conditional diagnostic items on recurrence.
           progress normalization in Chromium/Firefox; record compatibility findings.
           Both browsers lack the native switch property; invalid native progress
           values disagree on determinate mode, so spinner normalization must stay.
-    - [ ] Owner decision: adopt the assessment's staged native heading/progress
-          migrations while retaining disclosure and switch behavior, or retain
-          all current owners as documented exceptions. No owner changes yet.
+    - [x] Owner decision 2026-12-04: adopt staged native heading/progress
+          migrations while retaining disclosure and switch behavior.
           A migration needs retained header/SVG identity, updated semantic-owner
           contracts and worker/fallback, focus, theme and forced-color acceptance.
 
-      Evaluation evidence 2026-12-04: 25 stories in six component/runtime files
+    - [x] Fixture: prove dynamic native heading output and generic structural-wrapper
+          retagging retain descendants, focus, edits and native ownership; cover
+          direct/patch publication, worker/fallback and replacement refusals.
+    - [x] Migrate native expansion headings, activation/checkpoint guards and
+          normalized native spinner progress semantics; preserve SVG/theme owners.
+    - [x] Fixture: verify native roles/ranges, live heading changes, normalized
+          invalid values, retained identities, delivery and forced colors.
+
+      Earlier evaluation evidence 2026-12-04: 25 stories in six component/runtime files
       pass. Native probes ran in Chromium 148.0.7778.96 and Firefox 150.0.2.
       Probe syntax/lint and documentation diff checks pass. Production declarations,
       runtime and theme tokens are unchanged. Reports:
       `dist/reports/native-control-evaluation-2026-12-04/`.
       WebKit/physical touch/AT and theme-density reflow remain MW-10/MW-11 work.
+
+      Migration acceptance 2026-12-04: native h1–h6 expansion headings retain
+      header/summary/panel identity and focus across live level changes. A generic
+      structural-container retag path preserves child edits, produced owners and
+      stylesheet installations in native/fallback DOM moves. Render-engine 1.8.0
+      fences changed source-site identities; disclosure behavior identity is v2.
+      Spinner semantics now use one normalized native `progress[part=progress]`;
+      visual root/SVG, theme tokens, reduced motion and forced colors are retained.
+      One Rust library regression, 42 unit tests, 52 browser stories and four
+      retained action/disclosure checkpoint stories pass; the final 12-story
+      renderer rerun also passes. Runtime/package/playground builds, both focused
+      forced-color gates, declarative architecture and all 41 state requirements
+      pass. Focused ESLint has zero errors (43 pre-existing non-null warnings).
+      Chromium 148.0.7778.96 and Firefox 150.0.2 pass `--native-controls-only`
+      source/isolated-package interaction checks, galleries and canonical bundle.
+      Logs: `dist/reports/native-control-migration-2026-12-04/`.
+      Physical AT, WebKit and the broader reflow/target matrix remain MW-10/MW-11.
   - [ ] MW-10: measure coarse-pointer targets, spacing exceptions, text spacing,
         200% text resize and 320px reflow across themes/densities; preserve the
         explicitly content-sized super-compact profile and canonical token owners.

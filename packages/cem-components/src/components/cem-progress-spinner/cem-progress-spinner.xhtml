@@ -11,6 +11,12 @@
     inline-size: var(--cem-progress-spinner-size);
 }
 
+:scope :where([part~='progress']) {
+    position: absolute; inline-size: 1px; block-size: 1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    margin: 0; padding: 0; border: 0;
+}
+
 :scope :where([part~='svg']) {
     block-size: 100%;
     display: block;
@@ -56,6 +62,6 @@
 }
 :scope[hidden]:where(:not([hidden='until-found' i])) { display: none; }
     ```}
-    {attribute @name=label | Progress}{span @part=root @class=cem-progress-spinner @role=progressbar @data-mode="{$datadom.slices.mode}" @aria-label="{$label}" @aria-describedby={datadom.attributes.describedby} @aria-valuemin={if datadom.slices.indeterminate { null } else { 0 }} @aria-valuemax={if datadom.slices.indeterminate { null } else { datadom.slices.max }} @aria-valuenow={if datadom.slices.indeterminate { null } else { datadom.slices.value }} | {element @name=svg @namespace="http://www.w3.org/2000/svg" |  {attribute @name=part @value=svg}{attribute @name=class @value=cem-progress-spinner__svg}  {attribute @name=viewBox @value="0 0 100 100"}  {attribute @name=aria-hidden @value=true}  {attribute @name=focusable @value=false}  {element @name=circle @namespace="http://www.w3.org/2000/svg" |   {attribute @name=part @value=track}{attribute @name=class @value=cem-progress-spinner__track}   {attribute @name=cx @value=50}   {attribute @name=cy @value=50}   {attribute @name=r @value=42}   {attribute @name=pathLength @value=100}}  {element @name=circle @namespace="http://www.w3.org/2000/svg" |   {attribute @name=part @value=indicator}{attribute @name=class @value=cem-progress-spinner__indicator}   {attribute @name=cx @value=50}   {attribute @name=cy @value=50}   {attribute @name=r @value=42}   {attribute @name=pathLength @value=100}   {attribute @name=stroke-dasharray @value="{$datadom.slices.dashArray}"}}}}
+    {attribute @name=label | Progress}{span @part=root @class=cem-progress-spinner @data-mode="{$datadom.slices.mode}" | {progress @part=progress @aria-label="{$label}" @aria-describedby={datadom.attributes.describedby} @max={datadom.slices.max} @value={if datadom.slices.indeterminate { null } else { datadom.slices.value }}} {element @name=svg @namespace="http://www.w3.org/2000/svg" |  {attribute @name=part @value=svg}{attribute @name=class @value=cem-progress-spinner__svg}  {attribute @name=viewBox @value="0 0 100 100"}  {attribute @name=aria-hidden @value=true}  {attribute @name=focusable @value=false}  {element @name=circle @namespace="http://www.w3.org/2000/svg" |   {attribute @name=part @value=track}{attribute @name=class @value=cem-progress-spinner__track}   {attribute @name=cx @value=50}   {attribute @name=cy @value=50}   {attribute @name=r @value=42}   {attribute @name=pathLength @value=100}}  {element @name=circle @namespace="http://www.w3.org/2000/svg" |   {attribute @name=part @value=indicator}{attribute @name=class @value=cem-progress-spinner__indicator}   {attribute @name=cx @value=50}   {attribute @name=cy @value=50}   {attribute @name=r @value=42}   {attribute @name=pathLength @value=100}   {attribute @name=stroke-dasharray @value="{$datadom.slices.dashArray}"}}}}
   </template>
 </cem-element>

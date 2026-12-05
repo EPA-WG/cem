@@ -500,9 +500,11 @@ text IDs preserve root text nodes; restored text without IDs reconciles the rang
 Same-parent produced-element moves preserve their live resources through native and
 fallback DOM moves, including focus/editable selection. Child evaluation and imports
 remain fresh; matching CSSOM/control identity survives those publications. The root operation is isolated from targeted operations and
-covered by restricted-preview/placement admission. Render engine `1.7.0` and worker
-protocol `v24` fence this patch vocabulary; incompatible frame versions reject
-before mutation. Ordinary data/provider/resource evaluation remains unchanged.
+covered by restricted-preview/placement admission. Render engine `1.8.0` and worker
+protocol `v31` fence this patch vocabulary; incompatible frame versions reject
+before mutation. Source-backed structural-wrapper tag changes now preserve child
+identities, edits, focus and stylesheet ownership; form/custom/template/editable
+owners still replace. Ordinary data/provider/resource evaluation remains unchanged.
 
 The asynchronous `executeNativeSsrInitialRenderFixture` evidence host now loads
 native payload CSS and returns `instanceStylesheetHtml` for direct host children

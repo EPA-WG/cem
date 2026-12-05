@@ -86,7 +86,7 @@ function isDirectHeader(instance: HTMLElement, button: HTMLButtonElement): boole
     const heading = button.parentElement;
     const surface = heading?.parentElement;
     return (
-        heading?.matches('[part~=heading][role=heading]') === true
+        heading?.matches('[part~=heading]:is(h1,h2,h3,h4,h5,h6)') === true
         && surface?.matches('[part~=root]') === true
         && surface.parentElement === instance
     );
@@ -102,7 +102,7 @@ export function cemDisclosurePanelCheckpoint(instance: HTMLElement) {
     const panel = instance.querySelector<HTMLElement>(':scope > [part~="root"] > [part~="panel"]');
     const expanded = instance.hasAttribute('expanded'), headingLevel = normalizedHeadingLevel(instance);
     if (!button || !summary || !panel || button.id !== state.headingId || panel.id !== state.panelId || summary.id !== state.summaryId
-        || heading?.getAttribute('aria-level') !== headingLevel || button.getAttribute('aria-controls') !== panel.id
+        || heading?.localName !== `h${headingLevel}` || button.getAttribute('aria-controls') !== panel.id
         || button.getAttribute('aria-labelledby') !== summary.id || panel.getAttribute('aria-labelledby') !== button.id
         || button.getAttribute('aria-expanded') !== String(expanded) || panel.hidden === expanded) return;
     const root = instance.getRootNode() as ParentNode;

@@ -1585,7 +1585,7 @@
                     "owner": "packages/cem-components/src/components/cem-expansion/cem-expansion.stories.ts",
                     "test": "NativeOwners",
                     "assertions": [
-                        "expect(account.heading.getAttribute('role')).toBe('heading');",
+                        "expect(account.heading).toHaveRole('heading');",
                         "expect(account.button.getAttribute('aria-controls')).toBe(account.panel.id);"
                     ]
                 },
@@ -1900,7 +1900,7 @@
                     "owner": "packages/cem-components/src/components/cem-progress-spinner/cem-progress-spinner.stories.ts",
                     "test": "Semantics",
                     "assertions": [
-                        "expect(indeterminate.owner.getAttribute('role')).toBe('progressbar');",
+                        "expect(indeterminate.progress).toHaveRole('progressbar');",
                         "expectDeterminate(determinate, { max: 100, value: 25, dash: '25 75' });"
                     ]
                 },
