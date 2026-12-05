@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { chromium, firefox } from 'playwright';
+import { expect } from 'playwright/test';
 import { verifyTargetFloors } from './target-floor-checks.mjs';
 
 // Evaluation evidence, not a WCAG conformance gate. No production styles are changed.
@@ -93,23 +94,50 @@ try {
                                 for (const [index, target] of targets.entries()) {
                                     target.index = index;
                                     target.spacingConflicts = [];
+                                    target.spacingClearance = null;
                                     if (target.sizeCandidate) continue;
                                     const cx = target.box.x + target.box.width / 2, cy = target.box.y + target.box.height / 2;
                                     for (const [otherIndex, other] of targets.entries()) {
                                         if (index === otherIndex) continue;
-                                        const areaConflict = other.areas.some(r => Math.hypot(Math.max(r.x - cx, 0, cx - r.x - r.width), Math.max(r.y - cy, 0, cy - r.y - r.height)) < 12 - 0.01);
-                                        const circleConflict = !other.sizeCandidate && Math.hypot(cx - other.box.x - other.box.width / 2, cy - other.box.y - other.box.height / 2) < 24 - 0.01;
+                                        const areaClearance = Math.min(...other.areas.map(r => Math.hypot(Math.max(r.x - cx, 0, cx - r.x - r.width), Math.max(r.y - cy, 0, cy - r.y - r.height)) - 12));
+                                        const circleClearance = other.sizeCandidate ? Infinity : Math.hypot(cx - other.box.x - other.box.width / 2, cy - other.box.y - other.box.height / 2) - 24;
+                                        const clearance = Math.min(areaClearance, circleClearance);
+                                        target.spacingClearance = Math.min(target.spacingClearance ?? Infinity, clearance);
+                                        const areaConflict = areaClearance < -0.01;
+                                        const circleConflict = circleClearance < -0.01;
                                         if (areaConflict || circleConflict) target.spacingConflicts.push(otherIndex);
                                     }
                                 }
                                 return { media: Object.fromEntries(['pointer: fine', 'pointer: coarse', 'hover: hover', 'any-pointer: coarse'].map(query => [query, matchMedia(`(${query})`).matches])),
                                     rootFontSize: getComputedStyle(document.documentElement).fontSize, excluded, targets };
                             }, { fixture });
+                            if (fixture === 'cem-bundle') {
+                                const columns = await page.locator('cem-table[label="Sortable records"]').evaluate(table => {
+                                    const headers = [...table.querySelectorAll('cem-sort-header button')].map(node => node.getBoundingClientRect());
+                                    const cells = [...table.querySelectorAll('[role=cell]')].map(node => node.getBoundingClientRect());
+                                    return { sameRow: Math.abs(headers[0].top - headers[1].top) < 0.05,
+                                        separate: headers[0].right <= headers[1].left,
+                                        aligned: headers.every((header, index) => Math.abs(header.left - cells[index].left) < 0.05) };
+                                });
+                                assert.deepEqual(columns, { sameRow: true, separate: true, aligned: true }, 'authored table columns align independently of inherited density');
+                                const sortTargets = observation.targets.filter(target => target.tag === 'cem-sort-header');
+                                assert.equal(sortTargets.length, 2);
+                                assert.ok(sortTargets.every(target => !target.spacingConflicts.length), 'sort headers have clear spacing');
+                            }
                             assert.ok(observation.targets.length, `${fixture} must render targets`);
                             assert.ok(observation.targets.every(target => target.zone === (density === 'super-compact' ? '0px' : density === 'compact' && !hasTouch ? '1.5rem' : '3rem')), 'isolated profile resolves the canonical coupling floor');
                             assert.equal(observation.media[hasTouch ? 'pointer: coarse' : 'pointer: fine'], true, 'requested pointer media must be active');
                             reports.push({ browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
                         }
+                    }
+                    if (fixture === 'cem-bundle') {
+                        const table = page.locator('cem-table[label="Sortable records"]');
+                        const header = table.getByRole('columnheader').first();
+                        const button = header.getByRole('button');
+                        await button.click(); await expect(header).toHaveAttribute('aria-sort', 'ascending');
+                        await button.press('Enter'); await expect(header).toHaveAttribute('aria-sort', 'descending');
+                        await button.press('Space'); await expect(header).not.toHaveAttribute('aria-sort');
+                        await expect(button).toBeFocused();
                     }
                     assert.deepEqual(errors, [], `${fixture} page errors`);
                     page.off('pageerror', onError);

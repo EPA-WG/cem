@@ -592,11 +592,20 @@ for the current native work and the conditional diagnostic items on recurrence.
       420-condition matrix reduces normal/compact small boxes from 19 to 11 per
       fixture group; all 5,656 super-compact dimensions stay unchanged. Evidence:
       `dist/reports/target-floor-repair-2026-12-04/`.
-    - [ ] Review the bundle's stacked sort-header composition and remaining
+    - [x] Review the bundle's stacked sort-header composition and remaining
       projected/native demo targets; use canonical composition/spacing or an
       explicit density boundary without changing super-compact token policy.
+      - [x] Repair the compatibility sample's authored two-column rows; add
+        bundle layout/activation regression checks and inventory the remaining
+        projected targets with measured spacing clearance across the matrix.
+        All 420 Chromium/Firefox conditions now have zero rectangular spacing
+        conflict candidates. The 11 projected/inline observations retain positive
+        clearance; all 5,656 super-compact heights are unchanged (only sort-header
+        widths redistribute into columns). Source/package disclosure-data checks
+        and the targeted playground build pass. Evidence:
+        `dist/reports/target-composition-2026-12-04/`.
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow
-      across themes/densities after the target-size decision.
+      across themes/densities.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
 

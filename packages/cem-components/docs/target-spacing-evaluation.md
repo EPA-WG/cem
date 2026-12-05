@@ -172,14 +172,82 @@ colocated story paths, package checks with
 `@epa-wg/cem-components:verify-checkables`, and the matrix with the command above.
 
 
-For super-compact compositions, require measured spacing or an explicit normal
-boundary for controls that cannot fit safely. Do not redefine super-compact as a
-24px/48px profile or add component-local density tokens. The bundle's stacked
-sort-header example still needs a composition review, including intended table
-layout, before a fix. That separate review is the recommended next item.
+## Sort-header composition and projected-target review
 
-Then complete MW-10 text spacing, 200% text resize and 320px reflow, followed by
-MW-11 supported-host WebKit, physical touch/keyboard and NVDA/VoiceOver checks.
-The matrix does not test hybrid/unknown pointers, physical touch, every application
-composition or every overlay state. Forced colors are now covered by the focused
-floor regression fixture, not by the original spacing inventory.
+The release bundle intentionally exercises the compatibility `cem-sort-header`
+whose own wrapper owns `role="columnheader"`. It is not a native table example.
+The [native table design](native-table-design.md) remains the preferred composition
+for new tabular views. Nesting the legacy wrapper inside a native `th` would
+introduce a second header owner; replacing it here would remove release-bundle
+coverage of that component.
+
+The spacing conflict came from authored layout: `cem-table` supplies equal-width
+row layout only when its own host explicitly selects super-compact. Inheriting
+the profile from the documentation content boundary changes control tokens but
+does not match that host attribute selector. The sample therefore stacked its two
+full-width sort buttons at content height. Setting a fixed density on the sample
+would hide inherited-profile coverage rather than fix its column composition.
+
+The sample now gives its header and data rows the same authored two-column grid,
+using the existing related-gap token. The sample's `record-row` class owns that
+layout. No component selector, density token, minimum height, vertical padding or
+hit-area extension changed. The compatibility table remains passive; this sample
+exercises sort requests/state, not application-owned record sorting. Generic
+projected table callers continue to own their column composition.
+
+The remaining 11 small observations represent ten authored locations (the
+outside-menu button appears in both closed/open-menu measurements):
+
+| Sample / target | Observations per fixture group | Review |
+| --- | ---: | --- |
+| Bundle: “Bundled help” native tooltip trigger | 1 | Authored trigger; wrapper does not own its size. Retain the projection example and check surrounding spacing. |
+| Bundle: Action properties / Select properties links | 2 | Inline paragraph links; record spacing without assuming the inline exception is required or applicable. |
+| Bundle: Retained note, Draft title, Filter, Note inputs | 4 | Authored native controls retained by tabs, stepper, surface and card; associated labels contribute to their activation area. |
+| Action gallery: Native forms / Example title input | 1 | Demonstrates native form ownership and submitter behavior. |
+| Icon-button gallery: Button types / Example title input | 1 | Same native-form purpose; not a CEM-owned field. |
+| Menu-item gallery: Outside the menu button (closed/open) | 2 | Deliberately separate outside-activation target in the nested-menu example. |
+
+These controls are retained. No blanket native-control exception is granted:
+composition owns their spacing, and another layout must be measured again. The
+probe now reports signed `spacingClearance` for undersized boxes: the minimum
+clearance between its 24px circle and other target rectangles/undersized circles.
+Positive values indicate separation in the sampled rectangular model. Size
+candidates retain a null value because that spacing test was not applied.
+
+The repeated Chromium 148 / Firefox 150 matrix completed **420 conditions and
+16,968 observations**, covering all six themes (Native in both system schemes),
+three densities and emulated fine/coarse pointers. All sampled targets now have
+**zero rectangular spacing-conflict candidates**, including the two sort headers.
+Normal/compact still contain 11 undersized observations per five-fixture group;
+super-compact still contains 164. None were enlarged to change those counts.
+
+For the retained 11 projected/inline observations, the smallest signed clearance
+was **14.5px in normal/compact** and **6.5px across all densities**. These are
+clearance margins from the circle-based comparison, not target dimensions or
+unconditional conformance results. The super-compact sort-header clearance was
+at least **40.78px** against all other sampled targets/circles.
+
+All **5,656 super-compact target heights** matched the preceding floor-repair
+report within 0.05px. Only the 56 sort-header width observations changed: the two
+buttons now share their row's width instead of each taking a full stacked row.
+All other super-compact target widths remained unchanged. This preserves
+content-sized height and canonical token policy while correcting column layout.
+
+The probe now asserts side-by-side headers, aligned data columns and clear sort
+spacing in every bundle condition. Trusted click, Enter and Space still cycle
+ascending → descending → cleared while focus stays on the sort button in both
+browsers and pointer configurations. The targeted playground build and
+`@epa-wg/cem-components:verify-disclosure-data` also pass, including source and
+isolated-package disclosure/sorting/pagination/table delivery. The built bundle
+retains both authored row classes and their layout rule.
+
+Evidence: `dist/reports/target-composition-2026-12-04/`, including the raw
+observations, summary, comparison and build/delivery logs.
+
+
+No new density policy decision was needed for this composition repair. Next,
+complete MW-10 text spacing, 200% text resize and 320px reflow, followed by MW-11
+supported-host WebKit, physical touch/keyboard and NVDA/VoiceOver checks. The
+current matrix does not establish target safety in every composition, at narrow
+widths, with hybrid/unknown pointers, or for physical touch/assistive technology.
+Rounded/clipped hit areas and other limitations above still apply.
