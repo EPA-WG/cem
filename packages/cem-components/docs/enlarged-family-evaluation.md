@@ -2,6 +2,10 @@
 
 Date: 2026-12-05. Follow-up to the [initial keyboard/editing evaluation](enlarged-interaction-evaluation.md).
 
+The [overflow repair](#property-playground-overflow-repair) below resolves the
+seven property-page overflow findings and all 105 blocked autocomplete cases.
+The initial audit is retained as before/after evidence.
+
 ## Scope and reproduction
 
 This batch covers property playgrounds and galleries for eleven components
@@ -57,7 +61,7 @@ restoration is a regression guard; it does not establish that the baseline fits
 the viewport. Focus checks permit partial vertical visibility and do not certify
 full label/caret/outline visibility or focus-ring contrast.
 
-## Results
+## Initial results (before overflow repair)
 
 The reconciled matrix contains **2,310 unique conditions** (105 per page).
 Chromium 148.0.7778.96 and Firefox 150.0.2 complete all configurations.
@@ -122,6 +126,65 @@ The baseline-only diagnostic is `dist/reports/family-autocomplete-baseline`.
 One concurrent Firefox page-zoom recheck failed before calibration with a private
 X-display authentication error; its fresh isolated retry completed. No results
 from that failed startup are counted.
+
+## Property-playground overflow repair
+
+The main grid's automatic minimum track sizing honored the intrinsic width of
+long canonical-source lines inside its direct `cem-element` wrappers. The nested
+`cem-demo-element` already allowed shrinking, but its declaration wrapper still
+had `min-inline-size: auto`. In the autocomplete reproduction the main content
+was 592 pixels wide while its grid track and editor exceeded 10,200 pixels.
+
+The shared `demo.css` now sets `min-inline-size: 0` on `main > cem-element`.
+This corrects the layout boundary without changing component rules, theme tokens,
+target floors or tooltip behavior. At a 320px Chromium viewport, all seven pages'
+source panels remain locally scrollable to their full horizontal extent; no
+page-level clipping or fixed-width workaround was added.
+
+The native runner's opt-in `--assert-reflow` fails if document width exceeds the
+document viewport by more than one CSS pixel. It reproduced the original
+checkbox failure (`6216 > 632`) before the CSS change. Reproduce the repaired
+matrix with:
+
+```sh
+node tools/cem-components/native-zoom-probes.mjs \
+  dist/reports/property-overflow-fixed-chromium-page-2026-12-05 \
+  chromium-page cem-checkbox,cem-radio,cem-switch,cem-autocomplete,cem-dialog,cem-dialog-shell,cem-tooltip \
+  --interactions --assert-reflow
+```
+
+Repeat with `firefox-page` and `firefox-text`, using distinct output directories.
+The other 15 previously audited family pages receive Light-theme checks in all
+three modes/densities with `--representative --interactions --assert-reflow`.
+Their reports are `dist/reports/property-overflow-neighbors-{mode}-2026-12-05`.
+
+All **960 unique interaction conditions pass**, with zero document overflow:
+
+| Mode | Seven repaired pages, all themes | Other 15 pages, Light | Failures / overflow |
+| --- | ---: | ---: | ---: |
+| Chromium page zoom | 294 | 90 | 0 / 0 |
+| Firefox page zoom | 294 | 90 | 0 / 0 |
+| Firefox text-only zoom | 147 | 45 | 0 / 0 |
+| Total | 735 | 225 | 0 / 0 |
+
+All 105 formerly blocked autocomplete conditions now complete editing, keyboard
+commitment, blur persistence and reset. Its editor height exactly matches the
+original measurement in every condition, while its width now fits the page.
+All 320 super-compact zero-floor checks and all 192 distinct super-compact reset
+configurations pass. Supplemental tooltip descriptions, viewport fit and Escape
+behavior remain covered. No component declarations, runtime or theme tokens change.
+
+The runs record 2,340 focus observations, with two partial observations in Firefox
+at 400% page zoom: Light/super-compact text-field gallery (`y=-1.08..16.92`) and
+Light/normal radio gallery (`y=-12.57..1.43`). These remain within the existing
+intersection-based test scope; full focus visibility is still open. No non-source
+clipped-text candidates were recorded. Syntax and whitespace checks pass.
+
+An additional 18-condition Chromium baseline/resize run passes with
+`--representative --assert-reflow` (without `--interactions`). At 100% zoom,
+autocomplete's document width is now 1,265 pixels in all three densities, equal
+to its viewport. At a 640px native window it is 625 pixels, also equal to its
+viewport. Evidence: `dist/reports/property-overflow-baseline-fixed`.
 
 ## Remaining coverage
 

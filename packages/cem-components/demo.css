@@ -47,6 +47,11 @@ form {
     align-content: start;
 }
 
+/* Keep canonical-source lines from setting the page's intrinsic minimum width. */
+main > cem-element {
+    min-inline-size: 0;
+}
+
 .property-groups {
     display: flex;
     flex-wrap: wrap;

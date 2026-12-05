@@ -689,13 +689,20 @@ for the current native work and the conditional diagnostic items on recurrence.
         preserve supplemental descriptions/dismissal and viewport fit. Firefox
         400% zoom has 13 partial focus observations; full visibility remains open.
         Component/runtime/CSS/theme sources are unchanged.
-      - [ ] Repair property-playground horizontal overflow in checkbox/radio/switch,
+      - [x] Add an opt-in native document-reflow assertion and verify the seven overflowing property playgrounds plus the other audited family pages.
+      - [x] Repair property-playground horizontal overflow in checkbox/radio/switch,
         autocomplete, dialog/dialog-shell and tooltip; unblock autocomplete editing
         and rerun the affected enlarged-text conditions without changing density floors
-        or supplemental-tooltip policy.
-      - [ ] Review the 13 partial Firefox 400% focus observations, especially the
-        radio-gallery control with only 1.43 CSS pixels visible, before closing
-        focus-visibility acceptance.
+        or supplemental-tooltip policy. Shared demo declaration wrappers now use
+        `min-inline-size: 0`, containing canonical-source intrinsic widths while
+        retaining local source scrolling. All 960 conditions pass: 735 across the
+        seven repaired pages/all themes and 225 Light-theme neighboring-page cases,
+        with zero document overflow. All 105 autocomplete editor heights match the
+        original measurements; 320 zero-floor checks and 192 distinct super-compact
+        resets pass. See the [repair evidence](../packages/cem-components/docs/enlarged-family-evaluation.md#property-playground-overflow-repair).
+      - [ ] Review partial Firefox 400% focus observations (13 in the initial audit;
+        two in the repair checks), especially the radio-gallery control with only
+        1.43 CSS pixels visible, before closing focus-visibility acceptance.
       - [ ] Extend stressed activation/editing to the remaining 96 HTML pages;
         next families are fieldsets/list/suggestions, then date/time/range controls;
         geometry alone does not close MW-10.

@@ -23,6 +23,7 @@ assert.ok(fixtures.every(value => available.includes(value)));
 const interactions = process.argv.includes('--interactions');
 assert.ok(!interactions || !fixtures.includes('cem-menu-item-gallery-open'), 'interaction checks open menus through the keyboard; use cem-menu-item-gallery');
 const representative = process.argv.includes('--representative');
+const assertReflow = process.argv.includes('--assert-reflow');
 const themes = representative ? ['light'] : ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
 const textOnly = mode === 'firefox-text';
 const engine = mode.startsWith('chromium') ? chromium : firefox;
@@ -144,6 +145,7 @@ try {
                     const nativeWindow = JSON.parse(input('geometry'));
                     assert.equal(nativeWindow.width, kind === 'window-resize-640' ? 640 : 1280);
                     const observed = await page.evaluate(measureTextReflow, { mode: 'native', fixture });
+                    if (assertReflow) assert.ok(observed.pageWidth <= observed.viewport + 1, `${fixture}: document width ${observed.pageWidth} exceeds viewport ${observed.viewport}`);
                     const zone = await page.locator('cem-gallery-page > [part=content]').evaluate(node => getComputedStyle(node).getPropertyValue('--cem-coupling-zone-min').trim());
                     assert.ok(observed.visibleControls > 0 && observed.media.fine);
                     if (density === 'super-compact') assert.equal(zone, '0px');
