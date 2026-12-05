@@ -326,9 +326,11 @@ export const TooltipDescriptionInterestAndNoninteractiveValidation: Story = {
         try {
             source.focus(); tooltip.dispatchEvent(new (globalThis as unknown as { InterestEvent: new(type: string, init: { source: Element; cancelable: boolean }) => Event }).InterestEvent('interest', { source, cancelable: true }));
             await waitFor(() => expect(tooltip.matches(':popover-open')).toBe(true));
-            await expect(document.activeElement).toBe(source); await expect(source.getAttribute('aria-describedby')).toBe(`existing ${tooltip.id}`);
+            await expect(document.activeElement).toBe(source); await expect(source.getAttribute('aria-describedby')).toBe('existing');
             tooltip.dispatchEvent(new Event('loseinterest', { cancelable: true })); await waitFor(() => expect(tooltip.matches(':popover-open')).toBe(false));
-            await expect(source.getAttribute('aria-describedby')).toBe(`existing ${tooltip.id}`);
+            await expect(source.getAttribute('aria-describedby')).toBe('existing');
+            source.removeAttribute('aria-describedby');
+            await waitFor(() => expect(source.getAttribute('aria-describedby')).toBe(tooltip.id));
             source.setAttribute('aria-describedby', `existing ${tooltip.id} additional`);
             const invalid = document.createElement('button'); invalid.textContent = 'Wrong'; tooltip.append(invalid);
             await expect(controller.open({ source })).toBe(false); invalid.remove();

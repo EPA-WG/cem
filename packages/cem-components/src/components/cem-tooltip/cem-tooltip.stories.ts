@@ -10,15 +10,15 @@ export const DescriptionIdentityAndInterest = meta.story({
     play: async ({ canvasElement }) => {
         const host = required<HTMLElement>(canvasElement, 'cem-tooltip'); await whenCemRendered(host);
         const source = required<HTMLButtonElement>(host, '[slot=trigger]'), owner = required<HTMLElement>(host, '[part=surface]'), id = owner.id;
-        expect(owner.getAttribute('role')).toBe('tooltip'); expect(owner.getAttribute('popover')).toBe('manual'); expect(source.getAttribute('aria-describedby')).toBe(`tooltip-authored-help ${id}`);
-        expect(source).toHaveAccessibleName('Save'); expect(source).toHaveAccessibleDescription('Existing help. Save the current document');
+        expect(owner.getAttribute('role')).toBe('tooltip'); expect(owner.getAttribute('popover')).toBe('manual'); expect(source.getAttribute('aria-describedby')).toBe('tooltip-authored-help');
+        expect(source).toHaveAccessibleName('Save'); expect(source).toHaveAccessibleDescription('Existing help.');
         source.focus(); await waitFor(() => expect(owner.matches(':popover-open')).toBe(true)); expect(document.activeElement).toBe(source);
         source.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' })); required<HTMLElement>(canvasElement, 'section > button').focus(); expect(owner.matches(':popover-open')).toBe(true);
         owner.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' })); source.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })); expect(owner.matches(':popover-open')).toBe(true);
         await userEvent.keyboard('{Escape}'); expect(owner.matches(':popover-open')).toBe(false);
         host.setAttribute('message', 'Updated help'); await whenCemRendered(host);
         expect(host.querySelector('[part=surface]')).toBe(owner); expect(owner.id).toBe(id); expect(owner.matches(':popover-open')).toBe(false);
-        expect(source.getAttribute('aria-describedby')).toBe(`tooltip-authored-help ${id}`); expect(source).toHaveAccessibleDescription('Existing help. Updated help');
+        expect(source.getAttribute('aria-describedby')).toBe('tooltip-authored-help'); expect(source).toHaveAccessibleDescription('Existing help.');
         host.remove(); expect(source.getAttribute('aria-describedby')).toBe('tooltip-authored-help');
     },
 });
@@ -62,5 +62,47 @@ export const CssAnchorFallbackAndLifetime = meta.story({
         await userEvent.keyboard('{Escape}'); expect(owner.matches(':popover-open')).toBe(false);
         expect(source.style.getPropertyValue('anchor-name')).toBe(originalNames);
         expect(owner.style.getPropertyValue('position-anchor')).toBe('');
+    },
+});
+
+export const AuthorDescriptionOwnership = meta.story({
+    render: () => '<section><span id="tooltip-author-description">Author help</span><button id="tooltip-author-trigger" type="button">Action</button><cem-tooltip trigger-for="#tooltip-author-trigger" message="Supplemental help"></cem-tooltip></section>',
+    play: async ({ canvasElement }) => {
+        const host = required(canvasElement, 'cem-tooltip'); await whenCemRendered(host);
+        const source = required(canvasElement, '#tooltip-author-trigger'), owner = required(host, '[part=surface]');
+        expect(source.getAttribute('aria-describedby')).toBe(owner.id);
+        source.setAttribute('aria-description', 'Author description');
+        await waitFor(() => expect(source.hasAttribute('aria-describedby')).toBe(false));
+        expect(source.getAttribute('aria-description')).toBe('Author description');
+        source.removeAttribute('aria-description');
+        await waitFor(() => expect(source.getAttribute('aria-describedby')).toBe(owner.id));
+        source.setAttribute('aria-describedby', `${owner.id} tooltip-author-description`);
+        await waitFor(() => expect(source.getAttribute('aria-describedby')).toBe('tooltip-author-description'));
+        expect(source).toHaveAccessibleDescription('Author help');
+        source.setAttribute('aria-describedby', '');
+        host.setAttribute('message', 'Updated supplemental help'); await whenCemRendered(host);
+        expect(source.getAttribute('aria-describedby')).toBe('');
+        source.setAttribute('aria-describedby', `  tooltip-author-description  ${owner.id}  `);
+        host.setAttribute('message', 'Final supplemental help'); await whenCemRendered(host);
+        expect(source.getAttribute('aria-describedby')).toBe(`  tooltip-author-description  ${owner.id}  `);
+        host.remove();
+        expect(source.getAttribute('aria-describedby')).toBe(`  tooltip-author-description  ${owner.id}  `);
+    },
+});
+
+export const InitialAuthorDescriptions = meta.story({
+    render: () => '<section><cem-tooltip message="Supplemental help"><button slot="trigger" type="button" aria-description="Author help">First</button></cem-tooltip><cem-tooltip message="Supplemental help"><button slot="trigger" type="button" aria-description="">Second</button></cem-tooltip><cem-tooltip message="Supplemental help"><button slot="trigger" type="button" aria-describedby="">Third</button></cem-tooltip></section>',
+    play: async ({ canvasElement }) => {
+        const hosts = [...canvasElement.querySelectorAll<HTMLElement>('cem-tooltip')];
+        await Promise.all(hosts.map(whenCemRendered));
+        const sources = hosts.map(host => required(host, 'button'));
+        for (const source of sources.slice(0, 2)) expect(source.hasAttribute('aria-describedby')).toBe(false);
+        expect(sources[0].getAttribute('aria-description')).toBe('Author help');
+        expect(sources[1].getAttribute('aria-description')).toBe('');
+        expect(sources[2].getAttribute('aria-describedby')).toBe('');
+        for (const host of hosts) host.remove();
+        expect(sources[0].getAttribute('aria-description')).toBe('Author help');
+        expect(sources[1].getAttribute('aria-description')).toBe('');
+        expect(sources[2].getAttribute('aria-describedby')).toBe('');
     },
 });

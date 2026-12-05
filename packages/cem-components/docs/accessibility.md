@@ -63,10 +63,12 @@ contract requires the component to actually reflect the linkage at runtime via
 - Validation messages (per [`conventions.md §5`](./conventions.md)) MUST be
   reachable via `aria-describedby` so screen readers announce them when the
   field receives focus.
-- `cem-tooltip` appends its stable native tooltip ID to the trigger’s existing
-  `aria-describedby` tokens. That same non-focusable owner supplies transient
-  presentation. Disabling suppresses presentation while retaining the description;
-  disconnect or rebinding releases only owned tokens.
+- `cem-tooltip` supplies its stable native tooltip ID only when the trigger has
+  neither authored `aria-describedby` nor `aria-description`. Existing author
+  attributes, including empty values, win. Later author descriptions release the
+  controller's ID claim. That same non-focusable owner supplies transient
+  presentation. Disabling suppresses presentation while retaining the relationship;
+  disconnect or rebinding releases only owned tokens, preserving authored IDs.
 
 ## 4. ARIA wiring
 

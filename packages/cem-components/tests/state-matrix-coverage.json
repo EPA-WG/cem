@@ -1883,7 +1883,7 @@
                     "test": "DescriptionIdentityAndInterest",
                     "assertions": [
                         "expect(owner.getAttribute('role')).toBe('tooltip');",
-                        "expect(source).toHaveAccessibleDescription('Existing help. Save the current document');",
+                        "expect(source).toHaveAccessibleDescription('Existing help.');",
                         "expect(owner.matches(':popover-open')).toBe(false);"
                     ]
                 },
@@ -1964,7 +1964,7 @@
                     "test": "DescriptionIdentityAndInterest",
                     "assertions": [
                         "expect(owner.getAttribute('role')).toBe('tooltip');",
-                        "expect(source).toHaveAccessibleDescription('Existing help. Save the current document');",
+                        "expect(source).toHaveAccessibleDescription('Existing help.');",
                         "expect(owner.matches(':popover-open')).toBe(false);"
                     ]
                 },
@@ -2042,7 +2042,7 @@
                     "test": "DescriptionIdentityAndInterest",
                     "assertions": [
                         "expect(owner.getAttribute('role')).toBe('tooltip');",
-                        "expect(source).toHaveAccessibleDescription('Existing help. Save the current document');",
+                        "expect(source).toHaveAccessibleDescription('Existing help.');",
                         "expect(owner.matches(':popover-open')).toBe(false);"
                     ]
                 },

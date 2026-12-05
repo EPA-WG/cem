@@ -569,13 +569,26 @@ class NativeSurface implements CemNativeSurfaceController {
             this.descriptionId = this.owner.id;
         }
         const tokens = source.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean) ?? [];
+        let owned = this.describedSources.get(source);
+        if (owned && !tokens.includes(owned)) {
+            this.describedSources.delete(source); owned = undefined;
+        }
+        // Author descriptions are exclusive, including intentionally empty ARIA.
+        // Reconcile later author edits without adopting an authored tooltip ID.
+        if (source.hasAttribute('aria-description') || source.hasAttribute('aria-describedby')
+            && (!owned || tokens.some(token => token !== owned))) {
+            if (owned) this.forgetDescription(source);
+            return;
+        }
         if (!tokens.includes(this.owner.id)) { tokens.push(this.owner.id); source.setAttribute('aria-describedby', tokens.join(' ')); this.describedSources.set(source, this.owner.id); }
     }
     private forgetDescription(source: HTMLElement): void {
         const id = this.describedSources.get(source); if (!id) return;
-        const remaining = source.getAttribute('aria-describedby')?.split(/\s+/).filter(token => token && token !== id) ?? [];
-        if (remaining.length) source.setAttribute('aria-describedby', remaining.join(' ')); else source.removeAttribute('aria-describedby');
         this.describedSources.delete(source);
+        const tokens = source.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean) ?? [];
+        if (!tokens.includes(id)) return;
+        const remaining = tokens.filter(token => token !== id);
+        if (remaining.length) source.setAttribute('aria-describedby', remaining.join(' ')); else source.removeAttribute('aria-describedby');
     }
     private pendingInterest?: { open: boolean; source?: HTMLElement; delay: number };
     private cancelTimer(): void {

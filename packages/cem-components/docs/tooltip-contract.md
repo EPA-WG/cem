@@ -38,9 +38,13 @@ Focus and hover are independent interest reasons. Pointer travel onto the
 surface retains presentation. Unrelated DOM updates do not restart interest delays. Escape cancels pending presentation and
 suppresses reopening until interest ends. Touch is never intercepted and does
 not automatically present the tooltip; subsequent keyboard interaction can.
-The native trigger's existing `aria-describedby` tokens are preserved. The
-owned tooltip ID survives rerender, and rebinding/disconnect removes only that
-claim. The tooltip supplies no tab stop and never moves focus.
+The native trigger's author-supplied `aria-describedby` or `aria-description`
+is exclusive, including an intentionally empty attribute. Without either, the
+controller supplies the tooltip ID as `aria-describedby`. Adding an author
+reference or `aria-description` later releases that controller-owned ID; removing
+the author attribute allows the supplemental relationship again. An author-owned
+tooltip ID is never adopted or removed during cleanup. The owned tooltip ID
+survives rerender, and rebinding/disconnect removes only that claim. The tooltip supplies no tab stop and never moves focus.
 
 Interactive contents are rejected by the shared surface profile. Use
 [the native dialog](./dialog-contract.md) for interactive task content. Shared
@@ -61,3 +65,20 @@ rerender, overlapping interest, delayed cancellation, Escape, native editor
 triggers, touch, disabled state, scoped references and cleanup. Source, bundle,
 isolated-package and forced-colors verification use `verify-surfaces`.
 Manual assistive-technology verification remains separate browser/platform work.
+
+
+## MW-08 remaining interaction decision
+
+Author-description precedence is implemented. Equal-name deduplication and
+unnamed-trigger policy remain under review. The current contract keeps tooltip
+content supplemental, uses manual popover presentation and leaves touch native.
+Adopting native hint semantics would additionally allow the hint to name an
+unnamed trigger and change hint grouping/light dismissal and interest behavior.
+That is a public contract decision, not a prerequisite for respecting author ARIA.
+
+Feature probes on 2026-12-04 report `popover="hint"` support in Chromium
+148.0.7778.96 and Firefox 150.0.2; `interestForElement` is present only in that
+Chromium build. Native interest adoption therefore still needs a Firefox fallback
+and nested-menu, Escape, hover-persistence and touch acceptance. The recommended
+next step is to retain the supplemental/manual interaction contract and add
+bounded equal-name deduplication without synthesizing a trigger name.

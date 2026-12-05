@@ -44,7 +44,7 @@ export function observeInteractionReferences(host: HTMLElement, callback: () => 
                 'data-cem-node-ref-trigger-for', 'data-cem-node-ref-parent-item', 'focus-target', 'return-focus', 'anchor', 'boundary', 'anchor-lost',
                 'data-cem-node-ref-focus-target', 'data-cem-node-ref-return-focus', 'data-cem-node-ref-anchor', 'data-cem-node-ref-boundary', 'hidden', 'disabled', 'inert', 'tabindex',
                 'interestfor', 'kind', 'mode', 'closedby', 'presentation', 'placement', 'fallback', 'overflow', 'context-change', 'show-delay', 'hide-delay',
-                'aria-label', 'aria-labelledby', 'aria-describedby', 'trigger', 'trigger-aria-label', 'trigger-disabled', 'close-label', 'surface-id', 'type', 'commandfor', 'command', 'popovertarget', 'popovertargetaction'] });
+                'aria-label', 'aria-labelledby', 'aria-describedby', 'aria-description', 'trigger', 'trigger-aria-label', 'trigger-disabled', 'close-label', 'surface-id', 'type', 'commandfor', 'command', 'popovertarget', 'popovertargetaction'] });
         group = { observer, callbacks }; roots.set(root, group);
     }
     group.callbacks.add(callback);

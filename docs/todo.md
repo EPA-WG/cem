@@ -469,6 +469,30 @@ for the current native work and the conditional diagnostic items on recurrence.
   - [ ] MW-08: reconcile tooltip naming/description deduplication and native hint
         behavior; verify equal-name hints, unnamed triggers, existing author ARIA,
         nested menus, Escape, hover persistence, touch and cleanup.
+    - [x] Preserve author descriptions in the shared native-surface controller;
+          release only controller-owned tooltip ID claims when authors add or
+          replace ARIA, and observe `aria-description` updates.
+    - [x] Fixture: cover initial/empty author ARIA, live description replacement,
+          authored tooltip references, and disconnect/rebinding cleanup.
+    - [ ] Decide supplemental tooltip versus native hint naming/interaction before
+          changing unnamed-trigger handling, popover kind or touch behavior.
+
+      Partial acceptance 2026-12-04: author-description precedence is fixed;
+      `native-surface` identity advances to v7. Two new component stories cover
+      live external-trigger edits and initial/empty author attributes. The two
+      failing pre-fix checks now pass within 32 tooltip/native-surface/dialog
+      browser stories; 20 declaration unit tests and one surface checkpoint
+      story pass. Fresh runtime build/package, focused ESLint, declarative
+      architecture and the updated 41-requirement state matrix pass. Chromium
+      148.0.7778.96 surface delivery passes source, isolated archives, bundle and
+      forced colors. Logs: `dist/reports/tooltip-author-descriptions-2026-12-04/`.
+      Hint feature probes pass in Chromium 148.0.7778.96 and Firefox 150.0.2;
+      native `interestForElement` is absent in that Firefox build. The pending
+      [contract decision](../packages/cem-components/docs/tooltip-contract.md#mw-08-remaining-interaction-decision)
+      recommends keeping supplemental/manual behavior and adding bounded
+      equal-name deduplication without synthesizing a trigger name. No decision
+      was assumed; native interest, unnamed triggers and nested-menu acceptance
+      remain open with MW-08. Styles and theme tokens are unchanged.
   - [ ] MW-09: evaluate native details/heading, switch and progress alternatives
         against existing public APIs; document decisions before changing owners.
   - [ ] MW-10: measure coarse-pointer targets, spacing exceptions, text spacing,
