@@ -1,5 +1,5 @@
 import { expect, userEvent } from 'storybook/test';
-import preview, { loadCemDeclaration, whenCemRendered, createCemStoryRuntime } from '../../../../cem-elements/.storybook/preview.js';
+import preview, { loadCemDeclaration, whenCemRendered, nextRenderFrame, createCemStoryRuntime } from '../../../../cem-elements/.storybook/preview.js';
 import declarationSource from './cem-radio.xhtml?raw';
 
 const meta = preview.meta({ component: 'cem-radio', title: 'CEM Components/cem-radio', loaders: [async () => { await loadCemDeclaration('cem-radio', declarationSource); return {}; }] });
@@ -150,4 +150,31 @@ export const NativeKeyboardAndIndicators = meta.story({
         expect(events).toEqual([]); host.removeEventListener('input', record); host.removeEventListener('change', record);
     },
     parameters: { docs: { description: { story: 'Browser-runner-only: trusted Space, Enter and Tab, disabled skipping, five themes and native hover/focus indicators without state-changing component events.' } } },
+});
+
+export const CanonicalTargetFloor = meta.story({
+    render: () => '<div data-cem-density="normal"><cem-radio label="Target"></cem-radio></div>',
+    play: async ({ canvasElement }) => {
+        const region = canvasElement.querySelector<HTMLElement>('[data-cem-density]');
+        if (!region) throw new Error('Missing density boundary');
+        const host = region.querySelector<HTMLElement>('cem-radio');
+        if (!host) throw new Error('Missing control host');
+        await whenCemRendered(host);
+        const target = host.querySelector<HTMLElement>('label');
+        if (!target) throw new Error('Missing target');
+        for (const density of ['normal', 'compact', 'super-compact']) {
+            region.dataset.cemDensity = density;
+            await nextRenderFrame();
+            const precise = matchMedia('(hover: hover) and (pointer: fine) and (not (any-pointer: coarse))').matches;
+            const floor = density === 'super-compact' ? 0 : density === 'compact' && precise ? 24 : 48;
+            expect(parseFloat(getComputedStyle(target).minBlockSize)).toBe(floor);
+            expect(parseFloat(getComputedStyle(target).minInlineSize)).toBe(floor);
+            expect(target.getBoundingClientRect().height).toBeGreaterThanOrEqual(floor);
+            expect(target.getBoundingClientRect().width).toBeGreaterThanOrEqual(floor);
+        }
+        region.style.setProperty('--cem-coupling-zone-min', '56px');
+        await nextRenderFrame();
+        expect(target.getBoundingClientRect().height).toBeGreaterThanOrEqual(56);
+        expect(target.getBoundingClientRect().width).toBeGreaterThanOrEqual(56);
+    },
 });

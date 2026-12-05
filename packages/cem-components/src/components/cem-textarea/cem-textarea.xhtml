@@ -8,13 +8,15 @@
         :scope:where([fit='fill']) { display: block; inline-size: 100%; block-size: 100%; min-inline-size: 0; min-block-size: 0; }
         :scope:where([fit='fill']) [part~='root'] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; block-size: 100%; min-inline-size: 0; min-block-size: 0; }
         :scope:where([fit='fill']) [part~='label'] { margin-block-end: var(--cem-gap-related); }
-        :scope:where([fit='fill']) [part~='control'] { box-sizing: border-box; inline-size: 100%; block-size: 100%; min-inline-size: 0; min-block-size: 0; resize: none; }
+        :scope:where([fit='fill']) [part~='control'] { box-sizing: border-box; inline-size: 100%; block-size: 100%; min-inline-size: var(--cem-coupling-zone-min); min-block-size: var(--cem-coupling-zone-min); resize: none; }
 
         :scope[hidden]:where(:not([hidden="until-found" i])) { display: none; }
         [part~="required-marker"] { margin-inline-start: var(--cem-dim-x-small); }
 
 
         [part~='control'] {
+            min-block-size: var(--cem-coupling-zone-min);
+            min-inline-size: var(--cem-coupling-zone-min);
             border: none;
             background-color: var(--cem-input-background-color);
             color: var(--cem-palette-comfort-text);

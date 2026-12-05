@@ -582,11 +582,19 @@ for the current native work and the conditional diagnostic items on recurrence.
       Chromium/Firefox completed 420 conditions and 16,968 target observations;
       canonical pointer-gated floors and stable inventories verified. Evidence:
       `dist/reports/target-spacing-final-2026-12-04/`.
-    - [ ] Decide whether to apply existing canonical floors to owned checkable
-      labels, field controls and chip actions in normal/compact (recommended), or
-      retain small targets under a documented spacing/exception contract. Validate
-      adjacent compositions and the bundle's stacked sort headers; keep explicit
-      super-compact sizing. Do not start this repair before the decision.
+    - [x] Adopt existing canonical floors for owned labels, fields and chip actions;
+      user approved the recommended repair while preserving super-compact sizing.
+    - [x] Apply the floors and add colocated density/override regression plays and
+      browser checks for adjacent controls, native label activation and glyph size.
+      Rerun the target-spacing matrix and retain the sort-header composition follow-up.
+      All 47 affected browser plays, 144 floor configurations, source/package
+      checkables, build and lint pass (0 errors; existing warnings). The repeated
+      420-condition matrix reduces normal/compact small boxes from 19 to 11 per
+      fixture group; all 5,656 super-compact dimensions stay unchanged. Evidence:
+      `dist/reports/target-floor-repair-2026-12-04/`.
+    - [ ] Review the bundle's stacked sort-header composition and remaining
+      projected/native demo targets; use canonical composition/spacing or an
+      explicit density boundary without changing super-compact token policy.
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow
       across themes/densities after the target-size decision.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit

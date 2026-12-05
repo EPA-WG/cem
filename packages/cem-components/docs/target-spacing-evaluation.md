@@ -1,7 +1,7 @@
 # MW-10 target-size and spacing evaluation
 
 Evaluated 2026-12-04. This is a rendered-geometry assessment, not a WCAG
-conformance declaration. No component styles or canonical density tokens changed.
+conformance declaration. The initial evaluation changed no styles or density tokens; the accepted repair is recorded below.
 Text spacing, 200% text resize and 320 CSS px reflow remain separate MW-10 work.
 
 ## Reproduce
@@ -15,7 +15,8 @@ node tools/cem-components/target-spacing-probes.mjs dist/reports/target-spacing
 An optional third argument selects comma-separated fixture names from the script.
 The tool writes explicit JSON evidence (`observations.json`, `summary.json`) and
 asserts rendering, pointer media, canonical coupling floors and absence of page
-errors. These checks validate the measurement setup; findings do not fail the run.
+errors. The bundle pass also runs the accepted target-floor regression checks.
+Geometry findings do not fail the run; a floor-regression assertion does.
 
 Coverage:
 
@@ -62,7 +63,7 @@ criterion. Larger touch targets are a useful additional goal, distinct from this
 minimum. Modern Web Guidance's `accessibility` and `form-factor-adaptation` guides
 informed the label and modality review; canonical project policy controls density.
 
-## Findings
+## Initial findings (before repair)
 
 Completed **420 conditions / 16,968 target observations** in Chromium
 148.0.7778.96 and Firefox 150.0.2. Inventories stayed constant across conditions:
@@ -126,25 +127,59 @@ The source contracts explain the observed split:
   token policy means repairing the composition or deliberately selecting a normal
   density boundary, rather than silently enlarging all super-compact rows.
 
-## Decision and next work
+## Accepted repair and next work
 
-Recommended next implementation scope: apply existing canonical target floors to
-owned checkable labels, field controls and chip actions in normal/compact modes,
-with regression checks for inherited overrides and all pointer gates. Keep native
-checkbox/radio glyph appearance and the explicit super-compact contract. Expand
-adjacent-control fixtures before claiming these families meet the target contract.
+The user approved the existing-token repair on 2026-12-04. Checkbox, radio and
+switch wrapping labels now consume `--cem-coupling-zone-min` in both logical
+minimum dimensions; native input glyph sizing stays untouched. Field, text-field
+and textarea controls consume the same floor, including textarea `fit="fill"`.
+Checkable chip buttons consume the floor; passive chip spans remain content-sized.
+No new tokens, aliases, media queries or fixed control dimensions were introduced.
+
+The token continues to resolve to 48px in normal density, 24px for precise-pointer
+compact, 48px for coarse-pointer compact, and zero for explicit super-compact
+(at a 16px root). Inherited overrides remain authoritative. A fill textarea in a
+container smaller than its floor must retain the target size; its composition
+must allocate sufficient space. Super-compact still permits the existing small
+fill layout because the canonical floor resolves to zero.
+
+Verification after the repair:
+
+- All **47 colocated browser plays** in the seven affected component files pass,
+  including seven new density/override plays. The declarative gate, 41-requirement
+  state matrix, full component build and lint pass (lint: 0 errors, 192 existing
+  warnings).
+- `target-floor-checks.mjs`, invoked by the bundle measurement pass, verifies
+  **144 browser/pointer/theme/forced-color/density configurations**. Each checks
+  15 production targets, including adjacent pairs and a constrained fill
+  textarea, both with canonical floors and an inherited 56px override. It also
+  checks unchanged glyph dimensions, non-overlapping adjacent targets, clicks
+  in enlarged label padding, chip activation, passive chip sizing and field editing.
+- The source and isolated-package checkable verification passes for native forms,
+  galleries, bundle delivery and forced colors.
+- The repeated **420-condition / 16,968-observation** spacing inventory remains
+  stable. Per five-fixture group, normal/compact undersized boxes fall from **19
+  to 11**, with no rectangular spacing-conflict candidates. The remaining 11 are
+  raw/projected demo controls and inline links, outside this owned-control repair.
+  Super-compact stays at 164 undersized boxes and the same two sort-header
+  composition candidates. Comparing **5,656 super-compact observations** against
+  the initial report found no width/height changes above 0.05 CSS px.
+
+Evidence and command logs:
+`dist/reports/target-floor-repair-2026-12-04/`.
+Reproduce the focused component plays through `cem-elements:test` with the seven
+colocated story paths, package checks with
+`@epa-wg/cem-components:verify-checkables`, and the matrix with the command above.
+
 
 For super-compact compositions, require measured spacing or an explicit normal
 boundary for controls that cannot fit safely. Do not redefine super-compact as a
-24px/48px profile or add component-local density tokens. The sort-header example
-needs a composition review (including the intended table layout) before a fix.
+24px/48px profile or add component-local density tokens. The bundle's stacked
+sort-header example still needs a composition review, including intended table
+layout, before a fix. That separate review is the recommended next item.
 
-**Open decision:** adopt that existing-token repair and composition-validation
-scope, or retain the smaller native targets and document a restricted spacing/
-exception contract for their use? No production implementation was started while
-this choice is open.
-
-After the target decision: complete MW-10 text spacing, 200% text resize and
-320px reflow, then MW-11 supported-host WebKit, physical touch/keyboard and
-NVDA/VoiceOver checks. This matrix does not test hybrid/unknown pointers, physical
-touch, forced colors, every application composition or every overlay state.
+Then complete MW-10 text spacing, 200% text resize and 320px reflow, followed by
+MW-11 supported-host WebKit, physical touch/keyboard and NVDA/VoiceOver checks.
+The matrix does not test hybrid/unknown pointers, physical touch, every application
+composition or every overlay state. Forced colors are now covered by the focused
+floor regression fixture, not by the original spacing inventory.

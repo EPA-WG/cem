@@ -4,7 +4,7 @@
     {style @type="text/css" |```
       :scope { display: inline-block; }
       :scope[hidden]:where(:not([hidden='until-found' i])) { display: none; }
-      [part~='root'] { display: inline-flex; align-items: center; gap: var(--cem-gap-related); font-family: var(--cem-typography-ui-font-family); font-size: var(--cem-typography-ui-font-size); line-height: var(--cem-typography-ui-line-height); }
+      [part~='root'] { min-block-size: var(--cem-coupling-zone-min); min-inline-size: var(--cem-coupling-zone-min); display: inline-flex; align-items: center; gap: var(--cem-gap-related); font-family: var(--cem-typography-ui-font-family); font-size: var(--cem-typography-ui-font-size); line-height: var(--cem-typography-ui-line-height); }
       [part~='control'] { margin: 0; }
       [part~='required-marker'] { margin-inline-start: var(--cem-gap-related); }
 

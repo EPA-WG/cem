@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { chromium, firefox } from 'playwright';
+import { verifyTargetFloors } from './target-floor-checks.mjs';
 
 // Evaluation evidence, not a WCAG conformance gate. No production styles are changed.
 const root = resolve(import.meta.dirname, '../..');
@@ -49,6 +50,7 @@ try {
                         }
                         await document.fonts.ready;
                     });
+                    if (fixture === 'cem-bundle') await verifyTargetFloors(page);
                     if (fixture.endsWith('-open')) {
                         const menu = page.locator('cem-demo-element[legend="Open submenu selection"] [slot=demo]');
                         await menu.getByRole('menuitem', { name: 'File', exact: true }).click();

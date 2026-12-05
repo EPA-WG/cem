@@ -3,6 +3,8 @@
 {style @type=text/css |```
 :scope[hidden]:where(:not([hidden="until-found" i])) { display: none; }
 :scope[checkable] > :where(button[part~="root"]) {
+    min-block-size: var(--cem-coupling-zone-min);
+    min-inline-size: var(--cem-coupling-zone-min);
     background-color: var(--cem-content-interaction-default-background);
     color: var(--cem-content-interaction-default-text);
 }
