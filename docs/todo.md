@@ -674,9 +674,12 @@ for the current native work and the conditional diagnostic items on recurrence.
         startup releases its registration; reentrant startup resolves the current
         controller. All 42 shared surface/menu stories pass, including two new
         regressions; build and changed-file lint pass. No sizing/CSS changes.
-      - [ ] Reconcile `Slotted Interest And Description` with the authored-description
-        contract: its append-tooltip-ID expectation fails on both baseline and
-        repaired runtime; the other three tooltip-interest stories pass.
+      - [x] Update the slotted tooltip fixture to assert exclusive author ARIA while retaining hover/focus, Escape, disabled and cleanup checks.
+      - [x] Reconcile `Slotted Interest And Description` with the accepted exclusive
+        authored-description contract. Exact author ARIA is checked before/open/
+        disabled/disconnect while supplemental hover/focus, persistence and Escape
+        remain exercised. All 46 shared surface/menu/tooltip stories pass; focused
+        lint has zero errors (12 existing warnings). No runtime or sizing changes.
       - [ ] Extend stressed activation/editing to remaining component playgrounds;
         geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit

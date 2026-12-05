@@ -10,9 +10,12 @@ export const SlottedInterestAndDescription: Story = {
         const host = canvasElement.querySelector('div')!, source = host.querySelector('input')!, owner = host.querySelector<HTMLElement>('[part=surface]')!;
         const controller = connectCemNativeSurface(owner, { host });
         try {
-            expect(source.getAttribute('aria-describedby')?.split(' ')).toEqual(['tooltip-existing-help', owner.id]);
+            // Authored descriptions stay exclusive; supplemental visual help still opens.
+            expect(source.getAttribute('aria-describedby')).toBe('tooltip-existing-help');
             source.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
             await waitFor(() => expect(owner.matches(':popover-open')).toBe(true));
+            expect(owner.textContent).toBe('Supplemental help.');
+            expect(source.getAttribute('aria-describedby')).toBe('tooltip-existing-help');
             source.focus(); source.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
             expect(owner.matches(':popover-open')).toBe(true); expect(document.activeElement).toBe(source);
             source.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' })); canvasElement.querySelector('button')!.focus();
@@ -24,7 +27,7 @@ export const SlottedInterestAndDescription: Story = {
             owner.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })); source.focus();
             await waitFor(() => expect(owner.matches(':popover-open')).toBe(true));
             host.setAttribute('disabled', 'false'); await waitFor(() => expect(owner.matches(':popover-open')).toBe(false));
-            expect(source.getAttribute('aria-describedby')).toContain(owner.id);
+            expect(source.getAttribute('aria-describedby')).toBe('tooltip-existing-help');
             controller.disconnect(); expect(source.getAttribute('aria-describedby')).toBe('tooltip-existing-help');
         } finally { controller.disconnect(); }
     },

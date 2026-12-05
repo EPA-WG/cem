@@ -176,11 +176,11 @@ Verification on 2026-12-05:
 - All 42 shared surface/menu stories pass: 21 native-surface/body cases and 21
   geometry, controls, references and menu-task-relay cases.
 - The runtime package build and focused ESLint for both changed files pass.
-- The additional tooltip-interest suite has three passes and one baseline
-  failure: `SlottedInterestAndDescription` expects a tooltip ID appended to an
+- At this lifecycle-fix stage, the additional tooltip-interest suite had three
+  passes and one baseline failure: `SlottedInterestAndDescription` expects a tooltip ID appended to an
   authored `aria-describedby`, while the current implementation preserves the
   author's exclusive description. The same assertion fails with the original
-  runtime. Its reconciliation remains a separate follow-up.
+  runtime. Its reconciliation is recorded below.
 - The earlier package-wide lint failures remain outside this repair. No native
   zoom matrix was repeated for this lifecycle-only change; the 105-condition
   popup repair evidence above remains the sizing/positioning record.
@@ -189,6 +189,21 @@ Reproduce with `yarn nx run cem-elements:test --args='src/lib/native-surface.sto
 then the remaining surface/geometry/menu-task/tooltip-interest story files using
 the same target. Local before/after, baseline tooltip, build and lint logs are in
 `dist/reports/native-surface-lifecycle-2026-12-05/`.
+
+## Tooltip-description fixture reconciliation
+
+The accepted MW-08 policy preserves authored descriptions exclusively while
+retaining supplemental/manual tooltip display. `SlottedInterestAndDescription`
+still expected the tooltip ID to be appended to an authored `aria-describedby`.
+Its two stale assertions now require the exact authored value. The test also
+checks the supplemental content and unchanged ARIA while open; its hover/focus
+persistence, Escape dismissal, disabled suppression and disconnect checks remain.
+No runtime, component markup, CSS, token or super-compact sizing change was needed.
+
+All **46 stories across seven shared surface/menu/tooltip files pass** after this
+reconciliation. Focused ESLint reports zero errors and 12 existing non-null
+assertion warnings. Package-wide lint remains outside this test correction.
+Logs: `dist/reports/tooltip-description-reconciliation-2026-12-05/`.
 
 ## Remaining acceptance
 
