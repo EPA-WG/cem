@@ -3,6 +3,7 @@ import type {
     CemProducedElementBehaviorContext,
     SerializedPayloadNode,
 } from './cem-elements.js';
+import { classifyRetainedPayloadElement, type CemRetainedPayloadContract } from './retained-payload-contract.js';
 
 export interface CemTreeToggleDetail {
     value: string;
@@ -107,9 +108,10 @@ export const CEM_TREE_VIEW_CAPABILITY: CemProducedElementBehavior = {
         instance.addEventListener('keydown', state.onKeyDown);
     },
     beforeRender(instance, context) {
+        if (context.payloadContract?.topology !== 'recursive') throw new TypeError('cem.tree_view.payload_contract: expected a recursive declaration-owned payload contract');
         const state = stateFor(instance);
         state.context = context;
-        synchronizeTree(instance, state, context.snapshot().payload.nodes);
+        synchronizeTree(instance, state, context.snapshot().payload.nodes, context.payloadContract);
         context.setSlices(renderSlices(instance, state), { render: false });
     },
     rendered(instance) {
@@ -158,6 +160,7 @@ function synchronizeTree(
     instance: HTMLElement,
     state: TreeState,
     nodes: readonly SerializedPayloadNode[],
+    contract: CemRetainedPayloadContract,
 ): void {
     const signature = [
         JSON.stringify(nodes),
@@ -165,7 +168,7 @@ function synchronizeTree(
         instance.getAttribute('selection') ?? '',
     ].join('\u0000');
     if (signature !== state.inputSignature) {
-        const normalized = normalizeTree(instance, state, nodes);
+        const normalized = normalizeTree(instance, state, nodes, contract);
         state.roots = normalized.roots;
         state.flatItems = normalized.flatItems;
         state.itemsByValue = normalized.itemsByValue;
@@ -180,11 +183,13 @@ function synchronizeTree(
     synchronizeFocus(instance, state);
 }
 
-function normalizeTree(
+export function normalizeTree(
     instance: HTMLElement,
-    state: TreeState,
+    state: Pick<TreeState, 'ownerId' | 'itemIds'>,
     nodes: readonly SerializedPayloadNode[],
+    contract: CemRetainedPayloadContract | null,
 ): NormalizeTreeResult {
+    if (contract?.topology !== 'recursive') throw new TypeError('cem.tree_view.payload_contract: expected a recursive declaration-owned payload contract');
     const empty = (): NormalizeTreeResult => ({
         roots: [],
         flatItems: [],
@@ -212,10 +217,10 @@ function normalizeTree(
             (node): node is Extract<SerializedPayloadNode, { kind: 'element' }> => node.kind === 'element',
         );
         const unexpected = candidates.some(
-            (node) => node.kind !== 'comment' && (node.kind !== 'element' || node.tag !== 'cem-tree-item'),
+            (node) => node.kind !== 'comment' && (node.kind !== 'element' || classifyRetainedPayloadElement(contract, node)?.role !== 'item'),
         );
-        if (unexpected || elements.some((node) => node.tag !== 'cem-tree-item')) {
-            issue = 'Author only recursive cem-tree-item element children.';
+        if (unexpected) {
+            issue = 'Author only recursive declared tree item children.';
             return [];
         }
 
@@ -224,11 +229,11 @@ function normalizeTree(
             const value = node.attributes.value?.trim() ?? '';
             const itemLabel = node.attributes.label?.trim() ?? '';
             if (!value || !itemLabel) {
-                issue = 'Every cem-tree-item requires non-empty value and label attributes.';
+                issue = 'Every tree item requires non-empty value and label attributes.';
             } else if (/\s/u.test(value)) {
-                issue = `cem-tree-item value "${value}" may not contain whitespace.`;
+                issue = `Tree item value "${value}" may not contain whitespace.`;
             } else if (values.has(value)) {
-                issue = `Duplicate cem-tree-item value "${value}" is not allowed.`;
+                issue = `Duplicate tree item value "${value}" is not allowed.`;
             }
             values.add(value);
             const id = itemId(state, value || `invalid-${level}-${index}`);
@@ -256,12 +261,12 @@ function normalizeTree(
     };
 
     const roots = visit(nodes, null, 1);
-    if (!issue && roots.length === 0) issue = 'Author at least one direct cem-tree-item.';
+    if (!issue && roots.length === 0) issue = 'Author at least one direct tree item.';
     if (issue) return { ...empty(), issue };
     return { roots, flatItems, itemsByValue, issue: null };
 }
 
-function itemId(state: TreeState, value: string): string {
+function itemId(state: Pick<TreeState, 'ownerId' | 'itemIds'>, value: string): string {
     const existing = state.itemIds.get(value);
     if (existing) return existing;
     const id = `${state.ownerId}-item-${state.itemIds.size}`;

@@ -3,8 +3,8 @@
 Status: implemented declaration-metadata foundation, `cem-retained-payload/1`.
 The `native-list`, `time-input`, `tab-panels` and `workflow-panels` readers consume
 flat contracts; the shared choice reader consumes flat/grouped contracts for select and editable choice.
-The tree-view reader listed in the
-[coupling audit](cem-capability-coupling-audit.md) remains a separate migration.
+The tree-view reader consumes a recursive contract. All six readers tracked in
+the [coupling audit](cem-capability-coupling-audit.md) now use declaration metadata.
 This contract introduces no component JavaScript.
 
 ## Authoring
@@ -190,3 +190,22 @@ completion or validation from descendant controls. Existing linear progression,
 programmatic selection, keyboard, focus and reconnect rules are unchanged.
 Workflow checkpoint capture still refuses because it has no semantic recovery
 adapter; this migration neither adds that adapter nor extends passive SSR.
+
+## Tree reader policy
+
+`tree-view` v2 requires recursive declaration metadata and classifies every
+level against it. Canonical `cem-tree` declares implicit and explicit XHTML
+`cem-tree-item` aliases; other declarations may choose their own semantic names.
+Declared aliases may coexist across levels. Comments are accepted, while text,
+wrappers and undeclared elements at any depth invalidate the whole tree.
+The host needs a nonempty label and a supported selection mode. Every item needs
+a nonempty trimmed label/value; values cannot contain whitespace and must be
+unique across the full hierarchy. At least one root is required; leaves may
+have no children.
+
+The existing model preserves parent links, levels, sibling positions/counts,
+flat traversal order and stable per-value IDs across reorder. Expandable,
+disabled and loading remain presence flags, including text `false`; icon/kind
+remain presentation metadata. The admitted source nodes/keys are not rewritten.
+Keyboard/typeahead, selection, expansion, focus and checkpoint semantics are
+unchanged. This reader migration does not extend passive SSR readiness.

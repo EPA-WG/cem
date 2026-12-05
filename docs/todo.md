@@ -289,11 +289,35 @@ for the current native work and the conditional diagnostic items on recurrence.
         both package verifiers, component declarative/state-matrix/bundle checks
         and focused ESLint pass. Styling, theme tokens, progression policy and
         timing budgets are unchanged; passive SSR readiness remains excluded.
-      - [ ] Replace the component-tag payload reader in tree-view with an explicit
+      - [x] Tree reader fixtures: recursive renamed/namespaced items, parent and
+            sibling metadata, stable IDs, strict diagnostics, presence flags,
+            worker/fallback lifecycle and fresh-runtime widget recovery.
+      - [x] Replace the component-tag payload reader in tree-view with an explicit
             generic retained-payload contract; preserve grammar diagnostics,
             original source identity, native options, hierarchy and recovery.
 
-        Audit checkpoint 2026-11-16: all 24 capability boundaries are reviewed in
+        Verification 2026-12-04: tree-view v2 requires recursive declaration
+        metadata. Canonical tree owns implicit/explicit-XHTML item aliases;
+        recursive semantic-name classification replaces the last component-tag
+        reader branch. Parent links, sibling positions/counts, traversal order,
+        stable per-value IDs, original source nodes/keys and presence flags remain
+        intact. Malformed descendants and duplicate values still refuse the
+        whole tree. All 27 focused unit tests, 18 canonical/navigation browser
+        stories and three widget checkpoint/fresh-runtime recovery stories pass.
+        Renamed items exercise worker/fallback focus, selection and reconnects;
+        recovery fixtures retain original declaration headers. Uncached
+        typecheck, fresh runtime build, both package verifiers, component
+        declarative/state-matrix/bundle checks and focused ESLint pass. Styles,
+        theme tokens, keyboard/selection policy and timing budgets are unchanged.
+        Passive SSR readiness remains excluded. All six reader migrations are
+        individually accepted; combined delivery closure remains below.
+      - [ ] Run a combined six-reader unit/browser/recovery regression pass,
+            including supported resume and unsupported workflow refusal.
+      - [ ] Verify source, isolated-package and bundle delivery in Chromium and
+            Firefox, then reconcile the complete capability-coupling audit before
+            closing the parent audit item.
+
+        Historical audit checkpoint 2026-11-16: all 24 capability boundaries are reviewed in
         the [audit report](cem-capability-coupling-audit.md). Seventeen use generic
         native/part contracts; seven still depend on component payload tags in
         six readers. Choice-control DOM lookup now uses owned parts/native radio

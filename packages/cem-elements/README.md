@@ -1521,8 +1521,12 @@ declares unqualified and explicit XHTML `cem-step` items, with nonempty trimmed
 values/labels and unique values. Completed, editable, optional, invalid and
 disabled remain presence flags; linear progression rules are unchanged. Workflow
 checkpoint/resume remains unsupported and refuses capture. Both capabilities
-retain stable panel relationships;
-`tree-view` consumes recursive `cem-tree-item` payload. Selection/expansion and
+retain stable panel relationships. `tree-view` v2 requires a recursive retained-
+payload contract; canonical `cem-tree` declares implicit and explicit XHTML
+`cem-tree-item` aliases. Every descendant is classified against that contract.
+Unique whitespace-free values, labels, parent/sibling metadata, stable IDs and
+presence flags retain their existing rules. Missing/non-recursive metadata is
+refused before normalization. Selection/expansion and
 published event details keep their component contracts. `native-list` v2 normalizes
 direct items admitted by the declaration's flat
 `payload-item` contract into an options slice for a native select. It requires

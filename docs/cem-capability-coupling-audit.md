@@ -28,11 +28,11 @@ contract is the native input's `slot`.
 
 Source paths below are under
 [`packages/cem-elements/src/lib`](../packages/cem-elements/src/lib/).
-In the original 24-boundary inventory, twenty-three capability boundaries now use
-generic contracts. Only tree-view still depends on component payload tags. The native-list, choice/time, tab and workflow migrations below
-update the 2026-11-16 baseline.
-The choice-control DOM and row-height coupling is corrected in this change;
-the payload migrations remain open in [TODO](todo.md).
+All 24 boundaries in the original inventory now use generic contracts. The six
+retained-payload readers have migrated to declaration metadata, including the
+recursive tree reader. The checkpoints below update the 2026-11-16 baseline.
+A combined source/package delivery and regression pass remains in [TODO](todo.md);
+this inventory result is not a whole-stack coupling or accessibility claim.
 
 | Capability / source | Boundary reviewed | Result |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ the payload migrations remain open in [TODO](todo.md).
 | [navigation-landmark](../packages/cem-elements/src/lib/navigation-landmark-capability.ts) | Direct native nav/link/button owners, content part and disabled semantics | Generic |
 | [tab-panels](../packages/cem-elements/src/lib/tab-panels-capability.ts) | Native buttons, list/panel parts; declaration-owned flat item vocabulary | **Payload coupling removed** (2026-12-04) |
 | [workflow-panels](../packages/cem-elements/src/lib/workflow-panels-capability.ts) | Native buttons, steps/panels parts; declaration-owned flat item vocabulary | **Payload coupling removed** (2026-12-04) |
-| [tree-view](../packages/cem-elements/src/lib/tree-view-capability.ts) | Native node buttons/tree roles; recursive input requires `cem-tree-item` | **Open payload coupling** |
+| [tree-view](../packages/cem-elements/src/lib/tree-view-capability.ts) | Native node buttons/tree roles; declaration-owned recursive item vocabulary | **Payload coupling removed** (2026-12-04) |
 | [plaintext-editor](../packages/cem-elements/src/lib/plaintext-editor-capability.ts) | Native contenteditable textbox, Selection/Range, CSS Highlights and syntax roles | Generic |
 | [time-input](../packages/cem-elements/src/lib/time-input-capability.ts) | Native input/button slots and popover; declaration-owned flat item vocabulary | **Payload coupling removed** (2026-12-04) |
 | [range-input](../packages/cem-elements/src/lib/range-input-capability.ts) | Native range inputs, thumb slots, bounds and dimensionless thumb-position geometry | Generic; legacy attribute alias recorded above |
@@ -104,20 +104,16 @@ Focus-ring assertions use actual Tab entry rather than assuming that a modifier
 key after programmatic focus changes the browser's focus-visible modality.
 The completed checklist is in [TODO](todo.md).
 
-## Remaining migration
+## Reader migration status
 
-The original six-reader inventory comprised
-[choice-options](../packages/cem-elements/src/lib/choice-options.ts), time-input,
-native-list, tab-panels, workflow-panels and tree-view. The first five now use
-declaration metadata; migrate the remaining tree reader without merely renaming their
-string literals. The
-[versioned retained-payload item/group contract](cem-retained-payload-contract.md)
-is now available before the first model normalization in source and compiled
-declarations. Remaining reader adoption must preserve native option/optgroup compatibility, strict
-authoring diagnostics, recursive topology, original source maps/owners and
-checkpoint behavior. Components should declare their vocabulary through that
-generic contract. A configurable selector must not grant a DOM node data or
-recovery authority. This audit does not mark those migrations complete.
+The six-reader inventory—[choice-options](../packages/cem-elements/src/lib/choice-options.ts),
+time-input, native-list, tab-panels, workflow-panels and tree-view—now consumes the
+[versioned retained-payload contract](cem-retained-payload-contract.md), available
+before first model normalization in source and compiled declarations. Components
+own the vocabulary; readers retain their grammar, native option compatibility,
+topology and source/recovery boundaries. Classification grants no DOM ownership,
+source lease or recovery authority. Per-reader acceptance is recorded below;
+combined delivery verification remains a separate TODO item.
 
 ## Guidance and limits
 
@@ -170,7 +166,7 @@ The anonymous form/recovery fixtures retain original declaration headers.
 Renamed-vocabulary worker/fallback stories exercise canonical select, autocomplete
 and timepicker declarations, forged instance metadata and reconnects. Native
 form, keyboard, IME and recovery verification is recorded in `docs/todo.md`.
-After the tab and workflow migrations below, remaining reader work is tree-view; the passive
+The subsequent tab, workflow and tree migrations complete the reader inventory; the passive
 SSR readiness limitation remains explicit in the retained-payload contract.
 
 
@@ -194,4 +190,17 @@ original children and all five workflow presence flags remain intact. Behavior
 identity is v2. Worker/fallback lifecycle checks include renamed steps; canonical
 stories retain linear, optional, invalid and editable progression checks. A
 checkpoint fixture confirms the existing unsupported-capture refusal without
-losing the panel draft. Tree-view is the remaining component-aware reader.
+losing the panel draft. The tree migration below completes the component-aware reader inventory.
+
+
+## Tree reader migration — 2026-12-04
+
+The recursive reader classifies all levels against the declaration contract;
+canonical XHTML owns the legacy and explicit-XHTML item aliases. It preserves
+parent links, sibling metadata, flat traversal order, stable IDs and presence
+flags, with whole-tree refusal for malformed descendants or duplicate values.
+Behavior identity is v2. Canonical and renamed-item lifecycle stories cover
+worker/fallback paths, focus recovery, retained selection and reconnects. Widget
+checkpoint fixtures retain source metadata for fresh-runtime recovery. Detailed
+verification is recorded in `docs/todo.md`; no component JavaScript or styling
+was added, and the passive SSR readiness boundary remains unchanged.

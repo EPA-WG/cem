@@ -55,12 +55,16 @@ export const PanelOwnershipAndLifecycle: Story = {
 export const TreeRecoveryAndLifecycle: Story = {
     render: () => document.createElement('section'),
     play: async ({ canvasElement }) => {
-        for (const fallback of [false, true]) {
+        for (const fallback of [false, true]) for (const renamed of [false, true]) {
             const { runtime, scope, declare } = createCemStoryRuntime(canvasElement, fallback);
-            const tag = `hierarchy-owner-${crypto.randomUUID()}`, source = await declare(await cemComponentDeclarationSource('cem-tree'), tag);
-            const fixture = document.createElement('section'); fixture.innerHTML = `<button type="button">Outside</button><${tag} label="Resources" expanded-values="parent" selection="single" selected-values="child"><cem-tree-item value="parent" label="Parent"><cem-tree-item value="child" label="Child"></cem-tree-item><cem-tree-item value="blocked" label="Blocked" disabled="false"></cem-tree-item></cem-tree-item><cem-tree-item value="next" label="Next" expandable="false" loading="false"></cem-tree-item></${tag}>`;
+            const tag = `hierarchy-owner-${crypto.randomUUID()}`;
+            let declaration = await cemComponentDeclarationSource('cem-tree');
+            if (renamed) declaration = declaration.replace(/payload-item="[^"]*"/, 'payload-item="branch-entry"');
+            const source = await declare(declaration, tag);
+            const fixture = document.createElement('section'); fixture.innerHTML = `<button type="button">Outside</button><${tag} label="Resources" expanded-values="parent" selection="single" selected-values="child"><cem-tree-item value="parent" label="Parent"><cem-tree-item value="child" label="Child"></cem-tree-item><cem-tree-item value="blocked" label="Blocked" disabled="false"></cem-tree-item></cem-tree-item><cem-tree-item value="next" label="Next" expandable="false" loading="false"></cem-tree-item></${tag}>`.replaceAll('cem-tree-item', renamed ? 'branch-entry' : 'cem-tree-item');
             canvasElement.append(fixture); const host = required(fixture, tag);
             try {
+                host.setAttribute('payload-item', 'forged');
                 await runtime.whenRenderSettled(host);
                 const parent = required<HTMLButtonElement>(host, '[data-tree-value=parent]'), child = required<HTMLButtonElement>(host, '[data-tree-value=child]');
                 const next = required<HTMLButtonElement>(host, '[data-tree-value=next]');

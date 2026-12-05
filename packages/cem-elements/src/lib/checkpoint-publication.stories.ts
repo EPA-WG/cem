@@ -764,7 +764,7 @@ export const NonFormWidgetContracts: Story = {
             try {
                 const tree = await f.create(declarationTemplate(treeDeclaration), 'cem-ml', root,
                     '<cem-tree-item value="docs" label="Documentation"><cem-tree-item value="readme" label="Readme"></cem-tree-item></cem-tree-item><cem-tree-item value="source" label="Source"></cem-tree-item>',
-                    'tree-view', { label: 'Project resources', selection: 'single', 'expanded-values': 'docs', 'selected-values': 'readme' });
+                    'tree-view', { label: 'Project resources', selection: 'single', 'expanded-values': 'docs', 'selected-values': 'readme' }, treeDeclaration);
                 await f.runtime.whenRenderSettled(tree);
                 const node = tree.querySelector<HTMLButtonElement>('[data-tree-value="readme"]')!;
                 node.focus(); node.dispatchEvent(new KeyboardEvent('keydown', { key: 's', bubbles: true }));
@@ -3450,7 +3450,7 @@ async function isolatedWidgetResume(base: string, load: (url: string) => Promise
             document.body.append(owner); await runtime.whenRenderSettled(owner); return owner;
         };
         const template = (source: string) => new DOMParser().parseFromString(source, 'text/html').querySelector('template')!.content.textContent!;
-        const tree = await create(template(sources[0]), 'tree-view', '<cem-tree-item value="a" label="Alpha"></cem-tree-item><cem-tree-item value="b" label="Beta"></cem-tree-item>', { label: 'Resources', selection: 'single', 'selected-values': 'b' });
+        const tree = await create(template(sources[0]), 'tree-view', '<cem-tree-item value="a" label="Alpha"></cem-tree-item><cem-tree-item value="b" label="Beta"></cem-tree-item>', { label: 'Resources', selection: 'single', 'selected-values': 'b' }, sources[0]);
         const tabs = await create(template(sources[1]), 'tab-panels', '<cem-tab value="one" label="One">First</cem-tab><cem-tab value="two" label="Two">Second</cem-tab>', { 'selected-index': '1', label: 'Views' }, sources[1]);
         const nav = await create(template(sources[2]), 'navigation-landmark', '<a href="#current" aria-current="page">Current</a>');
         const menu = await create(template(sources[3]), 'composite-menu', '<button type="button">First</button><button type="button">Second</button>');
