@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { chromium, firefox } from 'playwright';
+import { loadIconFonts, measureIconFonts } from './icon-font-probes.mjs';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
 
 // Evaluation evidence, not a conformance gate. Text-only enlargement is an explicit
@@ -14,9 +15,11 @@ const browserFilter = process.argv.find(value => value.startsWith('--browser='))
 const pointerFilter = process.argv.find(value => value.startsWith('--pointer='))?.split('=')[1];
 assert.ok(!browserFilter || ['chromium', 'firefox'].includes(browserFilter));
 assert.ok(!pointerFilter || ['fine', 'coarse'].includes(pointerFilter));
+const loadedFonts = process.argv.includes('--fonts=loaded');
 const calibrationOnly = process.argv.includes('--calibration-only');
 const fixtures = calibrationOnly ? [] : process.argv[3]?.split(',') ?? available;
 assert.ok(fixtures.every(value => available.includes(value)));
+assert.ok(!loadedFonts || fixtures.every(value => value === 'cem-icon-button-gallery'), 'loaded-font checks currently cover the icon-button gallery');
 const representative = process.argv.includes('--representative');
 const themes = representative ? ['light'] : ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml' };
@@ -38,7 +41,11 @@ try {
             for (const hasTouch of representative ? [false] : [false, true]) {
                 if (pointerFilter && pointerFilter !== (hasTouch ? 'coarse' : 'fine')) continue;
                 const context = await browser.newContext({ hasTouch, viewport: { width: 1280, height: 900 } });
-                await context.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort());
+                await context.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => {
+                    const url = new URL(route.request().url());
+                    return loadedFonts && url.protocol === 'https:' && ['fonts.googleapis.com', 'fonts.gstatic.com', 'use.fontawesome.com'].includes(url.hostname)
+                        ? route.continue() : route.abort();
+                });
                 const page = await context.newPage();
                 await page.setViewportSize({ width: 320, height: 900 });
                 await page.setContent('<!doctype html><style>body{margin:0}</style><cem-gallery-page><div part="content"><div style="width:400px;text-align:right">Wide</div><div style="width:40px;height:12px;white-space:nowrap;overflow:hidden">Clipped words need space</div><div style="width:50px;overflow:auto"><span style="display:block;width:120px">Scrollable</span></div><button>Control</button></div></cem-gallery-page>');
@@ -53,6 +60,7 @@ try {
                 const clean = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });
                 assert.equal(clean.pageWidth, clean.viewport); assert.equal(clean.clippedTextCount, 0); assert.equal(clean.edgeOwnerCount, 0);
                 assert.equal(clean.visibleControls, 1); assert.equal(clean.textEdgeCount, 0);
+                if (loadedFonts) await assert.rejects(page.evaluate(loadIconFonts), /Required font did not load/, 'missing faces must not count as successful font delivery');
                 await page.setViewportSize({ width: 1280, height: 900 });
                 console.error(`${engineName} ${hasTouch ? 'coarse' : 'fine'}: measurement calibration passed`);
                 for (const fixture of fixtures) {
@@ -72,6 +80,7 @@ try {
                         }
                         await document.fonts.ready;
                     });
+                    const fontDelivery = loadedFonts ? await page.evaluate(loadIconFonts) : null;
                     if (fixture.endsWith('-open')) {
                         const demo = page.locator('cem-demo-element[legend="Open submenu selection"] [slot=demo]');
                         await demo.getByRole('menuitem', { name: 'File', exact: true }).click();
@@ -129,7 +138,17 @@ try {
                                     const s = observed.spacingSample;
                                     assert.ok(s.lineHeight >= s.fontSize * 1.5 - .05 && s.letterSpacing >= s.fontSize * .12 - .05 && s.wordSpacing >= s.fontSize * .16 - .05 && s.paragraphAfter >= s.fontSize * 2 - .05);
                                 }
-                                reports.push({ browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, mode, ...observed });
+                                const fontRendering = loadedFonts ? await page.evaluate(measureIconFonts) : null;
+                                if (fontRendering) {
+                                    assert.ok(fontRendering.materialCount > 0 && fontRendering.awesomeCount > 0, 'both provider glyph paths must be visible');
+                                    assert.equal(fontRendering.materialUnshaped.length, 0, 'Material icon names must shape into single glyphs');
+                                    assert.ok(fontRendering.awesome.every(row => row.family.includes('Font Awesome 5 Free') && row.weight === '900' && row.content.includes('\uf382')), 'Font Awesome upload glyph must retain its provider font and content');
+                                    assert.ok(fontRendering.awesome.every(row => Math.abs(row.width - (row.size * 1.25 + row.letterSpacing)) < .1), 'Font Awesome 5.15.4 cloud-upload-alt must have its expected glyph advance');
+                                }
+                                reports.push({ fontMode: loadedFonts ? 'loaded' : 'blocked', fontDelivery, fontRendering, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, mode, ...observed });
+                                if (loadedFonts && representative && density === 'normal' && mode === 'baseline') {
+                                    await page.locator('cem-demo-element[legend="Icon links"] > [slot=demo]').screenshot({ path: resolve(output, `${engineName}-${fixture}-loaded-icons.png`) });
+                                }
                                 if (theme === 'light' && !hasTouch && density === 'super-compact' && mode !== 'baseline') {
                                     await page.screenshot({ path: resolve(output, `${engineName}-${fixture}-${mode}.png`) });
                                 }

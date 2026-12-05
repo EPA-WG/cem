@@ -30,7 +30,8 @@ compact and super-compact densities, and Light, Dark, Contrast Light, Contrast
 Dark, Presentation and Native themes. Native runs under both system schemes.
 Theme and density apply to the gallery content; authored theme comparison rows
 retain their explicit theme. The outer page chrome retains its normal profile.
-External requests are blocked, so remote icon-font loading is not covered.
+External requests are blocked by default. The explicit loaded-font follow-up
+below verifies remote icon-font delivery separately.
 
 Four independent conditions run for each configuration:
 
@@ -132,9 +133,8 @@ Menus are opened before stress; the matrix does not exercise every control after
 each override or prove focus and activation remain usable. Emulated pointers do
 not establish physical touch behavior.
 
-The 2026-12-05 follow-up below resolves the measured overflow and narrow-link
-clipping. Next compare successfully loaded icon fonts with the unavailable-font
-case, then verify stressed keyboard/activation and field editing, native browser text
+The 2026-12-05 follow-ups below resolve the measured overflow and narrow-link
+clipping and verify loaded icon fonts. Next verify stressed keyboard/activation and field editing, native browser text
 resize/zoom and intermediate enlargement levels, and the remaining component
 playgrounds beyond this bundle/gallery sample. Follow with MW-11 supported-host
 WebKit, physical keyboard/touch and the remaining NVDA/VoiceOver acceptance.
@@ -192,3 +192,75 @@ This closes the two measured layout failures, not all of MW-10. External icon
 fonts remain blocked in the matrix; successful font delivery, native browser
 resize/zoom, stressed interaction and the broader component inventory still need
 acceptance. Source-code scroll regions remain intentional measurement candidates.
+
+## 2026-12-05: successfully loaded icon fonts
+
+The probe now has an explicit loaded-font mode for the icon-button gallery:
+
+```sh
+node tools/cem-components/text-reflow-probes.mjs dist/reports/icon-fonts cem-icon-button-gallery --fonts=loaded
+```
+
+The browser/pointer filters above can split this into four independent runs.
+Without this option, external resources remain blocked for the existing
+unavailable-font evaluation. Loaded mode allows the gallery's current Google
+Material Icons and Font Awesome provider hosts; it uses their authored stylesheets
+and font declarations, with no injected substitute font or production changes.
+
+`loadIconFonts()` requires a nonempty array of successfully loaded faces for
+Material Icons (400) and Font Awesome 5 Free (900). Its negative calibration must
+reject a document with neither face. A successful `FontFaceSet.check()` by itself
+would be insufficient: it can return true for an absent family. The loader uses
+[`FontFaceSet.load()`](https://developer.mozilla.org/en-US/docs/Web/API/FontFaceSet/load),
+and separately checks rendering because font loading does not establish individual
+glyph coverage. See also the [`check()` caveat](https://developer.mozilla.org/en-US/docs/Web/API/FontFaceSet/check).
+
+Each condition records loaded face families/status, provider resource URLs,
+Material icon names and counts, suspicious shaping metrics, and the Font Awesome
+pseudo-element's family, weight, codepoint and advance. Material name text must
+shape to a single-icon width (0.8–1.25em); the Font Awesome 5.15.4 upload example
+must use U+F382 at weight 900 with its 1.25em advance plus the active letter
+spacing. The final probe asserts these rendering checks. This avoids mistaking
+fallback words or a missing-font box for a successfully rendered icon.
+
+The loaded-mode evaluation uses the same six themes (Native in both system
+schemes), three densities, fine/coarse pointers and four independent stress
+conditions as the unavailable-font run. Fixed authored theme comparison rows
+still keep their own theme. Source-code scrollers remain measurement candidates;
+this does not grant every scrolling region a conformance exception.
+
+**Results:** all **336 loaded-font conditions** complete in Chromium 148.0.7778.96
+and Firefox 150.0.2. Each condition has 181 visible Material Icons glyphs spanning
+14 names, one Font Awesome upload glyph, and 224 visible native controls. Across
+**60,816 Material glyph observations and 336 Font Awesome observations**, there
+are zero failed shaping/advance checks, zero document overflow, zero font-doubling
+mismatches and zero non-source clipping candidates. Source-code scrolling remains
+separate. The final rendering assertions also pass in 24 additional Light/fine
+conditions across both browsers and all densities; screenshots of the Icon links
+sample show the expected recycle, upload and cart glyphs in both browsers.
+
+All 28 loaded-font super-compact baseline configurations retain control widths
+and heights against the previous row layout rule. No production source, glyph
+size, density token or fallback policy changed in this verification. Loaded glyph
+metrics naturally differ from unavailable-font words; preserving density policy
+does not require those different font renderings to occupy identical rectangles.
+The earlier 336 unavailable-font conditions and this loaded-font matrix both
+remain free of document overflow after the row-wrapping repair.
+
+The observed resources include Material Icons v145 WOFF2 from `fonts.gstatic.com`
+and Font Awesome 5.15.4 `fa-solid-900.woff2`. Resource Timing exposes the font URLs
+in Firefox; Chromium's recorded list contains the provider stylesheets, so the
+loaded-face and glyph checks are the delivery evidence there. Provider assets are
+fetched live and may change or be unavailable in later runs; failure to load
+required faces fails the loaded-font evaluation. No font binaries are vendored.
+
+Evidence: `dist/reports/icon-fonts-{chromium,firefox}-{fine,coarse}-2026-12-05/`,
+`icon-fonts-assertions-2026-12-05/` (final assertions and screenshots), and
+`icon-fonts-blocked-calibration-2026-12-05/`. All four missing-font negative
+calibrations and all four default blocked-mode measurement calibrations pass.
+
+Next: native browser resize/zoom and stressed keyboard/activation/field editing,
+then remaining component playgrounds and MW-11 supported-host WebKit and physical
+keyboard/touch/assistive-technology checks. This matrix verifies delivery and
+sampled geometry; it does not establish pixel contrast, every icon name in either
+font, browser zoom, delayed-font swapping, or screen-reader output.

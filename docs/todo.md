@@ -629,10 +629,16 @@ for the current native work and the conditional diagnostic items on recurrence.
           have zero page overflow and non-source clipping; all 28 super-compact
           baseline comparisons match. All 29 icon/icon-button stories and targeted
           package/playground builds pass. See the 2026-12-05 evaluation follow-up.
-      - [ ] Compare successfully loaded and unavailable icon fonts at 320px.
-        Row wrapping removed the previous eight clipped link-text candidates in
-        each normal-density condition; verify successful font delivery too,
-        without changing density floors or silently changing icon fallback policy.
+      - [x] Compare successfully loaded and unavailable icon fonts at 320px.
+        - [x] Add a loaded-provider font mode to the rendered probe; verify actual
+          loaded faces and glyph shaping across the theme/density/pointer matrix.
+        All 336 loaded-font conditions pass in Chromium/Firefox: both required
+        faces load, 60,816 Material glyph observations and 336 Font Awesome
+        observations pass rendering checks, with no document overflow or
+        non-source clipping. All 28 super-compact baseline comparisons match;
+        no production styling or fallback policy changed. Final assertions pass
+        24 additional conditions; visual icon samples match in both browsers.
+        See the loaded-font follow-up in the text/reflow evaluation.
       - [ ] Verify stressed activation/editing, native browser resize/zoom and
         remaining component playgrounds; geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
