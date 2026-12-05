@@ -680,7 +680,24 @@ for the current native work and the conditional diagnostic items on recurrence.
         disabled/disconnect while supplemental hover/focus, persistence and Escape
         remain exercised. All 46 shared surface/menu/tooltip stories pass; focused
         lint has zero errors (12 existing warnings). No runtime or sizing changes.
-      - [ ] Extend stressed activation/editing to remaining component playgrounds;
+      - [x] Add and run family-batch enlarged-text probes for field/text-field/textarea, checkbox/radio/switch/select/autocomplete, dialog/dialog-shell and tooltip property pages and galleries.
+        [Family evaluation](../packages/cem-components/docs/enlarged-family-evaluation.md)
+        covers 22 pages and 2,310 unique conditions: 2,205 interaction passes and
+        105 autocomplete property-page overflow failures. Seven property pages
+        overflow horizontally in all 735 associated conditions. All 770 zero-floor
+        checks and 462 distinct super-compact resets pass; 210 tooltip conditions
+        preserve supplemental descriptions/dismissal and viewport fit. Firefox
+        400% zoom has 13 partial focus observations; full visibility remains open.
+        Component/runtime/CSS/theme sources are unchanged.
+      - [ ] Repair property-playground horizontal overflow in checkbox/radio/switch,
+        autocomplete, dialog/dialog-shell and tooltip; unblock autocomplete editing
+        and rerun the affected enlarged-text conditions without changing density floors
+        or supplemental-tooltip policy.
+      - [ ] Review the 13 partial Firefox 400% focus observations, especially the
+        radio-gallery control with only 1.43 CSS pixels visible, before closing
+        focus-visibility acceptance.
+      - [ ] Extend stressed activation/editing to the remaining 96 HTML pages;
+        next families are fieldsets/list/suggestions, then date/time/range controls;
         geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

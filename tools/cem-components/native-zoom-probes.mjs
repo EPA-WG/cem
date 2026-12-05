@@ -9,14 +9,16 @@ import { resolve, extname, join } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
 import { verifyEnlargedInteractions } from './enlarged-interaction-probes.mjs';
+import { familyFixtures } from './enlarged-family-probes.mjs';
 import { loadIconFonts } from './icon-font-probes.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/native-zoom');
 const mode = process.argv[3] ?? 'chromium-page';
 assert.ok(['chromium-page', 'firefox-page', 'firefox-text'].includes(mode));
-const available = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
-const fixtures = process.argv.includes('--calibration-only') ? [] : process.argv[4]?.split(',') ?? available;
+const defaults = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
+const available = [...defaults, ...familyFixtures];
+const fixtures = process.argv.includes('--calibration-only') ? [] : process.argv[4] === 'family' ? familyFixtures : process.argv[4]?.split(',') ?? defaults;
 assert.ok(fixtures.every(value => available.includes(value)));
 const interactions = process.argv.includes('--interactions');
 assert.ok(!interactions || !fixtures.includes('cem-menu-item-gallery-open'), 'interaction checks open menus through the keyboard; use cem-menu-item-gallery');
