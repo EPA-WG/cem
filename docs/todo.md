@@ -572,6 +572,23 @@ for the current native work and the conditional diagnostic items on recurrence.
   - [ ] MW-10: measure coarse-pointer targets, spacing exceptions, text spacing,
         200% text resize and 320px reflow across themes/densities; preserve the
         explicitly content-sized super-compact profile and canonical token owners.
+    - [x] Add and run a reproducible MW-10 target geometry/spacing probe on the
+      canonical bundle and action/icon-button/menu-item galleries across themes,
+      densities and emulated fine/coarse pointers; document limits and decisions.
+      [Evaluation and decision](../packages/cem-components/docs/target-spacing-evaluation.md):
+      preserve canonical super-compact policy; small owned native targets rely on
+      composition spacing, while stacked super-compact sort headers produce
+      spacing-conflict candidates. Native labels are included in measurements.
+      Chromium/Firefox completed 420 conditions and 16,968 target observations;
+      canonical pointer-gated floors and stable inventories verified. Evidence:
+      `dist/reports/target-spacing-final-2026-12-04/`.
+    - [ ] Decide whether to apply existing canonical floors to owned checkable
+      labels, field controls and chip actions in normal/compact (recommended), or
+      retain small targets under a documented spacing/exception contract. Validate
+      adjacent compositions and the bundle's stacked sort headers; keep explicit
+      super-compact sizing. Do not start this repair before the decision.
+    - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow
+      across themes/densities after the target-size decision.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
 
