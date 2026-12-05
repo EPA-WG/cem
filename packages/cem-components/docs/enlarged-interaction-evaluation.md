@@ -1,0 +1,109 @@
+# Enlarged-text keyboard and editing evaluation
+
+Date: 2026-12-05. Follow-up to [native resize and zoom](native-zoom-evaluation.md).
+
+## Method
+
+The native zoom runner now accepts `--interactions`. It keeps the calibrated,
+isolated headed-browser setup, real browser zoom shortcuts, loaded gallery fonts,
+and unchanged component markup. Playwright's keyboard driver supplies browser
+input; the probe does not dispatch synthetic DOM keyboard/click events or patch
+component behavior. Test-only click listeners record trusted keyboard activation.
+
+Reproduce from the repository root (Node 24, Playwright browsers and the X11
+prerequisites documented in the native evaluation):
+
+```sh
+node tools/cem-components/native-zoom-probes.mjs \
+  dist/reports/enlarged-interactions-chromium-page-2026-12-05 \
+  chromium-page cem-bundle,cem-action-gallery,cem-icon-button-gallery,cem-menu-item-gallery --interactions
+```
+
+Repeat with `firefox-page` and `firefox-text`, using separate output directories.
+The first two modes exercise 200% and 400% page zoom; Firefox text-only exercises
+200%. Each uses all six themes (Native with both system color schemes) and normal,
+compact and super-compact densities. Browser pointer media remain desktop/fine.
+The runner records failures, continues other configurations, and exits nonzero
+when any interaction condition fails. `--representative` limits to Light and
+retains all densities for diagnosis.
+
+## Assertions and scope
+
+- Bundle: native field, textarea and text-field replacement, caret movement,
+  deletion, textarea newline, value persistence after Tab/blur and runtime
+  rendering, reverse Tab, and restoration of original values. Checkbox Space
+  toggles and restores state. The action accepts Enter and Space.
+- Action gallery: Enter/Space updates the example's container-owned Compact /
+  Comfortable selection, with correct `aria-pressed` states and restoration.
+- Icon-button gallery: Enter/Space emits exactly one trusted keyboard click per
+  activation and updates the example's rendered status.
+- Menu gallery: File → New → More → Deep command uses arrow keys; successive
+  Escapes must restore focus to More then File, and Tab must exit closed menus.
+
+The probe seeds each local sequence with focus, then checks Tab/Shift+Tab where
+applicable. It verifies actual active element, `:focus-visible`, horizontal
+containment and vertical viewport intersection. This is local operation evidence,
+not a complete document tab-order or focus-ring contrast audit. A textarea can
+remain partially above the viewport after native reverse Tab at 400%; partial
+visibility is recorded separately rather than equated with a fully offscreen
+control. Editing checks still run in that position.
+
+The unchanged native runner also verifies the super-compact zero coupling floor
+and compares control dimensions after zoom reset with the original baseline.
+No component, theme token, or production runtime changes are part of this work.
+
+## Results
+
+The Light/compact Chromium reproduction at 400% focuses **Deep command** at
+`y=350.47..378.47` in a `320 × 228` CSS-pixel viewport. It remains there after
+another 500 ms. The nested panel has an inline `top:178.25px`, but its rendered
+top is `341.47px`; its parent panel remains visible. This points to the shared
+popup positioning transition from CSS anchoring to pixel fallback as the next
+diagnostic target, not a reason to increase compact or super-compact sizing.
+The root cause and repair are not established by this verification.
+
+The isolated reproduction is retained in
+`dist/reports/enlarged-menu-repro/interaction-failures.json` and the adjacent
+native-window screenshot. The Chromium matrix completes all 168 conditions with seven failures: this
+same nested-menu case in compact density at 400%, across all seven theme/system
+color combinations. The other 161 conditions pass. Both Firefox matrices pass: 168 page-zoom and 84 text-only conditions.
+Overall, **413 of 420 conditions pass; seven fail**. All three runs complete
+without startup timeouts or uncaught page errors. Chromium exits 1 as intended
+for the recorded failures; both Firefox runs exit 0.
+
+All 140 super-compact conditions retain the zero coupling floor, and all 84
+super-compact reset configurations restore baseline control dimensions within
+0.1 CSS pixel. There is no document horizontal overflow in the 420 observations.
+This does not clear the offscreen top-layer menu failure.
+
+Chromium also records seven partially visible textarea focus observations (normal
+density, 400%, all theme/system combinations), each with the top 9.15 CSS pixels
+above the viewport. Their editing and blur-persistence sequences pass. These are
+not counted as fully visible controls, and no focus-ring conformance is claimed.
+Firefox page zoom records another 16 partially visible focus observations at
+400%: 14 textarea observations with 2.02–6.02 pixels above the viewport, plus two
+text-field observations (Projector/super-compact and Native light/normal) with
+1.05 and 17.13 pixels above it. Their edit/blur sequences pass. Across successful
+conditions there are 1,855 recorded focus observations, 23 partially visible.
+These bounds are observed browser scrolling outcomes, not a guarantee that the
+entire label, outline or caret is visible in every condition.
+
+Evidence (ignored local reports):
+
+- `dist/reports/enlarged-interactions-chromium-page-2026-12-05/observations.json`
+- `dist/reports/enlarged-interactions-firefox-page-2026-12-05/observations.json`
+- `dist/reports/enlarged-interactions-firefox-text-2026-12-05/observations.json`
+- `dist/reports/enlarged-interactions-summary-2026-12-05.json`
+
+The Chromium report directory also contains the seven failures and first native
+window failure capture. The separate Light reproduction adds the delayed popup
+bounds and inline styles. Pilots are excluded from the 420-condition total.
+
+## Remaining acceptance
+
+Resolve any reproduced offscreen nested-menu focus before treating stressed
+interaction acceptance as complete. Then expand beyond these four fixtures to
+the remaining component playgrounds, including validation and additional input
+and composite patterns. IME, screen readers, physical keyboards/touch, OS text
+scaling and WebKit on a supported host remain outside this run. Geometry and
+keyboard automation do not establish full WCAG conformance or close MW-10/MW-11.

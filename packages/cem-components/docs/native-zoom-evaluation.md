@@ -139,3 +139,7 @@ Next acceptance work includes stressed activation/editing and focus behavior,
 the remaining component playgrounds, supported-host WebKit, physical input and
 assistive technology. This bounded matrix does not establish every icon's visual
 appearance, pixel contrast, operating-system text scaling or spoken output.
+
+The [enlarged-text keyboard/editing follow-up](enlarged-interaction-evaluation.md)
+adds real keyboard operation checks to this calibrated runner. Its functional
+results and open menu-focus finding are separate from the geometry results above.

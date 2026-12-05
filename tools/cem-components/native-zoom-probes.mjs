@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { resolve, extname, join } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
+import { verifyEnlargedInteractions } from './enlarged-interaction-probes.mjs';
 import { loadIconFonts } from './icon-font-probes.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -17,6 +18,8 @@ assert.ok(['chromium-page', 'firefox-page', 'firefox-text'].includes(mode));
 const available = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
 const fixtures = process.argv.includes('--calibration-only') ? [] : process.argv[4]?.split(',') ?? available;
 assert.ok(fixtures.every(value => available.includes(value)));
+const interactions = process.argv.includes('--interactions');
+assert.ok(!interactions || !fixtures.includes('cem-menu-item-gallery-open'), 'interaction checks open menus through the keyboard; use cem-menu-item-gallery');
 const representative = process.argv.includes('--representative');
 const themes = representative ? ['light'] : ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
 const textOnly = mode === 'firefox-text';
@@ -29,7 +32,7 @@ const server = createServer(async (request, response) => {
     try { response.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }).end(await readFile(file)); }
     catch { response.writeHead(404).end(); }
 });
-const reports = [], calibrations = [];
+const reports = [], calibrations = [], interactionFailures = [];
 let xvfb, browser;
 const directory = await mkdtemp(join(tmpdir(), 'cem-native-zoom-'));
 try {
@@ -133,7 +136,7 @@ try {
                 await page.locator('cem-gallery-page > [part=content]').evaluate((node, values) => { node.dataset.theme = `cem-theme-${values.theme}`; node.dataset.cemDensity = values.density; }, { theme, density });
                 await reset(); const baseline = await nativeMetrics();
                 const heights = await page.locator('cem-gallery-page > [part=content]').evaluate(node => [...node.querySelectorAll('button,a[href],input:not([type=hidden]),textarea,select')].filter(n => n.checkVisibility({ checkVisibilityCSS: true })).map(n => { const r = n.getBoundingClientRect(); return [r.width, r.height]; }));
-                const factors = textOnly ? [1, 1.2, 1.5, 2] : [1, mode.startsWith('chromium') ? 1.25 : 1.2, 1.5, 2, 4];
+                const factors = interactions ? (textOnly ? [2] : [2, 4]) : textOnly ? [1, 1.2, 1.5, 2] : [1, mode.startsWith('chromium') ? 1.25 : 1.2, 1.5, 2, 4];
                 const record = async (factor, kind, metrics) => {
                     await page.evaluate(() => scrollTo(0, 0)); await settle();
                     const nativeWindow = JSON.parse(input('geometry'));
@@ -150,10 +153,25 @@ try {
                     assert.equal(metrics.visualScale, 1);
                     if (textOnly) { assert.equal(metrics.innerWidth, baseline.innerWidth); assert.equal(metrics.dpr, baseline.dpr); }
                     else assert.ok(Math.abs(metrics.innerWidth - baseline.innerWidth / factor) <= 1);
-                    await record(factor, textOnly ? 'text-zoom' : 'page-zoom', metrics);
+                    if (interactions) {
+                        let checks;
+                        try { checks = await verifyEnlargedInteractions(page, fixture); }
+                        catch (error) {
+                            await page.waitForTimeout(500);
+                            const delayed = await page.evaluate(() => ({ active: document.activeElement?.outerHTML, bounds: document.activeElement?.getBoundingClientRect().toJSON(), popovers: [...document.querySelectorAll(':popover-open')].map(n => ({ tag: n.tagName, style: n.getAttribute('style'), bounds: n.getBoundingClientRect().toJSON() })) }));
+                            interactionFailures.push({ delayed, mode, fixture, theme, colorScheme, density, factor, message: error.message });
+                            await writeFile(join(output, 'interaction-failures.json'), JSON.stringify(interactionFailures, null, 2));
+                            if (interactionFailures.length === 1) input('screenshot', join(output, 'interaction-failure.png'));
+                            checks = { failure: error.message };
+                            await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.keyboard.press('Tab'); await settle();
+                        }
+                        await writeFile(join(output, 'interactions.partial.json'), JSON.stringify([...reports.filter(row => row.interactions).map(row => ({ fixture: row.fixture, theme: row.theme, colorScheme: row.colorScheme, density: row.density, factor: row.factor, checks: row.interactions })), { fixture, theme, colorScheme, density, factor, checks }], null, 2));
+                        await record(factor, textOnly ? 'text-zoom' : 'page-zoom', metrics);
+                        reports.at(-1).interactions = checks;
+                    } else await record(factor, textOnly ? 'text-zoom' : 'page-zoom', metrics);
                 }
                 await reset();
-                if (!textOnly) { await resize(640); const metrics = await nativeMetrics(); assert.equal(metrics.innerWidth, 640); await record(1, 'window-resize-640', metrics); await resize(1280); }
+                if (!textOnly && !interactions) { await resize(640); const metrics = await nativeMetrics(); assert.equal(metrics.innerWidth, 640); await record(1, 'window-resize-640', metrics); await resize(1280); }
                 const restored = await nativeMetrics(); assert.equal(restored.innerWidth, baseline.innerWidth); assert.equal(restored.dpr, baseline.dpr); assert.equal(restored.rootFont, baseline.rootFont);
                 const after = await page.locator('cem-gallery-page > [part=content]').evaluate(node => [...node.querySelectorAll('button,a[href],input:not([type=hidden]),textarea,select')].filter(n => n.checkVisibility({ checkVisibilityCSS: true })).map(n => { const r = n.getBoundingClientRect(); return [r.width, r.height]; }));
                 assert.equal(after.length, heights.length);
@@ -165,6 +183,7 @@ try {
         console.error(`${mode} ${fixture}: measured`);
     }
     await writeFile(join(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
+    if (interactionFailures.length) { console.error(`${interactionFailures.length} interaction conditions failed`); process.exitCode = 1; }
     console.log(`Measured ${reports.length} native conditions; evidence: ${output}`);
 } finally {
     await browser?.close();

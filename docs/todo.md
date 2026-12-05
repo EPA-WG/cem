@@ -651,6 +651,16 @@ for the current native work and the conditional diagnostic items on recurrence.
           the action comparison matrix and top-layer menu candidates are documented.
           One Chromium startup timeout did not recur on the remaining-fixture rerun;
           no runtime or component change was made.
+      - [x] Add enlarged-text keyboard/editing probe coverage using existing bundle and gallery examples.
+        [Interaction evaluation](../packages/cem-components/docs/enlarged-interaction-evaluation.md)
+        records native Enter/Space, local Tab traversal, edits surviving blur/render,
+        and nested-menu arrow/Escape checks: 413/420 conditions pass, with seven
+        Chromium compact/400% menu failures. Both Firefox modes pass; all 84
+        super-compact reset comparisons match. Partial native focus scrolling is
+        recorded separately. Component and density tokens are unchanged.
+      - [ ] Diagnose and repair offscreen nested-menu focus at enlarged page zoom;
+        reproduce File → More → Deep command at Chromium 400%, Light/compact,
+        inspect shared CSS-anchor-to-pixel popup fallback, and repeat the matrix.
       - [ ] Verify stressed activation/editing and remaining component playgrounds;
         geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
