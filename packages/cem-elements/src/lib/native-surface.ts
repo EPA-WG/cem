@@ -219,8 +219,6 @@ class NativeSurface implements CemNativeSurfaceController {
             if (this.kind() !== 'tooltip' || event.pointerType === 'touch') return;
             this.tooltipPointer = false; this.tooltipInterest();
         }, options);
-        if (this.body.eager()) this.body.mount();
-        this.bindTooltipSources(); this.sync();
         const focused = owner.ownerDocument.activeElement;
         if (focused instanceof HTMLElement && owner.contains(focused)) this.focusedControl = focused;
         this.focusChanges = new MutationObserver(() => {
@@ -241,6 +239,11 @@ class NativeSurface implements CemNativeSurfaceController {
         });
         this.focusChanges.observe(owner, { childList: true, subtree: true, attributes: true,
             attributeFilter: ['disabled', 'hidden', 'inert', 'aria-disabled', 'tabindex'] });
+    }
+    /** Reconcile only after resources exist and reentrant callers can find us. */
+    initialize(): void {
+        if (this.body.eager()) this.body.mount();
+        this.bindTooltipSources(); this.sync();
     }
     private kind(): CemNativeSurfaceKind | undefined {
         return surfaceKind(this.owner, this.host);
@@ -734,7 +737,11 @@ export function connectCemNativeSurface(owner: HTMLElement, options: CemNativeSu
         if (existing.kind !== surfaceKind(owner, host)) throw new TypeError('Native surface already has a different semantic profile');
         return existing.controller;
     }
-    const controller = new NativeSurface(owner, host, options); controllers.set(owner, { controller, kind: surfaceKind(owner, host) }); return controller;
+    const controller = new NativeSurface(owner, host, options);
+    controllers.set(owner, { controller, kind: surfaceKind(owner, host) });
+    try { controller.initialize(); }
+    catch (error) { controller.disconnect(); throw error; }
+    return controller;
 }
 const providerControllers = new WeakMap<HTMLElement, CemNativeSurfaceController>();
 export const CEM_NATIVE_SURFACE_CAPABILITY: CemProducedElementBehavior = {

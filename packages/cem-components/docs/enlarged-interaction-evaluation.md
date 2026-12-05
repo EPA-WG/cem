@@ -122,8 +122,8 @@ restoration, and preservation of an author margin mutation. All ten geometry
 stories pass. The package build and focused lint of all three changed TypeScript
 files pass (one existing non-null-assertion warning).
 
-The final six-file surface/menu selection has 39 passing stories and one
-pre-existing lifecycle failure:
+At the popup-repair boundary, the six-file surface/menu selection had 39 passing
+stories and one pre-existing lifecycle failure (repaired in the follow-up below):
 `Nested Native Exit Before Ancestor Disposal` calls `NativeSurface.disconnect`
 before `focusChanges` is initialized. Running the surface-body stories against
 the original popup implementation reproduces the same failure (six pass, one
@@ -149,6 +149,46 @@ Evidence:
 
 This rerun covers menus; it does not repeat the initial field/button matrix or
 remove its recorded partial native scrolling observations.
+
+## Native-surface lifecycle follow-up
+
+The removed child in `NestedNativeExitBeforeAncestorDisposal` is intentionally
+reconnected while detached. Constructor-time synchronization detected removal
+and called `disconnect()` before the focus observer was initialized. Simply
+moving observer setup earlier would still leave the factory caching a controller
+that disposed itself during startup, and initial `cem-open` callbacks could
+reenter registration before the controller was cached.
+
+The constructor now completes resource/observer setup; the factory registers the
+controller before running initial body/tooltip/visibility reconciliation. Startup
+can therefore dispose the complete controller and remove its registration, or
+reenter and find the same live controller. Failed initialization releases the
+controller before rethrowing. This is internal ordering, with no public API,
+component CSS, theme-token, popup-positioning or super-compact sizing changes.
+
+Two regression stories cover repeated detached registration, reattachment and
+opening, stale-disconnect isolation, focus and close behavior, and registration
+from an initial `cem-open` callback. Both new stories and the original lifecycle
+case fail before the fix and pass afterward.
+
+Verification on 2026-12-05:
+
+- All 42 shared surface/menu stories pass: 21 native-surface/body cases and 21
+  geometry, controls, references and menu-task-relay cases.
+- The runtime package build and focused ESLint for both changed files pass.
+- The additional tooltip-interest suite has three passes and one baseline
+  failure: `SlottedInterestAndDescription` expects a tooltip ID appended to an
+  authored `aria-describedby`, while the current implementation preserves the
+  author's exclusive description. The same assertion fails with the original
+  runtime. Its reconciliation remains a separate follow-up.
+- The earlier package-wide lint failures remain outside this repair. No native
+  zoom matrix was repeated for this lifecycle-only change; the 105-condition
+  popup repair evidence above remains the sizing/positioning record.
+
+Reproduce with `yarn nx run cem-elements:test --args='src/lib/native-surface.stories.ts src/lib/surface-body.stories.ts'`,
+then the remaining surface/geometry/menu-task/tooltip-interest story files using
+the same target. Local before/after, baseline tooltip, build and lint logs are in
+`dist/reports/native-surface-lifecycle-2026-12-05/`.
 
 ## Remaining acceptance
 

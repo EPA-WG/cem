@@ -369,3 +369,47 @@ export const DeclarativeTypedAdapterWorkerAndFallback: Story = {
         }
     },
 };
+
+
+export const DetachedRegistrationDoesNotCacheDisposedControllers: Story = {
+    render: () => '<section><button>Entry</button></section>',
+    play: async ({ canvasElement }) => {
+        const root = required(canvasElement, 'section'), source = required(root, 'button');
+        const owner = document.createElement('dialog');
+        owner.setAttribute('aria-label', 'Reattached task'); owner.innerHTML = '<input autofocus>';
+        const retired = connectCemNativeSurface(owner);
+        expect(retired.open({ source })).toBe(false); retired.disconnect(); retired.disconnect();
+        const detached = connectCemNativeSurface(owner);
+        expect(detached).not.toBe(retired); expect(detached.open({ source })).toBe(false);
+        root.append(owner);
+        const current = connectCemNativeSurface(owner);
+        try {
+            expect(current).not.toBe(detached);
+            expect(connectCemNativeSurface(owner)).toBe(current);
+            source.focus(); expect(current.open({ source })).toBe(true);
+            expect(owner.open).toBe(true); expect(document.activeElement).toBe(required(owner, 'input'));
+            retired.disconnect(); detached.disconnect();
+            expect(connectCemNativeSurface(owner)).toBe(current);
+            expect(current.requestClose()).toBe(true); expect(owner.open).toBe(false);
+            expect(document.activeElement).toBe(source);
+        } finally { current.disconnect(); owner.remove(); }
+    },
+};
+
+export const InitialOpenReconciliationUsesRegisteredController: Story = {
+    render: () => '<section><dialog aria-label="Existing task"><input autofocus></dialog></section>',
+    play: async ({ canvasElement }) => {
+        const owner = required<HTMLDialogElement>(canvasElement, 'dialog');
+        owner.show();
+        let observed: ReturnType<typeof connectCemNativeSurface> | undefined;
+        const opened = () => { observed = connectCemNativeSurface(owner); };
+        owner.addEventListener('cem-open', opened, { once: true });
+        const controller = connectCemNativeSurface(owner);
+        try {
+            expect(observed).toBe(controller);
+            expect(connectCemNativeSurface(owner)).toBe(controller);
+            expect(owner.open).toBe(true);
+            expect(controller.requestClose()).toBe(true); expect(owner.open).toBe(false);
+        } finally { owner.removeEventListener('cem-open', opened); controller.disconnect(); }
+    },
+};

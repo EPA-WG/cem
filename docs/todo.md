@@ -664,12 +664,19 @@ for the current native work and the conditional diagnostic items on recurrence.
         and reapplies margin/opposing-inset normalization after anchor release.
         All 105 menu conditions pass, including the seven former failures; 525
         focus observations are fully visible and 21 super-compact resets match.
-        Ten geometry stories pass. The broader 40-story selection has 39 passes
-        and one baseline lifecycle failure; package lint has 26 errors in unchanged
+        Ten geometry stories pass. The initial 40-story selection had 39 passes
+        and one baseline lifecycle failure (repaired below); package lint has 26 errors in unchanged
         files, while changed-file lint passes (one existing warning).
-      - [ ] Repair the pre-existing native-surface constructor/disconnect ordering
-        failure in `Nested Native Exit Before Ancestor Disposal`; the popup-repair
-        verification reproduces it against the original controller code too.
+      - [x] Add native-surface regressions for detached reconnection and reentrant startup registration.
+      - [x] Repair the native-surface constructor/disconnect ordering failure in
+        `Nested Native Exit Before Ancestor Disposal`. Startup reconciliation now
+        runs after resource initialization and controller registration. Detached
+        startup releases its registration; reentrant startup resolves the current
+        controller. All 42 shared surface/menu stories pass, including two new
+        regressions; build and changed-file lint pass. No sizing/CSS changes.
+      - [ ] Reconcile `Slotted Interest And Description` with the authored-description
+        contract: its append-tooltip-ID expectation fails on both baseline and
+        repaired runtime; the other three tooltip-interest stories pass.
       - [ ] Extend stressed activation/editing to remaining component playgrounds;
         geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
