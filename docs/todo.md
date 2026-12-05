@@ -711,8 +711,16 @@ for the current native work and the conditional diagnostic items on recurrence.
         observations, 340 super-compact zero-floor checks and 204 reset configurations.
         All 378 baseline field/radio dimensions remain identical. See the
         [focus-clearance evidence](../packages/cem-components/docs/firefox-focus-evaluation.md).
-      - [ ] Review the action-gallery “Intent and bend” matrix clipping candidates
+      - [x] Add native keyboard scrolling and all-cell forward/reverse Tab checks for the action-gallery matrix.
+      - [x] Review the action-gallery “Intent and bend” matrix clipping candidates
         at 320px in both browsers/all densities, including local-scroll access.
+        Added a named keyboard scroll region and local inline clearance, preserving
+        the semantic table, supplemental tooltips and canonical component sizing.
+        All 105 conditions pass: 3,255 fully visible focus observations (3,045
+        matrix-local), 42 native horizontal-scroll checks, 35 super-compact zero
+        floors and 21 resets. Raw geometric candidates are retained; local keyboard
+        access is verified. See the
+        [matrix evidence](../packages/cem-components/docs/action-matrix-evaluation.md).
       - [ ] Extend stressed activation/editing to the remaining 96 HTML pages;
         next families are fieldsets/list/suggestions, then date/time/range controls;
         geometry alone does not close MW-10.

@@ -121,8 +121,9 @@ conditions. Syntax checks and `git diff --check` pass.
 
 The clipping scanner still reports action-gallery “Intent and bend” matrix text
 in six Light-theme 400% conditions (both page-zoom browsers, all densities).
-Those candidates require separate local-scroll/reflow review; these passing
-interaction results do not certify every matrix cell's visibility.
+The subsequent [action-matrix review](action-matrix-evaluation.md) adds a named
+keyboard scroll region, local inline clearance and checks every matrix action.
+The original results above did not certify every matrix cell's visibility.
 
 Reproduce the full-theme verification using the native runner:
 

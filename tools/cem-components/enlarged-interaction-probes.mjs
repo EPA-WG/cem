@@ -69,6 +69,32 @@ export async function verifyEnlargedInteractions(page, fixture) {
         await activate(page.getByRole('button', { name: 'Bundled action', exact: true }), 'Enter');
         await activate(page.getByRole('button', { name: 'Bundled action', exact: true }), 'Space');
     } else if (fixture === 'cem-action-gallery') {
+        const matrix = page.locator('cem-demo-element[legend="Intent and bend"] [slot=demo] .matrix');
+        const buttons = matrix.getByRole('button');
+        assert.equal(await buttons.count(), 15);
+        await matrix.focus();
+        assert.equal(await matrix.evaluate(node => document.activeElement === node), true, 'matrix must support keyboard scrolling');
+        const initial = await matrix.evaluate(node => ({ left: node.scrollLeft, width: node.clientWidth, extent: node.scrollWidth }));
+        if (initial.extent > initial.width + 1) {
+            for (let step = 0; step < 8; step++) await page.keyboard.press('ArrowRight');
+            await page.waitForTimeout(250);
+            assert.ok(await matrix.evaluate((node, left) => node.scrollLeft > left, initial.left), 'native ArrowRight scrolls matrix');
+            for (let step = 0; step < 8; step++) await page.keyboard.press('ArrowLeft');
+            await page.waitForTimeout(250);
+        }
+        const cellVisible = async index => {
+            const button = buttons.nth(index);
+            await focused(button);
+            assert.equal(await button.evaluate(node => {
+                const box = node.getBoundingClientRect(), scrollport = node.closest('.matrix').getBoundingClientRect();
+                return box.left >= scrollport.left - 1 && box.right <= scrollport.right + 1;
+            }), true, `matrix action ${index} fits local scrollport`);
+        };
+        for (let index = 0; index < 15; index++) { await page.keyboard.press('Tab'); await cellVisible(index); }
+        for (let index = 13; index >= 0; index--) { await page.keyboard.press('Shift+Tab'); await cellVisible(index); }
+        await page.keyboard.press('Shift+Tab');
+        assert.equal(await matrix.evaluate(node => document.activeElement === node), true);
+        checks.push({ matrix: { ...initial, actions: 15, forward: 15, reverse: 14, keyboardScroll: initial.extent > initial.width + 1 } });
         const group = page.locator('cem-demo-element[legend="Controlled selection"] [slot=demo]').getByRole('group', { name: 'Layout choice' });
         const compact = group.getByRole('button', { name: 'Compact', exact: true });
         const comfortable = group.getByRole('button', { name: 'Comfortable', exact: true });
