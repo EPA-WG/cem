@@ -527,6 +527,24 @@ for the current native work and the conditional diagnostic items on recurrence.
       Logs: `dist/reports/tooltip-dedup-2026-12-04/`.
   - [ ] MW-09: evaluate native details/heading, switch and progress alternatives
         against existing public APIs; document decisions before changing owners.
+    - [x] Evaluate current public APIs, shared state/retention owners and native
+          alternatives in the [MW-09 assessment](../packages/cem-components/docs/native-control-evaluation.md).
+    - [x] Fixture: probe native disclosure activation/events, switch support and
+          progress normalization in Chromium/Firefox; record compatibility findings.
+          Both browsers lack the native switch property; invalid native progress
+          values disagree on determinate mode, so spinner normalization must stay.
+    - [ ] Owner decision: adopt the assessment's staged native heading/progress
+          migrations while retaining disclosure and switch behavior, or retain
+          all current owners as documented exceptions. No owner changes yet.
+          A migration needs retained header/SVG identity, updated semantic-owner
+          contracts and worker/fallback, focus, theme and forced-color acceptance.
+
+      Evaluation evidence 2026-12-04: 25 stories in six component/runtime files
+      pass. Native probes ran in Chromium 148.0.7778.96 and Firefox 150.0.2.
+      Probe syntax/lint and documentation diff checks pass. Production declarations,
+      runtime and theme tokens are unchanged. Reports:
+      `dist/reports/native-control-evaluation-2026-12-04/`.
+      WebKit/physical touch/AT and theme-density reflow remain MW-10/MW-11 work.
   - [ ] MW-10: measure coarse-pointer targets, spacing exceptions, text spacing,
         200% text resize and 320px reflow across themes/densities; preserve the
         explicitly content-sized super-compact profile and canonical token owners.
