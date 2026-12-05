@@ -12,6 +12,7 @@ import { isCemEditorCompositionKey } from './form-control-capability.js';
 import { CemSurfaceBody, ownsCemSurfaceBodyNode, surfaceExitAnimations } from './surface-body.js';
 import { nativeSurfaceVisible as visible, registerCemSurfaceOwner } from './surface-session.js';
 import { CemSurfaceControls } from './surface-controls.js';
+import { observeTooltipNames, tooltipRepeatsName } from './tooltip-name.js';
 
 export interface CemSurfacePreparation {
     readonly owner: HTMLElement;
@@ -36,6 +37,7 @@ export interface CemNativeSurfaceController {
     disconnect(): void;
 }
 const controllers = new WeakMap<HTMLElement, { controller: NativeSurface; kind?: CemNativeSurfaceKind }>();
+const tooltipControllers = new WeakMap<Node, Set<NativeSurface>>();
 const defaultsInitialized = new WeakSet<HTMLElement>();
 let sessions = 0;
 function nativeDialog(node: HTMLElement): node is HTMLDialogElement { return node.localName === 'dialog'; }
@@ -58,6 +60,8 @@ class NativeSurface implements CemNativeSurfaceController {
     private readonly abort = new AbortController();
     private readonly releaseVisibility: () => void;
     private readonly releaseReferences: () => void;
+    private readonly releaseNames: () => void;
+    private readonly releaseTooltipEscape: () => void;
     private readonly geometry: CemSurfaceGeometryLease;
     private readonly registeredKind?: CemNativeSurfaceKind;
     private readonly tooltipSources = new Map<HTMLElement, { abort: AbortController; focused: boolean; pointer: boolean; touch: boolean }>();
@@ -103,6 +107,15 @@ class NativeSurface implements CemNativeSurfaceController {
         try { this.releaseVisibility = registerCemSurfaceOwner(host, owner, this.registeredKind ?? 'invalid', () => { this.sync(); this.bindTooltipSources(); }); }
         catch (error) { this.geometry.release(); throw error; }
         this.releaseReferences = observeInteractionReferences(host, () => { this.sync(); this.bindTooltipSources(); this.reposition(); });
+        this.releaseNames = this.registeredKind === 'tooltip' ? observeTooltipNames(host, () => {
+            for (const source of this.tooltipSources.keys()) this.describe(source);
+        }) : () => undefined;
+        if (this.registeredKind === 'tooltip') {
+            let group = tooltipControllers.get(root);
+            if (!group) { group = new Set(); tooltipControllers.set(root, group); }
+            group.add(this);
+            this.releaseTooltipEscape = () => { group.delete(this); if (!group.size) tooltipControllers.delete(root); };
+        } else this.releaseTooltipEscape = () => undefined;
         root.addEventListener('focusin', event => {
             if (visible(owner)) {
                 this.focusWithin = event.target instanceof Node && owner.contains(event.target);
@@ -168,6 +181,13 @@ class NativeSurface implements CemNativeSurfaceController {
                 event.preventDefault(); event.stopPropagation(); this.requestClose('escape'); return;
             }
             if (this.kind() === 'tooltip' && event.key === 'Escape' && (visible(owner) || this.timer !== undefined)) {
+                const active = owner.ownerDocument.activeElement;
+                const focused = [...tooltipControllers.get(root) ?? []].find(surface =>
+                    !surface.disposed && surface.kind() === 'tooltip' && (visible(surface.owner) || surface.timer !== undefined)
+                    && active instanceof HTMLElement && (surface.tooltipSources.has(active) || surface.invocation?.source === active));
+                // An unrelated pointer hint must not consume the focused control's
+                // dismissal. The event stays canceled so native menus remain open.
+                if (focused && focused !== this) return;
                 event.preventDefault(); event.stopPropagation(); this.requestClose('escape'); return;
             }
             if (!visible(owner)) return;
@@ -580,6 +600,7 @@ class NativeSurface implements CemNativeSurfaceController {
             if (owned) this.forgetDescription(source);
             return;
         }
+        if (tooltipRepeatsName(source, this.owner)) { this.forgetDescription(source); return; }
         if (!tokens.includes(this.owner.id)) { tokens.push(this.owner.id); source.setAttribute('aria-describedby', tokens.join(' ')); this.describedSources.set(source, this.owner.id); }
     }
     private forgetDescription(source: HTMLElement): void {
@@ -697,7 +718,7 @@ class NativeSurface implements CemNativeSurfaceController {
         this.cancelTimer(); this.invalidatePreparation(); this.closeNested(); this.closeReason = 'disconnect'; this.restore = false;
         if (visible(this.owner)) { if (this.owner.hasAttribute('popover')) this.owner.hidePopover(); else if (nativeDialog(this.owner)) this.owner.close(); this.sync(); }
         this.body.close(); this.phase = 'closed'; this.reflect();
-        this.disposed = true; this.abort.abort(); this.releaseVisibility(); this.releaseReferences(); this.geometry.release();
+        this.disposed = true; this.abort.abort(); this.releaseVisibility(); this.releaseReferences(); this.releaseNames(); this.releaseTooltipEscape(); this.geometry.release();
         this.controls.disconnect();
         for (const state of this.tooltipSources.values()) state.abort.abort(); this.tooltipSources.clear();
         for (const source of this.describedSources.keys()) this.forgetDescription(source);

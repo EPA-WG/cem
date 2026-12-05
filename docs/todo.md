@@ -466,7 +466,7 @@ for the current native work and the conditional diagnostic items on recurrence.
           precedence and removal, editing hints, one value per field in an
           external form, native reset, blocked invalid submissions, custom
           validity, and Enter inserting a textarea newline.
-  - [ ] MW-08: reconcile tooltip naming/description deduplication and native hint
+  - [x] MW-08: reconcile tooltip naming/description deduplication and native hint
         behavior; verify equal-name hints, unnamed triggers, existing author ARIA,
         nested menus, Escape, hover persistence, touch and cleanup.
     - [x] Preserve author descriptions in the shared native-surface controller;
@@ -474,10 +474,27 @@ for the current native work and the conditional diagnostic items on recurrence.
           replace ARIA, and observe `aria-description` updates.
     - [x] Fixture: cover initial/empty author ARIA, live description replacement,
           authored tooltip references, and disconnect/rebinding cleanup.
-    - [ ] Decide supplemental tooltip versus native hint naming/interaction before
-          changing unnamed-trigger handling, popover kind or touch behavior.
+    - [x] Retain supplemental/manual tooltips without synthesizing trigger names
+          or adopting native hint/touch behavior (user decision 2026-12-04).
+    - [x] Add bounded equal-name deduplication, preserving author ARIA and
+          descriptions whose names cannot be determined safely.
+    - [x] Fixture: cover naming precedence, whitespace, live text/reference edits,
+          unknown names, unnamed triggers and cleanup.
+    - [x] Fixture: verify supplemental tooltip hover/focus, Escape ordering,
+          touch and cleanup inside nested production menus in Chromium/Firefox.
+    - [x] Fixture: add naming/nested-menu gallery examples and a reusable
+          `--tooltips-only` source/isolated-package/bundle delivery check.
+    - [x] Decide concurrent-tooltip Escape priority: an unrelated hovered hint
+          previously consumed Escape before the hint on a focused nested-menu control.
+          User decision 2026-12-04: dismiss the focused control's tooltip first.
+          Preserve menu openness until its own Escape.
+          Reproduce by hovering the author-description naming example, focusing
+          File, pressing ArrowDown/ArrowRight, then Escape without moving the
+          pointer.
+    - [x] Fixture: verify focused-tooltip-first Escape with an unrelated hovered
+          tooltip, then remaining-hint dismissal and native submenu dismissal.
 
-      Partial acceptance 2026-12-04: author-description precedence is fixed;
+      Earlier partial acceptance 2026-12-04: author-description precedence is fixed;
       `native-surface` identity advances to v7. Two new component stories cover
       live external-trigger edits and initial/empty author attributes. The two
       failing pre-fix checks now pass within 32 tooltip/native-surface/dialog
@@ -487,12 +504,27 @@ for the current native work and the conditional diagnostic items on recurrence.
       148.0.7778.96 surface delivery passes source, isolated archives, bundle and
       forced colors. Logs: `dist/reports/tooltip-author-descriptions-2026-12-04/`.
       Hint feature probes pass in Chromium 148.0.7778.96 and Firefox 150.0.2;
-      native `interestForElement` is absent in that Firefox build. The pending
-      [contract decision](../packages/cem-components/docs/tooltip-contract.md#mw-08-remaining-interaction-decision)
-      recommends keeping supplemental/manual behavior and adding bounded
-      equal-name deduplication without synthesizing a trigger name. No decision
-      was assumed; native interest, unnamed triggers and nested-menu acceptance
-      remain open with MW-08. Styles and theme tokens are unchanged.
+      native `interestForElement` is absent in that Firefox build. The subsequent
+      [contract decisions](../packages/cem-components/docs/tooltip-contract.md#mw-08-interaction-decisions)
+      retain supplemental/manual behavior and add bounded equal-name deduplication
+      without synthesizing a trigger name. The focused-control-first Escape rule
+      was accepted in the continuation. Styles and theme tokens are unchanged.
+
+      Completion acceptance 2026-12-04: bounded equal-name deduplication and
+      focused-control-first Escape are implemented in the shared runtime;
+      `native-surface` identity is v8. Ten tooltip stories cover naming precedence,
+      live edits, uncertain/unnamed triggers, author ownership, nested menus and
+      concurrent hints. All 51 selected tooltip/menu/surface/dialog/theme-switch
+      stories, 20 declaration unit tests and one surface checkpoint story pass.
+      Fresh runtime/package/playground builds, focused ESLint, declarative
+      architecture and the 41-requirement state matrix pass. The delivery fixture
+      waits for all gallery demos and fonts before native pointer/focus checks;
+      selected-demo readiness alone allowed sibling rendering to disturb input.
+      Chromium 148.0.7778.96 and Firefox 150.0.2 pass source and isolated-package
+      tooltip interaction checks, canonical galleries and bundle delivery.
+      Styles, theme tokens and native touch activation remain unchanged. Physical
+      assistive-technology and WebKit acceptance remain in MW-11.
+      Logs: `dist/reports/tooltip-dedup-2026-12-04/`.
   - [ ] MW-09: evaluate native details/heading, switch and progress alternatives
         against existing public APIs; document decisions before changing owners.
   - [ ] MW-10: measure coarse-pointer targets, spacing exceptions, text spacing,

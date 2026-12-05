@@ -115,6 +115,19 @@ window.cemPlaygroundRuntime = runtime;
 <p>Focus or hover the button, then scroll this region. Escape dismisses the tooltip while its accessible description remains available.</p>
 </div></div>
 </template></cem-demo-element>
+<cem-demo-element legend="Supplemental naming" description="A repeated name remains visible as a tooltip without being announced again as a description. Author descriptions stay authoritative."><template slot="source">
+<cem-tooltip message="Save changes" show-delay="0"><button type="button" slot="trigger">Save changes</button></cem-tooltip>
+<cem-tooltip message="Bold" show-delay="0"><button type="button" slot="trigger" aria-label="Bold"><span aria-hidden="true">B</span></button></cem-tooltip>
+<cem-tooltip message="Writes the document" show-delay="0"><button type="button" slot="trigger" aria-description="Author-provided help">Save document</button></cem-tooltip>
+</template></cem-demo-element>
+<cem-demo-element legend="Tooltips in nested menus" description="Escape dismisses help for the focused control before an unrelated hovered hint. Once hints are dismissed, Escape returns to the parent menu item."><template slot="source">
+<section interaction-scope><p><button type="button">Outside menus</button> <cem-tooltip message="Separate pointer help" show-delay="0" hide-delay="0"><button type="button" slot="trigger">Hover help</button></cem-tooltip></p>
+<cem-menu keynav aria-label="Supplemental tooltip commands"><cem-menu-item label="File"><cem-menu slot="submenu">
+<cem-menu-item label="More"><cem-menu slot="submenu"><cem-menu-item interaction-name="deep-help" label="Deep command"></cem-menu-item></cem-menu></cem-menu-item>
+</cem-menu></cem-menu-item></cem-menu>
+<cem-tooltip trigger-for="@deep-help" message="Runs the nested command" show-delay="0" hide-delay="0"></cem-tooltip>
+</section>
+</template></cem-demo-element>
 </main></template>
 </cem-gallery-page>
 </body></html>

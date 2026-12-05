@@ -69,6 +69,9 @@ contract requires the component to actually reflect the linkage at runtime via
   controller's ID claim. That same non-focusable owner supplies transient
   presentation. Disabling suppresses presentation while retaining the relationship;
   disconnect or rebinding releases only owned tokens, preserving authored IDs.
+  A bounded equal-name comparison omits duplicate generated descriptions while
+  keeping visual help. Uncertain names retain the description. Tooltip text never
+  supplies a missing trigger name; authors must name the native control.
 
 ## 4. ARIA wiring
 

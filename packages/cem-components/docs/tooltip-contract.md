@@ -46,6 +46,23 @@ the author attribute allows the supplemental relationship again. An author-owned
 tooltip ID is never adopted or removed during cleanup. The owned tooltip ID
 survives rerender, and rebinding/disconnect removes only that claim. The tooltip supplies no tab stop and never moves focus.
 
+Generated descriptions are omitted when a bounded comparison establishes that
+hint text repeats the trigger's accessible name (whitespace is normalized;
+case is preserved). Naming precedence is explicit `aria-labelledby`, `aria-label`,
+native labels, simple native button/link/summary content including image `alt`,
+then `title`. Native labels should still be preferred over title-only naming.
+Author descriptions always win, including an author-owned tooltip reference.
+Text, reference and attribute changes reconcile the generated relationship.
+The tooltip remains visually available when a duplicate description is omitted.
+
+This is not a general accessible-name engine. Missing/duplicate/self references,
+complex roles, generated content, shadow/custom content, transformed text,
+non-inline descendants and uncertain input defaults retain the description.
+Traversal is limited to 256 nodes, 32 levels/references/labels and 8192 characters
+per text result. Hidden references under hidden ancestors are conservative.
+The controller never synthesizes `aria-label` or `aria-labelledby`; an unnamed
+trigger remains an authoring error, not an invitation to use help text as a name.
+
 Interactive contents are rejected by the shared surface profile. Use
 [the native dialog](./dialog-contract.md) for interactive task content. Shared
 commands and lifecycle events are available when an explicit controller is
@@ -67,18 +84,33 @@ isolated-package and forced-colors verification use `verify-surfaces`.
 Manual assistive-technology verification remains separate browser/platform work.
 
 
-## MW-08 remaining interaction decision
+## MW-08 interaction decisions
 
-Author-description precedence is implemented. Equal-name deduplication and
-unnamed-trigger policy remain under review. The current contract keeps tooltip
-content supplemental, uses manual popover presentation and leaves touch native.
-Adopting native hint semantics would additionally allow the hint to name an
-unnamed trigger and change hint grouping/light dismissal and interest behavior.
-That is a public contract decision, not a prerequisite for respecting author ARIA.
+Accepted 2026-12-04: retain supplemental content, manual popover presentation,
+independent focus/hover interest and native touch behavior. Equal-name
+relationships are deduplicated without synthesizing a trigger name. This is an
+intentional exception to the guide's native hint/interest adoption recommendation.
+
+The nested-menu checks cover keyboard entry, focused-tooltip-first dismissal,
+remaining-pointer-hint dismissal, subsequent Escape returning to the parent item,
+re-entry, outside click, touch-event non-interception and disconnect cleanup. Gallery hover checks
+use the default hide delay so pointer travel across the gap retains presentation.
+
+Accepted 2026-12-04: Escape first dismisses the tooltip associated with the
+focused native control. Other hovered tooltips yield to that dismissal, regardless
+of registration order. A later Escape can dismiss a remaining pointer hint; once
+no tooltip consumes Escape, the native menu stack handles it. Pending tooltip
+presentation follows the same priority. Disconnect releases the root registration.
 
 Feature probes on 2026-12-04 report `popover="hint"` support in Chromium
 148.0.7778.96 and Firefox 150.0.2; `interestForElement` is present only in that
-Chromium build. Native interest adoption therefore still needs a Firefox fallback
-and nested-menu, Escape, hover-persistence and touch acceptance. The recommended
-next step is to retain the supplemental/manual interaction contract and add
-bounded equal-name deduplication without synthesizing a trigger name.
+Chromium build. No native hint policy or new polyfill is introduced. Physical
+assistive-technology acceptance remains separate from browser automation.
+
+Focused delivery verification uses:
+
+```sh
+yarn nx run @epa-wg/cem-components:verify-playgrounds --excludeTaskDependencies --skipNxCache -- --tooltips-only --browser=chromium
+```
+
+Use `--browser=firefox` for the other supported automated browser.

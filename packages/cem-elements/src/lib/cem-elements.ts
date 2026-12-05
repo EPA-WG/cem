@@ -889,7 +889,7 @@ export const CEM_DECLARATIVE_CAPABILITIES = Object.freeze({
     },
     'native-surface': {
         behavior: CEM_NATIVE_SURFACE_CAPABILITY,
-        behaviorIdentity: 'cem-elements-native-surface-v7',
+        behaviorIdentity: 'cem-elements-native-surface-v8',
     },
     'form-control': {
         behavior: CEM_FORM_CONTROL_CAPABILITY,

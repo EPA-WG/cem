@@ -8,6 +8,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import { canonicalSourcesInPage, verifyCanonicalSources } from '../cem-components/canonical-source-checks.mjs';
 import { verifyFieldsetPage } from '../cem-components/fieldset-page-checks.mjs';
 import { verifyDialogPresentations } from '../cem-components/dialog-presentation-checks.mjs';
+import { verifySupplementalTooltips } from '../cem-components/tooltip-supplemental-checks.mjs';
 import { verifyModalBackdrops } from '../cem-components/modal-backdrop-checks.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -26,6 +27,7 @@ const navigationOnly = process.argv.includes('--navigation-only');
 const actionOnly = process.argv.includes('--action-only');
 const nativeInvokersOnly = process.argv.includes('--native-invokers-only');
 const iconsOnly = process.argv.includes('--icons-only');
+const tooltipsOnly = process.argv.includes('--tooltips-only');
 const surfacesOnly = process.argv.includes('--surfaces-only');
 const sheetOnly = process.argv.includes('--sheet-only');
 const fieldsetOnly = process.argv.includes('--fieldset-only');
@@ -68,11 +70,12 @@ try {
     if (!['chromium', 'firefox', 'webkit'].includes(nativeBrowser)) throw new Error('Unknown native browser');
     if (iconsOnly && (navigationOnly || actionOnly || suggestionsOnly)) throw new Error('Choose one focused verification mode');
     if (nativeDatalistOnly && historyOnly) throw new Error('Choose one evidence mode');
-    if (!evidenceOnly && (headed || nativeBrowser !== 'chromium' && !nativeInvokersOnly && !menusOnly && !choicesOnly && !retainedReadersOnly && !disclosureDataOnly || evidenceOutput)) throw new Error('Browser selection requires --native-invokers-only, --menus-only, --choices-only, --retained-readers-only, --disclosure-data-only or a native evidence mode; headed/output flags require a native evidence mode');
+    if (!evidenceOnly && (headed || nativeBrowser !== 'chromium' && !nativeInvokersOnly && !menusOnly && !choicesOnly && !retainedReadersOnly && !tooltipsOnly && !disclosureDataOnly || evidenceOutput)) throw new Error('Browser selection requires --native-invokers-only, --menus-only, --choices-only, --retained-readers-only, --tooltips-only, --disclosure-data-only or a native evidence mode; headed/output flags require a native evidence mode');
     browser = await ({ chromium, firefox, webkit })[nativeBrowser].launch({ headless: !headed });
     if (nativeInvokersOnly || actionOnly || menusOnly) await verifyNativeInvokerBaseline();
     let sourceViewerPages;
-    if (!installedOnly && retainedReadersOnly) await verifyRetainedReaders(`${origin}/packages/cem-components/playgrounds/`);
+    if (!installedOnly && tooltipsOnly) await verifyTooltips(`${origin}/packages/cem-components/playgrounds/`);
+    else if (!installedOnly && retainedReadersOnly) await verifyRetainedReaders(`${origin}/packages/cem-components/playgrounds/`);
     else if (!installedOnly && nativeInvokersOnly) await verifyNativeInvokerPages(`${origin}/packages/cem-components/playgrounds/`);
     else if (!installedOnly && canonicalSourcesOnly) sourceViewerPages = await verifyCanonicalSourceViewers(`${origin}/packages/cem-components/playgrounds/`);
     else if (!installedOnly && recoveryStatusOnly) await verifyRecoveryStatus(`${origin}/packages/cem-components/playgrounds/`);
@@ -132,7 +135,8 @@ try {
         await mkdir(target, { recursive: true });
         execFileSync('tar', ['-xzf', join(temporary, output[0].filename), '--strip-components=1', '-C', target]);
     }
-    if (retainedReadersOnly) await verifyRetainedReaders(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
+    if (tooltipsOnly) await verifyTooltips(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
+    else if (retainedReadersOnly) await verifyRetainedReaders(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
     else if (nativeInvokersOnly) await verifyNativeInvokerPages(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
     else if (canonicalSourcesOnly) {
         const installedViewerPages = await verifyCanonicalSourceViewers(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
@@ -199,7 +203,8 @@ try {
             console.log(JSON.stringify(report, null, 2));
         }
     }
-    if (retainedReadersOnly) console.log(`All retained readers verified in ${nativeBrowser} ${browser.version()} from ${verifiedLocations}, including the canonical bundle.`);
+    if (tooltipsOnly) console.log(`Supplemental tooltips verified in ${nativeBrowser} ${browser.version()} from ${verifiedLocations}, including the canonical bundle.`);
+    else if (retainedReadersOnly) console.log(`All retained readers verified in ${nativeBrowser} ${browser.version()} from ${verifiedLocations}, including the canonical bundle.`);
     else if (nativeInvokersOnly) console.log(`Native invocation and generic focus return verified in ${nativeBrowser} ${browser.version()} from ${verifiedLocations}; script-free native baseline passed.`);
     else if (canonicalSourcesOnly) console.log(`Canonical XHTML source viewers verified from ${verifiedLocations}.`);
     else if (treeOnly) console.log(`Tree galleries: normal, sparse and condensed geometry in all five themes verified from ${verifiedLocations}.`);
@@ -2310,6 +2315,12 @@ async function verifySheet(baseUrl) {
         assert.equal(await bundled.locator('input').inputValue(), 'Bundled draft');
         assert.deepEqual(errors, []);
     } finally { await context.close(); }
+    await verifyBundle(new URL('cem-bundle.html', baseUrl).href);
+}
+
+async function verifyTooltips(baseUrl) {
+    await verifySupplementalTooltips(browser, baseUrl);
+    await verifyGalleries(baseUrl, ['cem-tooltip']);
     await verifyBundle(new URL('cem-bundle.html', baseUrl).href);
 }
 
