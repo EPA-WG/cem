@@ -915,6 +915,13 @@ for the current native work and the conditional diagnostic items on recurrence.
         include 2,160 focus checks and 32 super-compact zero-floor checks.
         Preserve supplemental tooltips, visible targets, outside focus and
         return-focus=none/disabled/detached guards.
+      - [ ] Add enlarged-text source-editor property/gallery probes: native
+        multiline editing, caret/scroll access, undo/redo, readonly/disabled
+        recovery and bounded layout across themes/densities. Initial Light
+        Chromium pilot: 12 conditions, six failures; 20 focused stories pass.
+        Resolve the pending fill-mode minimum decision, investigate partial focus
+        visibility and gallery Tab traversal, then run the full 210-condition
+        matrix. See [editor evidence](../packages/cem-components/docs/enlarged-source-editor-evaluation.md).
       - [ ] Extend stressed activation/editing to the remaining five HTML pages;
         next: source-editor property/gallery, workspace property/gallery, then
         the playground index.

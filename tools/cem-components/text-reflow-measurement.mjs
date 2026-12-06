@@ -38,7 +38,7 @@ export function measureTextReflow({ mode, fixture }) {
     const counts = rows => Object.fromEntries(categories.map(value => [value, rows.filter(row => row.category === value).length]));
     const sample = rows => categories.flatMap(value => rows.filter(row => row.category === value).slice(0, 60));
     const describedEdges = edgeOwners.map(node => ({ ...describe(node), rect: rect(node) }));
-    const inputs = elements.filter(node => node.matches('input:not([type=hidden]),textarea,select,button,a[href]'));
+    const inputs = elements.filter(node => node.matches('input:not([type=hidden]),textarea,select,button,a[href],[contenteditable]'));
     const fonts = window.reflowProbeFonts ?? [];
     const fontMismatches = fonts.filter(({ node, font }) => !node.isConnected || Math.abs(parseFloat(getComputedStyle(node).fontSize) - font * 2) > .05).length;
     const probe = content.querySelector('p') ?? content;

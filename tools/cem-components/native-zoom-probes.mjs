@@ -12,13 +12,14 @@ import { verifyEnlargedInteractions } from './enlarged-interaction-probes.mjs';
 import { familyFixtures } from './enlarged-family-probes.mjs';
 import { loadIconFonts } from './icon-font-probes.mjs';
 import { menuFixtures } from './enlarged-menu-probes.mjs';
+import { editorFixtures } from './enlarged-editor-probes.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/native-zoom');
 const mode = process.argv[3] ?? 'chromium-page';
 assert.ok(['chromium-page', 'firefox-page', 'firefox-text'].includes(mode));
 const defaults = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
-const available = [...defaults, ...familyFixtures, 'cem-action', 'cem-icon-button', 'cem-menu-item', ...menuFixtures];
+const available = [...defaults, ...familyFixtures, 'cem-action', 'cem-icon-button', 'cem-menu-item', ...menuFixtures, ...editorFixtures];
 const fixtures = process.argv.includes('--calibration-only') ? [] : process.argv[4] === 'family' ? familyFixtures : process.argv[4]?.split(',') ?? defaults;
 assert.ok(fixtures.every(value => available.includes(value)));
 const interactions = process.argv.includes('--interactions');
@@ -119,7 +120,7 @@ try {
         await page.evaluate(() => { document.title = 'CEM native zoom probe'; });
         try { await page.locator(['cem-table-gallery', 'cem-app-bar-gallery', 'cem-badge-gallery', 'cem-alert-gallery', 'cem-progress-gallery', 'cem-progress-spinner-gallery', 'cem-skeleton-gallery', 'cem-toast-gallery', 'cem-stack-gallery', 'cem-grid-gallery', 'cem-divider-gallery', 'cem-text-gallery', 'cem-avatar-gallery', 'cem-icon-gallery', 'cem-media-preview-gallery', 'cem-data-view-gallery', 'cem-option-gallery', 'cem-option-group-gallery'].includes(fixture)
             ? `cem-gallery-page > [part=content] ${fixture.replace(/-gallery$/, '')} :is([part~=root],[part~=content]):visible`
-            : `${fixtureRoot} :is(button,input:not([type=hidden]),select,textarea,summary):visible`).first().waitFor(); }
+            : `${fixtureRoot} :is(button,input:not([type=hidden]),select,textarea,summary,[contenteditable]):visible`).first().waitFor(); }
         catch (error) {
             await writeFile(join(output, `${fixture}-startup.html`), await page.content());
             await writeFile(join(output, `${fixture}-startup.json`), JSON.stringify({ errors, message: error.message }, null, 2) + '\n');
@@ -166,7 +167,7 @@ try {
             for (const density of ['normal', 'compact', 'super-compact']) {
                 await page.locator(fixtureRoot).evaluate((node, values) => { if (node === document.body) node.classList.remove('cem-theme-light'); node.dataset.theme = `cem-theme-${values.theme}`; node.dataset.cemDensity = values.density; }, { theme, density });
                 await reset(); const baseline = await nativeMetrics();
-                const heights = await page.locator(fixtureRoot).evaluate(node => [...node.querySelectorAll('button,a[href],input:not([type=hidden]),textarea,select')].filter(n => n.checkVisibility({ checkVisibilityCSS: true })).map(n => { const r = n.getBoundingClientRect(); return [r.width, r.height]; }));
+                const heights = await page.locator(fixtureRoot).evaluate(node => [...node.querySelectorAll('button,a[href],input:not([type=hidden]),textarea,select,[contenteditable]')].filter(n => n.checkVisibility({ checkVisibilityCSS: true })).map(n => { const r = n.getBoundingClientRect(); return [r.width, r.height]; }));
                 assert.ok(heights.length > 0, `${fixture}: baseline requires rendered controls`);
                 const factors = interactions ? (textOnly ? [2] : [2, 4]) : textOnly ? [1, 1.2, 1.5, 2] : [1, mode.startsWith('chromium') ? 1.25 : 1.2, 1.5, 2, 4];
                 const record = async (factor, kind, metrics) => {
@@ -211,7 +212,7 @@ try {
                 await reset();
                 if (!textOnly && !interactions) { await resize(640); const metrics = await nativeMetrics(); assert.equal(metrics.innerWidth, 640); await record(1, 'window-resize-640', metrics); await resize(1280); }
                 const restored = await nativeMetrics(); assert.equal(restored.innerWidth, baseline.innerWidth); assert.equal(restored.dpr, baseline.dpr); assert.equal(restored.rootFont, baseline.rootFont);
-                const after = await page.locator(fixtureRoot).evaluate(node => [...node.querySelectorAll('button,a[href],input:not([type=hidden]),textarea,select')].filter(n => n.checkVisibility({ checkVisibilityCSS: true })).map(n => { const r = n.getBoundingClientRect(); return [r.width, r.height]; }));
+                const after = await page.locator(fixtureRoot).evaluate(node => [...node.querySelectorAll('button,a[href],input:not([type=hidden]),textarea,select,[contenteditable]')].filter(n => n.checkVisibility({ checkVisibilityCSS: true })).map(n => { const r = n.getBoundingClientRect(); return [r.width, r.height]; }));
                 assert.equal(after.length, heights.length);
                 if (density === 'super-compact') assert.ok(after.every((r, i) => r.every((n, j) => Math.abs(n - heights[i][j]) < .1)), 'native zoom reset must restore super-compact baseline geometry');
             }
