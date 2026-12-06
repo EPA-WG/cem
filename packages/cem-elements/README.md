@@ -341,7 +341,11 @@ rerender, while disconnect cleans sessions and resources. A dialog opened withou
 an explicit invoker retains the focused entry control as its return destination.
 Removing a conditional dialog returns there only if the dialog still owned focus
 and the destination remains available; `return-focus="none"` suppresses shared
-restoration. Explicit ARIA names take precedence; a direct `part="heading"` supplies
+restoration. An authorized return target that remains outside the viewport is
+revealed with immediate nearest scrolling on both axes, including when native
+dismissal already focused it. Already-focused visible targets stay put; outside
+focus and `return-focus="none"` still take precedence.
+Explicit ARIA names take precedence; a direct `part="heading"` supplies
 a stable generated heading relationship when no explicit name is present. A direct `template[slot="body"]` in the native owner defaults
 to retained materialization; `materialize="eager"` mounts at connection and
 `materialize="dispose"` removes the body after close/focus/exit cleanup. Body

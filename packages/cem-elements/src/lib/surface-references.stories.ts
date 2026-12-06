@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { CemElementRuntime } from './cem-elements.js';
 import { createCemDeclarationScope } from './declaration-scope.js';
+import { restoreSurfaceFocus } from './surface-references.js';
 
 export default { title: 'CEM Elements/Surface References', tags: ['test'] } satisfies Meta;
 type Story = StoryObj;
@@ -145,5 +146,69 @@ export const MenuFocusBoundaryInheritanceAndCleanup: Story = {
             child.remove(); await waitFor(() => expect(trigger.hasAttribute('aria-controls')).toBe(false));
             await expect(child.style.left).toBe('');
         } finally { parent.remove(); child.remove(); boundary.remove(); declaration.remove(); scope.dispose(); }
+    },
+};
+
+
+export const OffscreenReturnFocus: Story = {
+    render: () => '<section></section>',
+    play: async ({ canvasElement }) => {
+        const root = required<HTMLElement>(canvasElement, 'section');
+        const view = root.ownerDocument.defaultView!;
+        const documentStyle = root.ownerDocument.documentElement.style;
+        const previousBehavior = documentStyle.scrollBehavior;
+        const previousScroll = [view.scrollX, view.scrollY];
+        root.style.cssText = 'position:relative;min-height:300vh;width:300vw';
+        root.innerHTML = '<button style="margin-top:150vh">Return target</button>';
+        const target = required<HTMLButtonElement>(root, 'button');
+        let focusEvents = 0;
+        target.addEventListener('focus', () => focusEvents++);
+        documentStyle.scrollBehavior = 'smooth';
+        const position = (left: number, top: number) => view.scrollTo({ left, top, behavior: 'instant' });
+        const visible = () => {
+            const r = target.getBoundingClientRect();
+            expect(r.top).toBeGreaterThanOrEqual(-1);
+            expect(r.left).toBeGreaterThanOrEqual(-1);
+            expect(r.bottom).toBeLessThanOrEqual(view.innerHeight + 1);
+            expect(r.right).toBeLessThanOrEqual(view.innerWidth + 1);
+            expect(root.ownerDocument.activeElement).toBe(target);
+        };
+        try {
+            position(0, 0); target.focus({ preventScroll: true });
+            expect(target.getBoundingClientRect().top).toBeGreaterThan(view.innerHeight);
+            restoreSurfaceFocus(root, target); visible();
+            expect(focusEvents).toBe(1); // Native restoration already owns focus.
+            const settled = [view.scrollX, view.scrollY];
+            restoreSurfaceFocus(root, target);
+            expect([view.scrollX, view.scrollY]).toEqual(settled);
+            expect(focusEvents).toBe(1);
+
+            position(0, view.innerHeight * 2);
+            expect(target.getBoundingClientRect().bottom).toBeLessThan(0);
+            restoreSurfaceFocus(root, target); visible();
+
+            position(0, target.getBoundingClientRect().top + view.scrollY - view.innerHeight + 10);
+            expect(target.getBoundingClientRect().bottom).toBeGreaterThan(view.innerHeight);
+            restoreSurfaceFocus(root, target); visible();
+
+            target.style.marginLeft = '150vw'; position(0, 0);
+            expect(target.getBoundingClientRect().left).toBeGreaterThan(view.innerWidth);
+            restoreSurfaceFocus(root, target); visible();
+            expect(focusEvents).toBe(1);
+
+            position(0, 0); root.setAttribute('return-focus', 'none');
+            restoreSurfaceFocus(root, target);
+            expect([view.scrollX, view.scrollY]).toEqual([0, 0]);
+            root.removeAttribute('return-focus'); target.disabled = true;
+            restoreSurfaceFocus(root, target);
+            expect([view.scrollX, view.scrollY]).toEqual([0, 0]);
+            target.disabled = false; target.remove();
+            restoreSurfaceFocus(root, target);
+            expect([view.scrollX, view.scrollY]).toEqual([0, 0]);
+        } finally {
+            root.replaceChildren(); root.removeAttribute('style'); root.removeAttribute('return-focus');
+            documentStyle.scrollBehavior = previousBehavior;
+            position(previousScroll[0], previousScroll[1]);
+        }
     },
 };

@@ -902,19 +902,22 @@ for the current native work and the conditional diagnostic items on recurrence.
         stories and declarative verification pass. All 105 super-compact
         conditions retain zero target floors. Supplemental tooltips are unchanged.
         See the [property-page evidence](../packages/cem-components/docs/enlarged-command-properties-evaluation.md).
-      - [ ] Add enlarged-text probes for menu property/gallery and LTR/RTL
-        navigation routes; verify native zoom, keyboard menus and search editing
-        across themes/densities, preserving tooltips and super-compact sizing.
-        Add standalone page-owned 4em clearance and wait for rendered menu owners
-        before recording baselines. 420 conditions measured: 418 pass; two
-        Firefox 400% dismissals restore focus to an offscreen trigger. Await the
-        shared return-focus scrolling decision, then rerun failing batches.
-        All 26 focused stories, the existing two-browser LTR/RTL keyboard suite
-        and declarative verification pass. See the
+      - [x] Add enlarged-text probes for menu property/gallery and LTR/RTL
+        navigation routes. Add page-owned clearance and rendered-owner startup
+        checks. Complete the 420-condition coverage with the two affected Firefox
+        batches (96 conditions) reverified after the shared return-focus repair;
+        the other 324 passing rows retain their earlier baseline. See the
         [menu evidence](../packages/cem-components/docs/enlarged-menu-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining nine HTML pages;
-        next: menu property/gallery and LTR/RTL navigation pages (four), then
-        source-editor/workspace property/gallery pages and the index (five).
+      - [x] Implement approved nearest scrolling for offscreen return-focus
+        targets. A browser regression fails before the fix and passes afterward;
+        all 48 focused stories, runtime build, declarative verification and the
+        Chromium/Firefox LTR/RTL keyboard suite pass. The 96 rerun conditions
+        include 2,160 focus checks and 32 super-compact zero-floor checks.
+        Preserve supplemental tooltips, visible targets, outside focus and
+        return-focus=none/disabled/detached guards.
+      - [ ] Extend stressed activation/editing to the remaining five HTML pages;
+        next: source-editor property/gallery, workspace property/gallery, then
+        the playground index.
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

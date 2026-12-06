@@ -45,5 +45,18 @@ export function restoreSurfaceFocus(host: HTMLElement, invoker?: HTMLElement): v
         reportInteractionReference(host, focusable(target) ? undefined : 'interaction-return-focus-invalid', 'return-focus');
         if (!focusable(target)) target = invoker;
     } else reportInteractionReference(host, undefined, 'return-focus');
-    if (focusable(target) && !target.matches(':focus')) target.focus();
+    if (!focusable(target)) return;
+    if (!target.matches(':focus')) target.focus();
+    // A focus handler may deliberately redirect elsewhere; do not scroll its old target.
+    if (!target.matches(':focus')) return;
+    // Native dismissal can restore focus without revealing the invoker. Keep
+    // visible targets still and reveal offscreen targets without an animation.
+    const document = target.ownerDocument, viewport = document.defaultView?.visualViewport;
+    const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
+    const right = left + (viewport?.width ?? document.documentElement.clientWidth);
+    const bottom = top + (viewport?.height ?? document.documentElement.clientHeight);
+    const rect = target.getBoundingClientRect();
+    if (rect.left < left || rect.top < top || rect.right > right || rect.bottom > bottom) {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
 }

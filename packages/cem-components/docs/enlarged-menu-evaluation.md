@@ -1,8 +1,9 @@
 # Enlarged menu and navigation checks
 
-Date: 2026-12-06. The menu property/gallery and LTR/RTL navigation matrix
-records 420 conditions: 418 pass, with two Firefox return-focus failures.
-This batch remains open pending a shared scrolling-policy decision.
+Date: 2026-12-06. Both previously failing Firefox batches now pass all **96
+conditions** after the approved offscreen return-focus repair. The initial
+matrix covered 420 conditions; the other 324 passing rows are retained from
+that earlier run, not claimed as rerun against the changed runtime.
 
 ## Scope and ownership
 
@@ -53,7 +54,7 @@ The page now declares `html { scroll-padding-block: 4em; }`, matching the curren
 shared demo stylesheet and the existing standalone bundle policy. The page owns
 its CSS rather than importing the shared demo stylesheet's unrelated layout
 rules. This adjusts native scroll clearance without changing component sizes,
-density tokens, supplemental tooltip behavior, or runtime focus handlers.
+density tokens or supplemental tooltip behavior.
 All six corrected Firefox text-resize pilot conditions pass.
 
 Probe-development corrections were separate: selectors now traverse the public
@@ -68,14 +69,15 @@ Firefox page-zoom and 84 Firefox text-only resize. It covers six themes, Native
 under both system color schemes, and three densities; page zoom uses 200%/400%
 and text-only resize uses 200%.
 
-All 26 focused menu/menu-item/dropdown/tooltip stories and declarative
+All 48 focused surface-reference/native-invoker/native-surface and
+menu/menu-item/dropdown/tooltip stories, the runtime build and declarative
 verification pass. The existing menu keyboard suite also passes in Chromium
 148.0.7778.96 and Firefox 150.0.2 for both LTR and RTL, including disabled
 commands, branch navigation, native activation, search and inherited form keys.
 
-## Remaining return-focus decision
+## Approved return-focus repair
 
-The final Firefox page-zoom batches each retain one failure at 400%:
+The original Firefox page-zoom batches each recorded one failure at 400%:
 
 - LTR route, Dark, super-compact: the Options trigger is focused at y=237.95px,
   height 19.2px, below the 229px viewport.
@@ -88,19 +90,37 @@ visible. Page-owned clearance resolves the text-resize failures above; it does
 not resolve every native dismissal case.
 
 The shared native-invoker policy delegates authorized restoration to
-`restoreSurfaceFocus`; that helper skips `focus()` when the target already
-matches `:focus`. It therefore preserves the browser's restored focus without
-ensuring an offscreen target is revealed. Proposed next step: conditionally
-reveal the authorized offscreen return target with nearest scrolling, preserving
-`return-focus="none"` and the existing outside-focus protections. This affects
-shared surface behavior, so it awaits the user's choice; no runtime change is
-included yet.
+`restoreSurfaceFocus`. Previously, that helper skipped already-focused targets,
+preserving native restoration without ensuring an offscreen target was revealed.
+The approved repair keeps the existing eligibility and `return-focus="none"`
+guards, restores focus when necessary, then checks that the target still owns
+focus. If its bounds extend outside the visual viewport, it uses
+`scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })`.
+Visible already-focused targets stay put. Focus redirected by a handler does not
+authorize scrolling the old target. No asynchronous focus work or animation is
+introduced, and caller-owned outside-focus protection is unchanged.
 
-All 420 rows pass document reflow, with no non-code clipping/text-edge candidates.
-Chromium's 168 rows, Firefox text resize's 84 rows, and Firefox Projector/Native
-page zoom's 72 rows pass completely. The Light/Dark and contrast page-zoom
-batches each record 48 rows with one interaction failure and exit status 1.
-Thus this is **not** a completed 420-condition acceptance result.
+A new real-browser `OffscreenReturnFocus` story failed before the repair and
+passes afterward. It checks below/above/partially visible/horizontal targets,
+no repeated focus events, no scrolling for an already-visible target, and
+`none`/disabled/detached refusals. It also enables authored smooth scrolling to
+verify that the repair remains immediate. The focused regression and guard checks pass alongside the broader verification
+listed above.
+
+The initial 420 rows passed document reflow, with no non-code clipping/text-edge
+candidates. Chromium's 168 rows, Firefox text resize's 84 rows, and Firefox
+Projector/Native page zoom's 72 rows passed completely. The original Light/Dark
+and contrast page-zoom batches each recorded 48 rows with one interaction
+failure; those failure artifacts remain archived.
+
+After rebuilding the runtime, both affected batches were rerun in full, including
+property/gallery and both navigation routes at 200%/400% zoom. All **96 rows**,
+**2,160 focus checks** and **144 nested-menu checks** pass; both processes exit
+successfully. All **32 super-compact conditions** retain zero target floors and
+all 16 super-compact configurations restore baseline geometry. Native zoom
+calibration, page-error and reflow assertions pass with no non-code clipping or
+text-edge candidates. These 96 rows replace the two previously failing batches;
+the repair did not rerun the other 324 baseline rows.
 
 ## Reproduction
 
@@ -117,13 +137,13 @@ Repeat the native runner with `firefox-text`. Firefox page zoom is split into
 three disjoint `--themes` batches: `light,dark`, `contrast-light,contrast-dark`,
 and `projector,native`. `--representative` selects a Light-only pilot.
 
-Final measurements under `dist/reports/` use the prefix `enlarged-menu-` and
-suffix `-2026-12-06`, with these middle names: `chromium-page` (168 rows),
-`firefox-text` (84), `firefox-page-projector-native` (72),
-`firefox-page-light-dark-ready` (48, one failure), and
-`firefox-page-contrast-ready` (48, one failure). Earlier pilot and incomplete
-startup runs are excluded from the 420-row total.
+Measurements under `dist/reports/` use the prefix `enlarged-menu-` and suffix
+`-2026-12-06`. Retained prior passing baselines: `chromium-page` (168 rows),
+`firefox-text` (84), and `firefox-page-projector-native` (72). New passing repair
+runs: `return-focus-light-dark` (48) and `return-focus-contrast` (48).
+The older `firefox-page-light-dark-ready` and `firefox-page-contrast-ready`
+artifacts each contain one failure and are superseded. Earlier pilots and
+incomplete startup runs are excluded from acceptance counts.
 
-Next: resolve the shared return-focus decision and rerun the failing batches;
-then source-editor/workspace property/gallery pages and the playground index.
+Next: source-editor/workspace property/gallery pages and the playground index.
 WebKit, physical touch and assistive-technology checks remain separately tracked.
