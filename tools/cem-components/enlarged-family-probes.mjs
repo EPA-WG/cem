@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { measureIconFonts } from './icon-font-probes.mjs';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner', 'skeleton', 'recovery-status', 'toast', 'stack', 'grid', 'divider'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner', 'skeleton', 'recovery-status', 'toast', 'stack', 'grid', 'divider', 'text', 'icon', 'avatar'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture, nativePointer) {
@@ -76,7 +77,82 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
         checks.push({ passiveContent: states });
         return states;
     };
-    if (['stack', 'grid'].includes(name)) {
+    if (['text', 'icon', 'avatar'].includes(name)) {
+        const hosts = gallery ? page.locator(`cem-demo-element [slot=demo] cem-${name}:visible`)
+            : name === 'icon' ? page.getByRole('region', { name: 'Icon preview', exact: true }).locator('cem-icon') : page.locator(`main cem-${name}`);
+        const inspect = async () => {
+            const states = await hosts.evaluateAll(nodes => nodes.map(host => {
+                const root = host.querySelector('[part=content], [part=root]'), bounds = root.getBoundingClientRect();
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), boxes = [];
+                while (walker.nextNode()) {
+                    if (!walker.currentNode.textContent.trim() || walker.currentNode.parentElement.closest('[part~=glyph]')) continue;
+                    const range = document.createRange(); range.selectNodeContents(walker.currentNode); boxes.push(...range.getClientRects());
+                }
+                const glyph = host.querySelector('[part=icon]');
+                return { text: root.textContent.trim(), role: root.getAttribute('role'), label: root.getAttribute('aria-label'),
+                    expectedLabel: host.getAttribute('label') ?? 'Avatar', glyphName: glyph?.getAttribute('aria-label'), glyphRole: glyph?.getAttribute('role'),
+                    glyphHidden: glyph?.getAttribute('aria-hidden'), expectedGlyphName: host.getAttribute('aria-label') || null,
+                    passive: !root.querySelector('button,input,select,textarea,[tabindex]') && !root.hasAttribute('tabindex') && !host.hasAttribute('tabindex'),
+                    links: root.querySelectorAll('a[href]').length,
+                    contained: boxes.every(b => b.left >= bounds.left - 1 && b.right <= bounds.right + 1),
+                    viewportContained: bounds.left >= -1 && bounds.right <= innerWidth + 1,
+                    width: bounds.width, height: bounds.height, glyph: !!glyph, variant: host.getAttribute('variant'),
+                    direction: root.getAttribute('data-direction'), expectedDirection: host.getAttribute('direction') || 'row' };
+            }));
+            assert.ok(states.length);
+            for (const state of states) {
+                assert.ok(state.passive && state.contained && state.viewportContained, `identity content: ${JSON.stringify(state)}`);
+                if (name === 'avatar') { assert.equal(state.role, 'img'); assert.equal(state.label, state.expectedLabel); }
+                if (name !== 'icon') assert.equal(state.links, 0);
+                if (name === 'text') assert.equal(state.role, null);
+                if (name === 'icon') {
+                    assert.equal(state.direction, state.expectedDirection);
+                    if (state.glyph) {
+                        assert.equal(state.glyphName, state.expectedGlyphName);
+                        assert.equal(state.glyphRole, state.expectedGlyphName ? 'img' : null);
+                        assert.equal(state.glyphHidden, state.expectedGlyphName ? null : 'true');
+                    }
+                }
+            }
+            checks.push({ identityContent: states });
+        };
+        await inspect();
+        if (name === 'icon') {
+            const fonts = await page.evaluate(measureIconFonts);
+            assert.equal(fonts.materialUnshaped.length, 0, `unshaped glyphs: ${JSON.stringify(fonts.materialUnshaped)}`);
+            assert.ok(fonts.materialCount > 0);
+            checks.push({ iconFonts: fonts });
+            if (gallery) {
+                const link = demo('Visible labels and projected content').getByRole('link', { name: 'Details', exact: true });
+                await tabTo(link); await page.keyboard.press('Enter'); await settle();
+                assert.equal(new URL(page.url()).hash, '#icon-labels');
+                await page.evaluate(() => history.replaceState(null, '', location.pathname));
+                checks.push('projected native link keyboard activation and fragment restoration');
+            }
+        }
+        if (!gallery) {
+            const property = name === 'text' ? 'text' : 'label';
+            const field = page.getByRole('textbox', { name: property, exact: true });
+            const original = await field.inputValue();
+            await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.type('Enlarged draft');
+            await page.keyboard.press('Tab'); await settle();
+            assert.equal(await hosts.getAttribute(property), 'Enlarged draft'); await inspect();
+            await page.keyboard.press('Shift+Tab'); await focus(field);
+            await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await page.keyboard.press('Tab'); await settle();
+            assert.equal(await hosts.getAttribute(property), original); await inspect();
+            const changes = name === 'text' ? [['variant','body','caption'], ['kind','none','project'], ['dir','ltr','rtl']]
+                : name === 'avatar' ? [['content','fallback','projected'], ['dir','ltr','rtl']]
+                : [['size','normal','small'], ['direction','row','column'], ['image-mode','value','empty']];
+            for (const [property, first, second] of changes) {
+                const group = page.getByRole('group', { name: property, exact: true });
+                const initial = group.getByRole('radio', { name: first, exact: true });
+                await tabTo(initial); await page.keyboard.press('ArrowDown'); await settle();
+                await focus(group.getByRole('radio', { name: second, exact: true })); await inspect();
+                await page.keyboard.press('ArrowUp'); await settle(); await focus(initial); await inspect();
+            }
+            checks.push('native text editing and variant/content/direction controls; restore authored state');
+        }
+    } else if (['stack', 'grid'].includes(name)) {
         const inspect = async hosts => {
             await passiveContent(hosts.locator('[part=root]'));
             await passiveContent(hosts.locator('[part=root] > p'));

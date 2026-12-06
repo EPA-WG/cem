@@ -109,8 +109,8 @@ try {
         const errors = [], onError = error => errors.push(error.message); page.on('pageerror', onError);
         await page.goto(`http://127.0.0.1:${server.address().port}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
         await page.evaluate(() => { document.title = 'CEM native zoom probe'; });
-        try { await page.locator(['cem-table-gallery', 'cem-app-bar-gallery', 'cem-badge-gallery', 'cem-alert-gallery', 'cem-progress-gallery', 'cem-progress-spinner-gallery', 'cem-skeleton-gallery', 'cem-toast-gallery', 'cem-stack-gallery', 'cem-grid-gallery', 'cem-divider-gallery'].includes(fixture)
-            ? `cem-gallery-page > [part=content] ${fixture.replace(/-gallery$/, '')} [part~=root]:visible`
+        try { await page.locator(['cem-table-gallery', 'cem-app-bar-gallery', 'cem-badge-gallery', 'cem-alert-gallery', 'cem-progress-gallery', 'cem-progress-spinner-gallery', 'cem-skeleton-gallery', 'cem-toast-gallery', 'cem-stack-gallery', 'cem-grid-gallery', 'cem-divider-gallery', 'cem-text-gallery', 'cem-avatar-gallery', 'cem-icon-gallery'].includes(fixture)
+            ? `cem-gallery-page > [part=content] ${fixture.replace(/-gallery$/, '')} :is([part~=root],[part~=content]):visible`
             : 'cem-gallery-page > [part=content] :is(button,input:not([type=hidden]),select,textarea,summary):visible').first().waitFor(); }
         catch (error) {
             await writeFile(join(output, `${fixture}-startup.html`), await page.content());
@@ -127,7 +127,7 @@ try {
             }
             await document.fonts.ready;
         });
-        const fontDelivery = fixture === 'cem-icon-button-gallery' ? await page.evaluate(loadIconFonts) : null;
+        const fontDelivery = ['cem-icon-button-gallery', 'cem-icon', 'cem-icon-gallery'].includes(fixture) ? await page.evaluate(loadIconFonts) : null;
         await readyWindow(); await resize(1280); await reset();
         if (interactions && fixture === 'cem-dropdown-gallery') {
             // Opening the tested menu dismisses authored auto popovers. Establish the

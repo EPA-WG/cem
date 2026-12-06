@@ -848,8 +848,15 @@ for the current native work and the conditional diagnostic items on recurrence.
         observations, eight forced-color configurations, 15 focused grid/tooltip
         stories and declarative verification pass. Explicit columns, supplemental
         tooltips and super-compact sizing are preserved. See the layout evidence.
-      - [ ] Extend stressed activation/editing to the remaining 36 HTML pages;
-        next: text, icon and avatar property/gallery pages (six).
+      - [x] Add enlarged-text text, icon and avatar property/gallery probes.
+        All 630 native conditions, 3,255 focus checks, 13,020 content/name
+        observations, 210 font checks, eight forced-color configurations and
+        28 focused stories pass, together with declarative verification. Repair
+        icon-gallery flex section minimum sizing; preserve canonical components,
+        supplemental tooltips and super-compact sizing. See the
+        [identity evidence](../packages/cem-components/docs/enlarged-identity-evaluation.md).
+      - [ ] Extend stressed activation/editing to the remaining 30 HTML pages;
+        next: surface, media-preview and data-view property/gallery pages (six).
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

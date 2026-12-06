@@ -42,6 +42,11 @@
             gap: var(--cem-dim-large);
         }
 
+        /* Let grouped source examples shrink inside the wrapping main row. */
+        main > section {
+            min-inline-size: 0;
+        }
+
         .preview {
             padding: var(--cem-dim-large);
             border: var(--cem-stroke-boundary) solid currentColor;
