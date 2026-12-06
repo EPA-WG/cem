@@ -825,9 +825,17 @@ for the current native work and the conditional diagnostic items on recurrence.
         before the repair and now verifies full width and an 80px consumer override
         across all densities. Firefox native empty/invalid-value behavior is
         recorded separately from the spinner's deliberate normalization.
-      - [ ] Extend stressed activation/editing to the remaining 48 HTML pages;
-        next family: skeleton, recovery-status and toast property/gallery pages
-        (six), then remaining layout/media examples.
+      - [x] Add enlarged-text skeleton, recovery-status and toast property/gallery
+        probes; verify inert placeholders, polite status content and native
+        disclosure across themes and densities. All 630 native conditions,
+        1,680 focus checks, 1,890 passive-text observations, 1,050 feedback-semantics
+        observations, 23 focused stories and declarative verification pass.
+        No component repair was needed; supplemental tooltips and super-compact
+        sizing remain unchanged. See the
+        [feedback evidence](../packages/cem-components/docs/enlarged-feedback-evaluation.md).
+      - [ ] Extend stressed activation/editing to the remaining 42 HTML pages;
+        next family: stack, grid and divider property/gallery pages (six), then
+        remaining media examples.
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner', 'skeleton', 'recovery-status', 'toast'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture, nativePointer) {
@@ -76,7 +76,59 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
         checks.push({ passiveContent: states });
         return states;
     };
-    if (['progress', 'progress-spinner'].includes(name)) {
+    if (['skeleton', 'toast'].includes(name)) {
+        const roots = gallery ? demo('Fallback and projected content').locator(`cem-${name} [part=root]`) : page.locator(`main cem-${name} [part=root]`);
+        const inspect = async () => {
+            await passiveContent(roots);
+            const states = await roots.evaluateAll(nodes => nodes.map(node => ({
+                text: node.textContent.trim(), inert: node.inert, hidden: node.getAttribute('aria-hidden'),
+                role: node.getAttribute('role'), live: node.getAttribute('aria-live'),
+                width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height,
+            })));
+            for (const state of states) {
+                assert.ok(state.width > 0 && state.height > 0);
+                if (name === 'skeleton') { assert.equal(state.inert, true); assert.equal(state.hidden, 'true'); assert.equal(state.live, null); }
+                else { assert.equal(state.inert, false); assert.equal(state.role, 'status'); assert.equal(state.live, 'polite'); }
+            }
+            checks.push({ feedback: states }); return states;
+        };
+        const initial = await inspect();
+        if (gallery) assert.deepEqual(initial.map(s => s.text), ['Fallback message', 'Projected message']);
+        else {
+            const content = page.getByRole('group', { name: 'content', exact: true });
+            const fallback = content.getByRole('radio', { name: 'fallback', exact: true }), projected = content.getByRole('radio', { name: 'projected', exact: true });
+            await tabTo(fallback); await page.keyboard.press('ArrowDown'); await settle(); await focus(projected);
+            assert.equal((await inspect())[0].text, 'Authored message markup');
+            await page.keyboard.press('ArrowUp'); await settle(); await focus(fallback);
+            assert.equal((await inspect())[0].text, initial[0].text);
+            checks.push('native content controls preserve focus, feedback semantics and authored state');
+        }
+    } else if (name === 'recovery-status') {
+        const host = gallery ? demo('Projected label and accessible name').locator('cem-recovery-status') : page.locator('main cem-recovery-status');
+        const summary = host.locator('summary'), details = host.locator('details'), status = host.locator('[part=status]');
+        assert.equal(await details.evaluate(node => node.open), false);
+        assert.equal(await status.getAttribute('role'), 'status'); assert.equal(await status.getAttribute('aria-live'), 'polite');
+        assert.equal(await status.getAttribute('aria-atomic'), 'true');
+        if (gallery) assert.equal(await summary.getAttribute('aria-label'), 'Session recovery diagnostics');
+        await tabTo(summary); await page.keyboard.press('Enter'); await settle(); await focus(summary);
+        assert.equal(await details.evaluate(node => node.open), true);
+        await passiveContent(host.locator('[part=description]'));
+        if (!gallery) {
+            const states = page.getByRole('group', { name: 'state', exact: true });
+            const initial = states.getByRole('radio', { name: 'unconfigured', exact: true });
+            await tabTo(initial); await page.keyboard.press('ArrowDown'); await settle();
+            await focus(states.getByRole('radio', { name: 'observing', exact: true }));
+            assert.ok((await status.textContent()).includes('Status observed'));
+            assert.equal(await details.evaluate(node => node.open), true);
+            await page.keyboard.press('ArrowUp'); await settle(); await focus(initial);
+            assert.ok((await status.textContent()).includes('Not configured'));
+            assert.equal(await details.evaluate(node => node.open), true);
+            await tabTo(summary);
+        }
+        await page.keyboard.press('Space'); await settle(); await focus(summary);
+        assert.equal(await details.evaluate(node => node.open), false);
+        checks.push('native recovery disclosure Enter/Space, polite status and retained open state through metadata changes');
+    } else if (['progress', 'progress-spinner'].includes(name)) {
         const spinner = name === 'progress-spinner';
         const inspect = async host => {
             const state = await host.evaluate(node => {
