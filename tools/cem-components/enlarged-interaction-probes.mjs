@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { menuFixtures, verifyMenuInteractions } from './enlarged-menu-probes.mjs';
 import { familyFixtures, verifyFamilyInteractions } from './enlarged-family-probes.mjs';
 
 // Test-only observations; no synthetic DOM events or component behavior patches.
 export async function verifyEnlargedInteractions(page, fixture, nativePointer) {
+    if (menuFixtures.includes(fixture)) return verifyMenuInteractions(page, fixture);
     if (familyFixtures.includes(fixture)) return verifyFamilyInteractions(page, fixture, nativePointer);
     const checks = [];
     assert.ok(['cem-action', 'cem-icon-button', 'cem-menu-item', 'cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery'].includes(fixture));

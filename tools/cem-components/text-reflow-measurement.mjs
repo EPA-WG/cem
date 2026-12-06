@@ -3,7 +3,7 @@ export function measureTextReflow({ mode, fixture }) {
     const viewport = document.documentElement.clientWidth;
     const visible = node => node.checkVisibility({ checkVisibilityCSS: true }) && !node.closest('[inert]');
     const elements = [...document.body.querySelectorAll('*')].filter(node => node instanceof HTMLElement && visible(node));
-    const content = document.querySelector('cem-gallery-page > [part=content]');
+    const content = document.querySelector('cem-gallery-page > [part=content]') ?? document.body;
     const category = node => node.closest('pre,code,[part=source],cem-source-editor') ? 'source/code' : node.closest('[slot=demo]') || fixture === 'cem-bundle' && content.contains(node) ? 'example' : 'documentation';
     const describe = node => ({ tag: node.localName, part: node.getAttribute('part'), class: node.className,
         text: (node.getAttribute('aria-label') || node.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 100),

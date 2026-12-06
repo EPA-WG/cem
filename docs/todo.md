@@ -902,6 +902,16 @@ for the current native work and the conditional diagnostic items on recurrence.
         stories and declarative verification pass. All 105 super-compact
         conditions retain zero target floors. Supplemental tooltips are unchanged.
         See the [property-page evidence](../packages/cem-components/docs/enlarged-command-properties-evaluation.md).
+      - [ ] Add enlarged-text probes for menu property/gallery and LTR/RTL
+        navigation routes; verify native zoom, keyboard menus and search editing
+        across themes/densities, preserving tooltips and super-compact sizing.
+        Add standalone page-owned 4em clearance and wait for rendered menu owners
+        before recording baselines. 420 conditions measured: 418 pass; two
+        Firefox 400% dismissals restore focus to an offscreen trigger. Await the
+        shared return-focus scrolling decision, then rerun failing batches.
+        All 26 focused stories, the existing two-browser LTR/RTL keyboard suite
+        and declarative verification pass. See the
+        [menu evidence](../packages/cem-components/docs/enlarged-menu-evaluation.md).
       - [ ] Extend stressed activation/editing to the remaining nine HTML pages;
         next: menu property/gallery and LTR/RTL navigation pages (four), then
         source-editor/workspace property/gallery pages and the index (five).
