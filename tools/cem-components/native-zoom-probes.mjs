@@ -65,7 +65,7 @@ try {
     });
     const page = await context.newPage();
     const settle = async () => { await page.waitForTimeout(100); await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))); };
-    const nativeMetrics = () => page.evaluate(() => ({ innerWidth, outerWidth, dpr: devicePixelRatio, visualScale: visualViewport.scale,
+    const nativeMetrics = () => page.evaluate(() => ({ innerWidth, innerHeight, outerWidth, dpr: devicePixelRatio, visualScale: visualViewport.scale,
         rootFont: parseFloat(getComputedStyle(document.documentElement).fontSize), cssZoom: getComputedStyle(document.documentElement).zoom }));
     const readyWindow = async () => {
         for (let attempt = 0; ; attempt++) {
@@ -159,7 +159,12 @@ try {
                     else assert.ok(Math.abs(metrics.innerWidth - baseline.innerWidth / factor) <= 1);
                     if (interactions) {
                         let checks;
-                        try { checks = await verifyEnlargedInteractions(page, fixture); }
+                        try { checks = await verifyEnlargedInteractions(page, fixture, mode.startsWith('chromium') ? async (x, y, delta = 0) => {
+                                const metrics = await nativeMetrics(), window = JSON.parse(input('geometry'));
+                                const scale = metrics.dpr;
+                                const chromeHeight = window.height - metrics.innerHeight * scale;
+                                input('pointer', String(Math.round(x * scale)), String(Math.round(chromeHeight + y * scale)), String(Math.sign(delta) * Math.min(50, Math.ceil(Math.abs(delta) / 40))));
+                            } : undefined); }
                         catch (error) {
                             await page.waitForTimeout(500);
                             const delayed = await page.evaluate(() => ({ active: document.activeElement?.outerHTML, bounds: document.activeElement?.getBoundingClientRect().toJSON(), popovers: [...document.querySelectorAll(':popover-open')].map(n => ({ tag: n.tagName, style: n.getAttribute('style'), bounds: n.getBoundingClientRect().toJSON() })) }));

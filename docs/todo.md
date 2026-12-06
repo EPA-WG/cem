@@ -749,13 +749,19 @@ for the current native work and the conditional diagnostic items on recurrence.
         stepper and tree pilots each pass six. Supplemental tooltips and canonical
         density sizing are preserved. See the
         [navigation evidence](../packages/cem-components/docs/enlarged-navigation-evaluation.md).
-      - [ ] Resolve horizontal stepper clipping at 320px: choose local horizontal
-        scrolling (recommended) or equal-width wrapped labels; stop for user choice.
-      - [ ] Add horizontal tabs/stepper local-access checks and complete the
-        eight-page 840-condition native enlarged-text matrix after that decision.
-      - [ ] Extend stressed activation/editing to the remaining 84 HTML pages;
-        navigation/workflow is in progress (eight of these pages);
-        geometry alone does not close MW-10.
+      - [x] Implement the accepted scrollable horizontal step row and add narrow LTR/RTL, inherited sizing and forced-color regression coverage.
+        Shared local reveal preserves density tokens and supplemental tooltips;
+        all 51 focused stories and eight forced-color checks pass.
+      - [x] Add horizontal tabs/stepper local-access checks and complete the
+        eight-page 840-condition native enlarged-text matrix.
+        Chromium/Firefox page zoom pass 336 conditions each; Firefox text-only
+        resize passes 168. All 9,030 focus checks, 1,260 horizontal focus checks
+        and 98 overflowing-row wheel checks pass, including 280 super-compact
+        conditions. Build and declarative verification pass. See the
+        [final navigation evidence](../packages/cem-components/docs/enlarged-navigation-evaluation.md#scroll-row-implementation-and-final-matrix).
+      - [ ] Extend stressed activation/editing to the remaining 76 HTML pages;
+        next: accordion, expansion and dropdown property/gallery pages (six).
+        Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
 

@@ -8,6 +8,7 @@
 :scope[hidden]:where(:not([hidden="until-found" i])) { display: none; }
 :scope {
     display: block;
+    min-inline-size: 0;
 }
 
 :scope > :where([part~="root"]) {
@@ -26,6 +27,19 @@
     list-style: none;
     margin: var(--cem-stroke-none);
     padding: var(--cem-stroke-none);
+}
+
+:scope > :where([part~="root"])[data-orientation='horizontal'] > :where([part~="steps"]) {
+    --_cem-stepper-outline-space: calc(var(--cem-stroke-focus) + var(--cem-stroke-indicator-offset));
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding: var(--_cem-stepper-outline-space);
+    scroll-padding-inline: var(--_cem-stepper-outline-space);
+}
+
+:scope > :where([part~="root"])[data-orientation='horizontal'] > :where([part~="steps"]) > :where([part~="item"]) {
+    flex: 1 0 max-content;
+    max-inline-size: 100%;
 }
 
 :scope > :where([part~="root"])[data-orientation='vertical'] > :where([part~="steps"]) {
@@ -81,6 +95,7 @@
     padding-block: var(--cem-control-padding-y);
     padding-inline: var(--cem-control-padding-x);
     text-align: start;
+    overflow-wrap: anywhere;
 }
 
 :scope > :where([part~="root"]) > :where([part~="steps"]) > :where([part~="item"]) > :where([part~="header"]):enabled:where(:not([aria-disabled='true']):hover) {

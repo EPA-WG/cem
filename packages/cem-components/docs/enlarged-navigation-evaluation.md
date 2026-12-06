@@ -49,7 +49,7 @@ followed by a pending caret scroll back toward the input; completing that edit
 before the next gesture removes the artifact without runtime focus workarounds.
 All focused-control containment assertions remain strict.
 
-## Verification and limits
+## Initial verification and limits
 
 - `cem-elements:build` and `@epa-wg/cem-components:verify-declarative` pass.
 - All 50 focused browser stories pass across nav, tabs, stepper, tree and
@@ -78,7 +78,7 @@ Evidence under `dist/reports/`:
 - `enlarged-nav-final-chromium-page-2026-12-05` and
   `enlarged-nav-verified-firefox-text-2026-12-05`: stopped partial full runs.
 
-## Open layout decision
+## Resolved layout decision
 
 At 320px, horizontal stepper headers compress into columns too narrow for their
 labels and status text. In a normal-density Light sample, a 206px step row has
@@ -90,8 +90,7 @@ keyboard checks.
 Recommendation: preserve horizontal orientation and use a local horizontal
 scroll row with readable step widths and focus clearance, maintaining canonical
 density sizing. The alternative is wrapping labels within equal-width steps;
-that can produce tall headers at narrow widths. Implementation is paused for
-this choice.
+that can produce tall headers at narrow widths. The user accepted local horizontal scrolling on 2026-12-05.
 
 The horizontal tabs clipping candidates are different: their existing local
 scroll container works. A 206px list has 268px scroll width; scrolling to its
@@ -99,15 +98,70 @@ scroll container works. A 206px list has 268px scroll width; scrolling to its
 those geometric candidates and add native local-scroll access checks before
 calling this gallery fully verified.
 
-Next: resolve the stepper layout choice, verify horizontal scrolling for both
-stepper and tabs, then complete the eight-page all-theme matrix. Broader MW-10
-and MW-11 acceptance remains open, including physical AT/touch and WebKit.
+## Scroll-row implementation and final matrix
+
+Horizontal workflow rows now scroll locally. Headers use content-based flex
+bases, with a row-width cap and wrapping for unusually long labels. Their
+existing control padding, minimum target sizes, markers and connector tokens
+remain authoritative. Row padding and scroll clearance derive from the theme's
+focus stroke plus indicator offset. Both horizontal tabs and workflow rows
+contain inline overscroll while leaving vertical page scrolling available.
+
+The tabs controller's existing RTL-aware local reveal calculation is shared
+with workflow panels. It reveals focused headers and newly selected headers
+inside their own row; programmatic selection does not scroll the document.
+Native keyboard navigation still permits document scrolling when focus needs
+it. An additional component story covers narrow LTR/RTL rows in normal and
+super-compact density, inherited outline dimensions and label containment.
+
+The native probes also visit horizontal property rows and the galleries' RTL
+rows. Home/End must reveal enabled headers with local focus clearance without
+changing selection. Horizontal wheel gestures reveal both ends, including the
+disabled boundary tab, and restore access to the first header. Pointer hit tests
+verify that wheel input reaches the intended row. Chromium uses the isolated
+X server's native pointer/wheel driver with calibrated page scale and browser
+chrome offset; Firefox protocol pointer coordinates use its native page zoom
+scale. Native input remains isolated from the user's desktop.
+
+The final matrix passes all **840 conditions** on Chromium 148.0.7778.96 and
+Firefox 150.0.2:
+
+| Native mode | Conditions |
+| --- | ---: |
+| Chromium 200%/400% page zoom | 336 |
+| Firefox 200%/400% page zoom | 336 |
+| Firefox 200% text-only resize | 168 |
+
+All 9,030 focus-visibility checks and 1,260 horizontal focus checks pass.
+The 98 overflowing-row conditions also pass native wheel access to both ends.
+All 280 super-compact conditions retain zero target floors, and document reflow
+passes throughout. Each run also verifies native zoom reset and page errors.
+
+Final evidence is in
+`dist/reports/enlarged-navigation-840-{chromium-page,firefox-page,firefox-text}-2026-12-05/`.
+Forced-color observations are in
+`dist/reports/enlarged-navigation-forced-colors-2026-12-05/observations.json`.
+
+Focused verification: 51 browser stories pass across nav, tabs, stepper, tree
+and supplemental tooltips, as do the runtime build and declarative gate.
+Eight additional forced-color checks pass in Chromium and Firefox: both text
+directions, normal/super-compact density, visible solid focus outlines, local
+header containment and retained super-compact zero floors. These use the static
+gallery examples so property-page bindings cannot overwrite test attributes.
+
+The earlier static clipping detector counts text outside nested scrollports.
+Candidates remain in 42 stepper-gallery and 14 tabs-gallery conditions.
+Those raw candidates remain in the evidence; local keyboard and wheel access
+are checked separately rather than treating intentional scrolling as data loss.
+Broader MW-10/MW-11 acceptance, including physical touch/AT and WebKit, remains
+open. The next family is accordion, expansion and dropdown (six property/gallery
+pages); 76 HTML pages remain for stressed activation/editing coverage.
 
 ## Reproduction
 
 ```sh
 node tools/cem-components/native-zoom-probes.mjs \
-  dist/reports/enlarged-navigation-firefox-page firefox-page \
+  dist/reports/enlarged-navigation-840-firefox-page-2026-12-05 firefox-page \
   cem-nav,cem-nav-gallery,cem-tabs,cem-tabs-gallery,cem-stepper,cem-stepper-gallery,cem-tree,cem-tree-gallery \
   --interactions --assert-reflow
 ```

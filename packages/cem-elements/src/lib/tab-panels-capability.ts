@@ -3,6 +3,7 @@ import type {
     CemProducedElementBehaviorContext,
     SerializedPayloadNode,
 } from './cem-elements.js';
+import { revealCemInlineControl } from './inline-control-scroll.js';
 import { classifyRetainedPayloadElement, type CemRetainedPayloadContract } from './retained-payload-contract.js';
 
 export interface CemTabDetail {
@@ -100,10 +101,10 @@ export const CEM_TAB_PANELS_CAPABILITY: CemProducedElementBehavior = {
         state.refocusIndex = -1;
         if (refocus) {
             refocus.focus({ preventScroll: true });
-            revealTab(refocus);
+            revealCemInlineControl(refocus, refocus.parentElement);
         } else if (selected && state.selectedTab !== selected) {
             const focused = directTab(instance, state.focusIndex);
-            revealTab(focused && focused === instance.ownerDocument.activeElement ? focused : selected);
+            revealCemInlineControl(focused && focused === instance.ownerDocument.activeElement ? focused : selected, selected.parentElement);
         }
         state.selectedTab = selected ?? undefined;
     },
@@ -332,7 +333,7 @@ function handleFocusIn(instance: HTMLElement, state: TabsState, event: Event): v
         : null;
     const index = target ? tabIndex(instance, target) : -1;
     if (!target || index < 0) return;
-    revealTab(target);
+    revealCemInlineControl(target, target.parentElement);
     if (index === state.focusIndex) return;
     state.focusIndex = index;
     state.refocusIndex = index;
@@ -375,19 +376,6 @@ function directPanelIndex(instance: HTMLElement, activeElement: Element | null):
     return Number.isFinite(index) ? index : -1;
 }
 
-function revealTab(tab: HTMLButtonElement): void {
-    const list = tab.parentElement;
-    if (!list || list.scrollWidth <= list.clientWidth) return;
-    const bounds = list.getBoundingClientRect();
-    const button = tab.getBoundingClientRect();
-    const style = getComputedStyle(list);
-    const left = bounds.left + list.clientLeft + (parseFloat(style.scrollPaddingLeft) || 0);
-    const right = bounds.left + list.clientLeft + list.clientWidth - (parseFloat(style.scrollPaddingRight) || 0);
-    const delta = style.direction === 'rtl'
-        ? (button.right > right ? button.right - right : Math.min(0, button.left - left))
-        : (button.left < left ? button.left - left : Math.max(0, button.right - right));
-    if (Math.abs(delta) >= 1) list.scrollBy({ left: delta, behavior: 'instant' });
-}
 
 function observePanel(state: TabsState, panel: HTMLElement | undefined): void {
     if (state.observedPanel !== panel) {

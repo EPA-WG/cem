@@ -9,7 +9,7 @@ import zlib
 
 assert os.environ.get('DISPLAY', '').startswith('127.0.0.1:')
 assert '/cem-native-zoom-' in os.environ.get('XAUTHORITY', '')
-assert sys.argv[1] in ('ping', 'geometry', 'resize', 'key', 'screenshot')
+assert sys.argv[1] in ('ping', 'geometry', 'resize', 'key', 'screenshot', 'pointer')
 x = C.CDLL(ctypes.util.find_library('X11'))
 t = C.CDLL(ctypes.util.find_library('Xtst'))
 P, W, U, I = C.c_void_p, C.c_ulong, C.c_uint, C.c_int
@@ -29,6 +29,9 @@ x.XSync.argtypes = [P, I]
 x.XCloseDisplay.argtypes = [P]
 x.XGetGeometry.argtypes = [P, W, C.POINTER(W), C.POINTER(I), C.POINTER(I), C.POINTER(U), C.POINTER(U), C.POINTER(U), C.POINTER(U)]
 t.XTestFakeKeyEvent.argtypes = [P, U, I, W]
+t.XTestFakeMotionEvent.argtypes = [P, I, I, I, W]
+t.XTestFakeButtonEvent.argtypes = [P, U, I, W]
+x.XTranslateCoordinates.argtypes = [P, W, W, I, I, C.POINTER(I), C.POINTER(I), C.POINTER(W)]
 display = x.XOpenDisplay(None)
 assert display, 'Private X display is not ready'
 try:
@@ -73,6 +76,17 @@ try:
     x.XSync(display, 0)
     root, left, top, width, height, border, depth = W(), I(), I(), U(), U(), U(), U()
     x.XGetGeometry(display, window, C.byref(root), C.byref(left), C.byref(top), C.byref(width), C.byref(height), C.byref(border), C.byref(depth))
+    if sys.argv[1] == 'pointer':
+        origin_x, origin_y, child = I(), I(), W()
+        x.XTranslateCoordinates(display, window, x.XDefaultRootWindow(display), 0, 0, C.byref(origin_x), C.byref(origin_y), C.byref(child))
+        px, py, ticks = map(int, sys.argv[2:5])
+        assert 0 <= px < width.value and 0 <= py < height.value and abs(ticks) <= 50
+        t.XTestFakeMotionEvent(display, -1, origin_x.value + px, origin_y.value + py, 0)
+        for _ in range(abs(ticks)):
+            button = 7 if ticks > 0 else 6
+            t.XTestFakeButtonEvent(display, button, 1, 0)
+            t.XTestFakeButtonEvent(display, button, 0, 0)
+        x.XSync(display, 0)
     if sys.argv[1] == 'screenshot':
         class XImage(C.Structure):
             _fields_ = [('width', I), ('height', I), ('xoffset', I), ('format', I),

@@ -110,6 +110,15 @@ its own header height, so status text, wrapped labels, text zoom and a zero
 super-compact coupling minimum preserve connector alignment. Vertical connectors
 continue between adjacent items at the marker's inline position.
 
+Horizontal headers stay in one locally scrollable row. Their flex basis follows
+content instead of compressing labels into equal-width tracks; unusually long
+labels wrap within a header capped to the row width. Focus stroke and indicator
+offset tokens provide row padding and scroll clearance. Roving focus and newly
+selected headers are revealed locally in both text directions; silent
+programmatic selection does not scroll the document. Inline overscroll stays
+within the row while vertical page scrolling remains available. Super-compact
+control minima and padding remain theme-owned.
+
 ## Forced-colors boundary
 
 Default/header text and remaining connectors resolve to `CanvasText`/`GrayText`;
@@ -123,8 +132,8 @@ semantic cue. Geometry, selection, events, and host state remain unchanged.
 
 ## Focused fixture and assertion matrix
 
-`tests/stepper/contract.html`, its browser spec, and the dedicated forced-colors
-gate form the executable contract:
+The colocated `cem-stepper.stories.ts` plays and the native enlarged-navigation
+probes provide executable evidence for this contract:
 
 | Concern | Required evidence |
 | --- | --- |
@@ -134,6 +143,7 @@ gate form the executable contract:
 | Workflow | nonlinear selection, linear forward gate, completed/optional/invalid rules, editable return, application-owned facts |
 | State/stability | current/completed/invalid/disabled/focus/hover coexistence, persistent panel content, stable transient geometry and state |
 | Super-compact geometry | zero coupling keeps short headers content-sized and connectors centered on markers with wrapped labels/status, text zoom and larger inherited targets |
+| Local overflow | narrow LTR/RTL rows, readable label/status text, keyboard and native wheel access, inherited focus clearance |
 | Programmatic | silent reflected `selectedIndex`, clamping, live payload/state updates, no inferred validation |
 | Forced colors | system current/hover/active/focus/status/disabled paint, progress connector distinction, no animation/z-index dependence |
 

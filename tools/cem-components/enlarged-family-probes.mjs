@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
-export async function verifyFamilyInteractions(page, fixture) {
+export async function verifyFamilyInteractions(page, fixture, nativePointer) {
     const gallery = fixture.endsWith('-gallery'), name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
     const checks = [];
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
@@ -190,6 +190,51 @@ export async function verifyFamilyInteractions(page, fixture) {
         await page.keyboard.press('Control+a'); await page.keyboard.insertText(original);
         await settle(); await outOfPanel();
         checks.push('orientation arrows/Home/End browse without selecting, Enter/Space activation, retained panel edits and restore');
+        const horizontal = gallery ? demo('Direction and hidden').locator(`cem-${name}:not([hidden])`) : host;
+        const row = horizontal.locator(tabs ? '[part=list]' : '[part=steps]');
+        const rowHeaders = row.locator('button');
+        const enabled = row.locator('button:not(:disabled)');
+        const currentBefore = await horizontal.getAttribute('selected-index');
+        const entry = row.locator('button[tabindex="0"]');
+        await entry.focus(); await settle();
+        const local = async control => {
+            await focus(control);
+            const bounds = await control.evaluate(node => {
+                const row = node.closest('[part=list], [part=steps]'), css = getComputedStyle(row);
+                const port = row.getBoundingClientRect(), box = node.getBoundingClientRect();
+                return { port: port.toJSON(), box: box.toJSON(), clearance: [parseFloat(css.scrollPaddingLeft) || 0, parseFloat(css.scrollPaddingRight) || 0] };
+            });
+            assert.ok(bounds.box.left >= bounds.port.left + bounds.clearance[0] - 1 && bounds.box.right <= bounds.port.right - bounds.clearance[1] + 1, `header outside local scrollport: ${JSON.stringify(bounds)}`);
+            checks.push({ horizontalFocus: bounds });
+        };
+        await page.keyboard.press('Home'); await local(enabled.first());
+        await page.keyboard.press('End'); await local(enabled.last());
+        const extent = await row.evaluate(node => ({ width: node.clientWidth, scrollWidth: node.scrollWidth, rtl: getComputedStyle(node).direction === 'rtl', overscroll: getComputedStyle(node).overscrollBehaviorInline }));
+        if (extent.scrollWidth > extent.width + 1) {
+            const box = await row.evaluate(node => node.getBoundingClientRect().toJSON());
+            // Firefox's protocol pointer coordinates follow device pixels under native page zoom.
+            const pointerScale = page.context().browser().browserType().name() === 'firefox' ? await page.evaluate(() => devicePixelRatio) : 1;
+            for (const end of [true, false]) {
+                if (nativePointer) await nativePointer(box.x + box.width / 2, box.y + box.height / 2);
+                else await page.mouse.move((box.x + box.width / 2) * pointerScale, (box.y + box.height / 2) * pointerScale);
+                await settle();
+                assert.ok(await row.evaluate(node => node.matches(':hover')), 'wheel pointer must hit the tested scrollport');
+                const delta = (end !== extent.rtl ? 1 : -1) * extent.scrollWidth * 2;
+                if (nativePointer) await nativePointer(box.x + box.width / 2, box.y + box.height / 2, delta);
+                else await page.mouse.wheel(delta, 0);
+                await page.waitForTimeout(300); await settle();
+                const hovered = await row.evaluate(node => ({hovered:node.matches(':hover'),target:document.querySelector(':hover > :hover > :hover')?.localName}));
+                const visible = await rowHeaders.nth(end ? await rowHeaders.count() - 1 : 0).evaluate(node => {
+                    const port = node.closest('[part=list], [part=steps]').getBoundingClientRect(), box = node.getBoundingClientRect();
+                    return { visible: box.left >= port.left - 1 && box.right <= port.right + 1, box: box.toJSON(), port: port.toJSON(), scrollLeft: node.closest('[part=list], [part=steps]').scrollLeft };
+                });
+                assert.ok(visible.visible, `native horizontal wheel must reveal boundary header: ${JSON.stringify({end, extent, hovered, ...visible})}`);
+            }
+            checks.push({ horizontalWheel: extent });
+        }
+        await page.keyboard.press('Home'); await local(enabled.first());
+        assert.equal(await horizontal.getAttribute('selected-index'), currentBefore);
+
     } else if (name === 'tree') {
         const host = gallery ? demo('Direction and hidden').locator('cem-tree:not([hidden])') : page.locator('main cem-tree');
         const item = name => host.getByRole('treeitem', { name, exact: true });

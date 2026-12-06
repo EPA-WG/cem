@@ -178,6 +178,8 @@ For every component that emits `id`/`for`/`aria-*` references at runtime:
   linear/editable destination, but every activation path remains suppressed.
   Host-disabled owners expose no tab stop; authored panel controls participate
   in normal document order only while their selected panel is visible.
+  Horizontal headers scroll locally without compressing label/status text;
+  focused and newly selected headers are revealed with theme-derived clearance.
 - `cem-tree` keeps one visible enabled treeitem in the roving tab order. Focus
   movement skips disabled subtrees and collapsed descendants, never selects or
   activates, and recovers to the nearest visible ancestor when programmatic

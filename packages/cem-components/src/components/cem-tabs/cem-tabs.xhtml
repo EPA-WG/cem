@@ -70,6 +70,7 @@
 :scope > :where([part~="list"])[aria-orientation='horizontal'] {
     --cem-tabs-outline-space: calc(var(--cem-stroke-focus) + var(--cem-stroke-indicator-offset));
     overflow-x: auto;
+    overscroll-behavior-inline: contain;
     padding: var(--cem-tabs-outline-space);
     scroll-padding-inline: var(--cem-tabs-outline-space);
 }

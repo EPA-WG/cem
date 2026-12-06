@@ -3,6 +3,7 @@ import type {
     CemProducedElementBehaviorContext,
     SerializedPayloadNode,
 } from './cem-elements.js';
+import { revealCemInlineControl } from './inline-control-scroll.js';
 import { classifyRetainedPayloadElement, type CemRetainedPayloadContract } from './retained-payload-contract.js';
 
 export interface CemStepDetail {
@@ -45,6 +46,7 @@ interface StepperState {
     ownerId: string;
     focusIndex: number;
     refocusIndex: number;
+    selectedHeader?: HTMLButtonElement;
     onClickCapture?: EventListener;
     onKeyDown?: EventListener;
 }
@@ -92,16 +94,23 @@ export const CEM_WORKFLOW_PANELS_CAPABILITY: CemProducedElementBehavior = {
     },
     rendered(instance) {
         const state = stateFor(instance);
-        if (state.refocusIndex < 0) return;
-        const index = state.refocusIndex;
+        const selected = directHeader(instance, selectedIndex(instance, state));
+        const refocus = directHeader(instance, state.refocusIndex);
         state.refocusIndex = -1;
-        directHeader(instance, index)?.focus();
+        if (refocus) {
+            refocus.focus();
+            revealCemInlineControl(refocus, refocus.parentElement?.parentElement ?? null);
+        } else if (selected && state.selectedHeader !== selected) {
+            revealCemInlineControl(selected, selected.parentElement?.parentElement ?? null);
+        }
+        state.selectedHeader = selected ?? undefined;
     },
     disconnected(instance) {
         const state = stateFor(instance);
         if (!state.connected) return;
         state.connected = false;
         state.refocusIndex = -1;
+        state.selectedHeader = undefined;
         if (state.onClickCapture) instance.removeEventListener('click', state.onClickCapture, true);
         if (state.onKeyDown) instance.removeEventListener('keydown', state.onKeyDown);
     },

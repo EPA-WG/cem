@@ -509,3 +509,38 @@ export const ScrollableKeyboardFocus = meta.story({
         expect(items()[0].getAttribute('aria-current')).toBe('step');
     },
 });
+
+export const HorizontalScrollAccess = meta.story({
+    parameters: { docs: { description: { story: 'Browser-runner-only: narrow horizontal workflow, native focus scrolling in both directions and inherited outline clearance.' } } },
+    render: () => '<section style="width:220px;--cem-stroke-focus:3px;--cem-stroke-indicator-offset:2px"><cem-stepper label="Narrow workflow"><cem-step value="draft" label="Draft" completed editable><p>Draft</p></cem-step><cem-step value="review" label="Review" optional><p>Review</p></cem-step><cem-step value="publish" label="Publish" invalid><p>Publish</p></cem-step></cem-stepper></section>',
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent } = await import('vitest/browser');
+        const host = requiredElement<HTMLElement>(canvasElement, 'cem-stepper'); await whenCemRendered(host);
+        const boundary = host.parentElement!;
+        const list = requiredElement<HTMLElement>(host, '[part=steps]');
+        const headers = () => [...host.querySelectorAll<HTMLButtonElement>('[part=header]')];
+        const contained = (index: number) => {
+            const box = headers()[index].getBoundingClientRect(), port = list.getBoundingClientRect();
+            expect(document.activeElement).toBe(headers()[index]);
+            expect(box.left).toBeGreaterThanOrEqual(port.left + 4);
+            expect(box.right).toBeLessThanOrEqual(port.right - 4);
+            for (const label of headers()[index].querySelectorAll('[part=label], [part=status]')) {
+                const range = document.createRange(); range.selectNodeContents(label);
+                const text = range.getBoundingClientRect();
+                expect(text.left).toBeGreaterThanOrEqual(box.left);
+                expect(text.right).toBeLessThanOrEqual(box.right);
+            }
+        };
+        for (const density of ['normal', 'super-compact']) for (const dir of ['ltr', 'rtl']) {
+            boundary.dataset.cemDensity = density; boundary.dir = dir; await nextRenderFrame();
+            expect(getComputedStyle(list).overflowX).toBe('auto');
+            expect(getComputedStyle(list).scrollPaddingInlineStart).toBe('5px');
+            expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
+            if (density === 'super-compact') expect(getComputedStyle(headers()[0]).minBlockSize).toBe('0px');
+            headers()[0].focus(); await userEvent.keyboard('{End}'); await whenCemRendered(host); await nextRenderFrame(); contained(2);
+            await userEvent.keyboard('{Home}'); await whenCemRendered(host); await nextRenderFrame(); contained(0);
+            expect(headers()[0].getAttribute('aria-current')).toBe('step');
+        }
+    },
+});
