@@ -794,8 +794,18 @@ for the current native work and the conditional diagnostic items on recurrence.
         were corrected in the probes; no component behavior or sizing changed.
         All 210 super-compact conditions retain zero floors. See the
         [table evidence](../packages/cem-components/docs/enlarged-table-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining 64 HTML pages;
-        next family: chip, app-bar and sheet property/gallery pages (six).
+      - [x] Add enlarged-text chip, app-bar and sheet property/gallery probes;
+        verify toggle activation, projected actions and retained sheet editing
+        across themes and densities. All 630 native conditions, 2,520 focus
+        observations, 210 app-bar layout checks, 23 focused stories and
+        declarative verification pass. The chip gallery's final-control Tab
+        round trip now starts backward to stay within page content. No component
+        repair was needed; supplemental tooltips and super-compact sizing remain
+        unchanged. See the
+        [chip/layout evidence](../packages/cem-components/docs/enlarged-chip-layout-evaluation.md).
+      - [ ] Extend stressed activation/editing to the remaining 58 HTML pages;
+        next family: card, badge and alert property/gallery pages (six), then
+        progress and progress-spinner feedback controls.
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture, nativePointer) {
@@ -57,7 +57,86 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
         await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await page.keyboard.press('Tab'); await settle();
         assert.equal(await control.inputValue(), original); checks.push('keyboard edit, blur persistence, reverse Tab, restore');
     };
-    if (name === 'table') {
+    if (name === 'chip') {
+        const host = gallery ? demo('Direction and hidden').locator('cem-chip:not([hidden])') : page.locator('main cem-chip');
+        const button = host.getByRole('button'), initial = await button.getAttribute('aria-pressed');
+        if (gallery) {
+            // This is the gallery's final control: move backward first so the
+            // round trip stays in page content rather than browser chrome.
+            await button.focus(); await settle(); await page.keyboard.press('Shift+Tab'); await settle();
+            assert.equal(await button.evaluate(node => document.activeElement === node), false);
+            await page.keyboard.press('Tab'); await focus(button);
+        } else await tabTo(button);
+        await page.keyboard.press('Enter'); await settle(); await focus(button);
+        assert.equal(await button.getAttribute('aria-pressed'), initial === 'true' ? 'false' : 'true');
+        await page.keyboard.press('Space'); await settle(); await focus(button);
+        assert.equal(await button.getAttribute('aria-pressed'), initial);
+        checks.push('chip Enter/Space toggle, aria-pressed and restoration');
+    } else if (name === 'app-bar') {
+        if (!gallery) {
+            const choices = page.getByRole('group', { name: 'content', exact: true });
+            const fallback = choices.getByRole('radio', { name: 'fallback', exact: true });
+            await tabTo(fallback); await page.keyboard.press('ArrowDown'); await settle();
+            await focus(choices.getByRole('radio', { name: 'projected', exact: true }));
+            const action = page.locator('main cem-app-bar').getByRole('button', { name: 'Account', exact: true });
+            const layout = await page.locator('main cem-app-bar [part=root]').evaluate(root => {
+                const title = root.querySelector('[part=title]'), action = root.querySelector('[part=actions]');
+                const t = title.getBoundingClientRect(), a = action.getBoundingClientRect();
+                const range = document.createRange(); range.selectNodeContents(title);
+                const boxes = [...range.getClientRects()].filter(r => r.width && r.height);
+                return { width: root.clientWidth, scroll: root.scrollWidth,
+                    titleWidth: t.width, titleScroll: title.scrollWidth,
+                    titleContained: boxes.every(r => r.left >= t.left - 1 && r.right <= t.right + 1),
+                    overlap: boxes.some(r => r.right > a.left + 1 && r.left < a.right - 1 && r.bottom > a.top + 1 && r.top < a.bottom - 1) };
+            });
+            checks.push({ appBarLayout: layout });
+            assert.ok(layout.titleContained && !layout.overlap && layout.scroll <= layout.width + 1, `projected app-bar layout: ${JSON.stringify(layout)}`);
+            await tabTo(action); await page.keyboard.press('Enter'); await settle(); await focus(action);
+            await page.keyboard.press('Space'); await settle(); await focus(action);
+            await choices.getByRole('radio', { name: 'projected', exact: true }).focus();
+            await page.keyboard.press('ArrowUp'); await settle(); await focus(fallback);
+            assert.equal(await action.count(), 0);
+            checks.push('projected app-bar action keyboard access, activation and fallback restoration');
+        } else {
+            const host = demo('Compact application heading').locator('cem-app-bar');
+            const state = await host.evaluate(node => {
+                const root = node.querySelector('[part=root]'), title = node.querySelector('[slot=title]');
+                const r = root.getBoundingClientRect(), t = title.getBoundingClientRect();
+                return { text: title.textContent, heading: title.localName, passive: !node.querySelector('button,input,[tabindex]'),
+                    contained: t.left >= r.left - 1 && t.right <= r.right + 1 && t.top >= r.top - 1 && t.bottom <= r.bottom + 1,
+                    width: root.clientWidth, scroll: root.scrollWidth };
+            });
+            assert.equal(state.heading, 'h1'); assert.ok(state.text.includes('content/article.md'));
+            assert.ok(state.passive && state.contained && state.scroll <= state.width + 1);
+            checks.push({ appBarHeading: state });
+        }
+    } else if (name === 'sheet') {
+        const scope = gallery ? demo('Application-controlled visibility') : page.locator('main cem-element.properties');
+        const host = scope.locator('cem-sheet'), field = host.locator('input');
+        if (gallery) {
+            const closed = scope.getByRole('radio', { name: 'Closed', exact: true }), open = scope.getByRole('radio', { name: 'Open', exact: true });
+            assert.equal(await field.isVisible(), false);
+            await tabTo(closed); await page.keyboard.press('ArrowDown'); await settle(); await focus(open);
+            assert.equal(await field.isVisible(), true);
+            const original = await field.inputValue();
+            await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.type('Retained enlarged draft');
+            await open.focus(); await page.keyboard.press('ArrowUp'); await settle(); await focus(closed);
+            assert.equal(await field.isVisible(), false);
+            await page.keyboard.press('ArrowDown'); await settle(); await focus(open);
+            assert.equal(await field.inputValue(), 'Retained enlarged draft');
+            await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await page.keyboard.press('Tab'); await settle();
+            await open.focus(); await page.keyboard.press('ArrowUp'); await settle(); await focus(closed);
+            assert.equal(await field.isVisible(), false);
+            checks.push('sheet native visibility controls retain focus and edited content; restore closed state');
+        } else {
+            const original = await field.inputValue(); await edit(field);
+            await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.type('Reset draft');
+            const reset = host.getByRole('button', { name: 'Reset', exact: true });
+            await tabTo(reset); await page.keyboard.press('Enter'); await settle(); await focus(reset);
+            assert.equal(await field.inputValue(), original);
+            checks.push('persistent sheet native editing and form reset');
+        }
+    } else if (name === 'table') {
         const host = gallery ? demo('Native asset table in RTL').locator('cem-table') : page.locator('main cem-table');
         const state = await host.evaluate(node => ({ native: node.hasAttribute('native'),
             caption: node.querySelector('caption')?.textContent,
