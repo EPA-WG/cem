@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { measureIconFonts } from './icon-font-probes.mjs';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner', 'skeleton', 'recovery-status', 'toast', 'stack', 'grid', 'divider', 'text', 'icon', 'avatar'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner', 'skeleton', 'recovery-status', 'toast', 'stack', 'grid', 'divider', 'text', 'icon', 'avatar', 'surface', 'media-preview', 'data-view'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture, nativePointer) {
@@ -77,7 +77,129 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
         checks.push({ passiveContent: states });
         return states;
     };
-    if (['text', 'icon', 'avatar'].includes(name)) {
+    if (['surface', 'media-preview', 'data-view'].includes(name)) {
+        const hosts = gallery ? page.locator(`cem-demo-element [slot=demo] cem-${name}:visible`) : page.locator(`main cem-${name}`);
+        const inspect = async () => {
+            const states = await hosts.evaluateAll(nodes => nodes.map(host => {
+                const root = host.querySelector('[part=root]'), r = root.getBoundingClientRect();
+                const scroll = root.querySelector('[part=scroll], [part=text]');
+                return { label: root.getAttribute('aria-label'), expectedLabel: host.getAttribute('aria-label') ?? host.getAttribute('label') ?? (host.localName === 'cem-media-preview' ? 'Media preview' : host.localName === 'cem-data-view' ? 'Data' : null),
+                    tag: root.localName, role: root.getAttribute('role'), state: root.getAttribute('data-state'), busy: root.getAttribute('aria-busy'),
+                    expectedState: host.hasAttribute('busy') ? 'loading' : host.hasAttribute('empty') ? 'empty' : null,
+                    mode: host.getAttribute('mode') || 'media', text: root.textContent.trim(),
+                    contained: r.left >= -1 && r.right <= innerWidth + 1 && root.scrollWidth <= root.clientWidth + 1,
+                    width: r.width, height: r.height, scrollRole: scroll?.getAttribute('role'), scrollLabel: scroll?.getAttribute('aria-label'),
+                    scrollTabindex: scroll?.getAttribute('tabindex'), scrollWidth: scroll?.scrollWidth, scrollClient: scroll?.clientWidth,
+                    frames: [...root.querySelectorAll('iframe')].map(f => ({title: f.title, sandbox: f.getAttribute('sandbox'),
+                        width: f.getBoundingClientRect().width, contained: f.getBoundingClientRect().right <= r.right + 1})) };
+            }));
+            assert.ok(states.length);
+            for (const state of states) {
+                assert.ok(state.contained && state.width > 0 && state.height > 0, `preview layout: ${JSON.stringify(state)}`);
+                assert.equal(state.label, state.expectedLabel);
+                if (name === 'surface') {
+                    assert.equal(state.tag, 'section'); assert.equal(state.state, state.expectedState);
+                    assert.equal(state.busy, state.expectedState === 'loading' ? 'true' : null);
+                } else if (name === 'data-view') {
+                    assert.equal(state.role, 'group');
+                    if (state.scrollRole) { assert.equal(state.scrollRole, 'region'); assert.equal(state.scrollTabindex, '0'); }
+                } else {
+                    assert.equal(state.tag, 'figure');
+                    if (state.mode === 'text') { assert.equal(state.scrollRole, 'region'); assert.equal(state.scrollTabindex, '0'); }
+                    for (const frame of state.frames) { assert.ok(frame.contained && frame.width > 0); assert.equal(frame.title, state.label);
+                        assert.equal(frame.sandbox, state.mode === 'document' ? '' : 'allow-same-origin'); }
+                }
+            }
+            checks.push({ previewContent: states });
+        };
+        const scrollAccess = async region => {
+            await region.focus(); await settle(); await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab'); await settle();
+            const state = await region.evaluate(node => { const r = node.getBoundingClientRect(); return {
+                active: document.activeElement === node, focusVisible: node.matches(':focus-visible'),
+                visible: r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight,
+                label: node.getAttribute('aria-label'), scrollWidth: node.scrollWidth, clientWidth: node.clientWidth }; });
+            assert.ok(state.active && state.focusVisible && state.visible && state.label, `scroll-region focus: ${JSON.stringify(state)}`);
+            await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowLeft');
+            await region.evaluate(node => { node.scrollLeft = 0; node.scrollTop = 0; });
+            checks.push({ previewScroll: state });
+        };
+        await inspect();
+        if (name === 'surface') {
+            if (gallery) {
+                await edit(demo('Presence and state precedence').getByRole('textbox', { name: 'Filter', exact: true }).first());
+                await edit(demo('Direction and hidden').getByRole('textbox', { name: 'Filter', exact: true }));
+            } else {
+                const field = hosts.getByRole('textbox', { name: 'Filter', exact: true }), original = await field.inputValue();
+                await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.type('Enlarged filter'); await page.keyboard.press('Tab'); await settle();
+                for (const property of ['empty', 'busy']) {
+                    const group = page.getByRole('group', { name: property, exact: true });
+                    await tabTo(group.getByRole('radio', { name: 'absent', exact: true })); await page.keyboard.press('ArrowDown'); await settle();
+                    await focus(group.getByRole('radio', { name: 'present', exact: true })); assert.ok(await hosts.getAttribute(property) !== null);
+                    assert.equal(await field.inputValue(), 'Enlarged filter'); await inspect();
+                }
+                for (const property of ['busy', 'empty']) {
+                    const group = page.getByRole('group', { name: property, exact: true });
+                    await tabTo(group.getByRole('radio', { name: 'present', exact: true })); await page.keyboard.press('ArrowUp'); await settle();
+                    await focus(group.getByRole('radio', { name: 'absent', exact: true })); assert.equal(await hosts.getAttribute(property), null); await inspect();
+                }
+                await tabTo(field); assert.equal(await field.inputValue(), 'Enlarged filter');
+                await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await page.keyboard.press('Tab'); await settle();
+                assert.equal(await field.inputValue(), original);
+            }
+        } else if (name === 'media-preview') {
+            if (gallery) {
+                await scrollAccess(demo('Literal text and truncation').locator('[part=text]').first());
+                const literal = demo('Literal text and truncation').locator('cem-media-preview[mode=text]').first();
+                assert.equal(await literal.locator('[part=text]').textContent(), await literal.getAttribute('value'));
+                const truncated = demo('Literal text and truncation').locator('cem-media-preview[truncated]');
+                assert.equal(await truncated.locator('[part=text]').getAttribute('aria-label'), 'Long result (truncated)');
+                const live = demo('Live CEM view').locator('iframe');
+                await live.scrollIntoViewIfNeeded();
+                const button = live.contentFrame().getByRole('button', { name: 'Try it', exact: true });
+                await button.focus(); await page.keyboard.press('Tab');
+                // Firefox visits the frame document before its last control on reverse Tab.
+                for (let step = 0; step < 2; step++) {
+                    await page.keyboard.press('Shift+Tab'); await settle();
+                    if (await button.evaluate(node => document.activeElement === node)) break;
+                }
+                const outer = await live.boundingBox(), viewport = await page.evaluate(() => [innerWidth, innerHeight]);
+                assert.ok(outer && outer.x >= -1 && outer.y >= -1 && outer.x + outer.width <= viewport[0] + 1 && outer.y + outer.height <= viewport[1] + 1);
+                const frameFocus = await button.evaluate(node => { const r = node.getBoundingClientRect(); return {
+                    active: document.activeElement === node, visible: node.matches(':focus-visible'),
+                    contained: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }; });
+                assert.ok(frameFocus.active && frameFocus.visible && frameFocus.contained, `live preview focus: ${JSON.stringify(frameFocus)}`);
+                await page.keyboard.press('Space');
+                await live.contentFrame().getByText('Hello from light DOM', { exact: true }).waitFor();
+                checks.push({ livePreviewFocus: frameFocus });
+            } else {
+                const mode = page.getByRole('radiogroup', { name: 'mode', exact: true });
+                await tabTo(mode.getByRole('radio', { name: 'media', exact: true })); await page.keyboard.press('ArrowDown'); await settle();
+                await focus(mode.getByRole('radio', { name: 'text', exact: true })); assert.equal(await hosts.getAttribute('mode'), 'text'); await inspect();
+                await edit(page.getByRole('textbox', { name: 'value', exact: true }), true);
+                assert.equal(await hosts.locator('[part=text]').textContent(), await hosts.getAttribute('value'));
+                await scrollAccess(hosts.locator('[part=text]'));
+                await tabTo(mode.getByRole('radio', { name: 'text', exact: true })); await page.keyboard.press('ArrowDown'); await settle();
+                await focus(mode.getByRole('radio', { name: 'document', exact: true })); await inspect();
+                await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp'); await settle();
+                await focus(mode.getByRole('radio', { name: 'media', exact: true })); assert.equal(await hosts.getAttribute('mode'), 'media');
+            }
+        } else if (gallery) {
+            await scrollAccess(demo('Typed JSON values').locator('[part=scroll]'));
+            await scrollAccess(demo('Quoted CSV').locator('[part=scroll]'));
+            assert.equal(await demo('Malformed and unsupported input').getByRole('alert').count(), 2);
+            assert.ok((await demo('Bounded nested structure').innerText()).includes('Depth limit: 4'));
+        } else {
+            const field = page.getByRole('textbox', { name: 'Source value', exact: true }), original = await field.inputValue();
+            const setSource = async value => { await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.insertText(value); await page.keyboard.press('Tab'); await settle(); };
+            await setSource('[{"name":"Enlarged draft","score":7}]');
+            assert.equal((await hosts.locator('tbody').innerText()).includes('Enlarged draft'), true); await inspect();
+            await scrollAccess(hosts.locator('[part=scroll]'));
+            await setSource('['); assert.equal(await hosts.getByRole('alert').count(), 1); await inspect();
+            await setSource(original); assert.equal(await hosts.getByRole('alert').count(), 0);
+            assert.equal(await hosts.locator('tbody tr').count(), 2);
+        }
+        await inspect(); checks.push('native preview editing/access and authored-state restoration');
+    } else if (['text', 'icon', 'avatar'].includes(name)) {
         const hosts = gallery ? page.locator(`cem-demo-element [slot=demo] cem-${name}:visible`)
             : name === 'icon' ? page.getByRole('region', { name: 'Icon preview', exact: true }).locator('cem-icon') : page.locator(`main cem-${name}`);
         const inspect = async () => {

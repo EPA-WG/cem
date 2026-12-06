@@ -855,8 +855,17 @@ for the current native work and the conditional diagnostic items on recurrence.
         icon-gallery flex section minimum sizing; preserve canonical components,
         supplemental tooltips and super-compact sizing. See the
         [identity evidence](../packages/cem-components/docs/enlarged-identity-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining 30 HTML pages;
-        next: surface, media-preview and data-view property/gallery pages (six).
+      - [x] Add enlarged-text surface, media-preview and data-view probes.
+        All 630 accepted native conditions, 2,520 control focus checks, 15,750
+        preview/state observations, 525 scroll-region checks, 105 live-frame
+        button checks, 31 focused stories and declarative verification pass.
+        Correct the probe for Firefox's native frame-document reverse-Tab stop;
+        final gallery reruns replace the earlier probe failures. No component
+        repair is needed; supplemental tooltips and super-compact sizing remain
+        unchanged. See the
+        [preview evidence](../packages/cem-components/docs/enlarged-preview-evaluation.md).
+      - [ ] Extend stressed activation/editing to the remaining 24 HTML pages;
+        next: tab, step and tree-item property/gallery pages (six).
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
