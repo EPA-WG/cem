@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture, nativePointer) {
@@ -57,7 +57,77 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
         await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await page.keyboard.press('Tab'); await settle();
         assert.equal(await control.inputValue(), original); checks.push('keyboard edit, blur persistence, reverse Tab, restore');
     };
-    if (name === 'chip') {
+    const passiveContent = async roots => {
+        const states = await roots.evaluateAll(nodes => nodes.map(node => {
+            const r = node.getBoundingClientRect();
+            const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), boxes = [];
+            while (walker.nextNode()) {
+                if (!walker.currentNode.textContent.trim()) continue;
+                const range = document.createRange(); range.selectNodeContents(walker.currentNode);
+                boxes.push(...range.getClientRects());
+            }
+            return { text: node.textContent.trim(), role: node.getAttribute('role'), tone: node.getAttribute('data-tone'),
+                passive: !node.querySelector('button,input,select,textarea,a[href],[tabindex]') && !node.hasAttribute('tabindex'),
+                contained: boxes.every(b => b.left >= r.left - 1 && b.right <= r.right + 1 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1),
+                width: node.clientWidth, scroll: node.scrollWidth };
+        }));
+        assert.ok(states.length);
+        assert.ok(states.every(s => s.passive && s.contained && s.scroll <= s.width + 1), `passive content: ${JSON.stringify(states)}`);
+        checks.push({ passiveContent: states });
+        return states;
+    };
+    if (name === 'card') {
+        const host = gallery ? demo('Direction and hidden').locator('cem-card:not([hidden])') : page.locator('main cem-card');
+        const field = host.getByRole('textbox', { name: 'Note', exact: true });
+        await edit(field);
+        const state = await field.evaluate(node => {
+            const r = node.getBoundingClientRect(), root = node.closest('cem-card').querySelector('[part=root]').getBoundingClientRect();
+            return { bounds: r.toJSON(), root: root.toJSON(), contained: r.left >= root.left - 1 && r.right <= root.right + 1 && r.top >= root.top - 1 && r.bottom <= root.bottom + 1 };
+        });
+        assert.ok(state.contained, `card editor containment: ${JSON.stringify(state)}`); checks.push({ cardEditor: state });
+        if (!gallery) {
+            const original = await field.inputValue(); await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.type('Retained card draft');
+            const group = page.getByRole('group', { name: 'busy', exact: true });
+            const absent = group.getByRole('radio', { name: 'absent', exact: true }), present = group.getByRole('radio', { name: 'present', exact: true });
+            await tabTo(absent); await page.keyboard.press('ArrowDown'); await settle(); await focus(present);
+            assert.equal(await host.locator('[part=root]').getAttribute('aria-busy'), 'true');
+            assert.equal(await field.inputValue(), 'Retained card draft');
+            await page.keyboard.press('ArrowUp'); await settle(); await focus(absent);
+            assert.equal(await host.locator('[part=root]').getAttribute('aria-busy'), null);
+            assert.equal(await field.inputValue(), 'Retained card draft');
+            await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await page.keyboard.press('Tab'); await settle();
+            assert.equal(await field.inputValue(), original);
+            checks.push('card retained native edits through busy state and restore');
+        }
+    } else if (['badge', 'alert'].includes(name)) {
+        if (gallery) {
+            const roots = demo(name === 'badge' ? 'Supported tones' : 'Severity and explicit urgency').locator(`cem-${name} [part=root]`);
+            const states = await passiveContent(roots);
+            const tones = ['info', 'success', 'warning', 'danger', 'info'];
+            assert.deepEqual(states.map(s => s.tone), name === 'badge' ? tones : tones.flatMap(t => [t, t]));
+            if (name === 'alert') assert.deepEqual(states.map(s => s.role), tones.flatMap(() => ['status', 'alert']));
+        } else {
+            const host = page.locator(`main cem-${name}`), root = host.locator('[part=root]');
+            await passiveContent(root);
+            const content = page.getByRole('group', { name: 'content', exact: true });
+            const fallback = content.getByRole('radio', { name: 'fallback', exact: true }), projected = content.getByRole('radio', { name: 'projected', exact: true });
+            await tabTo(fallback); await page.keyboard.press('ArrowDown'); await settle(); await focus(projected);
+            assert.equal((await root.textContent()).trim(), name === 'badge' ? 'Projected content' : 'Authored message markup');
+            await passiveContent(root);
+            await page.keyboard.press('ArrowUp'); await settle(); await focus(fallback);
+            const tone = page.getByRole('group', { name: 'tone', exact: true }), info = tone.getByRole('radio', { name: 'info', exact: true });
+            await tabTo(info); await page.keyboard.press('ArrowDown'); await settle();
+            await focus(tone.getByRole('radio', { name: 'success', exact: true })); assert.equal(await root.getAttribute('data-tone'), 'success');
+            await page.keyboard.press('ArrowUp'); await settle(); await focus(info); assert.equal(await root.getAttribute('data-tone'), 'info');
+            if (name === 'alert') {
+                const role = page.getByRole('group', { name: 'role', exact: true }), status = role.getByRole('radio', { name: 'status', exact: true });
+                await tabTo(status); await page.keyboard.press('ArrowDown'); await settle(); await focus(role.getByRole('radio', { name: 'alert', exact: true }));
+                assert.equal(await root.getAttribute('role'), 'alert');
+                await page.keyboard.press('ArrowUp'); await settle(); await focus(status); assert.equal(await root.getAttribute('role'), 'status');
+            }
+            await passiveContent(root); checks.push('native content/tone controls and explicit alert urgency; restore authored state');
+        }
+    } else if (name === 'chip') {
         const host = gallery ? demo('Direction and hidden').locator('cem-chip:not([hidden])') : page.locator('main cem-chip');
         const button = host.getByRole('button'), initial = await button.getAttribute('aria-pressed');
         if (gallery) {

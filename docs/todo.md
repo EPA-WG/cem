@@ -803,9 +803,17 @@ for the current native work and the conditional diagnostic items on recurrence.
         repair was needed; supplemental tooltips and super-compact sizing remain
         unchanged. See the
         [chip/layout evidence](../packages/cem-components/docs/enlarged-chip-layout-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining 58 HTML pages;
-        next family: card, badge and alert property/gallery pages (six), then
-        progress and progress-spinner feedback controls.
+      - [x] Add enlarged-text card, badge and alert property/gallery probes;
+        verify retained card edits, passive content, tone and urgency semantics
+        across themes and densities. All 630 native conditions, 2,520 focus
+        observations, 210 card-editor checks, 2,205 passive-text observations,
+        26 focused stories and declarative verification pass. No component
+        repair was needed; supplemental tooltips and super-compact sizing remain
+        unchanged. See the
+        [card/feedback evidence](../packages/cem-components/docs/enlarged-card-feedback-evaluation.md).
+      - [ ] Extend stressed activation/editing to the remaining 52 HTML pages;
+        next family: progress and progress-spinner property/gallery pages (four),
+        then remaining layout/media examples.
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
