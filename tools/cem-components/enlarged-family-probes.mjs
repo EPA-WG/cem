@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { measureIconFonts } from './icon-font-probes.mjs';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner', 'skeleton', 'recovery-status', 'toast', 'stack', 'grid', 'divider', 'text', 'icon', 'avatar', 'surface', 'media-preview', 'data-view'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner', 'skeleton', 'recovery-status', 'toast', 'stack', 'grid', 'divider', 'text', 'icon', 'avatar', 'surface', 'media-preview', 'data-view', 'tab', 'step', 'tree-item'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture, nativePointer) {
@@ -77,7 +77,111 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
         checks.push({ passiveContent: states });
         return states;
     };
-    if (['surface', 'media-preview', 'data-view'].includes(name)) {
+    if (['tab', 'step', 'tree-item'].includes(name)) {
+        const hosts = gallery ? page.locator(`cem-demo-element [slot=demo] cem-${name}:not([hidden])`)
+            : page.locator(`main .properties cem-${name}`).first();
+        const inspect = async () => {
+            await passiveContent(hosts.locator(':scope > [part=root]'));
+            const states = await hosts.evaluateAll(nodes => nodes.map(host => {
+                const root = host.querySelector('[part=root]'), r = root.getBoundingClientRect();
+                return { role: root.getAttribute('role'), hostRole: host.getAttribute('role'), tab: root.getAttribute('tabindex'),
+                    hostTab: host.getAttribute('tabindex'), text: root.textContent.trim(), direction: getComputedStyle(root).direction,
+                    contained: r.left >= -1 && r.right <= innerWidth + 1 };
+            }));
+            for (const state of states) {
+                assert.equal(state.role, null); assert.equal(state.hostRole, null);
+                assert.equal(state.tab, null); assert.equal(state.hostTab, null); assert.ok(state.contained);
+            }
+            checks.push({ payloads: states });
+        };
+        await inspect();
+        if (!gallery) {
+            const field = page.getByRole('textbox', { name: 'label', exact: true }), original = await field.inputValue();
+            await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.type('Enlarged payload');
+            await page.keyboard.press('Tab'); await settle(); assert.equal(await hosts.getAttribute('label'), 'Enlarged payload');
+            await page.keyboard.press('Shift+Tab'); await focus(field); await page.keyboard.press('Control+a');
+            await page.keyboard.insertText(original); await page.keyboard.press('Tab'); await settle();
+            assert.equal(await hosts.getAttribute('label'), original);
+            const content = page.getByRole('group', { name: 'content', exact: true });
+            await tabTo(content.getByRole('radio', { name: 'fallback', exact: true })); await page.keyboard.press('ArrowDown'); await settle();
+            await focus(content.getByRole('radio', { name: 'projected', exact: true }));
+            if (name === 'tree-item') assert.equal(await hosts.locator('cem-tree-item[label="Child node"]').count(), 1);
+            else assert.equal(await hosts.locator('strong').innerText(), 'Projected content');
+            await inspect();
+            for (const property of name === 'step' ? ['disabled','completed','optional','editable','invalid'] : name === 'tree-item' ? ['disabled','expandable','loading'] : ['disabled']) {
+                const group = page.getByRole('group', { name: property, exact: true });
+                await tabTo(group.getByRole('radio', { name: 'absent', exact: true })); await page.keyboard.press('ArrowDown'); await settle();
+                await focus(group.getByRole('radio', { name: 'present', exact: true })); assert.notEqual(await hosts.getAttribute(property), null); await inspect();
+                await page.keyboard.press('ArrowUp'); await settle(); await focus(group.getByRole('radio', { name: 'absent', exact: true }));
+                assert.equal(await hosts.getAttribute(property), null);
+            }
+            const dir = page.getByRole('group', { name: 'dir', exact: true });
+            await tabTo(dir.getByRole('radio', { name: 'ltr', exact: true })); await page.keyboard.press('ArrowDown'); await settle();
+            await focus(dir.getByRole('radio', { name: 'rtl', exact: true })); assert.equal(await hosts.getAttribute('dir'), 'rtl'); await inspect();
+            await page.keyboard.press('ArrowUp'); await settle(); await focus(dir.getByRole('radio', { name: 'ltr', exact: true }));
+            await tabTo(content.getByRole('radio', { name: 'projected', exact: true })); await page.keyboard.press('ArrowUp'); await settle();
+            await focus(content.getByRole('radio', { name: 'fallback', exact: true })); assert.equal((await hosts.locator(':scope > [part=root]').textContent()).trim(), '');
+        } else {
+            const ownerName = name === 'tab' ? 'tabs' : name === 'step' ? 'stepper' : 'tree';
+            const owners = page.locator(`cem-demo-element [slot=demo] cem-${ownerName}`);
+            const semantics = await owners.evaluateAll((nodes, name) => nodes.map(host => {
+                const items = [...host.querySelectorAll(name === 'tab' ? '[part=tab]' : name === 'step' ? '[part=header]' : '[role=treeitem]')];
+                return { count: items.length, roles: items.map(n => n.getAttribute('role')), disabled: items.map(n => n.matches(':disabled') || n.getAttribute('aria-disabled') === 'true'),
+                    width: host.getBoundingClientRect().width, contained: host.getBoundingClientRect().right <= innerWidth + 1 };
+            }), name);
+            assert.equal(semantics.length, 5);
+            for (const state of semantics) { assert.equal(state.count, 2); assert.ok(state.contained && state.width > 0);
+                if (name !== 'step') { assert.deepEqual(state.disabled, [false, true]); assert.deepEqual(state.roles, [name === 'tab' ? 'tab' : 'treeitem', name === 'tab' ? 'tab' : 'treeitem']); } }
+            checks.push({ payloadOwners: semantics });
+            const owner = demo('light variation matrix').locator(`cem-${ownerName}`);
+            if (name === 'tab') {
+                const tabs = owner.getByRole('tab'); const first = tabs.first();
+                await tabTo(first); await page.keyboard.press('ArrowRight'); await focus(first);
+                assert.equal(await tabs.nth(1).isDisabled(), true); await page.keyboard.press('Space'); await settle();
+                assert.equal(await first.getAttribute('aria-selected'), 'true');
+                await edit(owner.getByRole('textbox', { name: 'Draft', exact: true }));
+            } else if (name === 'step') {
+                const headers = owner.locator('[part=header]'), first = headers.first(), second = headers.nth(1);
+                await tabTo(first); await page.keyboard.press('ArrowRight'); await focus(second);
+                assert.equal(await first.getAttribute('aria-current'), 'step');
+                await page.keyboard.press('Enter'); await settle(); assert.equal(await second.getAttribute('aria-current'), 'step');
+                assert.equal(await owner.locator('[part=panel]:visible').innerText(), 'Optional');
+                await page.keyboard.press('Home'); await focus(first); assert.equal(await first.getAttribute('aria-disabled'), 'true');
+                await page.keyboard.press('Space'); await settle(); assert.equal(await second.getAttribute('aria-current'), 'step');
+                // The completed first step is deliberately not editable. Reset through the owner's public selection API.
+                await owner.evaluate(node => { node.selectedIndex = 0; }); await settle();
+                assert.equal(await first.getAttribute('aria-current'), 'step');
+                assert.equal(await owner.locator('[part=panel]:visible').innerText(), 'Complete');
+                const reachable = [];
+                for (let index = 0; index < await owners.count(); index++) {
+                    const sample = owners.nth(index), buttons = sample.locator('[part=header]');
+                    await tabTo(buttons.first());
+                    for (const [key, button] of [['End', buttons.last()], ['Home', buttons.first()]]) {
+                        await page.keyboard.press(key); await focus(button);
+                        const state = await button.evaluate(node => {
+                            const port = node.closest('[part=steps]'), p = port.getBoundingClientRect(), style = getComputedStyle(port);
+                            const range = document.createRange(); range.selectNodeContents(node.querySelector('[part=status]'));
+                            const r = range.getBoundingClientRect();
+                            return { text: range.toString(), width: port.clientWidth, scroll: port.scrollWidth,
+                                contained: r.left >= p.left + (parseFloat(style.scrollPaddingLeft) || 0) - 1 &&
+                                    r.right <= p.right - (parseFloat(style.scrollPaddingRight) || 0) + 1 && r.top >= p.top - 1 && r.bottom <= p.bottom + 1 };
+                        });
+                        assert.ok(state.contained, `step status outside header scrollport: ${JSON.stringify(state)}`); reachable.push(state);
+                    }
+                    assert.equal(await buttons.first().getAttribute('aria-current'), 'step');
+                }
+                checks.push({ payloadHeaderScroll: reachable });
+            } else {
+                const branch = owner.getByRole('treeitem', { name: 'One', exact: true }), child = owner.getByRole('treeitem', { name: 'Two', exact: true });
+                await tabTo(branch); await page.keyboard.press('ArrowDown'); await focus(branch);
+                assert.equal(await child.getAttribute('aria-disabled'), 'true'); assert.equal(await child.isDisabled(), true);
+                await page.keyboard.press('End'); await focus(branch); await page.keyboard.press('ArrowLeft'); await settle();
+                assert.equal(await branch.getAttribute('aria-expanded'), 'false');
+                await page.keyboard.press('Space'); await settle(); assert.equal(await branch.getAttribute('aria-expanded'), 'true');
+            }
+        }
+        await inspect(); checks.push('passive payload semantics, native property edits and consuming-owner keyboard behavior; restore');
+    } else if (['surface', 'media-preview', 'data-view'].includes(name)) {
         const hosts = gallery ? page.locator(`cem-demo-element [slot=demo] cem-${name}:visible`) : page.locator(`main cem-${name}`);
         const inspect = async () => {
             const states = await hosts.evaluateAll(nodes => nodes.map(host => {

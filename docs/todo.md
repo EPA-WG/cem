@@ -864,8 +864,16 @@ for the current native work and the conditional diagnostic items on recurrence.
         repair is needed; supplemental tooltips and super-compact sizing remain
         unchanged. See the
         [preview evidence](../packages/cem-components/docs/enlarged-preview-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining 24 HTML pages;
-        next: tab, step and tree-item property/gallery pages (six).
+      - [x] Add enlarged-text tab, step and tree-item property/gallery probes.
+        All 630 final native conditions, 8,295 focus checks, 7,245 passive payload
+        observations, 1,575 owner observations, 1,050 header-scroll checks,
+        eight forced-color configurations, 25 focused stories and declarative
+        verification pass. Repair tree-item gallery documentation-table wrapping;
+        verify Optional status remains keyboard-reachable in scrollable step
+        headers. Preserve supplemental tooltips and super-compact sizing. See the
+        [payload evidence](../packages/cem-components/docs/enlarged-payload-evaluation.md).
+      - [ ] Extend stressed activation/editing to the remaining 18 HTML pages;
+        next: option, option-group and theme-switch property/gallery pages (six).
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
