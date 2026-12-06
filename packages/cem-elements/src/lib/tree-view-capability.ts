@@ -119,7 +119,7 @@ export const CEM_TREE_VIEW_CAPABILITY: CemProducedElementBehavior = {
         if (!state.refocusValue) return;
         const value = state.refocusValue;
         state.refocusValue = '';
-        directTreeItem(instance, value)?.focus({ preventScroll: true });
+        directTreeItem(instance, value)?.focus();
     },
     disconnected(instance) {
         const state = stateFor(instance);
@@ -449,7 +449,7 @@ function handleFocusOut(instance: HTMLElement, state: TreeState, event: Event): 
         for (const button of instance.querySelectorAll<HTMLButtonElement>('button[part~="node"]')) {
             if (isDirectTreeItem(instance, button)) button.tabIndex = button.dataset.treeValue === ancestor.value ? 0 : -1;
         }
-        directTreeItem(instance, ancestor.value)?.focus({ preventScroll: true });
+        directTreeItem(instance, ancestor.value)?.focus();
     });
 }
 
@@ -534,7 +534,7 @@ function isTypeaheadKey(event: KeyboardEvent): boolean {
 function focusItem(instance: HTMLElement, state: TreeState, value: string): void {
     state.focusValue = value;
     state.refocusValue = value;
-    directTreeItem(instance, value)?.focus({ preventScroll: true });
+    directTreeItem(instance, value)?.focus();
     state.context?.setSlices(renderSlices(instance, state));
 }
 

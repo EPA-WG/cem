@@ -17,7 +17,8 @@ This batch covers property playgrounds and galleries for eleven components
 
 The native runner accepts `family` as the fixture argument. That group now also
 includes the six pages in the [fieldset/list/suggestions follow-up](enlarged-next-family-evaluation.md)
-and six in the [date/time/range follow-up](enlarged-date-time-range-evaluation.md);
+six in the [date/time/range follow-up](enlarged-date-time-range-evaluation.md),
+and eight in the [navigation/workflow follow-up](enlarged-navigation-evaluation.md);
 the 22-page results below describe the original batch. Existing default
 fixtures remain unchanged; individual family page names can also be supplied.
 

@@ -1,7 +1,7 @@
 html {
     font-family: system-ui, sans-serif;
     /* Page-owned focus clearance; component dimensions stay unchanged. */
-    scroll-padding-block: 2em;
+    scroll-padding-block: 4em;
 }
 
 body {
@@ -78,4 +78,11 @@ main > cem-element {
     display: flex;
     flex-direction: column;
     gap: var(--cem-dim-small);
+}
+
+/* Native retained-panel examples must fit their available column at text zoom. */
+cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    min-inline-size: 0;
 }

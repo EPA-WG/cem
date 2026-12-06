@@ -487,3 +487,25 @@ function assertAriaReferenceIntegrity(root: ParentNode): void {
 }
 
 const stepperContractFixture = "<section class=\"cem-theme-light\" data-stepper-contract-fixture aria-label=\"Stepper contract fixture\">\n  <button data-stepper-focus-start type=\"button\">Focus start</button>\n\n  <cem-stepper id=\"workflow-stepper\" label=\"Create account\" selected-index=\"1\">\n    <cem-step value=\"account\" label=\"Account\" completed editable>\n      <label>Account name <input id=\"account-name\" value=\"Ada\"></label>\n    </cem-step>\n    <cem-step value=\"shipping\" label=\"Shipping\" optional>\n      <button id=\"shipping-action\" type=\"button\">Use saved address</button>\n    </cem-step>\n    <cem-step value=\"review\" label=\"Review\" completed disabled>\n      <p id=\"review-copy\">Review details</p>\n    </cem-step>\n    <cem-step value=\"confirm\" label=\"Confirm\" invalid>\n      <p id=\"confirm-copy\">Resolve the error before submitting.</p>\n    </cem-step>\n  </cem-stepper>\n\n  <cem-stepper id=\"linear-stepper\" label=\"Linear checkout\" linear>\n    <cem-step value=\"contact\" label=\"Contact\">\n      <p>Contact details</p>\n    </cem-step>\n    <cem-step value=\"delivery\" label=\"Delivery\" optional>\n      <p>Delivery details</p>\n    </cem-step>\n    <cem-step value=\"payment\" label=\"Payment\">\n      <p>Payment details</p>\n    </cem-step>\n  </cem-stepper>\n\n  <cem-stepper id=\"vertical-stepper\" label=\"Vertical workflow\" orientation=\"vertical\">\n    <cem-step value=\"one\" label=\"One\"><p>One panel</p></cem-step>\n    <cem-step value=\"two\" label=\"Two\" disabled><p>Two panel</p></cem-step>\n    <cem-step value=\"three\" label=\"Three\"><p>Three panel</p></cem-step>\n  </cem-stepper>\n\n  <cem-stepper id=\"disabled-stepper\" label=\"Disabled workflow\" selected-index=\"1\" disabled>\n    <cem-step value=\"disabled-one\" label=\"Disabled one\"><p>First disabled panel</p></cem-step>\n    <cem-step value=\"disabled-two\" label=\"Disabled two\" completed><p>Second disabled panel</p></cem-step>\n  </cem-stepper>\n\n  <cem-stepper id=\"malformed-stepper\" label=\"Malformed workflow\">\n    <cem-step value=\"duplicate\" label=\"Duplicate one\"><p>One</p></cem-step>\n    <cem-step value=\"duplicate\" label=\"Duplicate two\"><p>Two</p></cem-step>\n  </cem-stepper>\n\n  <button data-stepper-focus-end type=\"button\">Focus end</button>\n</section>\n";
+
+export const ScrollableKeyboardFocus = meta.story({
+    parameters: { docs: { description: { story: 'Browser-runner-only: native keyboard focus must reveal offscreen destinations.' } } },
+    render: () => '<div style="height:120px;width:280px;overflow:auto"><cem-stepper orientation="vertical" label="Scrollable stepper"><cem-step value="item-0" label="Item 0"></cem-step><cem-step value="item-1" label="Item 1"></cem-step><cem-step value="item-2" label="Item 2"></cem-step><cem-step value="item-3" label="Item 3"></cem-step><cem-step value="item-4" label="Item 4"></cem-step><cem-step value="item-5" label="Item 5"></cem-step><cem-step value="item-6" label="Item 6"></cem-step><cem-step value="item-7" label="Item 7"></cem-step></cem-stepper></div>',
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent } = await import('vitest/browser');
+        const host = requiredElement<HTMLElement>(canvasElement, 'cem-stepper'); await whenCemRendered(host);
+        const scroller = host.parentElement!;
+        const items = () => [...host.querySelectorAll<HTMLButtonElement>('[part=header]')];
+        const visible = (index: number) => {
+            const item = items()[index], box = item.getBoundingClientRect(), viewport = scroller.getBoundingClientRect();
+            expect(document.activeElement).toBe(item);
+            expect(box.top).toBeGreaterThanOrEqual(viewport.top - 1);
+            expect(box.bottom).toBeLessThanOrEqual(viewport.bottom + 1);
+        };
+        items()[0].focus(); await userEvent.keyboard('{End}'); await whenCemRendered(host); await nextRenderFrame();
+        visible(7); expect(scroller.scrollTop).toBeGreaterThan(0);
+        await userEvent.keyboard('{Home}'); await whenCemRendered(host); await nextRenderFrame(); visible(0);
+        expect(items()[0].getAttribute('aria-current')).toBe('step');
+    },
+});

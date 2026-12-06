@@ -740,8 +740,21 @@ for the current native work and the conditional diagnostic items on recurrence.
         including lifecycle, supplemental tooltips and super-compact sizing.
         Build and declarative verification pass. See the
         [date/time/range evidence](../packages/cem-components/docs/enlarged-date-time-range-evaluation.md).
+      - [x] Add constrained-scroll keyboard-focus regression stories for stepper and tree.
+      - [x] Add native enlarged-text nav disclosure/link, tabs/stepper panel retention and tree navigation checks for all eight property/gallery fixtures.
+        Shared tree/workflow focus now permits native scrolling. Demo text inputs
+        fit their columns; page-owned clearance is 4em for wrapped disclosures.
+        Build/declarative verification and 50 component stories pass; corrected
+        Chromium pilots pass 36 conditions and targeted Firefox disclosure,
+        stepper and tree pilots each pass six. Supplemental tooltips and canonical
+        density sizing are preserved. See the
+        [navigation evidence](../packages/cem-components/docs/enlarged-navigation-evaluation.md).
+      - [ ] Resolve horizontal stepper clipping at 320px: choose local horizontal
+        scrolling (recommended) or equal-width wrapped labels; stop for user choice.
+      - [ ] Add horizontal tabs/stepper local-access checks and complete the
+        eight-page 840-condition native enlarged-text matrix after that decision.
       - [ ] Extend stressed activation/editing to the remaining 84 HTML pages;
-        next family is navigation/workflow: nav, tabs, stepper and tree;
+        navigation/workflow is in progress (eight of these pages);
         geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

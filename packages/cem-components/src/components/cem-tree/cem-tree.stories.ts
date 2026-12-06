@@ -713,3 +713,25 @@ export const ProjectScale = meta.story({
         expect(host.querySelectorAll('[role="treeitem"]')).toHaveLength(129);
     },
 });
+
+export const ScrollableKeyboardFocus = meta.story({
+    parameters: { docs: { description: { story: 'Browser-runner-only: native keyboard focus must reveal offscreen destinations.' } } },
+    render: () => '<div style="height:120px;width:280px;overflow:auto"><cem-tree selection="single" selected-values="item-0" label="Scrollable tree"><cem-tree-item value="item-0" label="Item 0"></cem-tree-item><cem-tree-item value="item-1" label="Item 1"></cem-tree-item><cem-tree-item value="item-2" label="Item 2"></cem-tree-item><cem-tree-item value="item-3" label="Item 3"></cem-tree-item><cem-tree-item value="item-4" label="Item 4"></cem-tree-item><cem-tree-item value="item-5" label="Item 5"></cem-tree-item><cem-tree-item value="item-6" label="Item 6"></cem-tree-item><cem-tree-item value="item-7" label="Item 7"></cem-tree-item></cem-tree></div>',
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent } = await import('vitest/browser');
+        const host = requiredElement<HTMLElement>(canvasElement, 'cem-tree'); await whenCemRendered(host);
+        const scroller = host.parentElement!;
+        const items = () => [...host.querySelectorAll<HTMLButtonElement>('[role=treeitem]')];
+        const visible = (index: number) => {
+            const item = items()[index], box = item.getBoundingClientRect(), viewport = scroller.getBoundingClientRect();
+            expect(document.activeElement).toBe(item);
+            expect(box.top).toBeGreaterThanOrEqual(viewport.top - 1);
+            expect(box.bottom).toBeLessThanOrEqual(viewport.bottom + 1);
+        };
+        items()[0].focus(); await userEvent.keyboard('{End}'); await whenCemRendered(host); await nextRenderFrame();
+        visible(7); expect(scroller.scrollTop).toBeGreaterThan(0);
+        await userEvent.keyboard('{Home}'); await whenCemRendered(host); await nextRenderFrame(); visible(0);
+        expect(host.getAttribute('selected-values')).toBe('item-0');
+    },
+});

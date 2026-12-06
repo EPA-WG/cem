@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture) {
@@ -40,10 +40,12 @@ export async function verifyFamilyInteractions(page, fixture) {
             diagnostics = { initial, after100, after500 };
             checks.push({ focusDiagnostics: diagnostics });
         }
-        assert.ok(state.active && state.focusVisible && state.fullyVisible, `unavailable focus: ${JSON.stringify({ ...state, diagnostics })}`);
+        assert.ok(state.active && state.focusVisible && state.fullyVisible, `unavailable focus: ${JSON.stringify({ ...state, observation: checks.length, diagnostics })}`);
     };
     const tabTo = async control => {
-        await control.focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab'); await focus(control);
+        await control.focus(); await settle();
+        await page.keyboard.press('Tab'); await settle();
+        await page.keyboard.press('Shift+Tab'); await focus(control);
     };
     const edit = async (control, multiline = false) => {
         const original = await control.inputValue();
@@ -129,6 +131,93 @@ export async function verifyFamilyInteractions(page, fixture) {
             assert.equal(await dialog.evaluate(node => node.open), false); await focus(trigger);
         }
         checks.push(gallery ? 'modal autofocus, required validation, edit/submit, result, cancel and focus return' : 'nonmodal open, edit, close and focus return');
+    } else if (name === 'nav') {
+        const host = gallery ? demo('Presence and collapsed content').locator('cem-nav').first() : page.locator('main cem-nav');
+        const trigger = host.getByRole('button', { name: 'Workspace navigation', exact: true });
+        const initial = await trigger.getAttribute('aria-expanded');
+        await tabTo(trigger);
+        if (initial === 'true') { await page.keyboard.press('Space'); await settle(); }
+        assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+        assert.equal(await host.getByRole('link', { name: 'Overview', exact: true }).count(), 0);
+        await page.keyboard.press('Enter'); await settle();
+        assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
+        await page.keyboard.press('Tab'); await focus(host.getByRole('link', { name: 'Overview', exact: true }));
+        await page.keyboard.press('Enter'); await settle(); assert.equal(new URL(page.url()).hash, '#overview');
+        await page.keyboard.press('Tab');
+        const current = host.getByRole('link', { name: 'Current page', exact: true });
+        await focus(current); assert.equal(await current.getAttribute('aria-current'), 'page');
+        await page.keyboard.press('Enter'); await settle(); assert.equal(new URL(page.url()).hash, '#current');
+        await page.keyboard.press('Tab');
+        assert.equal(await host.evaluate(node => node.contains(document.activeElement)), false);
+        await page.keyboard.press('Shift+Tab'); await focus(current);
+        await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Shift+Tab'); await focus(trigger);
+        if (initial === 'false') { await page.keyboard.press('Space'); await settle(); }
+        assert.equal(await trigger.getAttribute('aria-expanded'), initial);
+        checks.push('native disclosure Enter/Space, link activation/current page, disabled links skipped and restore');
+    } else if (['tabs', 'stepper'].includes(name)) {
+        const tabs = name === 'tabs';
+        const host = gallery ? demo('Persistent panels and vertical navigation').locator(`cem-${name}`) : page.locator(`main cem-${name}`);
+        const headers = host.locator(tabs ? '[part=tab]' : '[part=header]');
+        const first = headers.first(), second = headers.nth(1), last = headers.nth(tabs ? 1 : 2);
+        const selected = () => headers.evaluateAll((nodes, tabs) => nodes.findIndex(node => tabs ? node.getAttribute('aria-selected') === 'true' : node.getAttribute('aria-current') === 'step'), tabs);
+        const field = host.getByRole('textbox'); const original = await field.inputValue();
+        const panel = host.getByRole('tabpanel');
+        const intoPanel = async () => {
+            await page.keyboard.press('Tab');
+            if (tabs) { await focus(panel); await page.keyboard.press('Tab'); }
+            await focus(field);
+        };
+        const outOfPanel = async () => {
+            await page.keyboard.press('Shift+Tab');
+            if (tabs) { await focus(panel); await page.keyboard.press('Shift+Tab'); }
+            await focus(first);
+        };
+        await tabTo(first); assert.equal(await selected(), 0);
+        await intoPanel();
+        await page.keyboard.press('Control+a'); await page.keyboard.type('Enlarged retained draft');
+        // Let native caret scrolling finish before the next navigation gesture.
+        await settle(); await outOfPanel();
+        await page.keyboard.press(gallery ? 'ArrowDown' : 'ArrowRight'); await focus(second);
+        assert.equal(await selected(), 0);
+        await page.keyboard.press('Enter'); await settle(); assert.equal(await selected(), 1);
+        assert.equal(await field.count(), 0);
+        await page.keyboard.press('End'); await focus(last); assert.equal(await selected(), 1);
+        if (tabs) assert.equal(await headers.nth(2).isDisabled(), true);
+        await page.keyboard.press('Home'); await focus(first); assert.equal(await selected(), 1);
+        await page.keyboard.press('Space'); await settle(); assert.equal(await selected(), 0);
+        await intoPanel();
+        assert.equal(await field.inputValue(), 'Enlarged retained draft');
+        await page.keyboard.press('Control+a'); await page.keyboard.insertText(original);
+        await settle(); await outOfPanel();
+        checks.push('orientation arrows/Home/End browse without selecting, Enter/Space activation, retained panel edits and restore');
+    } else if (name === 'tree') {
+        const host = gallery ? demo('Direction and hidden').locator('cem-tree:not([hidden])') : page.locator('main cem-tree');
+        const item = name => host.getByRole('treeitem', { name, exact: true });
+        const branch = item('Files'), child = item('README'), last = item('Settings');
+        const selection = await host.getAttribute('selected-values');
+        const selected = await host.locator('[role=treeitem][aria-selected=true]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-tree-value')));
+        checks.push({ treeDensity: await host.getAttribute('data-cem-density') });
+        await tabTo(host.locator('[role=treeitem][tabindex="0"]'));
+        await page.keyboard.press('Home'); await focus(branch);
+        await page.keyboard.press('ArrowRight'); await focus(child);
+        await page.keyboard.press('ArrowLeft'); await focus(branch);
+        await page.keyboard.press('ArrowLeft'); await settle(); assert.equal(await branch.getAttribute('aria-expanded'), 'false');
+        assert.equal(await child.count(), 0);
+        await page.keyboard.press('Space'); await settle(); assert.equal(await branch.getAttribute('aria-expanded'), 'true');
+        await page.keyboard.press('ArrowDown'); await focus(child);
+        await host.evaluate(node => { window.cemTreeActivations = []; window.cemTreeObserver = event => window.cemTreeActivations.push(event.detail); node.addEventListener('cem-tree-activate', window.cemTreeObserver); });
+        try { await page.keyboard.press('Enter'); await settle(); await focus(child); }
+        finally { await host.evaluate(node => node.removeEventListener('cem-tree-activate', window.cemTreeObserver)); }
+        assert.deepEqual(await page.evaluate(() => window.cemTreeActivations), [{ value: 'readme' }]);
+        await page.keyboard.press('ArrowDown'); await focus(item(gallery ? 'Remote' : 'Locked'));
+        await page.keyboard.press('ArrowUp'); await focus(child);
+        await page.keyboard.press('End'); await focus(last);
+        await page.keyboard.press('Home'); await focus(branch);
+        await page.keyboard.press('s'); await focus(last);
+        await page.keyboard.press('Home'); await focus(branch);
+        assert.equal(await host.getAttribute('selected-values'), selection);
+        assert.deepEqual(await host.locator('[role=treeitem][aria-selected=true]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-tree-value'))), selected);
+        checks.push('tree parent/child arrows, collapse/Space expand, leaf Enter, Home/End/typeahead, application selection unchanged');
     } else if (['datepicker', 'timepicker'].includes(name)) {
         const date = name === 'datepicker';
         const scope = gallery ? demo(date ? 'Native forms and reset' : 'Native form and reset') : page.locator('main form').first();

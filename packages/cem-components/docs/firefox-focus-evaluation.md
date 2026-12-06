@@ -147,3 +147,10 @@ the original bundle conditions in the final totals.
 Remaining work includes the other 96 HTML entry pages, full state coverage,
 text-spacing combinations, OS-level scaling, physical devices, WebKit and
 assistive-technology acceptance. MW-10/MW-11 remain open.
+
+## Navigation follow-up
+
+The [navigation/workflow evaluation](enlarged-navigation-evaluation.md) increases
+shared demo clearance to 4em for a wrapped navigation disclosure. The 2em results
+above remain historical evidence for the original field/choice batch; the policy
+remains page-owned and does not alter component dimensions.

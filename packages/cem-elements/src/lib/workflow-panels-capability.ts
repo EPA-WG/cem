@@ -95,7 +95,7 @@ export const CEM_WORKFLOW_PANELS_CAPABILITY: CemProducedElementBehavior = {
         if (state.refocusIndex < 0) return;
         const index = state.refocusIndex;
         state.refocusIndex = -1;
-        directHeader(instance, index)?.focus({ preventScroll: true });
+        directHeader(instance, index)?.focus();
     },
     disconnected(instance) {
         const state = stateFor(instance);
