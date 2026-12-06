@@ -17,6 +17,7 @@
 [part~='control']:where([aria-disabled='true']) { color: var(--cem-action-contextual-disabled-text); border-color: var(--cem-input-indicator-anchor-disabled-color); }
 :scope:where([fit='fill']) { block-size: 100%; }
 :scope:where([fit='fill']) [part~='root'] { block-size: 100%; grid-template-rows: auto minmax(0, 1fr); }
+:scope:where([fit='fill']) [part~='control'] { min-block-size: 0; }
 [part~='control']:not([aria-disabled='true'])::highlight(cem-source-name) { color: var(--cem-palette-trust-x); }
 [part~='control']:not([aria-disabled='true'])::highlight(cem-source-attribute) { color: var(--cem-palette-enthusiasm-x); }
 [part~='control']:not([aria-disabled='true'])::highlight(cem-source-property) { color: var(--cem-palette-trust-x); }

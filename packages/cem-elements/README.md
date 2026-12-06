@@ -831,6 +831,12 @@ composition/caret retention, explicit source selection and disposable native syn
 `.value` to declarative input bindings and host commands, reading exact text nodes and native block/BR
 line breaks to retain authored CRLF and Enter/paste source. Programmatic source is assigned
 as text, never HTML. Readonly and disabled declarations retain native semantics.
+After native focus settles, a still-focused editing surface that fits the visual
+viewport is revealed with immediate nearest scrolling if it is offscreen.
+Already-visible and oversized surfaces retain native scrolling; stale,
+disconnected and disabled owners do not scroll. Source, selection and inner
+scroll are retained. This applies to programmatic focus too: `preventScroll`
+suppresses native focus scrolling, not the subsequent capability reveal.
 
 A behavior's `preserveRenderedChildren` hook protects that browser-owned editing
 subtree while authored attributes remain reconciled. Unrelated rendering does

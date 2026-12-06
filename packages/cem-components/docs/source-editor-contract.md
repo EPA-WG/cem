@@ -70,9 +70,19 @@ document editor, not a form-associated field; use `cem-textarea` for form
 submission, constraint validation and reset.
 
 `fit="content|fill"` controls sizing. Fill needs a definite parent height; the
-editor scrolls within that height. Native `class`, `dir` and `hidden` apply to
+control can shrink below the content-mode minimum and scrolls within that
+height; content mode retains its canonical minimum. Native `class`, `dir` and `hidden` apply to
 the host. Typography, surface, inset, boundary and focus use inherited canonical
 CEM tokens. Forced colors use Canvas/CanvasText, GrayText and Highlight.
+
+After native focus settles, the shared capability reveals an offscreen editing
+surface with immediate nearest scrolling when its whole box fits the visual
+viewport. Already-visible and oversized surfaces retain native scrolling. The
+queued reveal is discarded if focus moves, the editor disconnects, or it becomes
+disabled. It does not refocus the control or change source, selection or inner
+scroll position. This policy also applies to programmatic focus, including
+`focus({ preventScroll: true })`; that option suppresses native scrolling, not
+the subsequent capability reveal.
 
 Source navigation uses `selection-request`, a new nonempty identity for each
 request, plus nonnegative safe-integer `selection-start` / `selection-end`

@@ -95,6 +95,27 @@ export const CEM_PLAINTEXT_EDITOR_CAPABILITY: CemProducedElementBehavior = {
         const owns = (event: Event) => event.target === state.control;
         const editable = () => !host.hasAttribute('disabled') && !host.hasAttribute('readonly');
         host.ownerDocument.addEventListener('selectionchange', () => { selection(state); }, { signal: abort.signal });
+        host.addEventListener('focus', event => {
+            if (!owns(event)) return;
+            const control = state.control!, document = control.ownerDocument;
+            // Native editing focus may reveal only the caret. Let its default
+            // scrolling finish before revealing a surface that fits the viewport.
+            document.defaultView?.requestAnimationFrame(() => {
+                if (abort.signal.aborted || state.control !== control || !control.isConnected
+                    || document.activeElement !== control || host.hasAttribute('disabled')) return;
+                const viewport = document.defaultView?.visualViewport;
+                const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
+                const width = viewport?.width ?? document.documentElement.clientWidth;
+                const height = viewport?.height ?? document.documentElement.clientHeight;
+                const rect = control.getBoundingClientRect();
+                // Oversized editors retain native caret scrolling. This must not
+                // move the selection or the editing surface's own scroll offset.
+                if (rect.width <= 0 || rect.height <= 0 || rect.width > width || rect.height > height) return;
+                if (rect.left < left || rect.top < top || rect.right > left + width || rect.bottom > top + height) {
+                    control.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+                }
+            });
+        }, options);
         host.addEventListener('beforeinput', event => {
             if (!owns(event)) return;
             if (!editable()) event.preventDefault(); else {

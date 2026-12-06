@@ -15,18 +15,25 @@ export async function verifyEditorInteractions(page, fixture) {
         await settle();
         const state = await control.evaluate(node => {
             const r = node.getBoundingClientRect();
-            return { active: document.activeElement === node, visible: node.matches(':focus-visible'), bounds: r.toJSON(),
+            return { label: node.getAttribute("aria-label"), legend: node.closest("cem-demo-element")?.getAttribute("legend"), documentFocused: document.hasFocus(), active: document.activeElement === node, visible: node.matches(':focus-visible'), bounds: r.toJSON(),
                 viewport: [innerWidth, innerHeight], fullyVisible: r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1 };
         });
         checks.push({ focus: state });
         assert.ok(state.active && state.visible && state.fullyVisible, `editor focus unavailable: ${JSON.stringify(state)}`);
     };
+    const traversal = async control => {
+        // The final gallery editor wraps to the first page link; reversing there
+        // enters browser chrome. Exercise its preceding in-document boundary.
+        const last = await control.evaluate(node => node.closest('cem-demo-element')?.getAttribute('legend') === 'Unsupported language');
+        return last ? ['Shift+Tab', 'Tab'] : ['Tab', 'Shift+Tab'];
+    };
     const tabTo = async control => {
-        await control.focus(); await settle(); await page.keyboard.press('Tab'); await settle();
-        await page.keyboard.press('Shift+Tab'); await focus(control);
+        const [away, back] = await traversal(control);
+        await control.focus(); await settle(); await page.keyboard.press(away); await settle();
+        await page.keyboard.press(back); await focus(control);
     };
     const value = host => host.evaluate(node => node.value);
-    const edit = async host => {
+    const edit = async (host, mirror) => {
         const control = host.locator('[part=control]');
         const original = await value(host);
         const identity = await control.elementHandle();
@@ -35,23 +42,26 @@ export async function verifyEditorInteractions(page, fixture) {
         const draft = 'long_source_'.repeat(30) + '\n<b>Literal source</b>';
         await page.keyboard.insertText(draft); await settle();
         assert.equal(await value(host), draft);
+        if (mirror) assert.equal(await mirror.inputValue(), draft);
         assert.equal(await control.locator('b').count(), 0, 'source remains literal');
         assert.equal(await control.evaluate((node, old) => node === old, identity), true, 'native editing surface is retained');
         await page.keyboard.press('Control+Home'); await page.keyboard.press('End'); await settle();
         const caret = await control.evaluate(node => {
             const selection = document.getSelection(), range = selection.getRangeAt(0), r = range.getBoundingClientRect(), box = node.getBoundingClientRect();
             return { start: node.selectionStart, end: node.selectionEnd, left: r.left, right: r.right, scrollLeft: node.scrollLeft,
-                clientWidth: node.clientWidth, scrollWidth: node.scrollWidth, visible: r.left >= box.left - 1 && r.right <= box.right + 1 && r.left >= -1 && r.right <= innerWidth + 1 };
+                clientWidth: node.clientWidth, scrollWidth: node.scrollWidth, visible: r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 };
         });
         assert.equal(caret.start, draft.indexOf('\n')); assert.equal(caret.end, caret.start);
         assert.ok(caret.scrollWidth > caret.clientWidth && caret.visible, `long-line caret unavailable: ${JSON.stringify(caret)}`);
         checks.push({ caret });
         await page.keyboard.press('Control+End'); await page.keyboard.press('Backspace'); await page.keyboard.type('!'); await settle();
         const edited = draft.slice(0, -1) + '!'; assert.equal(await value(host), edited);
+        if (mirror) assert.equal(await mirror.inputValue(), edited);
         await page.keyboard.press('Control+z'); await settle(); assert.notEqual(await value(host), edited);
         await page.keyboard.press('Control+y'); await settle(); assert.equal(await value(host), edited);
-        await page.keyboard.press('Tab'); await settle(); assert.equal(await value(host), edited);
-        await page.keyboard.press('Shift+Tab'); await focus(control);
+        const [away, back] = await traversal(control);
+        await page.keyboard.press(away); await settle(); assert.equal(await value(host), edited);
+        await page.keyboard.press(back); await focus(control);
         assert.equal(await control.evaluate(node => node.selectionEnd), edited.length);
         await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await settle();
         assert.equal(await value(host), original);
@@ -67,7 +77,7 @@ export async function verifyEditorInteractions(page, fixture) {
         const original = await value(host);
         await tabTo(source); await page.keyboard.press('Control+a'); await page.keyboard.insertText('Bound source');
         await page.keyboard.press('Tab'); await settle(); assert.equal(await value(host), 'Bound source');
-        await edit(host); assert.equal(await source.inputValue(), 'Bound source');
+        await edit(host, source); assert.equal(await source.inputValue(), 'Bound source');
         await tabTo(source); await page.keyboard.press('Control+a'); await page.keyboard.insertText(original);
         await page.keyboard.press('Tab'); await settle(); assert.equal(await value(host), original);
         for (const name of ['readonly', 'disabled', 'hidden']) {
@@ -102,7 +112,7 @@ export async function verifyEditorInteractions(page, fixture) {
             assert.equal(await disabled.getAttribute('aria-disabled'), 'true');
             checks.push({ theme, readonlyAndDisabled: true });
         }
-        for (const legend of ['HTML with nested CSS', 'Incomplete CSS', 'Coloring disabled', 'Unsupported language']) await edit(demo(legend));
+        for (const legend of ['HTML with nested CSS', 'Incomplete CSS', 'CSS selector query', 'Coloring disabled', 'Unsupported language']) await edit(demo(legend));
         const bounded = demo('Bounded editor and source range');
         await tabTo(bounded.locator('[part=control]'));
         const fit = await bounded.evaluate(node => {
@@ -110,6 +120,7 @@ export async function verifyEditorInteractions(page, fixture) {
             return { outer: outer.toJSON(), control: control.toJSON(), contained: control.bottom <= outer.bottom + 1 && control.top >= outer.top - 1 };
         });
         checks.push({ bounded: fit }); assert.ok(fit.contained, `bounded editor overflow: ${JSON.stringify(fit)}`);
+        await edit(bounded);
     }
     return checks;
 }

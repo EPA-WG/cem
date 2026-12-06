@@ -30,6 +30,30 @@ export const TextAndSemantics = meta.story({
     },
 });
 
+export const FitModes = meta.story({
+    render: () => '<section class="cem-theme-light"><cem-source-editor label="Bounded source" value="first&#10;second&#10;third&#10;fourth&#10;fifth"></cem-source-editor></section>',
+    play: async ({ canvasElement }) => {
+        const host = canvasElement.querySelector('cem-source-editor') as Editor;
+        await whenCemRendered(host);
+        const control = editor(host);
+        const contentMinimum = parseFloat(getComputedStyle(control).minBlockSize);
+        expect(contentMinimum).toBeGreaterThan(0);
+        host.style.blockSize = '6em';
+        host.setAttribute('fit', 'fill'); await whenCemRendered(host);
+        const box = host.getBoundingClientRect(), surface = control.getBoundingClientRect();
+        expect(surface.height).toBeGreaterThan(0);
+        expect(surface.height).toBeLessThan(contentMinimum);
+        expect(surface.top).toBeGreaterThanOrEqual(box.top);
+        expect(surface.bottom).toBeLessThanOrEqual(box.bottom + 1);
+        expect(control.scrollHeight).toBeGreaterThan(control.clientHeight);
+        control.scrollTop = control.scrollHeight;
+        expect(control.scrollTop).toBeGreaterThan(0);
+        host.setAttribute('fit', 'content'); await whenCemRendered(host);
+        expect(parseFloat(getComputedStyle(control).minBlockSize)).toBe(contentMinimum);
+        expect(control.getBoundingClientRect().height).toBeGreaterThanOrEqual(contentMinimum);
+    },
+});
+
 export const NativeEditing = meta.story({
     parameters: { docs: { description: { story: 'Trusted multiline input, paste and undo/redo run in the browser runner. Rendering status updates must retain the same native editable region and caret.' } } },
     render: () => '<cem-source-editor value="first"></cem-source-editor>',

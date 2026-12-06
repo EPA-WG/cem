@@ -1,66 +1,119 @@
 # Enlarged source-editor checks
 
-Date: 2026-12-06. Initial Light Chromium pilot only: **12 conditions measured,
-6 passed and 6 failed**. This is diagnostic coverage, not MW-10 acceptance.
-The full 210-condition theme/density/browser matrix remains open.
+Date: 2026-12-06. All **210 native conditions pass** after the approved fill-mode
+and shared focus-reveal repairs. All three final processes exit successfully;
+the earlier diagnostic runs below are excluded from acceptance.
 
-## Added probes
+## Scope and repairs
 
-The property and gallery routes now participate in the native zoom runner.
-Contenteditable surfaces are included in startup, control geometry and reset
-measurements. Trusted keyboard checks exercise multiline literal source input,
-retained editing-surface identity, long-line caret access, deletion, undo/redo,
-blur persistence and restoration. Property checks cover value binding and
-readonly/disabled/hidden recovery. Gallery checks cover authored light/dark/native
-examples, readonly/disabled semantics, nested HTML/CSS, incomplete CSS, uncolored
-and unsupported-language source, and the bounded fill example.
+The canonical `fit="fill"` control now has a zero minimum block size, allowing
+it to shrink inside its definite-height grid and retain native inner scrolling.
+Content mode retains the canonical `--cem-control-height-xx-large` minimum.
+The gallery's 40vb wrapper previously had about 91px available at 400% zoom,
+but its control alone required 128px. The component fix owns fill sizing;
+no demo-only enlargement or density-token override conceals the overflow.
 
-The probe retains strict active-focus, focus-visible and full viewport assertions.
-Generic source/code clipping exclusions do not establish editor usability: the
-probe separately checks horizontal caret access and bounded surface containment.
-Gallery theme wrappers retain their authored themes. No production component,
-shared runtime, tooltip behavior or density styling was changed.
+Native contenteditable focus can reveal its caret while leaving part of the
+control above or below the viewport. Chromium left about 3.3px below the viewport
+at 400%; Firefox page zoom left controls about 22–37px above it. The normal
+shared demo clearance is 4em. A temporary 6em page override and four control
+scroll-margin variants did not change Chromium's geometry; those experiments
+were removed. The 6em Firefox text pilot passed, but the regular 4em full text
+run exposed focus failures. Neither experimental clearance nor caret visibility
+was accepted as a substitute for the strict full-control assertion.
 
-## Pilot findings and pending decision
+The owner approved whole-control reveal in the shared `plaintext-editor`
+capability. After native focus settles, a requestAnimationFrame callback checks
+that the same control is still connected, focused and enabled. If its whole box
+fits the visual viewport and is offscreen, it uses immediate nearest scrolling.
+Already-visible and oversized controls retain native scrolling. It does not
+change focus, source, selection, undo or the control's inner scroll position.
+Aborted/disconnected owners and redirected focus discard queued work. The
+policy also applies to programmatic focus; `preventScroll` suppresses native
+focus scrolling, not the subsequent capability reveal. This is documented in
+the [source-editor contract](source-editor-contract.md).
 
-- Property page, super-compact, 400%: the focused 128px surface extends to
-  y=231.27px in a 228px viewport. It remains partially below the viewport after
-  the runner's delayed diagnostic observation.
-- Gallery, normal, 400%: the bounded wrapper is 91.30px tall; its editing surface
-  retains a 128px minimum and extends below the wrapper. The canonical fill root
-  uses `auto minmax(0, 1fr)`, but its control still consumes the content-mode
-  minimum. A layout decision is pending: recommended shrinkable fill control,
-  preserving the existing content-mode minimum, versus growing the demo wrapper.
-  No proposed layout change has been applied.
-- Gallery, compact at 200%/400% and super-compact at 200%: expected editor focus
-  is absent, with body active in delayed diagnostics. Investigate traversal at
-  the last editor/browser-chrome boundary before attributing these to a component
-  defect. This is a hypothesis, not a confirmed diagnosis.
-- Gallery, super-compact, 400%: the focused editable surface extends to
-  y=231.31px in the 228px viewport, resembling the property-page partial visibility.
+Supplemental tooltip behavior and super-compact sizing remain unchanged.
+Component styling stays in canonical XHTML; the generic browser behavior stays
+in `cem-elements`, without a component-tag branch or page behavior workaround.
 
-The six failing conditions are retained as failures. No visibility assertions
-were relaxed and no probe-side scrolling was inserted to make them pass.
+## Probe coverage
 
-## Verification and reproduction
+Both source-editor routes participate in the native zoom runner. Contenteditable
+surfaces are included in startup, control geometry and zoom-reset measurements.
+Trusted keyboard checks exercise multiline literal input, retained surface
+identity, horizontal and vertical caret visibility, deletion, undo/redo, blur
+persistence and source restoration. Property checks assert both directions of
+value binding and readonly/disabled/hidden recovery. Gallery checks exercise
+authored light/dark/native examples, readonly/disabled semantics, nested HTML/CSS,
+incomplete CSS, CSS selector queries, uncolored and unsupported-language source,
+and editing inside the bounded fill example.
 
-All 20 focused source-editor and supplemental-tooltip stories and the declarative
-architecture gate pass. The
-Chromium pilot completes measurements and exits unsuccessfully because of the
-six interaction failures. It does not establish Firefox or full-theme coverage.
+The final gallery editor is the document's last editing stop. Forward Tab can
+wrap to the first page link; reverse Tab from there enters browser chrome.
+Diagnostics recorded loss of document focus, so that editor now exercises its
+preceding in-document boundary with Shift+Tab followed by Tab. Other editors
+retain forward-then-reverse traversal. This corrects probe navigation without
+changing production Tab order, adding stops or forcing focus back after failure.
+
+All focus checks require active focus, `:focus-visible` and full viewport
+containment. Long-line caret checks independently require the caret inside the
+control and viewport in both axes. Generic source/code clipping exclusions do
+not establish editing usability. Existing public parts and meaningful demo
+legends identify examples; no test-only gallery IDs were added. Authored gallery
+theme wrappers retain their own themes, while other examples inherit the matrix.
+
+## Verification
+
+A new generic runtime focus/lifecycle story fails before the reveal repair and
+passes afterward in worker and fallback modes. It verifies offscreen and partial
+focus, visible-target stability, selection/inner-scroll retention, redirected
+focus, disconnect/reconnect and oversized-surface refusal, including authored
+smooth document scrolling. A colocated component regression verifies bounded
+fill scrolling and restoration of the content-mode minimum.
+
+All **22 focused stories**, the runtime build and declarative architecture gate
+pass. Chromium 148.0.7778.96 passes all **84 page-zoom conditions**; Firefox
+150.0.2 passes all **84 page-zoom** and **42 text-resize conditions**. Page zoom
+uses 200%/400%; Firefox text-only resize uses 200%. These 210 conditions cover
+two pages, six themes with Native in both system color schemes, and three
+densities. This is a complete rerun against the rebuilt runtime.
+
+The reports contain **3,255 focus checks**, **1,050 caret checks** and **105 bounded
+editor checks**, all passing. All **70 super-compact conditions** retain zero
+floors, and all **42 super-compact configurations** restore baseline control
+geometry. Native zoom calibration, page-error and document-reflow assertions
+pass. There are zero non-code clipping or text-edge candidates; source/code
+regions are assessed separately through the explicit editing assertions above.
+
+## Reproduction and retained diagnostics
 
 ```sh
 node tools/cem-components/native-zoom-probes.mjs \
-  dist/reports/enlarged-editor-pilot chromium-page \
-  cem-source-editor,cem-source-editor-gallery \
-  --interactions --assert-reflow --representative
+  dist/reports/enlarged-editor-reveal-chromium chromium-page \
+  cem-source-editor,cem-source-editor-gallery --interactions --assert-reflow
 ```
 
-Local evidence: `dist/reports/enlarged-editor-pilot/`, including
-`interaction-failures.json` and final observations. The next run must diagnose
-focus traversal and partial visibility, implement the chosen fill policy, then
-complete Chromium page zoom, Firefox page zoom and Firefox text resize across
-all themes/densities. Keep super-compact reset geometry and zero floors strict.
+Repeat with `firefox-page` and `firefox-text`, using output directories
+`enlarged-editor-reveal-firefox-page` and `enlarged-editor-reveal-firefox-text`.
+These runs use the rebuilt runtime. Local evidence is under `dist/reports/`.
 
-After source-editor closure: workspace property/gallery, then playground index.
-Physical input, assistive technology and WebKit remain separately tracked.
+Earlier diagnostic directories are retained and excluded from final acceptance:
+
+- `enlarged-editor-pilot`: initial Chromium Light 12 conditions, six failures.
+- `enlarged-editor-fill-pilot`: approved sizing only, 12 conditions, five failures.
+- `enlarged-editor-clearance-pilot`: corrected boundary traversal and experimental
+  6em page clearance, 12 Chromium conditions, two partial-focus failures.
+- `enlarged-editor-focus-css`: four scroll-margin experiments on the property
+  page, six Chromium conditions, one unchanged partial-focus failure.
+- `enlarged-editor-firefox-pilot`: six text-resize conditions passed with the
+  experimental 6em clearance; this is not the retained page CSS.
+- `enlarged-editor-firefox-page-pilot`: 12 conditions with regular 4em clearance,
+  eight focus failures before the runtime repair.
+- `enlarged-editor-final-firefox-text`: despite its early filename, this is a
+  pre-repair diagnostic run: all 42 conditions failed focus assertions with
+  regular 4em clearance and the expanded probes. It is not final acceptance.
+
+After source-editor closure: clear session context at the documented handoff,
+then verify workspace property/gallery and the playground index. Physical input,
+assistive technology and WebKit remain separately tracked under MW-11.
