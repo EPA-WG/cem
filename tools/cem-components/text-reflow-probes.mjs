@@ -1,3 +1,4 @@
+import { spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -10,14 +11,15 @@ import { measureTextReflow } from './text-reflow-measurement.mjs';
 // computed-font stress test, not OS scaling, native browser zoom or deviceScaleFactor.
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/text-reflow');
-const available = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
+const spacingInteractions = process.argv.includes('--spacing-interactions');
+const available = spacingInteractions ? spacingFixtures : ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
 const browserFilter = process.argv.find(value => value.startsWith('--browser='))?.split('=')[1];
 const pointerFilter = process.argv.find(value => value.startsWith('--pointer='))?.split('=')[1];
 assert.ok(!browserFilter || ['chromium', 'firefox'].includes(browserFilter));
 assert.ok(!pointerFilter || ['fine', 'coarse'].includes(pointerFilter));
 const loadedFonts = process.argv.includes('--fonts=loaded');
 const calibrationOnly = process.argv.includes('--calibration-only');
-const fixtures = calibrationOnly ? [] : process.argv[3]?.split(',') ?? available;
+const fixtures = calibrationOnly ? [] : process.argv[3] === 'fields-choices' ? spacingFixtures : process.argv[3]?.split(',') ?? available;
 assert.ok(fixtures.every(value => available.includes(value)));
 assert.ok(!loadedFonts || fixtures.every(value => value === 'cem-icon-button-gallery'), 'loaded-font checks currently cover the icon-button gallery');
 const representative = process.argv.includes('--representative');
@@ -38,7 +40,7 @@ try {
         if (browserFilter && browserFilter !== engineName) continue;
         const browser = await engine.launch();
         try {
-            for (const hasTouch of representative ? [false] : [false, true]) {
+            for (const hasTouch of pointerFilter ? [pointerFilter === 'coarse'] : representative ? [false] : [false, true]) {
                 if (pointerFilter && pointerFilter !== (hasTouch ? 'coarse' : 'fine')) continue;
                 const context = await browser.newContext({ hasTouch, viewport: { width: 1280, height: 900 } });
                 await context.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => {
@@ -60,6 +62,15 @@ try {
                 const clean = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });
                 assert.equal(clean.pageWidth, clean.viewport); assert.equal(clean.clippedTextCount, 0); assert.equal(clean.edgeOwnerCount, 0);
                 assert.equal(clean.visibleControls, 1); assert.equal(clean.textEdgeCount, 0);
+                await page.setContent('<!doctype html><p style="font-size:20px;line-height:1;letter-spacing:0;word-spacing:0;margin-block-end:3px">Calibration text</p><button>Control</button>');
+                const authored = await page.content();
+                assert.throws(() => assertSpacing([]));
+                const unmodified = await page.evaluate(spacingSamples);
+                assert.throws(() => assertSpacing(unmodified));
+                await page.evaluate(installTextSpacing); assertSpacing(await page.evaluate(spacingSamples));
+                await page.evaluate(() => { window.reflowProbeRestore(); delete window.reflowProbeRestore; });
+                assert.equal(await page.content(), authored);
+                assert.deepEqual(await page.evaluate(spacingSamples), unmodified);
                 if (loadedFonts) await assert.rejects(page.evaluate(loadIconFonts), /Required font did not load/, 'missing faces must not count as successful font delivery');
                 await page.setViewportSize({ width: 1280, height: 900 });
                 console.error(`${engineName} ${hasTouch ? 'coarse' : 'fine'}: measurement calibration passed`);
@@ -67,7 +78,7 @@ try {
                     const errors = [], onError = error => errors.push(error.message);
                     page.on('pageerror', onError);
                     await page.goto(`${origin}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
-                    await page.locator('cem-gallery-page > [part=content] button').first().waitFor();
+                    await page.locator('cem-gallery-page > [part=content] :is(button,input:not([type=hidden]),textarea)').first().waitFor();
                     await page.waitForLoadState('networkidle');
                     await page.locator('cem-gallery-page').evaluate(async node => {
                         node.setAttribute('data-cem-density', 'normal');
@@ -93,16 +104,25 @@ try {
                             await page.locator('cem-gallery-page > [part=content]').evaluate((node, values) => {
                                 node.setAttribute('data-theme', `cem-theme-${values.theme}`); node.dataset.cemDensity = values.density;
                             }, { theme, density });
+                            if (spacingInteractions) {
+                                let observation;
+                                try { observation = await verifyTextSpacingInteractions(page, fixture, density); }
+                                catch (error) {
+                                    await writeFile(resolve(output, 'interaction-failure.json'), JSON.stringify({ browser: engineName, fixture, theme, colorScheme, density, hasTouch, message: error.message }, null, 2) + '\n');
+                                    throw error;
+                                }
+                                assert.equal(observation.media[hasTouch ? 'coarse' : 'fine'], true);
+                                reports.push({ browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
+                                await writeFile(resolve(output, 'observations.partial.json'), JSON.stringify(reports, null, 2) + '\n');
+                                continue;
+                            }
                             for (const mode of ['baseline', 'spacing', 'text200', 'reflow320']) {
                                 await page.setViewportSize({ width: mode === 'reflow320' ? 320 : 1280, height: 900 });
                                 await page.evaluate(() => { window.scrollTo(0, 0); });
                                 await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+                                if (mode === 'spacing') await page.evaluate(installTextSpacing);
                                 await page.evaluate(mode => {
-                                    if (mode === 'spacing') {
-                                        const style = document.createElement('style');
-                                        style.textContent = '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-block-end: 2em !important; }';
-                                        document.head.append(style); window.reflowProbeRestore = () => style.remove();
-                                    } else if (mode === 'text200') {
+                                    if (mode === 'text200') {
                                         // Snapshot all sizes before mutation, avoiding compounded inheritance.
                                         const entries = [...document.body.querySelectorAll('*')].filter(node => node instanceof HTMLElement && node.checkVisibility({ checkVisibilityCSS: true }))
                                             .map(node => ({ node, style: node.getAttribute('style'), font: parseFloat(getComputedStyle(node).fontSize) }));

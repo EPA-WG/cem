@@ -7,6 +7,17 @@ text-spacing, coarse-pointer interaction or target-spacing coverage. This review
 changes documentation only; no new browser acceptance run or production change
 is claimed. Supplemental tooltips and super-compact sizing remain unchanged.
 
+## Subsequent field/choice verification
+
+The [text-spacing interaction batch](text-spacing-fields-evaluation.md) now passes
+1,344 conditions on 16 additional pages, and refreshes the original five-state
+geometric sample with current text-edge measurements. Explicit spacing geometry
+now covers 20 distinct pages; 102 remain outside that matrix. Spacing interaction
+coverage is established for the 16 field/choice pages. Dedicated target spacing
+still covers the original four pages, leaving 118 other compositions. The
+historical inventory and report-schema limitations below describe the review
+snapshot, not the refreshed results. MW-10 remains open.
+
 ## Inventory and evidence boundaries
 
 There are **122 HTML playground pages**: 59 component property/gallery pairs,

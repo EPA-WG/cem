@@ -102,10 +102,11 @@ for the current native work and the conditional diagnostic items on recurrence.
 - [x] Review the index handoff and distinguish native keyboard checks from
   spacing/coarse-pointer evidence before the MW-10 coverage review. The user
   continued this session.
-- [ ] After the coverage review is committed and pushed, clear context before
-  implementing the text-spacing fixture (recommended). Read the
-  [coverage review](../packages/cem-components/docs/mw10-coverage-review.md), this
-  checklist and `CLAUDE.md`, then inspect the current commit and working tree.
+- [ ] After text-spacing verification is committed and pushed, clear context
+  before the target-spacing/emulated-touch batch (recommended). Read the
+  [field/choice spacing evaluation](../packages/cem-components/docs/text-spacing-fields-evaluation.md),
+  the coverage review, this checklist and `CLAUDE.md`, then inspect the current
+  commit and working tree.
 
 ## Component web audit and runtime coupling
 
@@ -645,18 +646,29 @@ for the current native work and the conditional diagnostic items on recurrence.
         conflicts. Repaired text evidence has 420 spacing rows; 336 predate the
         text-edge field and cannot establish zero text-edge candidates. See the
         [coverage review](../packages/cem-components/docs/mw10-coverage-review.md).
-      - [ ] Add a shared text-spacing interaction fixture with calibrated overrides
-        and exact style restoration; start with field, text-field, textarea,
-        checkbox, radio, switch, select and autocomplete property/gallery pages
-        (16 pages). Exercise native editing/activation and full visible focus
-        while spacing remains applied across themes/densities and fine/coarse
-        emulation. Refresh the original sample with current text-edge reporting.
+      - [x] Add shared text-spacing interaction checks for field, text-field,
+        textarea, checkbox, radio, switch, select and autocomplete property/gallery
+        pages (16 pages), with calibrated overrides and exact style restoration.
+        All 1,344 browser/theme/density/fine-coarse conditions pass, including
+        2,352 focus checks and 75,348 control-restoration observations. All 448
+        super-compact conditions retain zero floors; no production changes needed.
+        The declarative gate passes. See
+        [spacing evidence](../packages/cem-components/docs/text-spacing-fields-evaluation.md).
+      - [x] Refresh the original four-page/five-state geometric sample: 1,680
+        observations, including 420 spacing rows, now have text-edge measurements.
+        No document overflow or spacing text-edge candidates; retain the documented
+        top-layer menu clipping candidates and the narrow action-matrix scroller.
+        This refresh does not add interaction-under-spacing coverage to those pages.
       - [ ] Extend target-spacing and emulated-touch checks to the same family,
         including property controls and open states at 1280px/320px; verify
         canonical floors, label hit areas, adjacency, dismissal and scrolling.
         Continue by family through remaining pages; include loaded-font target
         spacing when reaching icon controls. Preserve supplemental tooltips and
         explicit super-compact sizing; stop for any new production-policy decision.
+      - [ ] Continue spacing interaction checks by component family beyond these
+        16 pages. Explicit spacing measurements now cover 20 of 122 page
+        compositions; 102 remain outside the dedicated spacing matrix. Target
+        spacing remains limited to the original four-page sample.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
         coverage ledger before closing MW-10. Keep hybrid/unknown-device and
         physical-touch/AT limits explicit; rectangular geometry is not conformance.

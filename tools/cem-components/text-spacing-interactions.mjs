@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { verifyFamilyInteractions } from './enlarged-family-probes.mjs';
+import { measureTextReflow } from './text-reflow-measurement.mjs';
+
+export const spacingFixtures = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete']
+    .flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
+
+// Browser-side override shared by the geometric and interaction modes.
+export function installTextSpacing() {
+    if (window.reflowProbeRestore) throw new Error('A text override is already installed');
+    const style = document.createElement('style');
+    style.textContent = '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-block-end: 2em !important; }';
+    document.head.append(style);
+    window.reflowProbeRestore = () => style.remove();
+}
+
+export function spacingSamples() {
+    const root = document.querySelector('cem-gallery-page > [part=content]') ?? document.body;
+    return [...root.querySelectorAll('p,input:not([type=hidden]),textarea,button,[role=combobox],[role=option]')]
+        .filter(node => node.checkVisibility({ checkVisibilityCSS: true })).map(node => {
+            const s = getComputedStyle(node);
+            return { tag: node.localName, text: (node.getAttribute('aria-label') || node.textContent || '').slice(0, 80),
+                font: parseFloat(s.fontSize), line: parseFloat(s.lineHeight), letter: parseFloat(s.letterSpacing),
+                word: parseFloat(s.wordSpacing), paragraph: node.localName === 'p' ? parseFloat(s.marginBlockEnd) : null };
+        });
+}
+
+export function assertSpacing(samples) {
+    assert.ok(samples.length);
+    assert.ok(samples.some(row => row.paragraph !== null), 'spacing requires an authored paragraph sample');
+    const failures = samples.filter(s => ![s.font, s.line, s.letter, s.word].every(Number.isFinite) || Math.abs(s.line - s.font * 1.5) > .1
+        || Math.abs(s.letter - s.font * .12) > .1 || Math.abs(s.word - s.font * .16) > .1
+        || s.paragraph !== null && Math.abs(s.paragraph - s.font * 2) > .1);
+    assert.deepEqual(failures, [], 'all sampled text controls and paragraphs receive the overrides');
+}
+
+export async function verifyTextSpacingInteractions(page, fixture, density) {
+    const settle = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await settle();
+    await page.evaluate(() => {
+        const root = document.querySelector('cem-gallery-page > [part=content]');
+        window.spacingBaseline = [...root.querySelectorAll('button,a[href],input:not([type=hidden]),textarea,select,[contenteditable]')]
+            .filter(node => node.checkVisibility({ checkVisibilityCSS: true })).map(node => {
+                const r = node.getBoundingClientRect(), s = getComputedStyle(node);
+                return { node, style: node.getAttribute('style'), width: r.width, height: r.height,
+                    values: [s.lineHeight, s.letterSpacing, s.wordSpacing, s.marginBlockEnd] };
+            });
+    });
+    let observed, interactions, sampleCount;
+    try {
+        await page.evaluate(installTextSpacing); await settle();
+        const samples = await page.evaluate(spacingSamples); assertSpacing(samples); sampleCount = samples.length;
+        interactions = await verifyFamilyInteractions(page, fixture);
+        assertSpacing(await page.evaluate(spacingSamples));
+        observed = await page.evaluate(measureTextReflow, { mode: 'spacing-interactions', fixture });
+        assert.ok(observed.pageWidth <= observed.viewport + 1, `document overflow: ${observed.pageWidth}/${observed.viewport}`);
+        assert.equal(observed.clippedTextByCategory.documentation + observed.clippedTextByCategory.example, 0, JSON.stringify(observed.clippedText.filter(r => r.category !== 'source/code')));
+        assert.equal(observed.textEdgesByCategory.documentation + observed.textEdgesByCategory.example, 0, JSON.stringify(observed.textEdges.filter(r => r.category !== 'source/code')));
+        const zone = await page.locator('cem-gallery-page > [part=content]').evaluate(node => getComputedStyle(node).getPropertyValue('--cem-coupling-zone-min').trim());
+        if (density === 'super-compact') assert.equal(zone, '0px');
+    } finally {
+        await page.evaluate(() => { window.reflowProbeRestore?.(); delete window.reflowProbeRestore; });
+        await settle();
+    }
+    const restoration = await page.evaluate(() => {
+        const rows = window.spacingBaseline; delete window.spacingBaseline;
+        return { controls: rows.length, changed: rows.filter(({ node, style, width, height, values }) => {
+            if (!node.isConnected || node.getAttribute('style') !== style) return true;
+            const r = node.getBoundingClientRect(), s = getComputedStyle(node);
+            return Math.abs(r.width - width) > .1 || Math.abs(r.height - height) > .1
+                || JSON.stringify(values) !== JSON.stringify([s.lineHeight, s.letterSpacing, s.wordSpacing, s.marginBlockEnd]);
+        }).length };
+    });
+    assert.ok(restoration.controls > 0); assert.equal(restoration.changed, 0, 'author styles and baseline geometry must restore');
+    return { ...observed, interactions, spacingSamples: sampleCount, restoration };
+}
