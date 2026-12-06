@@ -894,9 +894,17 @@ for the current native work and the conditional diagnostic items on recurrence.
         select/tooltip stories and declarative verification pass. Supplemental
         tooltips and super-compact sizing are unchanged. See the
         [rapid-scroll evidence](../packages/cem-components/docs/rapid-choice-scroll-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining 12 HTML pages;
-        next: action, icon-button and menu-item property pages (three), then
-        menu/navigation and source-editor/workspace pages.
+      - [x] Verify enlarged-text editing, property radios and preview activation on
+        action, icon-button and menu-item property pages across themes/densities.
+        Adopt the approved normal-flow action preview to fix partial Firefox
+        focus visibility at 200% text resize. All 315 native conditions, 9,135
+        focus checks, 2,415 property-change checks, 60 focused component/tooltip
+        stories and declarative verification pass. All 105 super-compact
+        conditions retain zero target floors. Supplemental tooltips are unchanged.
+        See the [property-page evidence](../packages/cem-components/docs/enlarged-command-properties-evaluation.md).
+      - [ ] Extend stressed activation/editing to the remaining nine HTML pages;
+        next: menu property/gallery and LTR/RTL navigation pages (four), then
+        source-editor/workspace property/gallery pages and the index (five).
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

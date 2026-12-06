@@ -5,7 +5,7 @@ import { familyFixtures, verifyFamilyInteractions } from './enlarged-family-prob
 export async function verifyEnlargedInteractions(page, fixture, nativePointer) {
     if (familyFixtures.includes(fixture)) return verifyFamilyInteractions(page, fixture, nativePointer);
     const checks = [];
-    assert.ok(['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery'].includes(fixture));
+    assert.ok(['cem-action', 'cem-icon-button', 'cem-menu-item', 'cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery'].includes(fixture));
     const settled = async () => {
         await page.evaluate(async () => {
             for (let round = 0; round < 2; round++) {
@@ -41,7 +41,49 @@ export async function verifyEnlargedInteractions(page, fixture, nativePointer) {
         assert.deepEqual(await page.evaluate(() => window.cemInteractionClicks), [{ trusted: true, detail: 0 }]);
         checks.push(`native ${key} activation`);
     };
-    if (fixture === 'cem-bundle') {
+    if (['cem-action', 'cem-icon-button', 'cem-menu-item'].includes(fixture)) {
+        const properties = page.locator('main .properties');
+        const preview = page.locator(`main .preview ${fixture}`).first();
+        const control = preview.locator('button, a').first();
+        const label = properties.getByRole('textbox', { name: fixture === 'cem-action' ? 'Label' : 'label', exact: true });
+        const original = await label.inputValue();
+        await roundTrip(label);
+        await page.keyboard.press('Control+a');
+        await page.keyboard.type('Enlarged command');
+        await page.keyboard.press('Tab'); await settled();
+        assert.equal(await label.inputValue(), 'Enlarged command');
+        assert.equal(await preview.getAttribute('label'), 'Enlarged command');
+        await page.keyboard.press('Shift+Tab'); await focused(label);
+        await activate(control, 'Enter');
+        await activate(control, 'Space');
+        // Exercise each authored radio group, restoring its initial state before
+        // advancing so hidden/disabled/type modes cannot contaminate later checks.
+        for (const group of await properties.locator('fieldset').all()) {
+            const radios = group.locator('input[type=radio]');
+            const initial = await radios.evaluateAll(nodes => nodes.findIndex(node => node.checked));
+            assert.ok(initial === 0 || initial === 1, 'property probe requires an initial first/second radio');
+            const target = initial === 0 ? 1 : 0;
+            await roundTrip(radios.nth(initial));
+            await page.keyboard.press(initial === 0 ? 'ArrowDown' : 'ArrowUp');
+            await focused(radios.nth(target));
+            assert.equal(await radios.nth(target).isChecked(), true);
+            const legend = (await group.locator('legend').innerText()).toLowerCase();
+            if (legend === 'disabled') assert.equal(await control.isDisabled(), true);
+            if (legend === 'hidden') assert.equal(await preview.isVisible(), false);
+            await page.keyboard.press(initial === 0 ? 'ArrowUp' : 'ArrowDown');
+            await focused(radios.nth(initial));
+            assert.equal(await radios.nth(initial).isChecked(), true);
+            checks.push({ property: legend, restored: true });
+        }
+        assert.equal(await control.isEnabled(), true);
+        await activate(control, 'Enter');
+        await roundTrip(label);
+        await page.keyboard.press('Control+a'); await page.keyboard.insertText(original);
+        await page.keyboard.press('Tab'); await settled();
+        assert.equal(await label.inputValue(), original);
+        assert.equal(await preview.getAttribute('label'), original);
+        checks.push('label editing, blur persistence, preview projection and restore');
+    } else if (fixture === 'cem-bundle') {
         for (const label of ['Bundled field', 'Bundled notes', 'Bundled text field']) {
             const control = page.getByRole('textbox', { name: label, exact: true });
             const original = await control.inputValue();

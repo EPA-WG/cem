@@ -31,7 +31,6 @@
         body { margin: 0; font-family: system-ui, sans-serif; }
         main { display: block; }
         .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--cem-dim-large); }
-        .workspace > section:last-child { position: sticky; top: var(--cem-dim-medium); align-self: start; }
         .dimension-examples { display: grid; gap: max(var(--cem-dim-medium), var(--cem-coupling-guard-min)); }
         .dimension-examples > article { min-inline-size: 0; }
         .dimension-examples .icon-glyph { font-size: var(--cem-icon-button-icon-size); }
@@ -48,7 +47,7 @@
         .preview { padding: var(--cem-dim-large); border: var(--cem-stroke-boundary) solid currentColor; }
         cem-demo-element { display: block; margin-block: var(--cem-dim-large); }
         @media (max-width: 480px) { .hero-content { grid-template-columns: minmax(0, 1fr); } }
-        @media (max-width: 700px) { .workspace { grid-template-columns: 1fr; } .workspace > section:last-child { position: static; } }
+        @media (max-width: 700px) { .workspace { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
