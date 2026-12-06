@@ -833,9 +833,20 @@ for the current native work and the conditional diagnostic items on recurrence.
         No component repair was needed; supplemental tooltips and super-compact
         sizing remain unchanged. See the
         [feedback evidence](../packages/cem-components/docs/enlarged-feedback-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining 42 HTML pages;
-        next family: stack, grid and divider property/gallery pages (six), then
-        remaining media examples.
+      - [x] Add enlarged-text stack, grid and divider property/gallery probes.
+        Stack/divider pass all 420 native conditions, 1,365 focus checks, 945
+        layout observations and 1,890 divider observations. All 24 focused stories
+        and declarative verification pass. Supplemental tooltips and
+        super-compact sizing remain unchanged. See the
+        [layout evidence](../packages/cem-components/docs/enlarged-layout-evaluation.md).
+      - [ ] Resolve the grid wrapping ownership decision and complete both grid
+        pages across themes/densities. Four fixed columns overflow text at 320px
+        in Chromium and Firefox (six Light-pilot failures). Choose canonical
+        emergency text wrapping (recommended) or example-owned wrapping; preserve
+        the explicit column count. No grid styling change is applied yet.
+      - [ ] Extend stressed activation/editing to the remaining 38 HTML pages;
+        next: finish the two grid pages after the wrapping decision, then text,
+        icon and avatar property/gallery pages (six).
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

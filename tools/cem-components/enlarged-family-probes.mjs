@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner', 'skeleton', 'recovery-status', 'toast'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner', 'skeleton', 'recovery-status', 'toast', 'stack', 'grid', 'divider'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture, nativePointer) {
@@ -76,7 +76,80 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
         checks.push({ passiveContent: states });
         return states;
     };
-    if (['skeleton', 'toast'].includes(name)) {
+    if (['stack', 'grid'].includes(name)) {
+        const inspect = async hosts => {
+            await passiveContent(hosts.locator('[part=root]'));
+            await passiveContent(hosts.locator('[part=root] > p'));
+            const states = await hosts.evaluateAll(nodes => nodes.map(node => {
+                const root = node.querySelector('[part=root]'), css = getComputedStyle(root), r = root.getBoundingClientRect();
+                const children = [...root.children].filter(n => n.localName === 'p').map(n => n.getBoundingClientRect());
+                return { gap: node.getAttribute('gap') || 'md', columns: node.getAttribute('columns') || 'auto',
+                    display: css.display, direction: css.flexDirection, tracks: css.gridTemplateColumns, gapSize: css.gap,
+                    count: children.length, contained: children.every(c => c.left >= r.left - 1 && c.right <= r.right + 1 && c.top >= r.top - 1 && c.bottom <= r.bottom + 1),
+                    ordered: children.every((c,i) => !i || c.top >= children[i-1].top - 1),
+                    overlap: children.some((c,i) => children.slice(i+1).some(d => c.right > d.left + 1 && c.left < d.right - 1 && c.bottom > d.top + 1 && c.top < d.bottom - 1)) };
+            }));
+            for (const state of states) {
+                assert.equal(state.display, name === 'stack' ? 'flex' : 'grid');
+                assert.equal(state.count, name === 'stack' ? 3 : 4);
+                assert.ok(state.contained && state.ordered && !state.overlap, `layout: ${JSON.stringify(state)}`);
+                if (name === 'stack') assert.equal(state.direction, 'column');
+                else if (/^[1-4]$/.test(state.columns)) assert.equal(state.tracks.split(' ').length, Number(state.columns));
+            }
+            checks.push({ layout: states }); return states;
+        };
+        if (gallery) {
+            await inspect(demo('gap variants').locator(`cem-${name}`));
+            await inspect(demo('Direction and hidden').locator(`cem-${name}:not([hidden])`));
+            if (name === 'grid') await inspect(demo('columns variants').locator('cem-grid'));
+        } else {
+            const host = page.locator(`main cem-${name}`); await inspect(host);
+            const group = page.getByRole('group', { name: 'gap', exact: true });
+            const md = group.getByRole('radio', { name: 'md', exact: true });
+            await tabTo(md);
+            for (const value of ['sm', 'lg']) {
+                await page.keyboard.press('ArrowDown'); await settle(); await focus(group.getByRole('radio', { name: value, exact: true }));
+                assert.equal(await host.getAttribute('gap'), value); await inspect(host);
+            }
+            await page.keyboard.press('ArrowDown'); await settle(); await focus(md); assert.equal(await host.getAttribute('gap'), 'md');
+            if (name === 'grid') {
+                const columns = page.getByRole('group', { name: 'columns', exact: true }), auto = columns.getByRole('radio', { name: 'auto', exact: true });
+                await tabTo(auto); await page.keyboard.press('ArrowDown'); await settle(); await focus(columns.getByRole('radio', { name: '1', exact: true }));
+                assert.equal(await host.getAttribute('columns'), '1'); await inspect(host);
+                await page.keyboard.press('ArrowUp'); await settle(); await focus(auto); assert.equal(await host.getAttribute('columns'), 'auto');
+            }
+            await inspect(host); checks.push('native gap/column controls, child containment and authored-state restoration');
+        }
+    } else if (name === 'divider') {
+        const inspect = async hosts => {
+            const states = await hosts.evaluateAll(nodes => nodes.map(node => {
+                const root = node.querySelector('[part=root]'), r = root.getBoundingClientRect(), parent = node.parentElement.getBoundingClientRect();
+                return { decorative: node.hasAttribute('decorative'), expected: node.getAttribute('orientation') === 'vertical' ? 'vertical' : 'horizontal',
+                    role: root.getAttribute('role'), hidden: root.getAttribute('aria-hidden'), orientation: root.getAttribute('aria-orientation'),
+                    passive: !root.hasAttribute('tabindex'), width: r.width, height: r.height,
+                    contained: r.left >= parent.left - 1 && r.right <= parent.right + 1 && r.top >= parent.top - 1 && r.bottom <= parent.bottom + 1 };
+            }));
+            for (const state of states) {
+                assert.equal(state.role, state.decorative ? null : 'separator');
+                assert.equal(state.hidden, state.decorative ? 'true' : null);
+                assert.equal(state.orientation, state.decorative ? null : state.expected);
+                assert.ok(state.passive && state.contained && state.width > 0 && state.height > 0, `divider: ${JSON.stringify(state)}`);
+            }
+            checks.push({ dividers: states }); return states;
+        };
+        if (gallery) {
+            for (const legend of ['orientation variants', 'spacing variants', 'Presence and state precedence', 'Direction and hidden'])
+                await inspect(demo(legend).locator('cem-divider:not([hidden])'));
+        } else {
+            const host = page.locator('main cem-divider'); await inspect(host);
+            for (const [property, first, second] of [['orientation','horizontal','vertical'], ['decorative','absent','present'], ['inset','absent','present']]) {
+                const group = page.getByRole('group', { name: property, exact: true }), initial = group.getByRole('radio', { name: first, exact: true });
+                await tabTo(initial); await page.keyboard.press('ArrowDown'); await settle(); await focus(group.getByRole('radio', { name: second, exact: true }));
+                await inspect(host); await page.keyboard.press('ArrowUp'); await settle(); await focus(initial); await inspect(host);
+            }
+            checks.push('native orientation/decorative/inset controls and separator restoration');
+        }
+    } else if (['skeleton', 'toast'].includes(name)) {
         const roots = gallery ? demo('Fallback and projected content').locator(`cem-${name} [part=root]`) : page.locator(`main cem-${name} [part=root]`);
         const inspect = async () => {
             await passiveContent(roots);
