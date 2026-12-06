@@ -1,0 +1,133 @@
+# MW-10 coverage review
+
+Reviewed 2026-12-06 against source and local evidence at `878a49e2`.
+**MW-10 remains open.** Native enlarged-text navigation now has registered probes
+for every playground HTML page, but that does not supply the missing explicit
+text-spacing, coarse-pointer interaction or target-spacing coverage. This review
+changes documentation only; no new browser acceptance run or production change
+is claimed. Supplemental tooltips and super-compact sizing remain unchanged.
+
+## Inventory and evidence boundaries
+
+There are **122 HTML playground pages**: 59 component property/gallery pairs,
+the release bundle, the index, and LTR/RTL menu-navigation pages. Comparing the
+native runner's fixture sources with the filesystem finds 122 distinct pages,
+with no missing or extra pages. The separate opened-menu fixture is another
+state of an existing gallery, not another HTML page. Registration is not a fresh
+all-page test pass; the family evaluations retain their individual acceptance
+runs and limitations.
+
+Both `target-spacing-probes.mjs` and `text-reflow-probes.mjs` still admit only:
+
+- `cem-bundle`;
+- `cem-action-gallery`;
+- `cem-icon-button-gallery`;
+- `cem-menu-item-gallery`, plus its separately opened nested-menu state.
+
+That is **five fixture states on four pages**. The other **118 page compositions**
+have no coverage in those two dedicated matrices: all 59 property pages, the
+other 56 galleries, the index, and both menu-navigation pages. Some of their
+components appear in the bundle; this is useful sampled component evidence,
+not coverage of those pages' controls, adjacency, states or wrappers.
+
+| Area | Existing evidence | Remaining coverage |
+| --- | --- | --- |
+| Native enlargement and keyboard behavior | Component-family evaluations, ending with source-editor, workspace and index; 200%/400% page zoom and 200% Firefox text resize across themes/densities. | Keep this evidence. Native runs assert fine-pointer media and do not inject text-spacing overrides. They cannot close the rows below. |
+| Explicit text spacing | 420 spacing observations within the 1,680-condition five-state matrix: Chromium/Firefox, fine/coarse emulation, seven theme/system-scheme configurations, three densities. | Extend to the other 118 pages and exercise interactions while overrides remain active. Refresh the original sample with the current measurement schema and current production code. |
+| Coarse-pointer target geometry | 420 target-matrix conditions across five states, including both fine and coarse emulation, at 1280 × 900. | Measure remaining page compositions and relevant open states, including 320px layouts; record actual pointer/hover media. |
+| Target-floor regression | Seven component types in the focused adjacent-control fixture; canonical/inherited floors, glyph preservation, forced colors and native label activation. | This bounded regression is not a whole-library target/spacing inventory. Keep it alongside broader composition measurements. |
+| Pointer activation and hit areas | Focused label/chip/field checks and sort activation; rectangular target/label areas and spacing circles in the sample. | Add representative emulated touch activation, hit-testing, popup dismissal and scrolling for new batches. Review rounded/clipped/occluded areas and disconnected label rectangles contextually. |
+| Hybrid/unknown input and physical devices | Canonical compact fallback is defined; current geometry runners use `hasTouch=false/true`, not a verified hybrid/unknown device matrix. | Keep this unverified. Physical keyboard/touch, platform popup behavior and assistive technology remain MW-11 work; record actual media on an appropriate host. |
+
+## Raw-report reconciliation
+
+The following checks read existing artifacts; they do not rerun browsers:
+
+1. `target-composition-2026-12-04/observations.json` contains **420 conditions,
+   16,968 target observations and zero recorded rectangular spacing conflicts**.
+   Both pointer profiles and all three densities are present. The probe includes
+   native labels but excludes page chrome and, outside the bundle, targets not
+   inside authored demo regions. It also excludes disabled/inert/hidden targets.
+2. Combine the four 336-row reports `text-reflow-{bundle,action,menu,menu-open}-2026-12-04`
+   with the four 84-row reports `icon-overflow-{chromium,firefox}-{fine,coarse}-2026-12-05`.
+   The result has **1,680 distinct browser/fixture/theme/system-scheme/density/
+   pointer/stress combinations**, including **420 spacing** and **420 reflow320**
+   rows. The repaired icon reports replace the earlier failing icon results;
+   they are not added as duplicate coverage.
+3. Each of those five states has 84 spacing rows, with zero document-width
+   overflow and zero recorded non-code clipping conditions. However, **336 of
+   the 420 spacing rows have no `textEdges` field**: only the repaired icon matrix
+   uses that later schema. Absence is unknown, not zero. Older summaries must not
+   be upgraded to current text-range containment evidence.
+4. The loaded-font icon follow-up adds **336 observations, including 84 spacing
+   rows**, for that same gallery with successful Material Icons/Font Awesome
+   delivery. It adds a delivery configuration, not more pages. Target-spacing
+   reports still use unavailable-font/fallback rendering; loaded-font text/reflow
+   results do not calculate target-circle spacing.
+
+Raw artifacts live under ignored `dist/reports/`; the tracked evaluations retain
+results and commands: [target spacing](target-spacing-evaluation.md),
+[text/reflow](text-reflow-evaluation.md), [native zoom](native-zoom-evaluation.md),
+and [completed family history](../../../docs/archive/todo-completed-mw10-2026-12-06.md).
+The initial `text-reflow-results-2026-12-04.json` includes pre-repair failures;
+it is not the final repaired aggregate. Keep before/after evidence distinct.
+
+## What the current tools do not prove
+
+The spacing runner applies line height 1.5, letter spacing .12em, word spacing
+.16em and paragraph-end spacing 2em at 1280px. It validates a paragraph's computed
+values and collects geometry. It does **not** run the enlarged interaction probes
+under those overrides. Menus are opened before stress, rather than opened,
+navigated and dismissed after applying spacing. Native zoom and synthetic font
+doubling are separate stresses and do not substitute for this coverage.
+
+The text scanner walks DOM text and clipping ancestors. It does not establish
+native input-value/placeholder readability, selection/caret usability, sibling
+occlusion or top-layer painting. Local source scrollers and two-dimensional
+comparisons need their existing specific scrolling/containment checks; they are
+not blanket exclusions for lost text.
+
+The target runner compares rectangles and centered 24px spacing circles at a
+wide viewport. It records border radius and clip paths but does not classify real
+hit shapes or exceptions. It does not run that spacing calculation at 320px or
+under text-spacing overrides. Its successful exit does not assert zero conflicts
+for every target: the dedicated sort-header checks do, while other findings are
+reported for review. New batches need explicit reviewed findings or assertions,
+not an inference from process exit alone.
+
+These are historical samples from December 4–5, followed by additional component
+and demo repairs. Preserve their accepted results without presenting them as a
+fresh current-tree whole-library pass. No new product failure was established by
+this coverage review.
+
+## Recommended next batches
+
+1. **Text-spacing interaction fixture, then fields and choices.** Extend the
+   shared probe with a spacing-only interaction mode, calibrate all four overrides,
+   and restore exact author styles. Begin with property/gallery pages for field,
+   text-field, textarea, checkbox, radio, switch, select and autocomplete (16 pages).
+   Use existing native editing/activation/focus assertions while spacing remains
+   applied. Cover both browsers, all six themes (Native in both system schemes),
+   three densities and fine/coarse emulation; verify actual media. Add the explicit fixture
+   TODO before implementation. Refresh the original four-page sample with the
+   current text-edge measurement schema as part of this extension.
+2. **Target spacing and emulated touch in the same family.** Extend target
+   inventory to those pages, their property controls and relevant open popup
+   states at 1280px and 320px. Include label hit areas, inherited canonical floors,
+   safe adjacency, representative touch activation/dismissal and scroll access.
+   Add a loaded-font target-spacing pass when reaching icon controls. Expand by
+   component family through the remaining galleries, navigation pages and index.
+3. **Classify exceptions and close the coverage ledger.** Distinguish intentional
+   scroll regions, inline/projected controls and actual hit areas. Record supported
+   checks and explicit remaining device limitations; do not turn a zero rectangular
+   conflict count into a conformance claim. Reconcile current evidence before
+   closing MW-10, then continue MW-11 supported-host WebKit and physical-device/AT
+   acceptance.
+
+No new policy decision is required to start these measurement batches. Preserve
+[canonical coupling ownership](../../cem-theme/src/lib/tokens/cem-coupling.md#60-explicit-desktop-density-policy):
+compact uses the precise-pointer gate; super-compact keeps zero zone/guard/halo
+minimums on every modality. Do not enlarge super-compact controls or remove
+supplemental tooltips to make measurements pass. If a measured failure requires
+a new token, spacing, density or interaction policy, stop for that concrete
+owner decision before changing production behavior.

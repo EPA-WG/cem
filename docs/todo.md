@@ -99,10 +99,13 @@ for the current native work and the conditional diagnostic items on recurrence.
 - [x] Review the workspace handoff before the playground-index batch: read
   `CLAUDE.md`, this checklist and the workspace evaluation, then inspect
   `git log -1 --oneline` and `git status --short`. The user continued this session.
-- [ ] After index verification is committed and pushed, clear context before the
-  MW-10 coverage review (recommended). Read the
-  [index evaluation](../packages/cem-components/docs/enlarged-index-evaluation.md)
-  and retain the distinction between native keyboard checks and spacing/coarse-pointer evidence.
+- [x] Review the index handoff and distinguish native keyboard checks from
+  spacing/coarse-pointer evidence before the MW-10 coverage review. The user
+  continued this session.
+- [ ] After the coverage review is committed and pushed, clear context before
+  implementing the text-spacing fixture (recommended). Read the
+  [coverage review](../packages/cem-components/docs/mw10-coverage-review.md), this
+  checklist and `CLAUDE.md`, then inspect the current commit and working tree.
 
 ## Component web audit and runtime coupling
 
@@ -634,10 +637,29 @@ for the current native work and the conditional diagnostic items on recurrence.
         retain zero floors and all 21 configurations restore baseline geometry.
         The declarative architecture gate passes. No production changes needed.
         See [index evidence](../packages/cem-components/docs/enlarged-index-evaluation.md).
-      - [ ] Reconcile MW-10 coverage against the archived and current evaluations;
-        inventory remaining text-spacing, coarse-pointer and target-spacing gaps
-        before closing the parent checklist. Native fine-pointer navigation alone
-        does not establish those separate acceptance conditions.
+      - [x] Reconcile MW-10 coverage against archived evaluations, probe source and
+        raw reports. All 122 HTML pages have native fixture registration, but the
+        explicit spacing/target matrices cover only five states on four pages;
+        118 page compositions remain outside those matrices. Existing target
+        evidence has 420 conditions/16,968 observations with zero rectangular
+        conflicts. Repaired text evidence has 420 spacing rows; 336 predate the
+        text-edge field and cannot establish zero text-edge candidates. See the
+        [coverage review](../packages/cem-components/docs/mw10-coverage-review.md).
+      - [ ] Add a shared text-spacing interaction fixture with calibrated overrides
+        and exact style restoration; start with field, text-field, textarea,
+        checkbox, radio, switch, select and autocomplete property/gallery pages
+        (16 pages). Exercise native editing/activation and full visible focus
+        while spacing remains applied across themes/densities and fine/coarse
+        emulation. Refresh the original sample with current text-edge reporting.
+      - [ ] Extend target-spacing and emulated-touch checks to the same family,
+        including property controls and open states at 1280px/320px; verify
+        canonical floors, label hit areas, adjacency, dismissal and scrolling.
+        Continue by family through remaining pages; include loaded-font target
+        spacing when reaching icon controls. Preserve supplemental tooltips and
+        explicit super-compact sizing; stop for any new production-policy decision.
+      - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
+        coverage ledger before closing MW-10. Keep hybrid/unknown-device and
+        physical-touch/AT limits explicit; rectangular geometry is not conformance.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
 
