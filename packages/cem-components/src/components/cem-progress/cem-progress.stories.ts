@@ -82,3 +82,26 @@ export const ThemeInheritance = meta.story({
         }
     },
 });
+
+export const FlexWidthAndConsumerOverride = meta.story({
+    render: () => '<div class="flex-audit" style="display:flex;flex-wrap:wrap;inline-size:180px;font-size:200%"><cem-progress label="Unknown"></cem-progress><cem-progress label="Known" value="25"></cem-progress></div>',
+    play: async ({ canvasElement }) => {
+        const container = required<HTMLElement>(canvasElement, '.flex-audit');
+        const hosts = Array.from(container.querySelectorAll<HTMLElement>('cem-progress'));
+        for (const host of hosts) await whenCemRendered(host);
+        for (const density of ['normal', 'compact', 'super-compact']) {
+            container.dataset.cemDensity = density;
+            for (const host of hosts) {
+                const owner = required<HTMLProgressElement>(host, 'progress');
+                expect(host.getBoundingClientRect().width).toBeCloseTo(180, 0);
+                expect(owner.getBoundingClientRect().width).toBeCloseTo(180, 0);
+                expect(owner.getBoundingClientRect().height).toBeGreaterThan(0);
+                expect(owner.tabIndex).toBe(-1);
+                host.style.inlineSize = '80px';
+                expect(host.getBoundingClientRect().width).toBeCloseTo(80, 0);
+                expect(owner.getBoundingClientRect().width).toBeCloseTo(80, 0);
+                host.style.removeProperty('inline-size');
+            }
+        }
+    },
+});

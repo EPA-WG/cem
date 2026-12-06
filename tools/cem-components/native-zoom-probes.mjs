@@ -109,7 +109,7 @@ try {
         const errors = [], onError = error => errors.push(error.message); page.on('pageerror', onError);
         await page.goto(`http://127.0.0.1:${server.address().port}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
         await page.evaluate(() => { document.title = 'CEM native zoom probe'; });
-        try { await page.locator(['cem-table-gallery', 'cem-app-bar-gallery', 'cem-badge-gallery', 'cem-alert-gallery'].includes(fixture)
+        try { await page.locator(['cem-table-gallery', 'cem-app-bar-gallery', 'cem-badge-gallery', 'cem-alert-gallery', 'cem-progress-gallery', 'cem-progress-spinner-gallery'].includes(fixture)
             ? `cem-gallery-page > [part=content] ${fixture.replace(/-gallery$/, '')} [part~=root]:visible`
             : 'cem-gallery-page > [part=content] :is(button,input:not([type=hidden]),select,textarea):visible').first().waitFor(); }
         catch (error) {

@@ -1,7 +1,7 @@
 <cem-element xmlns="http://www.w3.org/1999/xhtml" tag="cem-progress">
   <template id="cem-progress" type="text/cem-ml">
     {style @type=text/css |```
-:scope { display: block; }
+:scope { display: block; inline-size: 100%; min-inline-size: 0; }
 [part~='root'] { box-sizing: border-box; }
 :scope[hidden]:where(:not([hidden='until-found' i])) { display: none; }
 [part~='root'] { inline-size: 100%; accent-color: var(--cem-progress-indicator-color); }

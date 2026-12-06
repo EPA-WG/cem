@@ -811,9 +811,23 @@ for the current native work and the conditional diagnostic items on recurrence.
         repair was needed; supplemental tooltips and super-compact sizing remain
         unchanged. See the
         [card/feedback evidence](../packages/cem-components/docs/enlarged-card-feedback-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining 52 HTML pages;
-        next family: progress and progress-spinner property/gallery pages (four),
-        then remaining layout/media examples.
+      - [x] Add enlarged-text progress and progress-spinner property/gallery probes;
+        verify native progress semantics, numeric edits, range normalization and
+        reduced-motion spinner containment across themes and densities. All 420
+        accepted conditions, 1,470 focus checks, 2,415 progress observations,
+        22 focused stories, eight forced-color configurations and declarative
+        verification pass. Supplemental tooltips and super-compact sizing remain
+        unchanged. See the
+        [progress evidence](../packages/cem-components/docs/enlarged-progress-evaluation.md).
+      - [x] Add a narrow-flex progress regression and make the canonical host
+        full-width (user-selected); preserve consumer width overrides and complete
+        the deferred linear-gallery matrix. The regression reproduced a 0px host
+        before the repair and now verifies full width and an 80px consumer override
+        across all densities. Firefox native empty/invalid-value behavior is
+        recorded separately from the spinner's deliberate normalization.
+      - [ ] Extend stressed activation/editing to the remaining 48 HTML pages;
+        next family: skeleton, recovery-status and toast property/gallery pages
+        (six), then remaining layout/media examples.
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

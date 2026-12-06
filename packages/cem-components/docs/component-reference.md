@@ -546,6 +546,10 @@ The [tooltip contract](./tooltip-contract.md) defines native trigger ownership,
 independent focus/hover interest, touch preservation, description cleanup and
 shared placement. The same owner supplies description and visible presentation.
 
+`cem-progress` fills the available inline width, including when it is a flex
+item. Consumers can override the host inline size; the native bar fills that
+chosen width. This width policy does not add a control target floor.
+
 `cem-progress-spinner` is the distinct circular owner; linear `cem-progress`
 does not change shape to satisfy it. Missing `value` means indeterminate, and
 live `value`/`max` changes retain the same SVG and geometry. D0 progress colors,
