@@ -883,10 +883,17 @@ for the current native work and the conditional diagnostic items on recurrence.
         observations and 1,890 theme selections pass. No example/documentation
         clipping remains. Preserve supplemental tooltips and super-compact sizing.
         See the [choice evidence](../packages/cem-components/docs/enlarged-choice-evaluation.md).
-      - [ ] Investigate rapid Tab/reverse-Tab listbox focus scrolling separately;
-        the choice probes currently verify settled traversal with 300ms between
-        direction changes. Keep the full-visibility assertion and determine
-        browser versus component ownership before changing scrolling behavior.
+      - [x] Add rapid focus-scroll diagnostics comparing live choices, runtime-free
+        listboxes and native selects. Eight browser-default comparisons pass;
+        single-select Space leaves selection unchanged, while multi-select Space
+        prevents default and toggles selection.
+      - [x] Investigate rapid Tab/reverse-Tab listbox focus scrolling. The probe's
+        preceding unsupported single-select Space press caused Chromium page
+        scrolling. Remove that press and all three 300ms pauses; retain strict
+        focus visibility. All 210 native conditions, 2,100 focus checks, 30 focused
+        select/tooltip stories and declarative verification pass. Supplemental
+        tooltips and super-compact sizing are unchanged. See the
+        [rapid-scroll evidence](../packages/cem-components/docs/rapid-choice-scroll-evaluation.md).
       - [ ] Extend stressed activation/editing to the remaining 12 HTML pages;
         next: action, icon-button and menu-item property pages (three), then
         menu/navigation and source-editor/workspace pages.

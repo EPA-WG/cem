@@ -13,8 +13,9 @@ The native enlarged-text runner accepts the six property/gallery pages for
   project content, toggle disabled/selected metadata, exercise RTL and restore
   the original state. Empty payloads remain valid.
 - Consuming selects: all five authored theme samples receive keyboard Home/End
-  and Space checks. Disabled options are skipped, the enabled option remains
-  selectable, and option-group labels belong to the consuming select's group.
+  checks. Disabled options are skipped, the enabled option remains selectable,
+  and option-group labels belong to the consuming select's group. The original
+  probe also pressed Space afterward; the follow-up below corrects that step.
 - Theme switches: Enter and Space select all six themes; checked state, stored
   values, trigger focus return and Escape dismissal are checked. Projected inputs
   retain their node identity and edited value throughout the theme changes.
@@ -36,11 +37,14 @@ scroll/client-width assertion for block roots. No content assertion is removed.
 The runner also recognizes the passive choice-gallery startup roots; these
 pages expose custom listboxes rather than native form controls.
 
-Immediate Tab/reverse-Tab traversal could reverse native browser scrolling
-before it completed, leaving a listbox partly outside the viewport. The choice
-consumer probe allows 300ms for each native focus traversal before reversing
-it, then strictly asserts active, visibly focused, fully contained controls.
-This batch verifies settled traversal; it does not claim rapid reversal coverage.
+The initial investigation attributed partial focus visibility to rapid traversal
+and added 300ms pauses. The [rapid-scroll follow-up](rapid-choice-scroll-evaluation.md)
+traced the scrolling to the probe's unsupported Space press on the preceding
+single-select listbox. Single-select navigation already commits selection;
+Space toggles only multi-select choices. The corrected probe removes that Space
+press and all three fixed pauses while retaining the full-visibility assertion.
+The results below describe the original batch; the follow-up records the new
+rapid traversal matrix.
 
 Theme selection updates the nested action's checked state after the owning
 scope. The probe waits for that observable checked state. Cleanup now restores
@@ -98,9 +102,9 @@ regions retain their deliberate scrolling policy. Canonical component styling
 and public theme tokens require no changes.
 
 Twelve HTML pages remain in the broader stressed-interaction inventory. Next:
-review rapid native listbox focus-scroll reversal, then cover action, icon-button
-and menu-item property pages; menu/navigation pages and editor/workspace pages
-follow. Rapid reversal is separate from the settled traversal verified here.
+cover action, icon-button and menu-item property pages, followed by menu/navigation
+and editor/workspace pages. The rapid-scroll follow-up closes the intervening
+investigation without changing component scrolling behavior.
 
 All 34 focused option, option-group, theme-switch, dropdown and tooltip stories
 pass, together with the declarative architecture gate.

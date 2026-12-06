@@ -132,16 +132,13 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
                 assert.equal(await options.count(), 2);
                 assert.equal(await options.nth(1).getAttribute('aria-disabled'), 'true');
                 if (name === 'option-group') assert.equal(await owner.getByRole('group', { name: 'Group', exact: true }).count(), 1);
-                // Native listbox focus scrolling can outlive a render frame. Let each
-                // traversal finish before reversing direction; assert the final focus strictly.
-                await control.focus(); await page.waitForTimeout(300);
-                await page.keyboard.press('Tab'); await page.waitForTimeout(300);
-                await page.keyboard.press('Shift+Tab'); await page.waitForTimeout(300); await focus(control);
+                await tabTo(control);
                 await page.keyboard.press('Home'); await settle();
                 await page.keyboard.press('End'); await focus(control);
                 const active = await control.evaluate(node => document.getElementById(node.getAttribute('aria-activedescendant'))?.textContent.trim());
                 assert.equal(active, 'One');
-                await page.keyboard.press('Space'); await settle();
+                // Persistent single-select choices commit on navigation. Space is a
+                // multi-select toggle; here its native default would scroll the page.
                 assert.equal(await options.first().getAttribute('aria-selected'), 'true');
                 checks.push({ choiceOwner: { options: 2, disabledSkipped: true, active } });
             }
