@@ -255,7 +255,7 @@ function synchronize(host: HTMLElement): void {
             if (control.matches('a')) setAttribute(control, 'aria-disabled', control.hasAttribute('disabled') || control.parentElement?.matches('[disabled],[aria-disabled="true"]') ? 'true' : originals.get(control)?.disabled ?? null);
         }
         const candidates = items(host);
-        setAttribute(box, 'tabindex', menuMode && candidates.length === 0 ? '-1' : null);
+        if (!candidates.length) setAttribute(box, 'tabindex', menuMode ? '-1' : null);
         if (state.focusedItem && !candidates.includes(state.focusedItem)) state.focusedItem = undefined;
         // Projected buttons can render after native inputs. Until focus enters, use document order.
         const active = state.focusedItem ?? candidates[0];
@@ -292,6 +292,9 @@ function synchronize(host: HTMLElement): void {
         }
         position(host);
         enterWhenReady(host);
+        // Removing tabindex from the focused empty-menu fallback blurs it and
+        // cancels pending entry. Transfer focus to the arriving item first.
+        if (candidates.length) setAttribute(box, 'tabindex', null);
     } finally { state.syncing = false; }
 }
 function standalone(host: HTMLElement): boolean {

@@ -78,9 +78,10 @@ Existing long-body and all-closed stories verify that independent scrolling and
 bounded group height are preserved. The dropdown story now settles and checks
 focus on the parent item between dependent submenu navigation gestures; its
 previous combined key sequence failed intermittently under concurrent load.
-The rapid-gesture failure remains a separate investigation: these checks verify
-settled keyboard navigation, not every possible inter-event timing. The evidence
-does not yet distinguish a driver timing artifact from a runtime render race.
+The subsequent [rapid-menu investigation](rapid-menu-focus-evaluation.md) identified
+and repaired a deferred-entry focus race in the shared controller and restored
+the uninterrupted key sequence. The matrix below records this batch's settled
+navigation; the follow-up has separate rapid-key and delayed-item evidence.
 
 ## Verification
 
@@ -117,8 +118,8 @@ separately verify native scrolling, editor containment and retained editing.
 Raw clipping observations remain in the evidence rather than being discarded.
 
 There are 70 HTML pages remaining in the broader stressed-interaction inventory.
-Next, investigate the rapid nested-dropdown focus failure noted above, then
-extend coverage to table, sort-header and paginator property/gallery pages.
+The rapid nested-dropdown focus follow-up is recorded separately. Next, extend
+coverage to table, sort-header and paginator property/gallery pages.
 
 Supplemental-tooltip policy, runtime behavior and density token definitions are
 unchanged. MW-10/MW-11 remain open for the broader inventory and physical

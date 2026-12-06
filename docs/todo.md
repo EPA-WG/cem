@@ -775,9 +775,17 @@ for the current native work and the conditional diagnostic items on recurrence.
         Chromium/Firefox page zoom pass 252 conditions each; Firefox text-only
         resize passes 126. All 4,032 focus observations, 630 editor containment
         checks and 210 popup checks pass, including 210 super-compact conditions.
-      - [ ] Investigate intermittent focus loss after rapid nested-dropdown
-        ArrowDown/ArrowRight gestures under concurrent browser load. Settled-key
-        navigation passes; distinguish driver timing from a runtime render race.
+      - [x] Add repeated native rapid-menu checks across themes, densities, LTR/RTL and forced colors.
+      - [x] Add a rapid nested-menu regression and repair intermittent focus loss
+        after rapid nested-dropdown ArrowDown/ArrowRight gestures.
+        The empty-menu fallback lost tabindex before its delayed item received
+        focus, canceling pending entry. Shared synchronization now transfers focus
+        first; explicit blur/outside focus still cancel entry. The uninterrupted
+        dropdown story is restored. All 48 focused stories, 460 native rapid
+        cycles across 92 configurations, both-browser LTR/RTL menu checks,
+        runtime build and declarative verification pass. Supplemental tooltips
+        and all 32 super-compact configurations are preserved. See the
+        [rapid-menu evidence](../packages/cem-components/docs/rapid-menu-focus-evaluation.md).
       - [ ] Extend stressed activation/editing to the remaining 70 HTML pages;
         next family: table, sort-header and paginator property/gallery pages (six).
         Geometry alone does not close MW-10.
