@@ -376,6 +376,29 @@ export const CompleteNativeControlEditsAndProperties: Story = {
         }
     },
 };
+export const FocusRevealPortableState: Story = {
+    render: () => '<section></section>',
+    play: async ({ canvasElement }) => {
+        await init(); const root = canvasElement.querySelector('section')!;
+        for (const fallback of [false, true]) {
+            const f = fixture(root, fallback);
+            try {
+                const host = await f.create('{div | {slot}}', 'cem-ml', root,
+                    '<textarea aria-label="Projected draft">Original</textarea>', 'focus-reveal');
+                await f.runtime.whenRenderSettled(host);
+                const control = host.querySelector('textarea')!;
+                control.value = 'Unsaved projected draft'; control.focus(); control.setSelectionRange(2, 5);
+                await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+                await waitFor(async () => f.coordinator.capture());
+                expect(decode(f.coordinator).owners[0].island).toContain('Unsaved projected draft');
+                expect(() => f.coordinator.prepareResume()).not.toThrow();
+                expect(host.querySelector('textarea')).toBe(control);
+                expect([control.selectionStart, control.selectionEnd]).toEqual([2, 5]);
+            } finally { f.dispose(); }
+        }
+    },
+};
+
 export const SharedSourceEditorPortableState: Story = {
     render: () => '<section aria-label="Portable shared source editor"></section>',
     play: async ({ canvasElement }) => {

@@ -49,12 +49,13 @@ window.cemPlaygroundRuntime = runtime;
 {cem-select @name=fit @slice=fit @slice-event=change @slice-value="$target.value" @value={datadom.slices.fit} |
  {span @slot=label | fit}{option @value=content | Content}{option @value=fill | Fill}
 }
-{div @style="block-size:70vb" |
+{div @class=workspace-demo | {div @class=workspace-demo-bounded |
 {cem-workspace @appearance={datadom.slices.appearance} @layout={datadom.slices.layout} @aria-label={datadom.slices.ariaLabel} @class={datadom.slices.class} @dir={datadom.slices.dir} @hidden={if datadom.slices.hidden { true } else { null }} @label={datadom.slices.label} @fit={datadom.slices.fit} @navigation-label={datadom.slices.navigation} @editor-label={datadom.slices.editor} @preview-label={datadom.slices.preview} @tools-label={datadom.slices.tools} |
  {nav @slot=navigation | Project / templates / view.cemt}
  {label @slot=editor | Current file {textarea @rows=8 | Original source}}
  {article @slot=preview | Rendered output}
  {section @slot=tools | Command configuration and diagnostics}
+}
 }
 }
 </template></cem-element>

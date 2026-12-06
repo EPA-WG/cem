@@ -1,3 +1,4 @@
+import { revealFocusedControl } from './focus-reveal.js';
 import type { CemSourceHighlightResult } from './internal/runtime-support/processing-host.js';
 import type { CemProducedElementBehavior, CemProducedElementBehaviorContext } from './cem-elements.js';
 import type { CemCheckpointControlState, CemCheckpointRuntimeState } from './checkpoint-controls.js';
@@ -103,17 +104,7 @@ export const CEM_PLAINTEXT_EDITOR_CAPABILITY: CemProducedElementBehavior = {
             document.defaultView?.requestAnimationFrame(() => {
                 if (abort.signal.aborted || state.control !== control || !control.isConnected
                     || document.activeElement !== control || host.hasAttribute('disabled')) return;
-                const viewport = document.defaultView?.visualViewport;
-                const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
-                const width = viewport?.width ?? document.documentElement.clientWidth;
-                const height = viewport?.height ?? document.documentElement.clientHeight;
-                const rect = control.getBoundingClientRect();
-                // Oversized editors retain native caret scrolling. This must not
-                // move the selection or the editing surface's own scroll offset.
-                if (rect.width <= 0 || rect.height <= 0 || rect.width > width || rect.height > height) return;
-                if (rect.left < left || rect.top < top || rect.right > left + width || rect.bottom > top + height) {
-                    control.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-                }
+                revealFocusedControl(control);
             });
         }, options);
         host.addEventListener('beforeinput', event => {

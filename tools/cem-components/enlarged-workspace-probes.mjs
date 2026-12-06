@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { measureTextReflow } from './text-reflow-measurement.mjs';
 
 export const workspaceFixtures = ['cem-workspace', 'cem-workspace-gallery'];
 export async function verifyWorkspaceInteractions(page, fixture) {
@@ -49,7 +50,13 @@ export async function verifyWorkspaceInteractions(page, fixture) {
             const expected = !((layout === 'browser' && ['preview', 'tools'].includes(part)) || (layout === 'project' && part === 'tools'));
             assert.equal(await host.locator(`:scope > [part=root] > [part~=${part}]`).isVisible(), expected);
         }
-        checks.push({ layout, regions: true });
+        const geometry = await host.evaluate(node => {
+            const wrapper = node.closest('.workspace-demo').getBoundingClientRect(), box = node.getBoundingClientRect();
+            const regions = [...node.querySelectorAll(':scope > [part=root] > [part~=region]')].filter(n => n.checkVisibility()).map(n => n.getBoundingClientRect());
+            return { width: box.width, wrapperWidth: wrapper.width, contained: regions.every(r => r.left >= wrapper.left - 1 && r.right <= wrapper.right + 1 && r.top >= wrapper.top - 1 && r.bottom <= wrapper.bottom + 1) };
+        });
+        assert.ok(geometry.width > 0 && geometry.width >= geometry.wrapperWidth - 1 && geometry.contained, `workspace layout unavailable: ${JSON.stringify(geometry)}`);
+        checks.push({ layout, regions: true, geometry });
     };
     if (fixture === 'cem-workspace') {
         const properties = page.locator('main .properties'), host = properties.locator('cem-workspace');
@@ -104,5 +111,11 @@ export async function verifyWorkspaceInteractions(page, fixture) {
         await enter(action); await page.keyboard.press('Enter'); await focus(action);
         checks.push('projected preview action accepts native keyboard activation; no application command is authored');
     }
+    const measured = await page.evaluate(measureTextReflow, { mode: 'workspace-interactions', fixture });
+    const clipped = measured.clippedText.filter(row => row.category !== 'source/code');
+    const edges = measured.textEdges.filter(row => row.category !== 'source/code');
+    assert.equal(clipped.length, 0, `workspace clipping: ${JSON.stringify(clipped.slice(0, 5))}`);
+    assert.equal(edges.length, 0, `workspace text edges: ${JSON.stringify(edges.slice(0, 5))}`);
+    checks.push({ clipping: 0, textEdges: 0 });
     return checks;
 }

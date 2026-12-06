@@ -92,9 +92,13 @@ for the current native work and the conditional diagnostic items on recurrence.
   [editor evaluation](../packages/cem-components/docs/enlarged-source-editor-evaluation.md),
   then inspect `git log -1 --oneline` and `git status --short` before continuing.
   Do not clear during a running browser batch or with an undocumented failure.
-- [ ] After workspace verification is resolved, committed and pushed, advise
-  clearing context before the playground-index batch; record remaining decisions
-  and exact verification in the workspace evaluation first.
+- [x] Record the completed workspace verification and recommend clearing context
+  after commit/push, before the playground-index batch. No workspace decision
+  remains open; exact verification is in the
+  [workspace evaluation](../packages/cem-components/docs/enlarged-workspace-evaluation.md).
+- [ ] Clear context before starting the playground-index batch (recommended).
+  Read `CLAUDE.md`, this checklist and the workspace evaluation, then inspect
+  `git log -1 --oneline` and `git status --short`.
 
 ## Component web audit and runtime coupling
 
@@ -600,18 +604,25 @@ for the current native work and the conditional diagnostic items on recurrence.
         3,255 focus, 1,050 caret and 105 bounded-editor checks; all 70 super-compact
         conditions retain zero floors and all 42 configurations restore geometry.
         See [editor evidence](../packages/cem-components/docs/enlarged-source-editor-evaluation.md).
-      - [ ] Add workspace property/gallery enlarged-text probes for native editing,
-        layout/appearance/direction changes, region visibility, retained projected
-        controls and responsive scrolling across themes and densities.
-        Corrected Light Chromium pilot: 12 conditions, six 400% native-textarea
-        focus failures. Decide opt-in shared focus reveal versus source-editor
-        examples; investigate gallery clipping candidates before full acceptance.
-        All 20 workspace/tooltip stories and declarative verification pass.
-        See [workspace evidence](../packages/cem-components/docs/enlarged-workspace-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining three HTML pages:
-        workspace property/gallery, then the playground index. Add explicit fixture
-        checkitems before extending the probes; preserve supplemental tooltips,
-        super-compact sizing and strict native focus/reflow assertions.
+      - [x] Add opt-in shared focus reveal for projected native controls and adopt
+        it in the canonical workspace. Share geometry with plaintext-editor;
+        preserve native input, focus, selection and inner scroll. Cover opt-in,
+        lifecycle, scroll-padding and stateless checkpoint admission with fixtures.
+        All 35 distinct focused stories, runtime build and declarative gate pass.
+        The repaired Light Chromium pilot passes all 12 interaction conditions.
+      - [x] Finish workspace property/gallery enlarged-text verification using the
+        approved demo-owned full-width wrappers with natural height below 1200px
+        and bounded desktop height. The actual-gallery regression covers all ten
+        examples at 320/640/900/1280px. All 210 native conditions pass: 6,090 focus,
+        1,050 editing and 1,260 region-layout checks, with zero non-code clipping
+        or text-edge candidates. All 70 super-compact conditions retain zero
+        floors and all 42 configurations restore baseline geometry. Canonical
+        sizing defaults and supplemental tooltips are preserved. See
+        [workspace evidence](../packages/cem-components/docs/enlarged-workspace-evaluation.md).
+      - [ ] Extend stressed activation/navigation to the remaining HTML page:
+        the playground index. Add an explicit fixture checkitem before extending
+        the probes; preserve supplemental tooltips, super-compact sizing and
+        strict native focus/reflow assertions.
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

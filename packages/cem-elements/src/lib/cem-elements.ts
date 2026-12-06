@@ -1,3 +1,4 @@
+import { CEM_FOCUS_REVEAL_CAPABILITY } from './focus-reveal-capability.js';
 import { isPortableDeclarationIdentity, type CemOffloadedOwnerSnapshot } from './application-offload-artifact.js';
 import { watchCommandLocaleAvailability } from './command-locale-publication.js';
 import { applicationModuleAuthority, snapshotApplicationNetwork, type ApplicationModuleAuthority } from './internal/runtime-support/application-module-authority.js';
@@ -856,6 +857,7 @@ interface AdmittedCompiledDeclaration {
  * cem-elements and are versioned as part of the declaration identity.
  */
 export const CEM_DECLARATIVE_CAPABILITIES = Object.freeze({
+    'focus-reveal': { behavior: CEM_FOCUS_REVEAL_CAPABILITY, behaviorIdentity: 'cem-elements-focus-reveal-v1' },
     'live-preview': { behavior: CEM_LIVE_PREVIEW_CAPABILITY, behaviorIdentity: 'cem-elements-live-preview-v1' },
     'progress-status': { behavior: CEM_PROGRESS_STATUS_CAPABILITY, behaviorIdentity: 'cem-elements-progress-status-v1' },
     'disclosure-panel': { behavior: CEM_DISCLOSURE_PANEL_CAPABILITY, behaviorIdentity: 'cem-elements-disclosure-panel-v2' },
@@ -3926,7 +3928,8 @@ export class CemElementRuntime {
             if (!editor || this.checkpointEndpoint(editor)?.nodeId !== 'host' || !getCemEditorProvider(editor)) return undefined;
             const captured = cemSuggestionsCheckpoint(instance); if (captured) capability = { kind: 'suggestions', state: captured };
         }
-        if (compiled.behavior && !capability) return undefined;
+        // Focus reveal has no serializable state; native control state remains authoritative.
+        if (compiled.behavior && compiled.behavior !== CEM_FOCUS_REVEAL_CAPABILITY && !capability) return undefined;
         const manualListbox = cemManualListboxCheckpoint(instance, node => this.checkpointEndpoint(node));
         if (hasCemManualListboxCheckpoint(instance) && !manualListbox) return undefined;
         const standaloneDatalist = cemStandaloneDatalistCheckpoint(instance, node => this.checkpointEndpoint(node));
@@ -4261,7 +4264,7 @@ export class CemElementRuntime {
         let pair: CemProviderHandoff | undefined, provider: ReturnType<typeof prepareCemEditorProviderHandoff>;
         let unparkProvider: (() => void) | undefined;
         let sealedCapability: CemCheckpointRuntimeState['capability'];
-        if (compiled.behavior && !plaintext && !formKind && !widgetCheckpoint && !suggestions || compiled.mode !== 'cem-ml' || !this.usesProcessingHost(compiled) || !this.retainedStylesheets) return undefined;
+        if (compiled.behavior && compiled.behavior !== CEM_FOCUS_REVEAL_CAPABILITY && !plaintext && !formKind && !widgetCheckpoint && !suggestions || compiled.mode !== 'cem-ml' || !this.usesProcessingHost(compiled) || !this.retainedStylesheets) return undefined;
         const supported = (runtime: CemCheckpointRuntimeState) => (plaintext ? runtime.capability?.kind === 'plaintext-editor'
             : formKind ? runtime.capability?.kind === formKind && (provider ? !!pair : !!cemRetainedFormCheckpoint(instance, formKind))
                 : widgetCheckpoint ? !!runtime.capability && runtime.capability.kind === widgetCheckpoint()?.kind

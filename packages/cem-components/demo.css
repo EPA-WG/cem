@@ -86,3 +86,19 @@ cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
     max-inline-size: 100%;
     min-inline-size: 0;
 }
+
+/* Demo-owned workspace sizing: containment needs an explicit flex-row width.
+   Stacked panes grow naturally; wide examples demonstrate bounded fill. */
+.workspace-demo {
+    inline-size: 100%;
+    min-inline-size: 0;
+    container-type: inline-size;
+}
+
+.workspace-demo-bounded {
+    min-inline-size: 0;
+}
+
+@container (min-width: 1200px) {
+    .workspace-demo-bounded { block-size: 70vb; }
+}

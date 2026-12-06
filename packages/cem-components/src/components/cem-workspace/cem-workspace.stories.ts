@@ -1,5 +1,5 @@
 import { expect, within } from 'storybook/test';
-import preview, { createCemStoryRuntime, loadCemDeclaration, loadCemComponent, cemComponentPlaygroundSource, storybookCemRuntime, whenCemRendered } from '../../../../cem-elements/.storybook/preview.js';
+import preview, { createCemStoryRuntime, loadCemDeclaration, loadCemComponent, cemComponentPlaygroundSource, cemComponentDemoStyles, storybookCemRuntime, whenCemRendered } from '../../../../cem-elements/.storybook/preview.js';
 import declarationSource from './cem-workspace.xhtml?raw';
 
 const meta = preview.meta({ component: 'cem-workspace', title: 'CEM Components/cem-workspace', loaders: [async () => { await loadCemDeclaration('cem-workspace', declarationSource); return {}; }] });
@@ -256,5 +256,42 @@ export const ProjectLayout = meta.story({
         await forcedColors();
         expect(runtime.diagnosticsFor(host).filter(d => d.severity === 'error' || d.severity === 'fatal')).toEqual([]);
         host.remove();
+    },
+});
+
+export const ResponsiveGalleryWrappers = meta.story({
+    loaders: [async () => {
+        const source = await cemComponentPlaygroundSource('cem-workspace-gallery');
+        const document = new DOMParser().parseFromString(source, 'text/html');
+        const gallery = document.querySelector<HTMLTemplateElement>('cem-gallery-page > template')!.content;
+        return { demoStyles: await cemComponentDemoStyles(), examples: [...gallery.querySelectorAll<HTMLTemplateElement>('cem-demo-element > template[slot=source]')].map(node => node.innerHTML) };
+    }],
+    render: () => '<section class="cem-theme-light" style="display:flex;justify-content:center"></section>',
+    play: async ({ canvasElement, loaded }) => {
+        const row = canvasElement.querySelector<HTMLElement>('section')!;
+        const style = document.createElement('style'); style.textContent = String(loaded.demoStyles); document.head.append(style);
+        try {
+            for (const markup of loaded.examples as string[]) {
+                row.innerHTML = markup;
+                const host = row.querySelector<HTMLElement>('cem-workspace')!;
+                await whenCemRendered(host);
+                for (const width of [320, 640, 900, 1280]) {
+                    row.style.inlineSize = `${width}px`;
+                    const box = row.getBoundingClientRect(), owner = host.getBoundingClientRect();
+                    expect(owner.width).toBeGreaterThanOrEqual(width - 1);
+                    const wrapper = row.querySelector<HTMLElement>('.workspace-demo')!.getBoundingClientRect();
+                    for (const region of host.querySelectorAll<HTMLElement>('[part~=region]')) {
+                        if (!region.checkVisibility()) continue;
+                        const r = region.getBoundingClientRect();
+                        expect(r.left).toBeGreaterThanOrEqual(box.left - 1);
+                        expect(r.right).toBeLessThanOrEqual(box.right + 1);
+                        expect(r.top).toBeGreaterThanOrEqual(wrapper.top - 1);
+                        expect(r.bottom).toBeLessThanOrEqual(wrapper.bottom + 1);
+                    }
+                    const bounded = row.querySelector<HTMLElement>('.workspace-demo-bounded');
+                    if (bounded && width >= 1200) expect(Math.abs(bounded.getBoundingClientRect().height - innerHeight * .7)).toBeLessThan(1);
+                }
+            }
+        } finally { row.replaceChildren(); style.remove(); }
     },
 });

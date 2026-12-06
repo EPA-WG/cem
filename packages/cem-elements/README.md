@@ -822,6 +822,25 @@ keyboard or popup behavior. Use the component's documented capability rather
 than assigning `form-control` to every input component. Explicit overrides can
 disable the source's behavior; the tag name does not supply a default.
 
+## Focus reveal
+
+`capability="focus-reveal"` opts a declaration into reveal of its browser-focused
+descendants, including projected native controls. The nearest opted-in owner
+handles nested focus. After native focus settles, it reveals an offscreen control
+with immediate nearest scrolling only when the whole control fits the visual
+viewport. If scroll padding leaves the control clipped after native nearest
+alignment, the remaining viewport delta is corrected without changing author CSS.
+It neither moves focus nor modifies value, selection or inner scroll.
+Already-visible, oversized, disabled and disconnected controls do nothing;
+redirected focus and targets moved outside the owner discard queued work.
+Other declarations and controls are unaffected. `cem-workspace` opts in through
+its canonical declaration. Programmatic `focus({ preventScroll: true })` suppresses
+native scrolling, not this subsequent reveal policy.
+
+This capability has no serializable state. Checkpoint capture and resume admission
+use the existing native control state and declaration identity; pending frame work
+is transient and is never serialized. It does not grant component-specific APIs.
+
 ## Plaintext document editors
 
 `capability="plaintext-editor"` admits one `part="control"` editable element

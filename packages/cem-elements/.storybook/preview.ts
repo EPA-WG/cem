@@ -111,6 +111,11 @@ export async function cemComponentDeclarationSource(name: string): Promise<strin
     return source();
 }
 
+/** Read shared demo layout CSS for real-playground geometry fixtures. */
+export async function cemComponentDemoStyles(): Promise<string> {
+    return (await import('../../cem-components/demo.css?raw')).default;
+}
+
 /** Read the canonical property page through the shared test/setup boundary. */
 const componentPlaygrounds = import.meta.glob<string>('../../cem-components/playgrounds/*.html', { query: '?raw', import: 'default' });
 export async function cemComponentPlaygroundSource(name: string): Promise<string> {
