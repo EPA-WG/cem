@@ -59,7 +59,11 @@ function synchronize(host: HTMLElement): void {
         if (state.panel) releasePopupGeometry(state.panel);
         state.trigger = trigger; state.panel = panel; state.projected = undefined;
     }
-    if (!trigger || !panel) { if (panel) panel.hidden = true; state.open = false; return; }
+    if (!trigger || !panel) {
+        // Reference observation includes hidden; avoid feeding it a same-value mutation.
+        if (panel && panel.hidden !== true) panel.hidden = true;
+        state.open = false; return;
+    }
     if (!trigger.id) trigger.id = `cem-popup-trigger-${++sequence}`;
     const disabled = host.hasAttribute('disabled') || !!state.authoredDisabled || state.external?.attributes.get('aria-disabled') === 'true';
     if (!state.external && trigger instanceof HTMLButtonElement && trigger.disabled !== disabled) trigger.disabled = disabled;

@@ -872,8 +872,24 @@ for the current native work and the conditional diagnostic items on recurrence.
         verify Optional status remains keyboard-reachable in scrollable step
         headers. Preserve supplemental tooltips and super-compact sizing. See the
         [payload evidence](../packages/cem-components/docs/enlarged-payload-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining 18 HTML pages;
-        next: option, option-group and theme-switch property/gallery pages (six).
+      - [x] Add a missing-popup-trigger settlement/recovery regression and prevent
+        repeated hidden writes from feeding the reference observer. The regression
+        fails before the idempotent write guard and passes afterward, including
+        late-trigger activation and trigger-removal recovery. All 34 focused
+        dropdown/choice/theme-switch/tooltip stories and declarative checks pass.
+      - [x] Add enlarged-text option, option-group and theme-switch property/gallery
+        probes. All 630 final native conditions, 11,655 focus checks, 4,515 passive
+        payload observations, 1,050 choice-owner observations, 4,095 theme-scope
+        observations and 1,890 theme selections pass. No example/documentation
+        clipping remains. Preserve supplemental tooltips and super-compact sizing.
+        See the [choice evidence](../packages/cem-components/docs/enlarged-choice-evaluation.md).
+      - [ ] Investigate rapid Tab/reverse-Tab listbox focus scrolling separately;
+        the choice probes currently verify settled traversal with 300ms between
+        direction changes. Keep the full-visibility assertion and determine
+        browser versus component ownership before changing scrolling behavior.
+      - [ ] Extend stressed activation/editing to the remaining 12 HTML pages;
+        next: action, icon-button and menu-item property pages (three), then
+        menu/navigation and source-editor/workspace pages.
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

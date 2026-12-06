@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict';
 import { measureIconFonts } from './icon-font-probes.mjs';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner', 'skeleton', 'recovery-status', 'toast', 'stack', 'grid', 'divider', 'text', 'icon', 'avatar', 'surface', 'media-preview', 'data-view', 'tab', 'step', 'tree-item'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner', 'skeleton', 'recovery-status', 'toast', 'stack', 'grid', 'divider', 'text', 'icon', 'avatar', 'surface', 'media-preview', 'data-view', 'tab', 'step', 'tree-item', 'option', 'option-group', 'theme-switch'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture, nativePointer) {
     const gallery = fixture.endsWith('-gallery'), name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
     const checks = [];
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
+    let settleRoot = null;
     const settle = async () => {
-        await page.evaluate(async () => {
+        await page.evaluate(async root => {
             for (let round = 0; round < 2; round++) {
-                await Promise.all([...document.querySelectorAll('template[data-cem-island="instance"]')].map(node => window.cemPlaygroundRuntime.whenRenderSettled(node.parentElement)));
+                await Promise.all([...(root ?? document).querySelectorAll('template[data-cem-island="instance"]')].map(node => window.cemPlaygroundRuntime.whenRenderSettled(node.parentElement)));
                 await new Promise(done => requestAnimationFrame(done));
             }
-        });
+        }, settleRoot);
     };
     const focus = async control => {
         await settle();
@@ -70,14 +71,14 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
             return { text: node.textContent.trim(), role: node.getAttribute('role'), tone: node.getAttribute('data-tone'),
                 passive: !node.querySelector('button,input,select,textarea,a[href],[tabindex]') && !node.hasAttribute('tabindex'),
                 contained: boxes.every(b => b.left >= r.left - 1 && b.right <= r.right + 1 && b.top >= r.top - 1 && b.bottom <= r.bottom + 1),
-                width: node.clientWidth, scroll: node.scrollWidth };
+                inline: getComputedStyle(node).display === 'inline', width: node.clientWidth, scroll: node.scrollWidth };
         }));
         assert.ok(states.length);
-        assert.ok(states.every(s => s.passive && s.contained && s.scroll <= s.width + 1), `passive content: ${JSON.stringify(states)}`);
+        assert.ok(states.every(s => s.passive && s.contained && (s.inline || s.scroll <= s.width + 1)), `passive content: ${JSON.stringify(states)}`);
         checks.push({ passiveContent: states });
         return states;
     };
-    if (['tab', 'step', 'tree-item'].includes(name)) {
+    if (['tab', 'step', 'tree-item', 'option', 'option-group'].includes(name)) {
         const hosts = gallery ? page.locator(`cem-demo-element [slot=demo] cem-${name}:not([hidden])`)
             : page.locator(`main .properties cem-${name}`).first();
         const inspect = async () => {
@@ -106,9 +107,10 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
             await tabTo(content.getByRole('radio', { name: 'fallback', exact: true })); await page.keyboard.press('ArrowDown'); await settle();
             await focus(content.getByRole('radio', { name: 'projected', exact: true }));
             if (name === 'tree-item') assert.equal(await hosts.locator('cem-tree-item[label="Child node"]').count(), 1);
+            else if (name === 'option-group') assert.equal(await hosts.locator('cem-option').innerText(), 'Child option');
             else assert.equal(await hosts.locator('strong').innerText(), 'Projected content');
             await inspect();
-            for (const property of name === 'step' ? ['disabled','completed','optional','editable','invalid'] : name === 'tree-item' ? ['disabled','expandable','loading'] : ['disabled']) {
+            for (const property of name === 'step' ? ['disabled','completed','optional','editable','invalid'] : name === 'tree-item' ? ['disabled','expandable','loading'] : name === 'option' ? ['selected', 'disabled'] : ['disabled']) {
                 const group = page.getByRole('group', { name: property, exact: true });
                 await tabTo(group.getByRole('radio', { name: 'absent', exact: true })); await page.keyboard.press('ArrowDown'); await settle();
                 await focus(group.getByRole('radio', { name: 'present', exact: true })); assert.notEqual(await hosts.getAttribute(property), null); await inspect();
@@ -121,6 +123,28 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
             await page.keyboard.press('ArrowUp'); await settle(); await focus(dir.getByRole('radio', { name: 'ltr', exact: true }));
             await tabTo(content.getByRole('radio', { name: 'projected', exact: true })); await page.keyboard.press('ArrowUp'); await settle();
             await focus(content.getByRole('radio', { name: 'fallback', exact: true })); assert.equal((await hosts.locator(':scope > [part=root]').textContent()).trim(), '');
+        } else if (['option', 'option-group'].includes(name)) {
+            const owners = page.locator('cem-demo-element [slot=demo] cem-select');
+            assert.equal(await owners.count(), 5);
+            for (let index = 0; index < await owners.count(); index++) {
+                const owner = owners.nth(index), control = owner.getByRole('listbox');
+                const options = owner.getByRole('option');
+                assert.equal(await options.count(), 2);
+                assert.equal(await options.nth(1).getAttribute('aria-disabled'), 'true');
+                if (name === 'option-group') assert.equal(await owner.getByRole('group', { name: 'Group', exact: true }).count(), 1);
+                // Native listbox focus scrolling can outlive a render frame. Let each
+                // traversal finish before reversing direction; assert the final focus strictly.
+                await control.focus(); await page.waitForTimeout(300);
+                await page.keyboard.press('Tab'); await page.waitForTimeout(300);
+                await page.keyboard.press('Shift+Tab'); await page.waitForTimeout(300); await focus(control);
+                await page.keyboard.press('Home'); await settle();
+                await page.keyboard.press('End'); await focus(control);
+                const active = await control.evaluate(node => document.getElementById(node.getAttribute('aria-activedescendant'))?.textContent.trim());
+                assert.equal(active, 'One');
+                await page.keyboard.press('Space'); await settle();
+                assert.equal(await options.first().getAttribute('aria-selected'), 'true');
+                checks.push({ choiceOwner: { options: 2, disabledSkipped: true, active } });
+            }
         } else {
             const ownerName = name === 'tab' ? 'tabs' : name === 'step' ? 'stepper' : 'tree';
             const owners = page.locator(`cem-demo-element [slot=demo] cem-${ownerName}`);
@@ -181,6 +205,63 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
             }
         }
         await inspect(); checks.push('passive payload semantics, native property edits and consuming-owner keyboard behavior; restore');
+    } else if (name === 'theme-switch') {
+        const scopes = await page.locator('cem-gallery-page > [part=content] cem-theme-switch:not([hidden])').evaluateAll(nodes => nodes.map(host => {
+            const trigger = host.querySelector('[part=trigger] button'), rect = trigger.getBoundingClientRect();
+            const choices = [...host.querySelectorAll('cem-menu button[role=menuitemradio]')];
+            return { theme: host.getAttribute('data-theme'), count: choices.length,
+                selected: choices.filter(node => node.getAttribute('aria-checked') === 'true').map(node => node.closest('cem-icon-button').getAttribute('value')),
+                label: trigger.getAttribute('aria-label'), width: rect.width, height: rect.height,
+                contained: rect.left >= -1 && rect.right <= innerWidth + 1 };
+        }));
+        assert.equal(scopes.length, gallery ? 38 : 1);
+        for (const scope of scopes) {
+            assert.equal(scope.count, 6); assert.deepEqual(scope.selected, [scope.theme]);
+            assert.equal(scope.label, 'Change theme'); assert.ok(scope.contained && scope.width > 0 && scope.height > 0);
+        }
+        checks.push({ themeScopes: scopes });
+        const hosts = gallery ? page.locator('cem-demo-element [slot=demo] cem-theme-switch:not([hidden])') : page.locator('main cem-theme-switch');
+        assert.equal(await hosts.count(), gallery ? 2 : 1);
+        for (let index = 0; index < await hosts.count(); index++) {
+            const host = hosts.nth(index), trigger = host.locator('[part=trigger] button');
+            // Startup settles the whole gallery. Each independent theme key updates only this scope.
+            settleRoot = await host.elementHandle();
+            const original = await host.getAttribute('data-theme'), field = host.locator('input');
+            const input = await field.count() ? await field.elementHandle() : null;
+            const originalInput = input ? await field.inputValue() : null;
+            if (input) {
+                await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.type('Enlarged draft');
+                await page.keyboard.press('Tab'); await settle();
+            }
+            const themes = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
+            for (const [choice, mode] of themes.entries()) {
+                await tabTo(trigger); await page.keyboard.press('Enter'); await settle();
+                assert.equal(await trigger.getAttribute('aria-expanded'), 'true', `theme menu opens for ${mode}`);
+                await page.keyboard.press('Home'); await settle();
+                for (let step = 0; step < choice; step++) { await page.keyboard.press('ArrowDown'); await settle(); }
+                const item = host.locator(`cem-icon-button[value="cem-theme-${mode}"] button`);
+                await focus(item); await page.keyboard.press(choice % 2 ? 'Space' : 'Enter'); await settle();
+                assert.equal(await host.getAttribute('data-theme'), `cem-theme-${mode}`);
+                // Theme selection renders the nested action after its owning scope.
+                await host.locator(`cem-icon-button[value="cem-theme-${mode}"] button[aria-checked=true]`).waitFor({ state: 'attached' });
+                assert.equal(await item.getAttribute('aria-checked'), 'true', `theme selected ${mode}`);
+                assert.equal(await trigger.getAttribute('aria-expanded'), 'false'); await focus(trigger);
+                assert.equal(await host.evaluate(node => localStorage.getItem(node.getAttribute('storage-key'))), `cem-theme-${mode}`);
+                if (input) { assert.ok(await field.evaluate((node, original) => node === original, input)); assert.equal(await field.inputValue(), 'Enlarged draft'); }
+                checks.push({ themeSelection: { mode, retained: !!input } });
+            }
+            // Restore via the same keyboard path, including the authored initial mode.
+            await tabTo(trigger); await page.keyboard.press('Enter'); await settle(); await page.keyboard.press('Home'); await settle();
+            for (let step = 0; step < themes.indexOf(original.replace('cem-theme-', '')); step++) { await page.keyboard.press('ArrowDown'); await settle(); }
+            await page.keyboard.press('Enter'); await settle(); assert.equal(await host.getAttribute('data-theme'), original);
+            await page.keyboard.press('Space'); await settle(); await page.keyboard.press('Escape'); await settle();
+            assert.equal(await trigger.getAttribute('aria-expanded'), 'false'); await focus(trigger);
+            if (input) { await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.insertText(originalInput); await page.keyboard.press('Tab'); await settle(); }
+            // Keep storage aligned with the live binding; the browser profile is isolated.
+            assert.equal(await host.evaluate(node => localStorage.getItem(node.getAttribute('storage-key'))), original);
+            await settleRoot.dispose(); settleRoot = null;
+        }
+        checks.push('six keyboard theme selections, stored values, retained input identity, Escape return and restore');
     } else if (['surface', 'media-preview', 'data-view'].includes(name)) {
         const hosts = gallery ? page.locator(`cem-demo-element [slot=demo] cem-${name}:visible`) : page.locator(`main cem-${name}`);
         const inspect = async () => {

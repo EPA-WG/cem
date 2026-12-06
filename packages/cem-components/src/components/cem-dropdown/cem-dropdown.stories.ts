@@ -92,3 +92,41 @@ export const NestedMenu = meta.story({
         trigger.click(); expect(popup.hidden).toBe(true);
     },
 });
+
+export const MissingTriggerSettlesAndRecovers = meta.story({
+    render: () => '<section interaction-scope></section>',
+    play: async ({ canvasElement }) => {
+        const scope = canvasElement.querySelector('section')!;
+        const host = document.createElement('cem-dropdown');
+        host.setAttribute('trigger-for', '@launcher'); host.setAttribute('open', 'false');
+        host.innerHTML = '<p>Deferred trigger content</p>';
+        let repeatedHiddenWrites = 0;
+        const observer = new MutationObserver(records => {
+            for (const record of records) {
+                if (record.oldValue === '' && (record.target as HTMLElement).hidden === true) repeatedHiddenWrites++;
+            }
+            // Break a feedback loop so the regression fails instead of starving the browser.
+            if (repeatedHiddenWrites > 10) host.remove();
+        });
+        observer.observe(scope, { subtree: true, attributes: true, attributeFilter: ['hidden'], attributeOldValue: true });
+        scope.append(host);
+        try {
+            await whenCemRendered(host);
+            await new Promise(resolve => setTimeout(resolve, 50));
+            expect(repeatedHiddenWrites).toBeLessThanOrEqual(1);
+            expect(host.isConnected).toBe(true);
+            const panel = host.querySelector<HTMLElement>('[part=popup]')!;
+            expect(panel.hidden).toBe(true);
+            const trigger = document.createElement('button'); trigger.type = 'button';
+            trigger.setAttribute('interaction-name', 'launcher'); trigger.textContent = 'Open deferred popup';
+            scope.prepend(trigger);
+            await waitFor(() => expect(trigger.popoverTargetElement).toBe(panel));
+            trigger.click(); await waitFor(() => expect(panel.matches(':popover-open')).toBe(true));
+            trigger.remove(); await waitFor(() => expect(panel.hidden).toBe(true));
+            const afterRemoval = repeatedHiddenWrites;
+            await new Promise(resolve => setTimeout(resolve, 50));
+            expect(repeatedHiddenWrites).toBe(afterRemoval);
+            expect(host.isConnected).toBe(true);
+        } finally { observer.disconnect(); host.remove(); }
+    },
+});
