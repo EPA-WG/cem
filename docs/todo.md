@@ -786,8 +786,16 @@ for the current native work and the conditional diagnostic items on recurrence.
         runtime build and declarative verification pass. Supplemental tooltips
         and all 32 super-compact configurations are preserved. See the
         [rapid-menu evidence](../packages/cem-components/docs/rapid-menu-focus-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining 70 HTML pages;
-        next family: table, sort-header and paginator property/gallery pages (six).
+      - [x] Add enlarged-text table, sort-header and paginator property/gallery probes;
+        verify native table semantics, keyboard sorting and pagination across
+        themes and densities. All 630 accepted native conditions, 2,415 focus
+        checks, 210 table checks, 26 focused stories and declarative verification
+        pass. Passive-gallery readiness and native select keyboard sequencing
+        were corrected in the probes; no component behavior or sizing changed.
+        All 210 super-compact conditions retain zero floors. See the
+        [table evidence](../packages/cem-components/docs/enlarged-table-evaluation.md).
+      - [ ] Extend stressed activation/editing to the remaining 64 HTML pages;
+        next family: chip, app-bar and sheet property/gallery pages (six).
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

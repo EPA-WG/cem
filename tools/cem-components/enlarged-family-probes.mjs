@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture, nativePointer) {
@@ -57,7 +57,56 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
         await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await page.keyboard.press('Tab'); await settle();
         assert.equal(await control.inputValue(), original); checks.push('keyboard edit, blur persistence, reverse Tab, restore');
     };
-    if (['field', 'text-field', 'textarea'].includes(name)) {
+    if (name === 'table') {
+        const host = gallery ? demo('Native asset table in RTL').locator('cem-table') : page.locator('main cem-table');
+        const state = await host.evaluate(node => ({ native: node.hasAttribute('native'),
+            caption: node.querySelector('caption')?.textContent,
+            columns: node.querySelectorAll('th[scope=col]').length,
+            rows: node.querySelectorAll('th[scope=row]').length,
+            cells: node.querySelectorAll('[role=cell]').length,
+            passive: !node.querySelector('button,input,select,[tabindex]'),
+            overflow: [...node.querySelectorAll('[part~=root]')].map(root => ({width:root.clientWidth, scroll:root.scrollWidth})) }));
+        assert.ok(state.passive);
+        if (gallery) { assert.ok(state.caption); assert.equal(state.columns, 2); assert.equal(state.rows, 2); }
+        else assert.equal(state.cells, 4);
+        assert.ok(state.overflow.every(root => root.scroll <= root.width + 1), 'table content needs keyboard-accessible local scrolling');
+        checks.push({ table: state });
+    } else if (name === 'sort-header') {
+        const host = gallery ? demo('Direction and hidden').locator('cem-sort-header:not([hidden])').first() : page.locator('main cem-sort-header');
+        const button = host.getByRole('button');
+        const initial = await host.getAttribute('direction') || 'none';
+        const directions = ['none', 'ascending', 'descending'];
+        await tabTo(button);
+        for (let step = 1; step <= 3; step++) {
+            await page.keyboard.press(step === 2 ? 'Space' : 'Enter'); await settle();
+            assert.equal(await host.getAttribute('direction') || 'none', directions[(directions.indexOf(initial) + step) % 3]);
+            const direction = directions[(directions.indexOf(initial) + step) % 3];
+            assert.equal(await host.locator('[role=columnheader]').getAttribute('aria-sort'), direction === 'none' ? null : direction);
+            await focus(button);
+        }
+        checks.push('keyboard sort cycle and state restoration');
+    } else if (name === 'paginator') {
+        const host = gallery ? demo('Direction and hidden').locator('cem-paginator:not([hidden])') : page.locator('main cem-paginator');
+        const next = host.locator('[data-page-action=next]'), previous = host.locator('[data-page-action=previous]');
+        const initial = Number(await host.getAttribute('page-index') || 0);
+        await tabTo(next); await page.keyboard.press('Enter'); await settle(); await focus(next);
+        assert.equal(Number(await host.getAttribute('page-index')), initial + 1);
+        await tabTo(previous); await page.keyboard.press('Space'); await settle(); await focus(previous);
+        assert.equal(Number(await host.getAttribute('page-index')), initial);
+        const select = host.locator('select'); const original = await select.inputValue();
+        await tabTo(select); await page.keyboard.press('Home'); await settle(); await focus(select);
+        await page.keyboard.press('Tab'); await settle();
+        assert.equal(await select.inputValue(), '10');
+        await select.focus(); await page.keyboard.press('Home'); await settle();
+        await page.keyboard.press('ArrowDown'); await settle(); await focus(select);
+        await page.keyboard.press('Tab'); await settle();
+        assert.equal(await select.inputValue(), original);
+        for (let step = 0; step < initial && Number(await host.getAttribute('page-index') || 0) < initial; step++) {
+            await next.focus(); await page.keyboard.press('Enter'); await settle(); await focus(next);
+        }
+        assert.equal(Number(await host.getAttribute('page-index') || 0), initial);
+        checks.push('pagination Enter/Space, native page-size selection and restore');
+    } else if (['field', 'text-field', 'textarea'].includes(name)) {
         const scope = gallery ? demo(name === 'text-field' ? 'Label and help slots' : name === 'textarea' ? 'Text selection requests' : 'Indicator appearances') : page.getByRole('region', { name: 'Field preview' });
         await edit(scope.getByRole('textbox').first(), name === 'textarea');
     } else if (['checkbox', 'switch', 'radio'].includes(name)) {
