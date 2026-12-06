@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture) {
@@ -129,6 +129,66 @@ export async function verifyFamilyInteractions(page, fixture) {
             assert.equal(await dialog.evaluate(node => node.open), false); await focus(trigger);
         }
         checks.push(gallery ? 'modal autofocus, required validation, edit/submit, result, cancel and focus return' : 'nonmodal open, edit, close and focus return');
+    } else if (['datepicker', 'timepicker'].includes(name)) {
+        const date = name === 'datepicker';
+        const scope = gallery ? demo(date ? 'Native forms and reset' : 'Native form and reset') : page.locator('main form').first();
+        const host = scope.locator(`cem-${name}`), control = host.locator('input[slot=input]');
+        const original = await control.inputValue();
+        const reset = async () => {
+            await scope.getByRole('button', { name: gallery ? date ? 'Reset arrival' : 'Reset' : date ? 'Reset date' : 'Reset values', exact: true }).focus();
+            await page.keyboard.press('Enter'); await settle(); assert.equal(await control.inputValue(), original);
+        };
+        await tabTo(control); await page.keyboard.press('Control+a');
+        const typed = date ? '2026-08-12' : '10:00';
+        await page.keyboard.type(typed); await page.keyboard.press('Tab'); await settle();
+        assert.equal(await control.inputValue(), typed); await reset();
+        await tabTo(control); await page.keyboard.press('ArrowDown'); await settle();
+        const surface = host.locator(date ? 'dialog' : '[part=popup]');
+        assert.equal(await surface.evaluate((node, date) => date ? node.open : node.matches(':popover-open'), date), true);
+        const bounds = await surface.evaluate(node => ({ bounds: node.getBoundingClientRect().toJSON(), viewport: [innerWidth, innerHeight] }));
+        checks.push({ pickerSurface: bounds });
+        assert.ok(bounds.bounds.top >= -1 && bounds.bounds.left >= -1 && bounds.bounds.bottom <= bounds.viewport[1] + 1 && bounds.bounds.right <= bounds.viewport[0] + 1, `picker outside viewport: ${JSON.stringify(bounds)}`);
+        const activeDay = () => host.locator('[part=day][tabindex="0"]');
+        if (date) { await focus(activeDay()); await page.keyboard.press('ArrowRight'); await settle(); await focus(activeDay()); }
+        else { await focus(control); await page.keyboard.press('ArrowDown'); await settle(); }
+        assert.equal(await control.inputValue(), original);
+        await page.keyboard.press('Escape'); await settle(); await focus(control);
+        assert.equal(await control.inputValue(), original);
+        await page.keyboard.press('ArrowDown'); await settle();
+        if (date) {
+            await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await settle();
+            assert.equal(await control.inputValue(), original);
+            await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
+            await focus(host.getByRole('button', { name: 'Apply', exact: true }));
+            await page.keyboard.press('Enter');
+        } else { await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); }
+        await settle(); assert.equal(await control.inputValue(), typed); await focus(control);
+        assert.equal(await surface.evaluate((node, date) => date ? node.open : node.matches(':popover-open'), date), false);
+        const form = gallery ? scope.locator('form') : scope;
+        const fieldName = await control.getAttribute('name');
+        assert.deepEqual(await form.evaluate((node, name) => new FormData(node).getAll(name), fieldName), [typed]);
+        await reset(); checks.push('native picker editing, cancel, keyboard commit, focus return, form value and reset');
+    } else if (name === 'slider') {
+        const scope = gallery ? demo('Native form and reset') : page.locator('main form').first();
+        const controls = scope.locator('cem-slider input[type=range]');
+        const original = await controls.evaluateAll(nodes => nodes.map(node => node.value));
+        const start = controls.first(); await tabTo(start);
+        await page.keyboard.press('ArrowRight'); await settle(); assert.equal(await start.inputValue(), String(Number(original[0]) + 5));
+        await page.keyboard.press('End'); await settle();
+        if (gallery) {
+            const end = controls.nth(1); assert.equal(await start.inputValue(), await end.inputValue());
+            await page.keyboard.press('Tab'); await focus(end); await page.keyboard.press('Home'); await settle();
+            assert.equal(await end.inputValue(), await start.inputValue());
+            const submitted = await scope.locator('form').evaluate(node => [...new FormData(node).entries()]);
+            assert.deepEqual(submitted, [['minimum', '75'], ['maximum', '75']]);
+        } else {
+            assert.equal(await start.inputValue(), '100'); await page.keyboard.press('Home'); await settle();
+            assert.equal(await start.inputValue(), '0'); await focus(start);
+        }
+        await scope.getByRole('button', { name: gallery ? 'Reset' : 'Reset values', exact: true }).focus();
+        await page.keyboard.press('Enter'); await settle();
+        assert.deepEqual(await controls.evaluateAll(nodes => nodes.map(node => node.value)), original);
+        checks.push('range ArrowRight/Home/End, paired non-crossing and form values where available, reset');
     } else if (name === 'fieldset') {
         const scope = gallery ? demo('Native form ownership') : page.locator('main');
         const control = scope.getByRole('textbox', { name: 'Email', exact: true });

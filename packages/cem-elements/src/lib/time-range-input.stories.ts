@@ -219,3 +219,35 @@ export const NativeAvailabilityBeforeRendering: Story = {
         }
     },
 };
+
+export const OversizedTimeSurface: Story = {
+    render: () => document.createElement('section'),
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent } = await import('vitest/browser');
+        for (const fallback of [false, true]) {
+            const { runtime, scope, declare } = createCemStoryRuntime(canvasElement, fallback);
+            const constrained = timeDeclaration.replace('{div @part=popup', '{div @style="height:200vh;width:260px;inset:90vh auto auto 90vw;overflow:auto;--_cem-popup-max-height:180px" @part=popup');
+            const tag = `time-fit-${crypto.randomUUID()}`, source = await declare(constrained, tag);
+            const host = document.createElement(tag);
+            host.setAttribute('min', '09:00'); host.setAttribute('max', '11:00'); host.setAttribute('interval', '30');
+            host.innerHTML = '<input slot="input" type="text" value="09:30" aria-label="Time">';
+            canvasElement.append(host);
+            try {
+                await runtime.whenRenderSettled(host);
+                const input = required<HTMLInputElement>(host, 'input'), popup = required<HTMLElement>(host, '[part=popup]');
+                input.focus(); await userEvent.keyboard('{ArrowDown}'); await runtime.whenRenderSettled(host);
+                await waitFor(() => {
+                    const box = popup.getBoundingClientRect();
+                    expect(popup.matches(':popover-open')).toBe(true); expect(document.activeElement).toBe(input);
+                    expect(box.height).toBeLessThanOrEqual(180);
+                    expect(box.top).toBeGreaterThanOrEqual(0); expect(box.bottom).toBeLessThanOrEqual(innerHeight + 1);
+                    expect(box.left).toBeGreaterThanOrEqual(0); expect(box.right).toBeLessThanOrEqual(innerWidth + 1);
+                });
+                await userEvent.keyboard('{Escape}'); await runtime.whenRenderSettled(host);
+                expect(popup.matches(':popover-open')).toBe(false); expect(input.value).toBe('09:30');
+                expect(popup.style.maxHeight).toBe(''); expect(runtime.diagnosticsFor(host)).toEqual([]);
+            } finally { host.remove(); source.remove(); scope.dispose(); }
+        }
+    },
+};

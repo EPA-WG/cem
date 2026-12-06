@@ -4,7 +4,8 @@ import type {
     SerializedPayloadNode,
 } from './cem-elements.js';
 import { isCemEditorCompositionKey } from './form-control-capability.js';
-import { registerCemSurfaceOwner } from './surface-session.js';
+import { assertCemSurfaceOwnerAvailable, registerCemSurfaceOwner } from './surface-session.js';
+import { createCemSurfaceGeometryLease, type CemSurfaceGeometryLease } from './popup-controller.js';
 
 interface CalendarBounds {
     max: CalendarDate;
@@ -77,6 +78,7 @@ interface CalendarInputState {
     value: string;
     warnedSignature: string;
     releaseSurface?: () => void;
+    geometry?: CemSurfaceGeometryLease;
     generation: number;
 }
 
@@ -386,6 +388,10 @@ function synchronizeOwners(instance: HTMLElement, state: CalendarInputState): vo
 
 function attachDialogListeners(instance: HTMLElement, state: CalendarInputState): void {
     if (!state.dialog) return;
+    assertCemSurfaceOwnerAvailable(state.dialog);
+    state.geometry = createCemSurfaceGeometryLease(instance, state.dialog, () => {
+        if (state.expanded) state.geometry?.fit(state.input ?? undefined, undefined, 'block-end center');
+    });
     state.releaseSurface = registerCemSurfaceOwner(instance, state.dialog, 'calendar-input', () => {
         if (state.expanded && (!canInteract(instance, state) || instance.closest('[hidden]:not([hidden="until-found"]),[inert]'))) {
             closePicker(instance, state);
@@ -408,6 +414,8 @@ function attachDialogListeners(instance: HTMLElement, state: CalendarInputState)
 }
 
 function detachDialogListeners(state: CalendarInputState): void {
+    state.geometry?.release();
+    state.geometry = undefined;
     state.releaseSurface?.();
     state.releaseSurface = undefined;
     if (state.dialog && state.onDialogCancel) state.dialog.removeEventListener('cancel', state.onDialogCancel);
@@ -425,11 +433,14 @@ function synchronizeDialog(instance: HTMLElement, state: CalendarInputState): vo
     if (state.expanded && !dialog.open) dialog.showModal();
     else if (!state.expanded && dialog.open) dialog.close();
 
+    if (state.expanded && dialog.open) state.geometry?.fit(input, undefined, 'block-end center');
+    else state.geometry?.reset();
+
     if (state.expanded && dialog.open && state.pendingFocus) {
         const selector = state.pendingFocus === 'day'
             ? '[role="gridcell"][data-active="true"]'
             : `[data-calendar-action="${state.pendingFocus}"]`;
-        dialog.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+        dialog.querySelector<HTMLElement>(selector)?.focus();
         state.pendingFocus = null;
     }
     if (!state.expanded && state.returnFocus) {

@@ -208,3 +208,39 @@ export const NativeCloseCompletesBeforeRendering: Story = {
         }
     },
 };
+
+export const ConstrainedCalendarFocus: Story = {
+    render: () => document.createElement('section'),
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent } = await import('vitest/browser');
+        for (const fallback of [false, true]) {
+            const { runtime, scope, declare } = createCemStoryRuntime(canvasElement, fallback);
+            const constrained = declaration.replace('{dialog @part=dialog', '{dialog @style="position:fixed;inset:90vh auto auto 90vw;height:120px;width:260px;overflow:auto" @part=dialog')
+                .replace('{button @part=day', '{button @style="display:block;height:28px" @part=day');
+            const tag = `calendar-fit-${crypto.randomUUID()}`, source = await declare(constrained, tag);
+            const host = document.createElement(tag);
+            host.innerHTML = '<input slot="input" type="text" value="2024-02-29" aria-label="Date">';
+            canvasElement.append(host);
+            try {
+                await runtime.whenRenderSettled(host);
+                const input = required<HTMLInputElement>(host, 'input'), dialog = required<HTMLDialogElement>(host, 'dialog');
+                input.focus(); await userEvent.keyboard('{ArrowDown}'); await runtime.whenRenderSettled(host);
+                const visible = () => {
+                    const box = dialog.getBoundingClientRect(), active = required<HTMLElement>(dialog, '[data-active="true"]');
+                    const day = active.getBoundingClientRect();
+                    expect(document.activeElement).toBe(active);
+                    expect(box.top).toBeGreaterThanOrEqual(0); expect(box.bottom).toBeLessThanOrEqual(innerHeight + 1);
+                    expect(box.left).toBeGreaterThanOrEqual(0); expect(box.right).toBeLessThanOrEqual(innerWidth + 1);
+                    expect(day.top).toBeGreaterThanOrEqual(box.top); expect(day.bottom).toBeLessThanOrEqual(box.bottom);
+                    expect(dialog.scrollTop).toBeGreaterThan(0);
+                };
+                await waitFor(visible);
+                await userEvent.keyboard('{ArrowRight}'); await runtime.whenRenderSettled(host); await waitFor(visible);
+                await userEvent.keyboard('{Escape}'); await runtime.whenRenderSettled(host);
+                expect(dialog.open).toBe(false); expect(input.value).toBe('2024-02-29');
+                expect(dialog.style.maxHeight).toBe(''); expect(runtime.diagnosticsFor(host)).toEqual([]);
+            } finally { host.remove(); source.remove(); scope.dispose(); }
+        }
+    },
+};

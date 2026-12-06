@@ -88,7 +88,6 @@ input[slot=input]:where([aria-expanded='true']) {
     --_cem-input-indicator-selection-width: var(--cem-zebra-strip-size);
 }
 :scope {
-    anchor-scope: --_cem-timepicker-anchor;
     display: inline-block;
     inline-size: 100%;
 }
@@ -99,7 +98,6 @@ input[slot=input]:where([aria-expanded='true']) {
     grid-template-columns: minmax(0, 1fr) auto;
 }
 input[slot=input] {
-    anchor-name: --_cem-timepicker-anchor;
     background-color: var(--cem-select-popup-background);
     border: var(--cem-stroke-none) solid transparent;
     box-sizing: border-box;
@@ -158,14 +156,19 @@ button[slot=toggle]:where(:focus-visible) {
     inset: auto;
     line-height: var(--cem-typography-ui-line-height);
     margin: var(--cem-gap-related);
-    max-block-size: calc(var(--cem-list-row-height) * var(--cem-list-popup-rows));
+    --_cem-popup-max-height: calc(var(--cem-list-row-height) * var(--cem-list-popup-rows));
+    max-block-size: var(--_cem-popup-max-height);
     overflow: auto;
     padding-block: var(--cem-stroke-standard);
     position: fixed;
-    position-anchor: --_cem-timepicker-anchor;
-    position-area: block-end center;
-    position-try-fallbacks: block-start;
-    position-try-order: most-height;
+}
+@supports (anchor-name: --cem-probe) and (position-area: bottom span-right) and (position-try-fallbacks: top span-right) {
+    [part~=popup] {
+        --_cem-surface-anchor-policy: area;
+        position: var(--_cem-surface-position-mode, fixed);
+        position-area: var(--_cem-surface-area, none);
+        position-try-fallbacks: var(--_cem-surface-tries, none);
+    }
 }
 [part~=option] {
     align-items: center;

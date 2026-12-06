@@ -730,8 +730,18 @@ for the current native work and the conditional diagnostic items on recurrence.
         within the document; readiness now accepts non-button native controls.
         Supplemental tooltips and canonical sizing remain unchanged. See the
         [batch evidence](../packages/cem-components/docs/enlarged-next-family-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining 90 HTML pages;
-        next family is date/time/range controls;
+      - [x] Connect calendar/time surfaces to shared geometry and add constrained-surface focus/scroll regression fixtures.
+      - [x] Add native enlarged-text date/time editing, calendar draft/Apply, time choices and single/paired range checks for all six property/gallery fixtures.
+        All 630 native conditions pass: 2,940 fully visible focus observations,
+        420 contained picker surfaces, zero document overflow/non-source clipping,
+        210 super-compact zero-floor checks and 126 reset configurations. Shared
+        geometry preserves inherited calendar width/time height caps; native
+        calendar focus scrolls into view. All 69 focused regression stories pass,
+        including lifecycle, supplemental tooltips and super-compact sizing.
+        Build and declarative verification pass. See the
+        [date/time/range evidence](../packages/cem-components/docs/enlarged-date-time-range-evaluation.md).
+      - [ ] Extend stressed activation/editing to the remaining 84 HTML pages;
+        next family is navigation/workflow: nav, tabs, stepper and tree;
         geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

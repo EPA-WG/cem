@@ -4,7 +4,8 @@ import type {
     SerializedPayloadNode,
 } from './cem-elements.js';
 import { isCemEditorCompositionKey } from './form-control-capability.js';
-import { registerCemSurfaceOwner } from './surface-session.js';
+import { assertCemSurfaceOwnerAvailable, registerCemSurfaceOwner } from './surface-session.js';
+import { createCemSurfaceGeometryLease, type CemSurfaceGeometryLease } from './popup-controller.js';
 import { normalizeChoiceOptions } from './choice-options.js';
 import { classifyRetainedPayloadElement, type CemRetainedPayloadContract } from './retained-payload-contract.js';
 
@@ -58,6 +59,7 @@ interface TimeInputState {
     compositionAbort?: AbortController;
     ownerSlots: string[];
     releaseSurface?: () => void;
+    geometry?: CemSurfaceGeometryLease;
 }
 
 const DEFAULT_INTERVAL = 30;
@@ -143,6 +145,8 @@ export const CEM_TIME_INPUT_CAPABILITY: CemProducedElementBehavior = {
         state.activeIndex = -1;
         state.releaseSurface?.();
         state.releaseSurface = undefined;
+        state.geometry?.release();
+        state.geometry = undefined;
         state.compositionAbort?.abort();
         state.composing = false;
         state.compositionPresses.clear();
@@ -344,6 +348,11 @@ function synchronizeOwners(instance: HTMLElement, state: TimeInputState): void {
 
     state.owner = owner;
     if (state.popup !== popup || !state.releaseSurface) {
+        if (popup) assertCemSurfaceOwnerAvailable(popup);
+        state.geometry?.release();
+        state.geometry = popup ? createCemSurfaceGeometryLease(instance, popup, () => {
+            if (state.expanded) state.geometry?.fit(state.input ?? undefined, undefined, 'block-end center', true);
+        }) : undefined;
         state.releaseSurface?.();
         state.releaseSurface = popup ? registerCemSurfaceOwner(instance, popup, 'time-input', () => {
             synchronizeAvailability(instance, state);
@@ -590,12 +599,15 @@ function synchronizePopup(state: TimeInputState): void {
     else state.input?.removeAttribute('aria-activedescendant');
     if (state.expanded && !state.popup.matches(':popover-open')) state.popup.showPopover();
     else if (!state.expanded && state.popup.matches(':popover-open')) state.popup.hidePopover();
+    if (state.expanded) state.geometry?.fit(state.input ?? undefined, undefined, 'block-end center', true);
+    else state.geometry?.reset();
     if (state.expanded && state.activeIndex >= 0) {
         state.popup.querySelector<HTMLElement>(`#${activeOptionId(state)}`)?.scrollIntoView({ block: 'nearest' });
     }
 }
 
 function hidePopup(state: TimeInputState): void {
+    state.geometry?.reset();
     if (state.popup?.matches(':popover-open')) state.popup.hidePopover();
 }
 

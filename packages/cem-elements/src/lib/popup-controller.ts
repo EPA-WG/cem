@@ -110,7 +110,7 @@ export function positionPopup(trigger: HTMLElement, panel: HTMLElement, column =
         reportInteractionReference(host, undefined, 'geometry');
         watchSurfaceGeometry(host, panel, [anchor, panel, ...(boundary ? [boundary] : [])]);
     }
-    writeGeometryStyle(panel, 'max-width', `${bounds.right - bounds.left - 8}px`);
+    writeGeometryStyle(panel, 'max-width', `min(var(--_cem-popup-max-width, ${bounds.right - bounds.left - 8}px), ${bounds.right - bounds.left - 8}px)`);
     writeGeometryStyle(panel, 'max-height', `min(var(--_cem-popup-max-height, ${bounds.bottom - bounds.top - 8}px), ${bounds.bottom - bounds.top - 8}px)`);
     const placement = column ? 'inline-end start' : 'block-end start';
     if (tryCssAnchor(host, panel, anchor, bounds, placement, [], { flip: true, shift: true }, 0, boundary)) {
@@ -183,8 +183,8 @@ function fitSurface(host: HTMLElement, panel: HTMLElement, trigger: HTMLElement 
     writeGeometryStyle(panel, 'position', panel.matches(':popover-open,:modal') ? 'fixed' : 'absolute');
     writeGeometryStyle(panel, 'margin', '0'); writeGeometryStyle(panel, 'right', 'auto'); writeGeometryStyle(panel, 'bottom', 'auto');
     if (overflow.includes('resize')) {
-        writeGeometryStyle(panel, 'max-width', `${bounds.right - bounds.left - 8}px`);
-        writeGeometryStyle(panel, 'max-height', `${bounds.bottom - bounds.top - 8}px`); writeGeometryStyle(panel, 'overflow', 'auto');
+        writeGeometryStyle(panel, 'max-width', `min(var(--_cem-popup-max-width, ${bounds.right - bounds.left - 8}px), ${bounds.right - bounds.left - 8}px)`);
+        writeGeometryStyle(panel, 'max-height', `min(var(--_cem-popup-max-height, ${bounds.bottom - bounds.top - 8}px), ${bounds.bottom - bounds.top - 8}px)`); writeGeometryStyle(panel, 'overflow', 'auto');
     } else {
         for (const name of ['max-width', 'max-height', 'overflow']) restoreGeometryStyle(panel, name);
     }
