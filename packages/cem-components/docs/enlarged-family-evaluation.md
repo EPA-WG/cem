@@ -15,7 +15,9 @@ This batch covers property playgrounds and galleries for eleven components
 - Choices: `cem-checkbox`, `cem-radio`, `cem-switch`, `cem-select`, `cem-autocomplete`.
 - Surfaces: `cem-dialog`, `cem-dialog-shell`, `cem-tooltip`.
 
-The native runner accepts `family` as the fixture argument. Existing default
+The native runner accepts `family` as the fixture argument. That group now also
+includes the six pages in the [fieldset/list/suggestions follow-up](enlarged-next-family-evaluation.md);
+the 22-page results below describe the original batch. Existing default
 fixtures remain unchanged; individual family page names can also be supplied.
 
 ```sh

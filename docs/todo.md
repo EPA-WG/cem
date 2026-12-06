@@ -721,8 +721,17 @@ for the current native work and the conditional diagnostic items on recurrence.
         floors and 21 resets. Raw geometric candidates are retained; local keyboard
         access is verified. See the
         [matrix evidence](../packages/cem-components/docs/action-matrix-evaluation.md).
-      - [ ] Extend stressed activation/editing to the remaining 96 HTML pages;
-        next families are fieldsets/list/suggestions, then date/time/range controls;
+      - [x] Load the missing cem-action declaration in both suggestions fixtures and verify native Reset activation.
+      - [x] Add enlarged-text native editing, selection and popup checks for fieldset, list and suggestions property pages/galleries.
+        All 630 conditions pass across six themes/three densities and native browser
+        page/text zoom: 2,415 fully visible focus observations, 315 contained popups,
+        zero document overflow/non-source clipping candidates, 210 super-compact
+        zero-floor checks and 126 reset configurations. Native list navigation stays
+        within the document; readiness now accepts non-button native controls.
+        Supplemental tooltips and canonical sizing remain unchanged. See the
+        [batch evidence](../packages/cem-components/docs/enlarged-next-family-evaluation.md).
+      - [ ] Extend stressed activation/editing to the remaining 90 HTML pages;
+        next family is date/time/range controls;
         geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

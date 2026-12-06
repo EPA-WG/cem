@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture) {
@@ -129,6 +129,67 @@ export async function verifyFamilyInteractions(page, fixture) {
             assert.equal(await dialog.evaluate(node => node.open), false); await focus(trigger);
         }
         checks.push(gallery ? 'modal autofocus, required validation, edit/submit, result, cancel and focus return' : 'nonmodal open, edit, close and focus return');
+    } else if (name === 'fieldset') {
+        const scope = gallery ? demo('Native form ownership') : page.locator('main');
+        const control = scope.getByRole('textbox', { name: 'Email', exact: true });
+        await edit(control);
+        const channel = scope.getByRole('combobox', { name: 'Channel', exact: true });
+        await tabTo(channel); await page.keyboard.press('ArrowDown'); await settle();
+        await page.keyboard.press('End'); await page.keyboard.press('Enter'); await settle();
+        assert.equal(await channel.evaluate(node => node.value), 'post'); await focus(channel);
+        await page.keyboard.press('ArrowDown'); await page.keyboard.press('Home'); await page.keyboard.press('Enter'); await settle();
+        assert.equal(await channel.evaluate(node => node.value), 'email');
+        if (gallery) {
+            await control.focus(); await page.keyboard.press('Control+a'); await page.keyboard.type('changed@example.test');
+            await scope.getByRole('button', { name: 'Reset contact', exact: true }).focus(); await page.keyboard.press('Enter'); await settle();
+            assert.equal(await control.inputValue(), 'reader@example.test');
+            assert.equal(await demo('Presence and nested groups').getByRole('textbox').isDisabled(), true);
+        }
+        checks.push('fieldset nested editing, choice commit/restore, native reset and disabled ownership where available');
+    } else if (name === 'list') {
+        // This unthemed RTL gallery example inherits the runner's theme; fixed-theme samples do not.
+        const scope = gallery ? demo('Direction and hidden') : page.locator('main');
+        const control = scope.locator('cem-list:not([hidden]) select');
+        const original = await control.inputValue();
+        const returnToList = async () => {
+            // The gallery list is its final control; use in-document backward/forward navigation.
+            await control.focus(); await page.keyboard.press('Shift+Tab');
+            assert.equal(await control.evaluate(node => document.activeElement === node), false);
+            await page.keyboard.press('Tab'); await focus(control);
+        };
+        await returnToList();
+        await page.keyboard.press('Home'); await settle(); assert.equal(await control.inputValue(), 'image');
+        await page.keyboard.press('ArrowDown'); await settle(); assert.equal(await control.inputValue(), 'document');
+        await page.keyboard.press('End'); await settle(); assert.equal(await control.inputValue(), 'document');
+        await focus(control); await returnToList();
+        await page.keyboard.press(original === 'image' ? 'Home' : 'End'); await settle();
+        assert.equal(await control.inputValue(), original);
+        checks.push('native list Home/Down/End, disabled option skipped, reverse Tab, restore');
+    } else if (name === 'suggestions') {
+        const scopes = gallery ? [demo('cem-field form integration'), demo('cem-text-field form integration')] : [page.locator('main form').first()];
+        for (const scope of scopes) {
+            const host = scope.locator('cem-suggestions'), control = host.getByRole('combobox');
+            const original = await control.inputValue(); await tabTo(control);
+            await page.keyboard.press('Control+a'); await page.keyboard.type('Be'); await settle();
+            await page.keyboard.press('ArrowDown'); await settle();
+            await focus(control);
+            const surface = host.locator('[part=surface]');
+            assert.equal(await surface.evaluate(node => node.matches(':popover-open')), true);
+            const popup = await surface.evaluate(node => ({ bounds: node.getBoundingClientRect().toJSON(), viewport: [innerWidth, innerHeight] }));
+            checks.push({ suggestionsPopup: popup });
+            assert.ok(popup.bounds.top >= -1 && popup.bounds.left >= -1 && popup.bounds.bottom <= popup.viewport[1] + 1 && popup.bounds.right <= popup.viewport[0] + 1, `suggestions popup outside viewport: ${JSON.stringify(popup)}`);
+            assert.ok(await control.evaluate(node => !!node.ownerDocument.getElementById(node.getAttribute('aria-activedescendant'))));
+            await page.keyboard.press('Escape'); await settle(); assert.equal(await control.inputValue(), 'Be');
+            assert.equal(await surface.evaluate(node => node.matches(':popover-open')), false);
+            await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await settle();
+            assert.equal(await control.inputValue(), 'b'); await focus(control);
+            const form = gallery ? scope.locator('form') : scope;
+            assert.deepEqual(await form.evaluate(node => new FormData(node).getAll('letter')), ['b']);
+            await page.keyboard.press('Tab'); await settle(); assert.equal(await control.inputValue(), 'b');
+            await scope.getByRole('button', { name: 'Reset', exact: true }).focus(); await page.keyboard.press('Enter'); await settle();
+            assert.equal(await control.inputValue(), original);
+            checks.push('suggestions editor focus, filtering, active descendant, popup fit, Escape, commit, form value, blur/reset');
+        }
     } else if (name === 'tooltip') {
         const scope = gallery ? demo('Native editor and stable description') : page.locator('main');
         const trigger = gallery ? scope.getByRole('textbox', { name: 'Account name', exact: true }) : scope.getByRole('button', { name: 'External tooltip launcher', exact: true });
