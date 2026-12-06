@@ -167,3 +167,31 @@ export const ThemeInheritance = meta.story({
 
  },
 });
+
+export const NarrowTextContainment = meta.story({
+    render: () => '<div class="wrap-audit" style="inline-size:234px;font-size:32px"><cem-grid columns="4"><p>First cell</p><p>Second cell</p><p>Third cell</p><p>Fourth cell</p></cem-grid></div>',
+    play: async ({ canvasElement }) => {
+        const container = canvasElement.querySelector<HTMLElement>('.wrap-audit')!;
+        const host = container.querySelector<HTMLElement>('cem-grid')!;
+        await whenCemRendered(host);
+        const owner = host.querySelector<HTMLElement>('[part=root]')!;
+        const cells = Array.from(owner.querySelectorAll<HTMLElement>('p'));
+        for (const density of ['normal', 'compact', 'super-compact']) {
+            container.dataset.cemDensity = density;
+            for (const dir of ['ltr', 'rtl']) {
+                host.dir = dir;
+                expect(getComputedStyle(owner).gridTemplateColumns.split(' ')).toHaveLength(4);
+                expect(owner.scrollWidth).toBeLessThanOrEqual(owner.clientWidth + 1);
+                for (const cell of cells) {
+                    const bounds = cell.getBoundingClientRect(), range = document.createRange();
+                    range.selectNodeContents(cell);
+                    expect(Array.from(range.getClientRects()).every(r => r.left >= bounds.left - 1 && r.right <= bounds.right + 1)).toBe(true);
+                }
+            }
+        }
+        cells[0].style.overflowWrap = 'normal';
+        expect(getComputedStyle(cells[0]).overflowWrap).toBe('normal');
+        cells[0].style.removeProperty('overflow-wrap');
+        expect(getComputedStyle(cells[0]).overflowWrap).toBe('anywhere');
+    },
+});

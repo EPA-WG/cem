@@ -2,7 +2,7 @@
   <template id="cem-grid" type="text/cem-ml">
     {style @type="text/css" |```
 :scope { display: block; }
-[part~='root'] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--cem-layout-grid-min)), 1fr)); gap: var(--cem-layout-stack-gap); min-inline-size: 0; }
+[part~='root'] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--cem-layout-grid-min)), 1fr)); gap: var(--cem-layout-stack-gap); min-inline-size: 0; overflow-wrap: anywhere; }
 :scope:where([gap='sm']) [part~='root'] { gap: var(--cem-gap-related); }
 :scope:where([gap='lg']) [part~='root'] { gap: var(--cem-gap-section); }
 :scope:where([columns='1']) [part~='root'] { grid-template-columns: minmax(0, 1fr); }

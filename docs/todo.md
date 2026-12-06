@@ -839,14 +839,17 @@ for the current native work and the conditional diagnostic items on recurrence.
         and declarative verification pass. Supplemental tooltips and
         super-compact sizing remain unchanged. See the
         [layout evidence](../packages/cem-components/docs/enlarged-layout-evaluation.md).
-      - [ ] Resolve the grid wrapping ownership decision and complete both grid
-        pages across themes/densities. Four fixed columns overflow text at 320px
-        in Chromium and Firefox (six Light-pilot failures). Choose canonical
-        emergency text wrapping (recommended) or example-owned wrapping; preserve
-        the explicit column count. No grid styling change is applied yet.
-      - [ ] Extend stressed activation/editing to the remaining 38 HTML pages;
-        next: finish the two grid pages after the wrapping decision, then text,
-        icon and avatar property/gallery pages (six).
+      - [x] Add a narrow four-column grid regression for emergency text wrapping,
+        preserving column count, density floors and consumer wrapping overrides.
+        The regression fails before the repair and passes in LTR/RTL across all
+        three densities after canonical `overflow-wrap: anywhere` is applied.
+      - [x] Adopt canonical emergency wrapping and complete both grid pages across
+        themes/densities. All 210 native conditions, 735 focus checks, 1,680 grid
+        observations, eight forced-color configurations, 15 focused grid/tooltip
+        stories and declarative verification pass. Explicit columns, supplemental
+        tooltips and super-compact sizing are preserved. See the layout evidence.
+      - [ ] Extend stressed activation/editing to the remaining 36 HTML pages;
+        next: text, icon and avatar property/gallery pages (six).
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

@@ -34,10 +34,16 @@ recorded a 234px grid with a 239px scroll width; Firefox recorded 238px with
 an adjacent track without overflowing the page. The full document still fits,
 so page reflow alone would miss this issue.
 
-The wrapping policy is an open decision: allow emergency wrapping in the
-canonical grid (recommended, also protecting application grids), or only on the
-gallery's example text. Both preserve the explicit column count. Grid styling
-remains unchanged pending the decision.
+The accepted repair applies `overflow-wrap: anywhere` to the canonical grid
+root. Text inherits emergency wrapping in application grids as well as gallery
+examples. Explicit track counts, gaps and density floors remain unchanged;
+projected content can explicitly override wrapping. No clipping mask or
+example-local workaround is used.
+
+A narrow four-column story reproduced the original failure: a 234px grid at
+32px test text size needed 273px of scroll width. The repaired story verifies
+per-cell text containment in LTR and RTL across all three densities, preserves
+four tracks, and checks an explicit consumer wrapping override and restoration.
 
 ## Verification
 
@@ -60,16 +66,27 @@ candidates were detected in these accepted stack/divider runs.
 
 The six-page Light-only pilots passed 84 of 90 conditions. The six failures are
 the four-column grid at 400% page zoom: three densities in each browser. All
-18 Firefox text-only conditions passed. Grid property/gallery coverage remains
-incomplete; these pilot results do not establish the full grid matrix.
+18 Firefox text-only conditions passed. These pilots preceded the canonical repair and do not substitute for the final
+full grid matrix.
 
-There are 38 HTML pages remaining in the broader stressed-interaction inventory,
-including both grid pages. Next: choose the grid wrapping policy, repair and
-complete its matrix; then text, icon and avatar property/gallery pages.
+After the canonical repair, all **210 grid conditions** pass: Chromium page
+zoom 84, Firefox page zoom 84 and Firefox text-only resize 42. All 735 focus
+checks and 1,680 grid-layout observations pass, including per-cell text
+containment and explicit track counts. Reflow, native calibration, reset geometry
+and page-error checks pass; no example or documentation text-clipping candidates
+were detected. All 70 super-compact conditions retain zero floors, and 42
+super-compact configurations restore baseline geometry. Together with the
+independent stack/divider runs, the six-page batch has 630 accepted conditions.
 
-All 24 focused stack, grid, divider and tooltip stories pass, together with the
-declarative architecture gate. Supplemental tooltips, runtime behavior and
-super-compact sizing remain unchanged.
+Eight additional 320px forced-color configurations pass: Chromium/Firefox,
+light/dark system schemes, normal/super-compact density. The gallery's four-column
+example retains four tracks, inherited emergency wrapping and contained cell
+text; super-compact floors stay zero. All 15 focused grid and tooltip stories
+and the declarative architecture gate pass. Supplemental tooltips and
+super-compact sizing are unchanged.
+
+There are 36 HTML pages remaining in the broader stressed-interaction inventory.
+Next: text, icon and avatar property/gallery pages (six).
 
 ## Reproduction and limits
 
@@ -80,8 +97,15 @@ node tools/cem-components/native-zoom-probes.mjs \
   --interactions --assert-reflow
 ```
 
-Repeat with `chromium-page` and `firefox-text`. Add the grid property/gallery
-pages to exercise the unresolved grid issue. `--representative` selects a
+The repaired grid run uses:
+
+```sh
+node tools/cem-components/native-zoom-probes.mjs \
+  dist/reports/enlarged-grid-firefox-page-2026-12-05 firefox-page \
+  cem-grid,cem-grid-gallery --interactions --assert-reflow
+```
+
+Repeat each command with `chromium-page` and `firefox-text`. `--representative` selects a
 Light-only pilot. Full runs cover six themes (Native in both system schemes),
 three densities, 200%/400% native page zoom and Firefox 200% text-only resize.
 
