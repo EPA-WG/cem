@@ -1,3 +1,4 @@
+import { indexFixtures, verifyIndexInteractions } from './enlarged-index-probes.mjs';
 import { workspaceFixtures, verifyWorkspaceInteractions } from './enlarged-workspace-probes.mjs';
 import assert from 'node:assert/strict';
 import { editorFixtures, verifyEditorInteractions } from './enlarged-editor-probes.mjs';
@@ -5,7 +6,8 @@ import { menuFixtures, verifyMenuInteractions } from './enlarged-menu-probes.mjs
 import { familyFixtures, verifyFamilyInteractions } from './enlarged-family-probes.mjs';
 
 // Test-only observations; no synthetic DOM events or component behavior patches.
-export async function verifyEnlargedInteractions(page, fixture, nativePointer) {
+export async function verifyEnlargedInteractions(page, fixture, nativePointer, nativeOpenLink) {
+    if (indexFixtures.includes(fixture)) return verifyIndexInteractions(page, nativeOpenLink);
     if (workspaceFixtures.includes(fixture)) return verifyWorkspaceInteractions(page, fixture);
     if (editorFixtures.includes(fixture)) return verifyEditorInteractions(page, fixture);
     if (menuFixtures.includes(fixture)) return verifyMenuInteractions(page, fixture);

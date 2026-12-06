@@ -96,9 +96,13 @@ for the current native work and the conditional diagnostic items on recurrence.
   after commit/push, before the playground-index batch. No workspace decision
   remains open; exact verification is in the
   [workspace evaluation](../packages/cem-components/docs/enlarged-workspace-evaluation.md).
-- [ ] Clear context before starting the playground-index batch (recommended).
-  Read `CLAUDE.md`, this checklist and the workspace evaluation, then inspect
-  `git log -1 --oneline` and `git status --short`.
+- [x] Review the workspace handoff before the playground-index batch: read
+  `CLAUDE.md`, this checklist and the workspace evaluation, then inspect
+  `git log -1 --oneline` and `git status --short`. The user continued this session.
+- [ ] After index verification is committed and pushed, clear context before the
+  MW-10 coverage review (recommended). Read the
+  [index evaluation](../packages/cem-components/docs/enlarged-index-evaluation.md)
+  and retain the distinction between native keyboard checks and spacing/coarse-pointer evidence.
 
 ## Component web audit and runtime coupling
 
@@ -619,11 +623,21 @@ for the current native work and the conditional diagnostic items on recurrence.
         floors and all 42 configurations restore baseline geometry. Canonical
         sizing defaults and supplemental tooltips are preserved. See
         [workspace evidence](../packages/cem-components/docs/enlarged-workspace-evaluation.md).
-      - [ ] Extend stressed activation/navigation to the remaining HTML page:
-        the playground index. Add an explicit fixture checkitem before extending
-        the probes; preserve supplemental tooltips, super-compact sizing and
-        strict native focus/reflow assertions.
-        Geometry alone does not close MW-10.
+      - [x] Add a playground-index fixture covering all 59 components and 119
+        local destinations, all 120 catalog links in forward/reverse Tab order,
+        header theme-menu activation/dismissal and representative native link
+        navigation. Supplemental tooltips and super-compact sizing are unchanged.
+      - [x] Complete enlarged activation/navigation checks for the playground
+        index, the last HTML page in this batch. All 105 native conditions pass:
+        25,935 focus checks, 630 native navigations and 105 theme-menu cycles,
+        with zero clipping/text-edge candidates. All 35 super-compact conditions
+        retain zero floors and all 21 configurations restore baseline geometry.
+        The declarative architecture gate passes. No production changes needed.
+        See [index evidence](../packages/cem-components/docs/enlarged-index-evaluation.md).
+      - [ ] Reconcile MW-10 coverage against the archived and current evaluations;
+        inventory remaining text-spacing, coarse-pointer and target-spacing gaps
+        before closing the parent checklist. Native fine-pointer navigation alone
+        does not establish those separate acceptance conditions.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
 

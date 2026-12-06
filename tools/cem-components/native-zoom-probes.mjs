@@ -1,3 +1,4 @@
+import { indexFixtures } from './enlarged-index-probes.mjs';
 import { workspaceFixtures } from './enlarged-workspace-probes.mjs';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
@@ -20,7 +21,7 @@ const output = resolve(process.argv[2] ?? 'dist/reports/native-zoom');
 const mode = process.argv[3] ?? 'chromium-page';
 assert.ok(['chromium-page', 'firefox-page', 'firefox-text'].includes(mode));
 const defaults = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
-const available = [...defaults, ...familyFixtures, 'cem-action', 'cem-icon-button', 'cem-menu-item', ...menuFixtures, ...editorFixtures, ...workspaceFixtures];
+const available = [...defaults, ...familyFixtures, 'cem-action', 'cem-icon-button', 'cem-menu-item', ...menuFixtures, ...editorFixtures, ...workspaceFixtures, ...indexFixtures];
 const fixtures = process.argv.includes('--calibration-only') ? [] : process.argv[4] === 'family' ? familyFixtures : process.argv[4]?.split(',') ?? defaults;
 assert.ok(fixtures.every(value => available.includes(value)));
 const interactions = process.argv.includes('--interactions');
@@ -121,6 +122,7 @@ try {
         await page.evaluate(() => { document.title = 'CEM native zoom probe'; });
         try { await page.locator(['cem-table-gallery', 'cem-app-bar-gallery', 'cem-badge-gallery', 'cem-alert-gallery', 'cem-progress-gallery', 'cem-progress-spinner-gallery', 'cem-skeleton-gallery', 'cem-toast-gallery', 'cem-stack-gallery', 'cem-grid-gallery', 'cem-divider-gallery', 'cem-text-gallery', 'cem-avatar-gallery', 'cem-icon-gallery', 'cem-media-preview-gallery', 'cem-data-view-gallery', 'cem-option-gallery', 'cem-option-group-gallery'].includes(fixture)
             ? `cem-gallery-page > [part=content] ${fixture.replace(/-gallery$/, '')} :is([part~=root],[part~=content]):visible`
+            : fixture === 'index' ? `${fixtureRoot} main a[href]`
             : `${fixtureRoot} :is(button,input:not([type=hidden]),select,textarea,summary,[contenteditable]):visible`).first().waitFor(); }
         catch (error) {
             await writeFile(join(output, `${fixture}-startup.html`), await page.content());
@@ -195,7 +197,7 @@ try {
                                 const scale = metrics.dpr;
                                 const chromeHeight = window.height - metrics.innerHeight * scale;
                                 input('pointer', String(Math.round(x * scale)), String(Math.round(chromeHeight + y * scale)), String(Math.sign(delta) * Math.min(50, Math.ceil(Math.abs(delta) / 40))));
-                            } : undefined); }
+                            } : undefined, () => input('key', 'Return')); }
                         catch (error) {
                             await page.waitForTimeout(500);
                             const delayed = await page.evaluate(() => ({ active: document.activeElement?.outerHTML, bounds: document.activeElement?.getBoundingClientRect().toJSON(), popovers: [...document.querySelectorAll(':popover-open')].map(n => ({ tag: n.tagName, style: n.getAttribute('style'), bounds: n.getBoundingClientRect().toJSON() })) }));

@@ -67,7 +67,7 @@ try:
     if sys.argv[1] == 'resize':
         x.XResizeWindow(display, window, int(sys.argv[2]), int(sys.argv[3]))
     elif sys.argv[1] == 'key':
-        assert sys.argv[2] in ('equal', '0')
+        assert sys.argv[2] in ('equal', '0', 'Return')
         ctrl = x.XKeysymToKeycode(display, x.XStringToKeysym(b'Control_L'))
         key = x.XKeysymToKeycode(display, x.XStringToKeysym(sys.argv[2].encode()))
         assert ctrl and key
