@@ -1,3 +1,4 @@
+import { workspaceFixtures } from './enlarged-workspace-probes.mjs';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -19,7 +20,7 @@ const output = resolve(process.argv[2] ?? 'dist/reports/native-zoom');
 const mode = process.argv[3] ?? 'chromium-page';
 assert.ok(['chromium-page', 'firefox-page', 'firefox-text'].includes(mode));
 const defaults = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
-const available = [...defaults, ...familyFixtures, 'cem-action', 'cem-icon-button', 'cem-menu-item', ...menuFixtures, ...editorFixtures];
+const available = [...defaults, ...familyFixtures, 'cem-action', 'cem-icon-button', 'cem-menu-item', ...menuFixtures, ...editorFixtures, ...workspaceFixtures];
 const fixtures = process.argv.includes('--calibration-only') ? [] : process.argv[4] === 'family' ? familyFixtures : process.argv[4]?.split(',') ?? defaults;
 assert.ok(fixtures.every(value => available.includes(value)));
 const interactions = process.argv.includes('--interactions');

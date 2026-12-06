@@ -86,12 +86,15 @@ for the current native work and the conditional diagnostic items on recurrence.
 
 ## Session handoff reminder
 
-- [ ] Clear context after the source-editor matrix is resolved, documented,
+- [x] Clear context after the source-editor matrix is resolved, documented,
   committed and pushed, before starting workspace pages (recommended boundary).
   The next session should read `CLAUDE.md`, this checklist and the
   [editor evaluation](../packages/cem-components/docs/enlarged-source-editor-evaluation.md),
   then inspect `git log -1 --oneline` and `git status --short` before continuing.
   Do not clear during a running browser batch or with an undocumented failure.
+- [ ] After workspace verification is resolved, committed and pushed, advise
+  clearing context before the playground-index batch; record remaining decisions
+  and exact verification in the workspace evaluation first.
 
 ## Component web audit and runtime coupling
 
@@ -597,6 +600,14 @@ for the current native work and the conditional diagnostic items on recurrence.
         3,255 focus, 1,050 caret and 105 bounded-editor checks; all 70 super-compact
         conditions retain zero floors and all 42 configurations restore geometry.
         See [editor evidence](../packages/cem-components/docs/enlarged-source-editor-evaluation.md).
+      - [ ] Add workspace property/gallery enlarged-text probes for native editing,
+        layout/appearance/direction changes, region visibility, retained projected
+        controls and responsive scrolling across themes and densities.
+        Corrected Light Chromium pilot: 12 conditions, six 400% native-textarea
+        focus failures. Decide opt-in shared focus reveal versus source-editor
+        examples; investigate gallery clipping candidates before full acceptance.
+        All 20 workspace/tooltip stories and declarative verification pass.
+        See [workspace evidence](../packages/cem-components/docs/enlarged-workspace-evaluation.md).
       - [ ] Extend stressed activation/editing to the remaining three HTML pages:
         workspace property/gallery, then the playground index. Add explicit fixture
         checkitems before extending the probes; preserve supplemental tooltips,

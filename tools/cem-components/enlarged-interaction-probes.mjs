@@ -1,3 +1,4 @@
+import { workspaceFixtures, verifyWorkspaceInteractions } from './enlarged-workspace-probes.mjs';
 import assert from 'node:assert/strict';
 import { editorFixtures, verifyEditorInteractions } from './enlarged-editor-probes.mjs';
 import { menuFixtures, verifyMenuInteractions } from './enlarged-menu-probes.mjs';
@@ -5,6 +6,7 @@ import { familyFixtures, verifyFamilyInteractions } from './enlarged-family-prob
 
 // Test-only observations; no synthetic DOM events or component behavior patches.
 export async function verifyEnlargedInteractions(page, fixture, nativePointer) {
+    if (workspaceFixtures.includes(fixture)) return verifyWorkspaceInteractions(page, fixture);
     if (editorFixtures.includes(fixture)) return verifyEditorInteractions(page, fixture);
     if (menuFixtures.includes(fixture)) return verifyMenuInteractions(page, fixture);
     if (familyFixtures.includes(fixture)) return verifyFamilyInteractions(page, fixture, nativePointer);
