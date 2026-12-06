@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree'];
+export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
 export async function verifyFamilyInteractions(page, fixture, nativePointer) {
@@ -131,6 +131,94 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
             assert.equal(await dialog.evaluate(node => node.open), false); await focus(trigger);
         }
         checks.push(gallery ? 'modal autofocus, required validation, edit/submit, result, cancel and focus return' : 'nonmodal open, edit, close and focus return');
+    } else if (['accordion', 'expansion'].includes(name)) {
+        const accordion = name === 'accordion';
+        const host = gallery ? demo(accordion ? 'Direction and accessible name' : 'Direction and hidden').locator(`cem-${name}:not([hidden])`) : page.locator(`main cem-${name}`);
+        const sections = accordion ? host.locator('cem-expansion') : host;
+        const first = sections.first(), trigger = first.locator('[part=header]'), panel = first.locator('[part=panel]');
+        const initial = await trigger.getAttribute('aria-expanded');
+        await tabTo(trigger);
+        if (initial === 'true') { await page.keyboard.press('Space'); await settle(); }
+        assert.equal(await panel.isVisible(), false);
+        await page.keyboard.press('Enter'); await settle(); await focus(trigger);
+        assert.equal(await panel.isVisible(), true, 'expanded body must have visible area');
+        const field = first.locator('input');
+        const intoBody = async () => {
+            await page.keyboard.press('Tab'); await settle();
+            if (await panel.evaluate(node => document.activeElement === node)) { await focus(panel); await page.keyboard.press('Tab'); }
+            await focus(field);
+            const bounds = await field.evaluate(node => {
+                const panel = node.closest('[part=panel]'), box = node.getBoundingClientRect(), port = panel.getBoundingClientRect();
+                const group = node.closest('cem-accordion[fit=fill]')?.querySelector(':scope > [part=root]').getBoundingClientRect() ?? port;
+                return { box: box.toJSON(), port: port.toJSON(), group: group.toJSON(), scrolls: getComputedStyle(panel).overflowY === 'auto',
+                    contained: box.left >= Math.max(port.left, group.left) - 1 && box.right <= Math.min(port.right, group.right) + 1
+                        && box.top >= Math.max(port.top, group.top) - 1 && box.bottom <= Math.min(port.bottom, group.bottom) + 1 };
+            });
+            assert.ok(bounds.contained, `editor outside disclosure body: ${JSON.stringify(bounds)}`);
+            checks.push({ disclosureBody: bounds });
+        };
+        const outOfBody = async () => {
+            await page.keyboard.press('Shift+Tab'); await settle();
+            if (await panel.evaluate(node => document.activeElement === node)) { await focus(panel); await page.keyboard.press('Shift+Tab'); }
+            await focus(trigger);
+        };
+        if (await field.count()) {
+            const original = await field.inputValue();
+            await intoBody();
+            await page.keyboard.press('Control+a'); await page.keyboard.type('Retained enlarged draft'); await settle();
+            await outOfBody();
+            await page.keyboard.press('Space'); await settle(); assert.equal(await panel.isVisible(), false);
+            assert.equal(await field.inputValue(), 'Retained enlarged draft');
+            await page.keyboard.press('Enter'); await settle();
+            await intoBody();
+            assert.equal(await field.inputValue(), 'Retained enlarged draft');
+            await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await settle();
+            await outOfBody();
+            checks.push('native field edit retained across collapse/reopen and restored');
+        }
+        if (accordion) {
+            const second = sections.nth(1).locator('[part=header]');
+            // Close the first body so sequential Tab reaches the next independent header.
+            await page.keyboard.press('Space'); await settle();
+            await page.keyboard.press('Tab'); await focus(second);
+            assert.equal(await second.getAttribute('aria-expanded'), 'true');
+            await page.keyboard.press('Space'); await settle();
+            assert.equal(await second.getAttribute('aria-expanded'), 'false');
+            await page.keyboard.press('Enter'); await settle();
+            await page.keyboard.press('Shift+Tab'); await focus(trigger);
+            await page.keyboard.press('Enter'); await settle();
+            assert.equal(await second.getAttribute('aria-expanded'), 'true');
+            checks.push('independent sections and sequential Tab/Shift+Tab');
+        }
+        if (initial === 'false') { await page.keyboard.press('Space'); await settle(); }
+        assert.equal(await trigger.getAttribute('aria-expanded'), initial);
+        checks.push('Enter/Space disclosure, retained body, initial state restored');
+    } else if (name === 'dropdown') {
+        const host = gallery ? demo('Menu in dropdown').locator('cem-dropdown') : page.locator('main cem-dropdown');
+        const trigger = host.locator(':scope > [part=base] button'), popup = host.locator(':scope > aside');
+        // The property sample starts open; restore that authored state after testing.
+        const initiallyOpen = await popup.evaluate(node => node.matches(':popover-open'));
+        if (initiallyOpen) { await trigger.focus(); await page.keyboard.press('Escape'); await settle(); }
+        await tabTo(trigger); await page.keyboard.press('Enter'); await settle();
+        assert.equal(await popup.evaluate(node => node.matches(':popover-open')), true);
+        const first = gallery ? host.getByRole('menuitem', { name: 'First link', exact: true }) : host.getByRole('menuitem', { name: 'Run', exact: true });
+        await focus(first);
+        const bounds = await popup.evaluate(node => { const box = node.getBoundingClientRect(); return { box: box.toJSON(), viewport: [innerWidth, innerHeight], contained: box.left >= -1 && box.top >= -1 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1 }; });
+        assert.ok(bounds.contained, `dropdown outside viewport: ${JSON.stringify(bounds)}`); checks.push({ surface: bounds });
+        await page.keyboard.press('End'); await focus(gallery ? host.getByRole('menuitem', { name: 'Third link', exact: true }) : host.getByRole('menuitem', { name: 'More', exact: true }));
+        if (!gallery) {
+            await page.keyboard.press('ArrowRight'); await focus(host.getByRole('menuitem', { name: 'Nested', exact: true }));
+            await page.keyboard.press('Escape'); await focus(host.getByRole('menuitem', { name: 'More', exact: true }));
+            assert.equal(await popup.evaluate(node => node.matches(':popover-open')), true);
+        }
+        await page.keyboard.press('Escape'); await settle(); await focus(trigger);
+        assert.equal(await popup.evaluate(node => node.matches(':popover-open')), false);
+        await page.keyboard.press('Space'); await settle(); await focus(first);
+        await page.keyboard.press('Enter'); await settle();
+        assert.equal(await popup.evaluate(node => node.matches(':popover-open')), false);
+        if (gallery) assert.equal(new URL(page.url()).hash, '#one');
+        if (initiallyOpen) { await trigger.focus(); await page.keyboard.press('Enter'); await settle(); }
+        checks.push('Enter/Space open, End menu access, Escape dismissal, leaf activation and restore');
     } else if (name === 'nav') {
         const host = gallery ? demo('Presence and collapsed content').locator('cem-nav').first() : page.locator('main cem-nav');
         const trigger = host.getByRole('button', { name: 'Workspace navigation', exact: true });

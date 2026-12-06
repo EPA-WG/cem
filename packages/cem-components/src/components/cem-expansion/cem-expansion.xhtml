@@ -2,6 +2,7 @@
 <template id="cem-expansion" type="text/cem-ml">
 {style @type=text/css |```
 :scope {
+    --_cem-expansion-body-min: initial;
     display: block;
 }
 
@@ -84,7 +85,7 @@
 :scope[indicator='start'] :where([part~="indicator"]) { order: -1; }
 :scope[layout='panel'] { display: flex; min-block-size: 0; min-inline-size: 0; }
 :scope[layout='panel'] > :where([part~="root"]) {
-    display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; min-inline-size: 0;
+    display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(var(--_cem-expansion-body-min, 0px), 1fr); min-block-size: 0; min-inline-size: 0;
 }
 :scope[layout='panel'] > :where([part~="root"]) > :where([part~="heading"]) { grid-area: 1 / 1; }
 :scope[layout='panel'] > :where([part~="root"]) > :where([part~="heading"]) > :where([part~="header"]) { flex: 1 1 auto; min-inline-size: 0; }

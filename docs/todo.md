@@ -759,8 +759,27 @@ for the current native work and the conditional diagnostic items on recurrence.
         and 98 overflowing-row wheel checks pass, including 280 super-compact
         conditions. Build and declarative verification pass. See the
         [final navigation evidence](../packages/cem-components/docs/enlarged-navigation-evaluation.md#scroll-row-implementation-and-final-matrix).
-      - [ ] Extend stressed activation/editing to the remaining 76 HTML pages;
-        next: accordion, expansion and dropdown property/gallery pages (six).
+      - [x] Add native enlarged-text accordion, expansion and dropdown interaction probes for all six property/gallery pages.
+        Probes cover native disclosure, independent sections, retained edits,
+        local body/group visibility, menu dismissal and popup containment.
+      - [x] Add a short-pane retained-editor regression and implement the accepted
+        minimum-body/outer-scroll fallback for accordion fill overflow.
+        Body minima follow inherited text, control padding and focus clearance;
+        header target floors remain canonical, including super-compact zero.
+        The outer scrollport owns focus clearance for nested Firefox editors.
+        All 25 focused stories, eight forced-color checks and declarative
+        verification pass. See the
+        [disclosure evidence](../packages/cem-components/docs/enlarged-disclosure-evaluation.md).
+      - [x] Complete the six-page 630-condition disclosure/dropdown matrix with
+        local body/group containment checks after the accordion repair.
+        Chromium/Firefox page zoom pass 252 conditions each; Firefox text-only
+        resize passes 126. All 4,032 focus observations, 630 editor containment
+        checks and 210 popup checks pass, including 210 super-compact conditions.
+      - [ ] Investigate intermittent focus loss after rapid nested-dropdown
+        ArrowDown/ArrowRight gestures under concurrent browser load. Settled-key
+        navigation passes; distinguish driver timing from a runtime render race.
+      - [ ] Extend stressed activation/editing to the remaining 70 HTML pages;
+        next family: table, sort-header and paginator property/gallery pages (six).
         Geometry alone does not close MW-10.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.

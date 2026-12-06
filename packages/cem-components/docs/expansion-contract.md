@@ -40,6 +40,13 @@ Its disclosure indicator occupies a fixed D2c icon box, so changing the glyph ca
 external outline and does not alter border or layout geometry. Expanded state changes only the expected disclosure
 attributes, indicator text, and panel visibility; it does not replace the header, panel, or authored payload nodes.
 
+In `layout="panel"`, an accordion may supply the private
+`--_cem-expansion-body-min` bridge for its body grid track. The expansion resets
+this bridge on its own host by default; the accordion applies it only to direct
+expanded children in `fit="fill"`. This retains independently scrolling bodies
+and lets the group preserve usable body space under enlarged text without
+changing native header target floors. See the [accordion contract](accordion-contract.md).
+
 ## Event and keyboard contract
 
 The native `button[type="button"]` owns activation. `Enter` and `Space` use browser button behavior; `Tab` and

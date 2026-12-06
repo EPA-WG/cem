@@ -127,6 +127,14 @@ try {
         });
         const fontDelivery = fixture === 'cem-icon-button-gallery' ? await page.evaluate(loadIconFonts) : null;
         await readyWindow(); await resize(1280); await reset();
+        if (interactions && fixture === 'cem-dropdown-gallery') {
+            // Opening the tested menu dismisses authored auto popovers. Establish the
+            // closed native baseline before measuring controls for zoom-reset checks.
+            for (let attempt = 0; await page.locator(':popover-open').count(); attempt++) {
+                assert.ok(attempt < 20, 'initial dropdown popovers must dismiss');
+                await page.keyboard.press('Escape'); await settle();
+            }
+        }
         if (fixture.endsWith('-open')) {
             const demo = page.locator('cem-demo-element[legend="Open submenu selection"] [slot=demo]');
             await demo.getByRole('menuitem', { name: 'File', exact: true }).click();

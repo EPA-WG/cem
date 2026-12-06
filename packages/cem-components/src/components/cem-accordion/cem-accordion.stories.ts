@@ -95,6 +95,28 @@ export const CollapseFocusAndTheme = meta.story({
     },
 });
 
+export const ShortPaneEditorAccess = meta.story({
+    render: () => '<div style="block-size:114px;inline-size:240px;--cem-typography-ui-font-size:32px;--cem-typography-ui-line-height:1.5"><cem-accordion fit="fill"><cem-expansion layout="panel" label="Long wrapping project heading" expanded><label>Draft <input aria-label="Draft" value="Retained" style="font:inherit;box-sizing:border-box;max-inline-size:100%"></label></cem-expansion><cem-expansion layout="panel" label="Structure" expanded><p>Files and directories</p></cem-expansion><cem-expansion layout="panel" label="Output files"></cem-expansion></cem-accordion></div>',
+    play: async ({ canvasElement }) => {
+        const { host, sections, panel, header } = await parts(canvasElement);
+        const root = required<HTMLElement>(host, ':scope > [part=root]');
+        const input = required<HTMLInputElement>(host, 'input');
+        for (const density of ['normal', 'super-compact']) {
+            host.dataset.cemDensity = density; await nextRenderFrame();
+            expect(host.getBoundingClientRect().height).toBe(114);
+            expect(root.scrollHeight).toBeGreaterThan(root.clientHeight);
+            expect(panel(sections[0]).clientHeight).toBeGreaterThanOrEqual(input.getBoundingClientRect().height);
+            expect(getComputedStyle(panel(sections[0])).overflowY).toBe('auto');
+            header(sections[0]).focus(); input.focus(); await nextRenderFrame();
+            const editor = input.getBoundingClientRect(), body = panel(sections[0]).getBoundingClientRect(), group = root.getBoundingClientRect();
+            expect(editor.top).toBeGreaterThanOrEqual(Math.max(body.top, group.top) - 1);
+            expect(editor.bottom).toBeLessThanOrEqual(Math.min(body.bottom, group.bottom) + 1);
+            if (density === 'super-compact') expect(getComputedStyle(header(sections[0])).minBlockSize).toBe('0px');
+            expect(input.value).toBe('Retained');
+        }
+    },
+});
+
 function required<T extends HTMLElement = HTMLElement>(root: ParentNode, selector: string): T {
     const element = root.querySelector<T>(selector);
     if (!element) throw Error(`Missing ${selector}`);

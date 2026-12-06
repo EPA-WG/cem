@@ -57,7 +57,9 @@ export const NestedMenu = meta.story({
         expect(document.activeElement?.textContent).toBe('File');
         await userEvent.keyboard('{ArrowRight}');
         expect(document.activeElement?.textContent).toBe('New');
-        await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+        await userEvent.keyboard('{ArrowDown}'); await settled(canvasElement);
+        expect(document.activeElement?.textContent).toBe('More');
+        await userEvent.keyboard('{ArrowRight}');
         await waitFor(() => expect(document.activeElement?.textContent).toBe('Deep'));
         await userEvent.keyboard('{Escape}');
         expect(document.activeElement?.textContent).toBe('More');
