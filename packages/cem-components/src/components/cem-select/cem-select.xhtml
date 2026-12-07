@@ -143,7 +143,8 @@
             box-shadow: var(--cem-elevation-3);
             inset-block-start: 100%;
             inset-inline: 0;
-            max-block-size: calc(var(--cem-list-row-height) * var(--cem-list-popup-rows));
+            --_cem-popup-max-height: calc(var(--cem-list-row-height) * var(--cem-list-popup-rows));
+            max-block-size: var(--_cem-popup-max-height);
             position: absolute;
             z-index: var(--cem-select-popup-z-index);
           }

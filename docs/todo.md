@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the collection popup decision and verification are resolved, committed
-  and pushed, clear context before the date/time/range batch (recommended).
-  Do not clear during the pending decision or a running matrix. Read the
-  [collection gap review](../packages/cem-components/docs/collection-demo-gap-review.md),
+- [ ] After choice-select geometry verification is committed and pushed, clear
+  context before the next acceptance batch (recommended). Do not clear during
+  a running matrix. Read the
+  [choice-select geometry handoff](../packages/cem-components/docs/choice-select-popup-geometry.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
@@ -142,13 +142,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         and all 504 text-spacing conditions pass. See the
         [gap review and popup failure](../packages/cem-components/docs/collection-demo-gap-review.md)
         and [completed checklist](archive/todo-completed-audit-and-acceptance-2026-12-07.md).
-      - [ ] Resolve choice-select popup geometry ownership before finishing the
-        collection pointer matrix. Chromium coarse/320px/dark/normal places the
-        Channel popup bottom at 915.3px in a 900px viewport; it remains clipped
-        after one second. Recommendation pending owner decision: reuse shared
-        popup geometry in the generic choice-select capability, then rerun the
-        failing sequence and full changed-page pointer matrix. Preserve canonical
-        rows, supplemental tooltips and super-compact sizing.
+      - Shared choice-select popup geometry is implemented; all 504 changed-page
+        pointer and 504 text-spacing conditions pass. Canonical rows, tooltips
+        and super-compact dimensions are preserved. See the
+        [geometry acceptance](../packages/cem-components/docs/choice-select-popup-geometry.md).
+      - [ ] Reconcile the two existing choice-validation fixtures: both fail
+        before producing their expected controls with the committed pre-geometry
+        runtime too. See the [baseline evidence](../packages/cem-components/docs/choice-select-popup-geometry.md).
       - [ ] Classify collection prose links separately from reference-link rows;
         reference rows are not automatically inline-text spacing exemptions.
       - [ ] Add text-spacing and pointer/open-state fixtures for datepicker,

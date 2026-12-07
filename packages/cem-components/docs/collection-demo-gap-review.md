@@ -55,7 +55,7 @@ node tools/cem-components/text-reflow-probes.mjs dist/reports/collection-gap-spa
 Text-spacing reports pass; pointer acceptance is incomplete. Reports are `dist/reports/collection-gap-verified-pointer-{chromium,firefox}`
 and `dist/reports/collection-gap-spacing-{chromium,firefox}-{1280,320}`.
 
-## Popup failure and pending decision
+## Popup failure and ownership decision (historical)
 
 The full Chromium pointer run passes 192 conditions before failing fieldset at
 320px, coarse input, Dark, normal density. The Channel popup is 238 × 104px at
@@ -70,10 +70,13 @@ the shared popup geometry helper; the observed popup has no positioning style
 attribute. The larger demo gaps expose this existing placement limitation near
 the viewport bottom. This is separate from the native textarea editing failure.
 
-Recommended next action, pending the owner's decision: integrate existing shared
+The owner subsequently approved this action on 2026-12-07; see the
+[shared geometry follow-up](choice-select-popup-geometry.md). The original
+recommendation was: integrate existing shared
 popup geometry with the generic choice-select lifecycle, preserving selection,
 focus, dismissal and canonical row sizing. This changes application selects as
-well as demos, so no runtime or canonical component change is included here.
+well as demos; the initial demo-gap commit therefore included no runtime or
+canonical component change.
 Then rerun the isolated failing sequence and the full changed-page pointer matrix
 before starting datepicker/timepicker/slider. Do not report this batch as full
 pointer acceptance.
@@ -120,3 +123,11 @@ the Chromium open-popup failure or complete pointer acceptance.
 ```sh
 node tools/cem-components/target-spacing-probes.mjs dist/reports/collection-gap-geometry --collections --geometry-only --pages=cem-fieldset,cem-list,cem-suggestions
 ```
+
+## Accepted geometry follow-up
+
+The subsequent [shared choice-select geometry repair](choice-select-popup-geometry.md)
+completes all 504 changed-page pointer and 504 text-spacing conditions. The pending
+ownership decision and incomplete pointer acceptance described above are historical;
+the follow-up preserves 3,136 super-compact control heights and 168 open-target
+heights. Canonical row and link-spacing findings remain separate.

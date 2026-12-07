@@ -1,3 +1,4 @@
+import { createCemSurfaceGeometryLease, type CemSurfaceGeometryLease } from './popup-controller.js';
 import type {
     CemProducedElementBehavior,
     CemProducedElementBehaviorContext,
@@ -53,6 +54,7 @@ interface SelectState {
     labelId: string;
     connected: boolean;
     connection?: object;
+    geometry?: { panel: HTMLElement; lease: CemSurfaceGeometryLease };
     warnedPayloadSignature: string;
     onClick?: EventListener;
     onMouseDown?: EventListener;
@@ -181,6 +183,7 @@ export const CEM_CHOICE_SELECT_CAPABILITY: CemProducedElementBehavior = {
                 }, () => undefined);
             }
         }
+        synchronizePopupGeometry(instance, state);
         if (state.expanded || state.mode !== 'dropdown') {
             const activeId = activeOptionId(state);
             const option = activeId ? instance.querySelector<HTMLElement>(`#${cssEscape(activeId)}`) : null;
@@ -197,10 +200,14 @@ export const CEM_CHOICE_SELECT_CAPABILITY: CemProducedElementBehavior = {
             }
         }
     },
+    preserveRenderedAttribute(instance, current, _desired, attribute) {
+        return current === stateFor(instance).geometry?.panel && ['style', 'data-placement'].includes(attribute.name);
+    },
     disconnected(instance) {
         const state = stateFor(instance);
         if (!state.connected) return;
         state.connected = false; state.connection = undefined;
+        state.geometry?.lease.release(); state.geometry = undefined;
         if (state.onClick) instance.removeEventListener('click', state.onClick);
         if (state.onMouseDown) instance.removeEventListener('mousedown', state.onMouseDown);
         if (state.onKeyDown) instance.removeEventListener('keydown', state.onKeyDown);
@@ -237,6 +244,24 @@ export const CEM_CHOICE_SELECT_CAPABILITY: CemProducedElementBehavior = {
         update(instance, state, false);
     },
 };
+
+/** Geometry is transient; selection, visibility and focus stay with this capability. */
+function synchronizePopupGeometry(instance: HTMLElement, state: SelectState): void {
+    const panel = state.connected && state.expanded && state.mode === 'dropdown' && !state.radio
+        ? instance.querySelector<HTMLElement>('[part~="popup"]') : null;
+    if (state.geometry?.panel !== panel) {
+        state.geometry?.lease.release(); state.geometry = undefined;
+        if (panel) {
+            const lease = createCemSurfaceGeometryLease(instance, panel, () => {
+                if (state.connected && instance.isConnected && state.geometry?.panel === panel)
+                    synchronizePopupGeometry(instance, state);
+            });
+            state.geometry = { panel, lease };
+        }
+    }
+    if (state.geometry && !state.geometry.lease.fit(controlFor(instance) ?? undefined, undefined, 'block-end start', true))
+        state.geometry.lease.reset();
+}
 
 function stateFor(instance: HTMLElement): SelectState {
     let state = SELECT_STATES.get(instance);

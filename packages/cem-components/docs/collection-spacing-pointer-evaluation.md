@@ -180,3 +180,8 @@ Its pointer follow-up exposes a persistent choice-select popup overflow at 320px
 shared geometry ownership is pending. The earlier full-matrix pass above remains
 historical evidence, not acceptance of the changed layout. Canonical select rows
 and supplemental tooltips remain unchanged.
+
+The owner subsequently approved shared choice-select geometry. Its
+[repair and complete verification](choice-select-popup-geometry.md) pass all 504
+changed-page pointer and 504 text-spacing conditions, resolving the popup failure
+without changing super-compact heights or canonical row styling.

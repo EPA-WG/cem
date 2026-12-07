@@ -15,3 +15,13 @@ and ownership decisions remain in the active checklist.
   persistent choice-select popup geometry failure. Full pointer acceptance is
   explicitly **not complete**; the shared geometry ownership decision remains
   in TODO. See the [gap review](../../packages/cem-components/docs/collection-demo-gap-review.md).
+
+- [x] Adopt the owner-approved shared geometry lease for choice-select popups,
+  preserving visibility, focus, selection and canonical row dimensions. Add
+  lifecycle regressions; 31 select/geometry stories pass, along with the exact
+  six-condition failure replay and 12 gallery smoke conditions. Both complete
+  changed-page matrices pass 504/504, with 3,136 super-compact control heights
+  and 168 open-target heights unchanged. Build, declarative verification and
+  focused lint pass (19 unchanged-line lint warnings). Two validation fixtures
+  fail identically with the pre-change runtime and remain in the active TODO.
+  See [acceptance evidence](../../packages/cem-components/docs/choice-select-popup-geometry.md).

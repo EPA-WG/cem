@@ -733,3 +733,80 @@ export const NarrowContainer = meta.story({
         await expect(container.scrollWidth).toBeLessThanOrEqual(240);
     },
 });
+
+export const PopupGeometryLifecycle = meta.story({
+    render: () => '<section style="position:fixed;bottom:8px;right:8px;width:240px"><cem-select label="Viewport choice" value="a"><option value="a">Alpha</option><option value="b">Beta</option><option value="c">Gamma</option></cem-select></section>',
+    play: async ({ canvasElement }) => {
+        const frame = required<HTMLElement>(canvasElement, 'section');
+        const host = required<CemSelectElement>(frame, 'cem-select');
+        await whenCemRendered(host);
+        const control = required<HTMLButtonElement>(host, '[role=combobox]');
+        const fits = (panel: HTMLElement) => {
+            const bounds = panel.getBoundingClientRect();
+            expect(bounds.width).toBeGreaterThan(0);
+            expect(bounds.height).toBeGreaterThan(0);
+            expect(bounds.left).toBeGreaterThanOrEqual(3);
+            expect(bounds.top).toBeGreaterThanOrEqual(3);
+            expect(bounds.right).toBeLessThanOrEqual(innerWidth - 3);
+            expect(bounds.bottom).toBeLessThanOrEqual(innerHeight - 3);
+        };
+        await userEvent.click(control); await whenCemRendered(host);
+        const first = required<HTMLElement>(host, '[part~=popup]');
+        fits(first);
+        expect(first.getBoundingClientRect().bottom).toBeLessThanOrEqual(control.getBoundingClientRect().top);
+        expect(document.activeElement).toBe(control);
+        await userEvent.keyboard('{ArrowDown}'); await whenCemRendered(host);
+        fits(required(host, '[part~=popup]'));
+        expect(control.getAttribute('aria-activedescendant')).toBeTruthy();
+        await userEvent.keyboard('{Escape}'); await whenCemRendered(host);
+        expect(host.value).toBe('a');
+        expect(first.style.position).toBe('');
+        expect(first.hasAttribute('data-placement')).toBe(false);
+
+        frame.style.bottom = 'auto'; frame.style.top = '8px';
+        frame.dir = 'rtl';
+        await userEvent.click(control); await whenCemRendered(host);
+        const second = required<HTMLElement>(host, '[part~=popup]');
+        expect(second).not.toBe(first);
+        fits(second);
+        expect(second.getBoundingClientRect().top).toBeGreaterThanOrEqual(control.getBoundingClientRect().bottom);
+        frame.style.width = '180px';
+        await waitFor(() => {
+            fits(second);
+            expect(Math.abs(second.getBoundingClientRect().width - control.getBoundingClientRect().width)).toBeLessThan(1);
+        });
+        const rowHeight = required<HTMLElement>(second, '[role=option]').getBoundingClientRect().height;
+        host.style.setProperty('--cem-list-popup-rows', '2');
+        await waitFor(() => {
+            fits(second);
+            expect(second.scrollHeight).toBeGreaterThan(second.clientHeight);
+            expect(second.getBoundingClientRect().height).toBeLessThanOrEqual(parseFloat(getComputedStyle(second).maxHeight) + 1);
+            expect(required<HTMLElement>(second, '[role=option]').getBoundingClientRect().height).toBe(rowHeight);
+        });
+        host.style.removeProperty('--cem-list-popup-rows');
+        frame.style.top = '80px'; window.dispatchEvent(new Event('scroll'));
+        await waitFor(() => expect(second.getBoundingClientRect().top).toBeGreaterThanOrEqual(control.getBoundingClientRect().bottom));
+        await userEvent.click(within(host).getByRole('option', { name: 'Beta' }));
+        await whenCemRendered(host);
+        expect(host.value).toBe('b'); expect(document.activeElement).toBe(control);
+        expect(second.style.position).toBe('');
+
+        await userEvent.click(control); await whenCemRendered(host);
+        const third = required<HTMLElement>(host, '[part~=popup]');
+        // A queued fit must not restore claims after disconnect.
+        window.dispatchEvent(new Event('resize'));
+        host.remove();
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        expect(third.style.position).toBe('');
+        expect(third.hasAttribute('data-placement')).toBe(false);
+        frame.append(host); await whenCemRendered(host);
+        const reconnected = required<HTMLButtonElement>(host, '[role=combobox]');
+        if (reconnected.getAttribute('aria-expanded') !== 'true') {
+            await userEvent.click(reconnected); await whenCemRendered(host);
+        }
+        fits(required(host, '[part~=popup]'));
+        host.setAttribute('size', '4'); await whenCemRendered(host);
+        expect(host.querySelector('[part~=popup]')).toBeNull();
+        expect(third.style.position).toBe('');
+    },
+});
