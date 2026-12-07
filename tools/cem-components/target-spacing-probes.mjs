@@ -1,18 +1,30 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, rm } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { expect } from 'playwright/test';
+import { measureTargetSpacing } from './target-spacing-measurement.mjs';
+import { spacingFixtures } from './text-spacing-interactions.mjs';
+import { verifyPointerInteractions } from './target-pointer-interactions.mjs';
 import { verifyTargetFloors } from './target-floor-checks.mjs';
 
 // Evaluation evidence, not a WCAG conformance gate. No production styles are changed.
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/target-spacing');
-const availablePages = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
-const pages = process.argv[3]?.split(',') ?? availablePages;
+const samplePages = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
+const family = process.argv.includes('--fields');
+const option = name => process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1];
+const availablePages = family ? spacingFixtures : samplePages;
+const positionalPages = process.argv[3]?.startsWith('--') ? undefined : process.argv[3];
+const pages = option('pages')?.split(',') ?? (family ? spacingFixtures : positionalPages?.split(',') ?? availablePages);
+const widths = family ? [1280, 320] : [1280];
 assert.ok(pages.every(page => availablePages.includes(page)), 'Unknown probe fixture');
-const themes = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
+const availableThemes = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
+const themes = option('themes')?.split(',') ?? availableThemes;
+assert.ok(themes.every(theme => availableThemes.includes(theme)), 'Unknown theme');
+assert.ok(!option('browser') || ['chromium', 'firefox'].includes(option('browser')), 'Unknown browser');
+assert.ok(!option('pointer') || ['fine', 'coarse'].includes(option('pointer')), 'Unknown pointer');
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const server = createServer(async (request, response) => {
     const file = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
@@ -21,14 +33,19 @@ const server = createServer(async (request, response) => {
     catch { response.writeHead(404).end(); }
 });
 const reports = [];
+await mkdir(output, { recursive: true });
+await Promise.all(['summary.json', 'failure.json'].map(name => rm(resolve(output, name), { force: true })));
+await writeFile(resolve(output, 'observations.json'), '[]\n');
 try {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
     const origin = `http://127.0.0.1:${server.address().port}`;
     for (const [engineName, engine] of Object.entries({ chromium, firefox })) {
+        if (option('browser') && option('browser') !== engineName) continue;
         const browser = await engine.launch();
         try {
-            for (const hasTouch of [false, true]) {
-                const context = await browser.newContext({ hasTouch, viewport: { width: 1280, height: 900 } });
+            for (const hasTouch of [false, true]) for (const width of widths) {
+                if (option('pointer') && option('pointer') !== (hasTouch ? 'coarse' : 'fine')) continue;
+                const context = await browser.newContext({ hasTouch, viewport: { width, height: 900 } });
                 // Keep evidence independent of remote icon-font services; fallback text is recorded.
                 await context.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort());
                 const page = await context.newPage();
@@ -66,51 +83,7 @@ try {
                                 node.setAttribute('data-cem-density', density);
                             }, { theme, density });
                             await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-                            const observation = await page.evaluate(({ fixture }) => {
-                                const root = document.querySelector('cem-gallery-page > [part=content]');
-                                const selector = 'button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=treeitem],[role=tab],[role=option]';
-                                const visible = node => node.checkVisibility({ checkVisibilityCSS: true }) && !node.closest('[inert]') && getComputedStyle(node).pointerEvents !== 'none';
-                                const rect = node => { const r = node.getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }; };
-                                const all = [...root.querySelectorAll(selector)].filter(node => fixture === 'cem-bundle' || node.closest('[slot=demo]'));
-                                let excluded = 0;
-                                const targets = all.flatMap(node => {
-                                    if (!visible(node) || node.matches(':disabled,[aria-disabled=true]') || node.querySelector(selector)) { excluded++; return []; }
-                                    const areas = [node, ...node.labels ?? []].filter(visible).flatMap(element => [...element.getClientRects()].map(r => ({ x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }))).filter(r => r.width > 0 && r.height > 0);
-                                    if (!areas.length) { excluded++; return []; }
-                                    let host = node.parentElement;
-                                    while (host && !host.localName.startsWith('cem-')) host = host.parentElement;
-                                    const x = Math.min(...areas.map(r => r.x)), y = Math.min(...areas.map(r => r.y));
-                                    const width = Math.max(...areas.map(r => r.x + r.width)) - x, height = Math.max(...areas.map(r => r.y + r.height)) - y;
-                                    const style = getComputedStyle(node);
-                                    return [{ tag: host?.localName ?? node.localName, element: node.localName, part: node.getAttribute('part'),
-                                        name: (node.getAttribute('aria-label') || node.textContent || node.getAttribute('name') || '').trim().replace(/\s+/g, ' ').slice(0, 100),
-                                        legend: node.closest('cem-demo-element')?.getAttribute('legend'), size: host?.getAttribute('size'),
-                                        densityBoundary: node.closest('[data-cem-density]')?.getAttribute('data-cem-density'),
-                                        rect: rect(node), areas, box: { x, y, width, height },
-                                        radius: style.borderRadius, clipPath: style.clipPath,
-                                        zone: style.getPropertyValue('--cem-coupling-zone-min').trim(), guard: style.getPropertyValue('--cem-coupling-guard-min').trim(),
-                                        sizeCandidate: areas.some(r => r.width >= 24 && r.height >= 24) }];
-                                });
-                                for (const [index, target] of targets.entries()) {
-                                    target.index = index;
-                                    target.spacingConflicts = [];
-                                    target.spacingClearance = null;
-                                    if (target.sizeCandidate) continue;
-                                    const cx = target.box.x + target.box.width / 2, cy = target.box.y + target.box.height / 2;
-                                    for (const [otherIndex, other] of targets.entries()) {
-                                        if (index === otherIndex) continue;
-                                        const areaClearance = Math.min(...other.areas.map(r => Math.hypot(Math.max(r.x - cx, 0, cx - r.x - r.width), Math.max(r.y - cy, 0, cy - r.y - r.height)) - 12));
-                                        const circleClearance = other.sizeCandidate ? Infinity : Math.hypot(cx - other.box.x - other.box.width / 2, cy - other.box.y - other.box.height / 2) - 24;
-                                        const clearance = Math.min(areaClearance, circleClearance);
-                                        target.spacingClearance = Math.min(target.spacingClearance ?? Infinity, clearance);
-                                        const areaConflict = areaClearance < -0.01;
-                                        const circleConflict = circleClearance < -0.01;
-                                        if (areaConflict || circleConflict) target.spacingConflicts.push(otherIndex);
-                                    }
-                                }
-                                return { media: Object.fromEntries(['pointer: fine', 'pointer: coarse', 'hover: hover', 'any-pointer: coarse'].map(query => [query, matchMedia(`(${query})`).matches])),
-                                    rootFontSize: getComputedStyle(document.documentElement).fontSize, excluded, targets };
-                            }, { fixture });
+                            const observation = await page.evaluate(measureTargetSpacing, { fixture, allContent: family });
                             if (fixture === 'cem-bundle') {
                                 const columns = await page.locator('cem-table[label="Sortable records"]').evaluate(table => {
                                     const headers = [...table.querySelectorAll('cem-sort-header button')].map(node => node.getBoundingClientRect());
@@ -127,7 +100,33 @@ try {
                             assert.ok(observation.targets.length, `${fixture} must render targets`);
                             assert.ok(observation.targets.every(target => target.zone === (density === 'super-compact' ? '0px' : density === 'compact' && !hasTouch ? '1.5rem' : '3rem')), 'isolated profile resolves the canonical coupling floor');
                             assert.equal(observation.media[hasTouch ? 'pointer: coarse' : 'pointer: fine'], true, 'requested pointer media must be active');
-                            reports.push({ browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
+                            let interactions;
+                            if (family) await page.evaluate(() => {
+                                window.targetProbeEvents = [];
+                                window.targetProbeListener = event => {
+                                    const node = event.target;
+                                    const row = { type: event.type, key: event.key, data: event.data, ctrl: event.ctrlKey, alt: event.altKey, shift: event.shiftKey, meta: event.metaKey, readonly: node.readOnly, disabled: node.disabled,
+                                        tag: node.localName, id: node.id, value: node.value,
+                                        at: performance.now(), active: document.activeElement?.id };
+                                    window.targetProbeEvents.push(row);
+                                    setTimeout(() => { row.defaultPrevented = event.defaultPrevented; row.connected = node.isConnected; row.stillActive = node === document.activeElement; }, 0);
+                                    if (window.targetProbeEvents.length > 100) window.targetProbeEvents.shift();
+                                };
+                                for (const type of ['focusin', 'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionend']) document.addEventListener(type, window.targetProbeListener, true);
+                            });
+                            try { interactions = family ? await verifyPointerInteractions(page, fixture, hasTouch) : undefined; }
+                            catch (error) {
+                                await mkdir(output, { recursive: true });
+                                await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
+                                await writeFile(resolve(output, 'failure.json'), JSON.stringify({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density, error: error.stack, events: await page.evaluate(() => window.targetProbeEvents), observation }, null, 2));
+                                throw error;
+                            } finally {
+                                if (family) await page.evaluate(() => {
+                                    for (const type of ['focusin', 'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionend']) document.removeEventListener(type, window.targetProbeListener, true);
+                                    delete window.targetProbeListener; delete window.targetProbeEvents;
+                                });
+                            }
+                            reports.push({ width, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
                         }
                     }
                     if (fixture === 'cem-bundle') {
@@ -139,9 +138,11 @@ try {
                         await button.press('Space'); await expect(header).not.toHaveAttribute('aria-sort');
                         await expect(button).toBeFocused();
                     }
+                    await mkdir(output, { recursive: true });
+                    await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
                     assert.deepEqual(errors, [], `${fixture} page errors`);
                     page.off('pageerror', onError);
-                    console.error(`${engineName} ${hasTouch ? 'coarse' : 'fine'} ${fixture}: measured`);
+                    console.error(`${engineName} ${hasTouch ? 'coarse' : 'fine'} ${fixture} ${width}px: measured`);
                 }
                 await context.close();
             }
@@ -149,7 +150,10 @@ try {
     }
     await mkdir(output, { recursive: true });
     await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
-    const summary = reports.map(({ targets, ...entry }) => ({ ...entry, targets: targets.length,
+    const summary = reports.map(({ targets, interactions, ...entry }) => ({ ...entry, targets: targets.length,
+        interactions: interactions && { input: interactions.input, checks: interactions.checks, activations: interactions.scrolls.length,
+            openTargets: interactions.open?.targets.length ?? 0,
+            openSpacingConflictCandidates: interactions.open?.targets.filter(t => t.spacingConflicts.length).length ?? 0 },
         undersizedBoxes: targets.filter(t => !t.sizeCandidate).length,
         spacingConflictCandidates: targets.filter(t => !t.sizeCandidate && t.spacingConflicts.length).length }));
     await writeFile(resolve(output, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');

@@ -13,8 +13,13 @@ The [text-spacing interaction batch](text-spacing-fields-evaluation.md) now pass
 1,344 conditions on 16 additional pages, and refreshes the original five-state
 geometric sample with current text-edge measurements. Explicit spacing geometry
 now covers 20 distinct pages; 102 remain outside that matrix. Spacing interaction
-coverage is established for the 16 field/choice pages. Dedicated target spacing
-still covers the original four pages, leaving 118 other compositions. The
+coverage is established for the 16 field/choice pages. The subsequent [target/pointer pilot](target-spacing-fields-evaluation.md) adds
+bounded Light-theme measurements on those 16 field/choice pages at 1280px and
+320px. Target geometry now reaches 20 pages (102 remain unsampled), but only the
+original four-page sample has accepted full-theme target-matrix coverage. The
+family matrix remains open for a reproducible Chromium coarse-input editing
+failure and demo-gap/canonical option-row decisions. Firefox Light/coarse passes
+96 conditions; Chromium fine choices pass 24. No full family acceptance is claimed. The
 historical inventory and report-schema limitations below describe the review
 snapshot, not the refreshed results. MW-10 remains open.
 
@@ -28,7 +33,7 @@ state of an existing gallery, not another HTML page. Registration is not a fresh
 all-page test pass; the family evaluations retain their individual acceptance
 runs and limitations.
 
-Both `target-spacing-probes.mjs` and `text-reflow-probes.mjs` still admit only:
+At the review snapshot, both dedicated geometry runners admitted only:
 
 - `cem-bundle`;
 - `cem-action-gallery`;

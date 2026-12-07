@@ -102,11 +102,14 @@ for the current native work and the conditional diagnostic items on recurrence.
 - [x] Review the index handoff and distinguish native keyboard checks from
   spacing/coarse-pointer evidence before the MW-10 coverage review. The user
   continued this session.
-- [ ] After text-spacing verification is committed and pushed, clear context
-  before the target-spacing/emulated-touch batch (recommended). Read the
-  [field/choice spacing evaluation](../packages/cem-components/docs/text-spacing-fields-evaluation.md),
-  the coverage review, this checklist and `CLAUDE.md`, then inspect the current
-  commit and working tree.
+- [x] Review the field/choice spacing handoff before starting target-spacing and
+  emulated-touch checks. The user continued this session.
+- [ ] After the target-spacing pilot is committed and pushed, clear context at
+  the spacing-policy decision boundary (recommended). Read the
+  [target-spacing pilot](../packages/cem-components/docs/target-spacing-fields-evaluation.md),
+  this checklist and `CLAUDE.md`; inspect the current commit and working tree.
+  Preserve the pending distinction between demo-owned gaps and canonical
+  super-compact option rows before resuming the full matrix.
 
 ## Component web audit and runtime coupling
 
@@ -659,6 +662,25 @@ for the current native work and the conditional diagnostic items on recurrence.
         No document overflow or spacing text-edge candidates; retain the documented
         top-layer menu clipping candidates and the narrow action-matrix scroller.
         This refresh does not add interaction-under-spacing coverage to those pages.
+      - [x] Add the field/choice target-spacing and native pointer
+        fixture: property controls, label-only activation, edit/reset, popup
+        selection/dismissal and scroll access at 1280px/320px. Record the bounded
+        Light/coarse pilot and original-sample regression before deciding policy.
+        Original sample: 420 conditions / 16,968 targets, zero conflicts and stable
+        inventories. Firefox Light/coarse: 96 passing conditions / 5,046 targets /
+        300 taps, with spacing candidates retained. Chromium fine choice subset:
+        24 passing conditions. Chromium coarse family: 60 persisted conditions before the reproducible failure below.
+        No production styles/behavior changed; the declarative gate passes.
+      - [ ] Diagnose Chromium native editing on the textarea property page at
+        320px/compact with coarse emulation. `End`/`x` reach the focused writable
+        `class` input, but no beforeinput/input follows and its value is unchanged.
+        Isolated reproductions and event traces are retained; keep the assertion
+        and distinguish browser/driver editing state from runtime behavior before
+        resuming the full family matrix.
+      - [ ] Decide demo-owned separation for super-compact property-field stacks
+        and form actions; review canonical dense option rows separately. Preserve
+        control dimensions and zero super-compact floors. See the
+        [target pilot](../packages/cem-components/docs/target-spacing-fields-evaluation.md).
       - [ ] Extend target-spacing and emulated-touch checks to the same family,
         including property controls and open states at 1280px/320px; verify
         canonical floors, label hit areas, adjacency, dismissal and scrolling.
@@ -668,7 +690,9 @@ for the current native work and the conditional diagnostic items on recurrence.
       - [ ] Continue spacing interaction checks by component family beyond these
         16 pages. Explicit spacing measurements now cover 20 of 122 page
         compositions; 102 remain outside the dedicated spacing matrix. Target
-        spacing remains limited to the original four-page sample.
+        geometry now reaches 20 pages through the bounded Light-theme pilot;
+        full-theme target acceptance remains limited to the original four-page
+        sample until the family spacing-policy decisions are resolved.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
         coverage ledger before closing MW-10. Keep hybrid/unknown-device and
         physical-touch/AT limits explicit; rectangular geometry is not conformance.
