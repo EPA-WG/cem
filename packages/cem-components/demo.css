@@ -102,3 +102,22 @@ cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
 @container (min-width: 1200px) {
     .workspace-demo-bounded { block-size: 70vb; }
 }
+
+/* Separate demo-owned property controls without changing their hit dimensions. */
+.property-fields,
+.property-fields-host > :not(template, style, script) {
+    display: grid;
+    align-content: start;
+    gap: var(--cem-gap-group);
+}
+
+.demo-form-actions,
+.demo-control-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cem-gap-group);
+}
+
+.demo-control-group > h2 {
+    flex-basis: 100%;
+}

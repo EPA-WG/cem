@@ -171,8 +171,10 @@
 <cem-demo-element legend="Form validation, submission and reset" type="cem-ml"><template slot="source">
 {form @id=example-form @method=get @target=_blank |
     {cem-textarea @label=Notes @name=notes @required @value="First line&#10;Second line"}
-    {cem-action @type=submit | Submit}
-    {cem-action @type=reset | Reset}
+    {div @class=demo-form-actions |
+        {cem-action @type=submit | Submit}
+        {cem-action @type=reset | Reset}
+    }
 }
 {cem-textarea @form=example-form @label="External owner" @name=external @value=External}
 </template></cem-demo-element>

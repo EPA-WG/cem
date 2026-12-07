@@ -7,6 +7,7 @@ import { expect } from 'playwright/test';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
 import { spacingFixtures } from './text-spacing-interactions.mjs';
 import { verifyPointerInteractions } from './target-pointer-interactions.mjs';
+import { diagnoseNativeTouchEditing } from './native-touch-editing-diagnostic.mjs';
 import { verifyTargetFloors } from './target-floor-checks.mjs';
 
 // Evaluation evidence, not a WCAG conformance gate. No production styles are changed.
@@ -14,11 +15,15 @@ const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/target-spacing');
 const samplePages = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
 const family = process.argv.includes('--fields');
+const geometryOnly = process.argv.includes('--geometry-only');
+assert.ok(!geometryOnly || family, 'geometry-only is a field/choice family mode');
+assert.ok(!process.argv.includes('--diagnose-native-editing') || geometryOnly, 'native snapshot diagnosis is isolated from interaction acceptance; use --geometry-only');
 const option = name => process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1];
 const availablePages = family ? spacingFixtures : samplePages;
 const positionalPages = process.argv[3]?.startsWith('--') ? undefined : process.argv[3];
 const pages = option('pages')?.split(',') ?? (family ? spacingFixtures : positionalPages?.split(',') ?? availablePages);
-const widths = family ? [1280, 320] : [1280];
+const widths = option('widths')?.split(',').map(Number) ?? (family ? [1280, 320] : [1280]);
+assert.ok(widths.length && widths.every(width => [1280, 320].includes(width)), 'Unknown viewport width');
 assert.ok(pages.every(page => availablePages.includes(page)), 'Unknown probe fixture');
 const availableThemes = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
 const themes = option('themes')?.split(',') ?? availableThemes;
@@ -34,7 +39,7 @@ const server = createServer(async (request, response) => {
 });
 const reports = [];
 await mkdir(output, { recursive: true });
-await Promise.all(['summary.json', 'failure.json'].map(name => rm(resolve(output, name), { force: true })));
+await Promise.all(['summary.json', 'failure.json', 'native-editing-diagnostic.json'].map(name => rm(resolve(output, name), { force: true })));
 await writeFile(resolve(output, 'observations.json'), '[]\n');
 try {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
@@ -97,11 +102,15 @@ try {
                                 assert.equal(sortTargets.length, 2);
                                 assert.ok(sortTargets.every(target => !target.spacingConflicts.length), 'sort headers have clear spacing');
                             }
+                            if (family) assert.ok(observation.pageWidth <= observation.viewport + 1, `document overflow: ${observation.pageWidth}/${observation.viewport}`);
                             assert.ok(observation.targets.length, `${fixture} must render targets`);
                             assert.ok(observation.targets.every(target => target.zone === (density === 'super-compact' ? '0px' : density === 'compact' && !hasTouch ? '1.5rem' : '3rem')), 'isolated profile resolves the canonical coupling floor');
                             assert.equal(observation.media[hasTouch ? 'pointer: coarse' : 'pointer: fine'], true, 'requested pointer media must be active');
+                            if (process.argv.includes('--diagnose-native-editing') && engineName === 'chromium' && hasTouch && fixture === 'cem-textarea' && width === 320 && density === 'compact') {
+                                await writeFile(resolve(output, 'native-editing-diagnostic.json'), JSON.stringify(await diagnoseNativeTouchEditing(page), null, 2) + '\n');
+                            }
                             let interactions;
-                            if (family) await page.evaluate(() => {
+                            if (family && !geometryOnly) await page.evaluate(() => {
                                 window.targetProbeEvents = [];
                                 window.targetProbeListener = event => {
                                     const node = event.target;
@@ -114,19 +123,19 @@ try {
                                 };
                                 for (const type of ['focusin', 'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionend']) document.addEventListener(type, window.targetProbeListener, true);
                             });
-                            try { interactions = family ? await verifyPointerInteractions(page, fixture, hasTouch) : undefined; }
+                            try { interactions = family && !geometryOnly ? await verifyPointerInteractions(page, fixture, hasTouch) : undefined; }
                             catch (error) {
                                 await mkdir(output, { recursive: true });
                                 await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
                                 await writeFile(resolve(output, 'failure.json'), JSON.stringify({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density, error: error.stack, events: await page.evaluate(() => window.targetProbeEvents), observation }, null, 2));
                                 throw error;
                             } finally {
-                                if (family) await page.evaluate(() => {
+                                if (family && !geometryOnly) await page.evaluate(() => {
                                     for (const type of ['focusin', 'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionend']) document.removeEventListener(type, window.targetProbeListener, true);
                                     delete window.targetProbeListener; delete window.targetProbeEvents;
                                 });
                             }
-                            reports.push({ width, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
+                            reports.push({ width, geometryOnly, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
                         }
                     }
                     if (fixture === 'cem-bundle') {

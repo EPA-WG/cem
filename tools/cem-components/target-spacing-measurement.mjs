@@ -43,6 +43,6 @@ export function measureTargetSpacing({ fixture, allContent = false, popupId = nu
             if (areaConflict || circleConflict) target.spacingConflicts.push(otherIndex);
         }
     }
-    return { media: Object.fromEntries(['pointer: fine', 'pointer: coarse', 'hover: hover', 'any-pointer: coarse'].map(query => [query, matchMedia(`(${query})`).matches])),
+    return { viewport: innerWidth, pageWidth: document.documentElement.scrollWidth, media: Object.fromEntries(['pointer: fine', 'pointer: coarse', 'hover: hover', 'any-pointer: coarse'].map(query => [query, matchMedia(`(${query})`).matches])),
         rootFontSize: getComputedStyle(document.documentElement).fontSize, excluded, targets };
 }

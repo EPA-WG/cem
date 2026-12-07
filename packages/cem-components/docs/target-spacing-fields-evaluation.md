@@ -5,6 +5,10 @@ This adds evaluation tooling, not production styles or behavior. Supplemental
 tooltips and explicit super-compact sizes remain unchanged. **The full family
 matrix remains open pending a spacing-policy decision.**
 
+The [demo repair and native-editing diagnosis](target-spacing-demo-repair.md)
+records the subsequently approved demo-gap scope and script-free reproduction.
+The results below remain the original pilot snapshot.
+
 ## Reproduce
 
 Use the existing theme, component and runtime builds:

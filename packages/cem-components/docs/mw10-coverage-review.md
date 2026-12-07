@@ -13,15 +13,20 @@ The [text-spacing interaction batch](text-spacing-fields-evaluation.md) now pass
 1,344 conditions on 16 additional pages, and refreshes the original five-state
 geometric sample with current text-edge measurements. Explicit spacing geometry
 now covers 20 distinct pages; 102 remain outside that matrix. Spacing interaction
-coverage is established for the 16 field/choice pages. The subsequent [target/pointer pilot](target-spacing-fields-evaluation.md) adds
-bounded Light-theme measurements on those 16 field/choice pages at 1280px and
-320px. Target geometry now reaches 20 pages (102 remain unsampled), but only the
-original four-page sample has accepted full-theme target-matrix coverage. The
-family matrix remains open for a reproducible Chromium coarse-input editing
-failure and demo-gap/canonical option-row decisions. Firefox Light/coarse passes
-96 conditions; Chromium fine choices pass 24. No full family acceptance is claimed. The
-historical inventory and report-schema limitations below describe the review
+coverage is established for the 16 field/choice pages. The subsequent
+[target/pointer pilot](target-spacing-fields-evaluation.md) added bounded
+Light-theme measurements and identified demo spacing and native-editing findings.
+The historical inventory and report-schema limitations below describe the review
 snapshot, not the refreshed results. MW-10 remains open.
+
+The approved [demo-gap follow-up](target-spacing-demo-repair.md) now completes
+2,688 closed-page geometric conditions on the 16 field/choice pages, with no
+non-link candidates outside unchanged canonical select rows and no document
+width overflow. Together with the original sample, full-theme closed-page target
+geometry reaches 20 pages; 102 remain unsampled. The Light/coarse pointer batch
+has 191 passes and one Chromium native-editing failure across 192 conditions.
+Script-free copies reproduce the editing problem, so no shared caret workaround
+is introduced. Full-theme pointer/open-state coverage remains open.
 
 ## Inventory and evidence boundaries
 

@@ -139,7 +139,7 @@
 {slice @name=invalid | absent}
 {slice @name=indicator | underline}
 {div @class=workspace |
-    {section @aria-label="Field properties" |
+    {section @aria-label="Field properties" @class=property-fields |
         {h2 | Properties}
         {cem-field @label=class @slice=class @slice-event=input @slice-value="$target.value"
             @value="{$datadom.slices.class}"}

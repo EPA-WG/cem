@@ -231,12 +231,11 @@
             <template slot="source">
 {form @id=example-form @method=get @target=_blank |
     {cem-text-field @label=Email @name=email @required @type=email @value="reader@example.com"}
-    {cem-action @type=submit |
-        Submit
+    {div @class=demo-form-actions |
+        {cem-action @type=submit | Submit}
+        {cem-action @type=reset | Reset}
     }
-    {cem-action @type=reset |
-        Reset
-}   }
+}
 {cem-text-field @form=example-form @label="External owner" @name=external @value=External}
 </template>
         </cem-demo-element>

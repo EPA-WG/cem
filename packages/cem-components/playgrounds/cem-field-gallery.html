@@ -168,8 +168,10 @@
 <cem-demo-element legend="Form validation, submission and reset" type="cem-ml"><template slot="source">
 {form @id=example-form @method=get @target=_blank |
     {cem-field @label=Email @name=email @required @type=email @value="reader@example.com"}
-    {cem-action @type=submit | Submit}
-    {cem-action @type=reset | Reset}
+    {div @class=demo-form-actions |
+        {cem-action @type=submit | Submit}
+        {cem-action @type=reset | Reset}
+    }
 }
 {cem-field @form=example-form @label="External owner" @name=external @value=External}
 </template></cem-demo-element>

@@ -104,12 +104,14 @@ for the current native work and the conditional diagnostic items on recurrence.
   continued this session.
 - [x] Review the field/choice spacing handoff before starting target-spacing and
   emulated-touch checks. The user continued this session.
-- [ ] After the target-spacing pilot is committed and pushed, clear context at
-  the spacing-policy decision boundary (recommended). Read the
-  [target-spacing pilot](../packages/cem-components/docs/target-spacing-fields-evaluation.md),
+- [x] Review the target-spacing pilot handoff. The user approved demo-owned gaps
+  first and retained canonical rows, tooltips and super-compact sizing.
+- [ ] After the demo-gap repair is committed and pushed, clear context before
+  the remaining pointer/open-state matrix (recommended). Read the
+  [repair and native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
-  Preserve the pending distinction between demo-owned gaps and canonical
-  super-compact option rows before resuming the full matrix.
+  Keep the Chromium center-tap failure visible; a shared caret workaround needs
+  separate scope/physical-device confirmation.
 
 ## Component web audit and runtime coupling
 
@@ -671,33 +673,54 @@ for the current native work and the conditional diagnostic items on recurrence.
         300 taps, with spacing candidates retained. Chromium fine choice subset:
         24 passing conditions. Chromium coarse family: 60 persisted conditions before the reproducible failure below.
         No production styles/behavior changed; the declarative gate passes.
-      - [ ] Diagnose Chromium native editing on the textarea property page at
+      - [x] Retain a script-free native typing reproduction and distinguish tap
+        hit-position/browser selection behavior from runtime input handling.
+      - [x] Verify approved demo-owned gaps with a separately labeled geometric
+        matrix, document-width assertions and native pointer regressions. Keep
+        the Chromium typing failure asserted and canonical rows unchanged.
+        All 2,688 geometric conditions / 141,288 targets fit the document width;
+        all non-link conflicts outside retained select rows are cleared. All 896
+        super-compact conditions keep zero floors. Light/coarse pointer checks:
+        191 pass, one Chromium textarea edit fails at 320px/super-compact. Native
+        snapshot evidence also reproduces the earlier compact failure. All four
+        layout classes respect a 20px inherited gap override (24 conditions).
+        Canonical row/glyph dimensions are preserved; the declarative gate passes.
+      - [x] Diagnose Chromium native editing on the textarea property page at
         320px/compact with coarse emulation. `End`/`x` reach the focused writable
         `class` input, but no beforeinput/input follows and its value is unchanged.
         Isolated reproductions and event traces are retained; keep the assertion
         and distinguish browser/driver editing state from runtime behavior before
-        resuming the full family matrix.
-      - [ ] Decide demo-owned separation for super-compact property-field stacks
+        resuming the full family matrix. Script-free copies reproduce center-tap
+        failure; left-side taps and mouse clicks edit successfully. Removing scroll
+        padding or waiting does not repair it. Live repeats can pass; no runtime
+        workaround or native-editing closure is claimed. See the
+        [diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md).
+      - [x] Decide demo-owned separation for super-compact property-field stacks
         and form actions; review canonical dense option rows separately. Preserve
-        control dimensions and zero super-compact floors. See the
+        control dimensions and zero super-compact floors. The user approved demo
+        gaps first; canonical option rows remain unchanged. See the
         [target pilot](../packages/cem-components/docs/target-spacing-fields-evaluation.md).
-      - [ ] Extend target-spacing and emulated-touch checks to the same family,
-        including property controls and open states at 1280px/320px; verify
-        canonical floors, label hit areas, adjacency, dismissal and scrolling.
-        Continue by family through remaining pages; include loaded-font target
-        spacing when reaching icon controls. Preserve supplemental tooltips and
-        explicit super-compact sizing; stop for any new production-policy decision.
+      - [ ] Complete full-theme fine/coarse pointer interactions and open-state
+        target geometry for the 16 field/choice pages at 1280px/320px. Closed-page
+        geometry is complete; retain and report the native center-tap failure
+        while collecting remaining evidence. Continue by family afterward and
+        include loaded-font target spacing when reaching icon controls. Preserve
+        canonical rows, supplemental tooltips and explicit super-compact sizing;
+        stop for any shared caret or other production-policy decision.
       - [ ] Continue spacing interaction checks by component family beyond these
         16 pages. Explicit spacing measurements now cover 20 of 122 page
         compositions; 102 remain outside the dedicated spacing matrix. Target
-        geometry now reaches 20 pages through the bounded Light-theme pilot;
-        full-theme target acceptance remains limited to the original four-page
-        sample until the family spacing-policy decisions are resolved.
+        geometry now reaches 20 pages with full-theme closed-page measurements. Pointer and
+        open-state acceptance remain separate; the native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
         coverage ledger before closing MW-10. Keep hybrid/unknown-device and
         physical-touch/AT limits explicit; rectangular geometry is not conformance.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
+        Include the layout-sensitive Chromium center-tap editing reproduction;
+        confirm physical-device behavior before deciding on shared caret recovery.
+        Preserve the native assertion and the
+        [script-free diagnostic](../packages/cem-components/docs/target-spacing-demo-repair.md).
 
 ## Menu keyboard navigation
 

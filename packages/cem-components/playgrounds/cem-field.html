@@ -128,7 +128,7 @@
 {slice @name=hidden | absent}
 {slice @name=invalid | absent}
 {slice @name=indicator | underline}
-{div @class=workspace | {section @aria-label="Field properties" | {h2 | Properties}
+{div @class=workspace | {section @aria-label="Field properties" @class=property-fields | {h2 | Properties}
 {cem-field @label="class" @value="{$datadom.slices.class}" @slice=class @slice-event=input @slice-value="$target.value"}
 {cem-field @label="form" @value="{$datadom.slices.form}" @slice=form @slice-event=input @slice-value="$target.value"}
 {cem-field @label="label" @value="{$datadom.slices.label}" @slice=label @slice-event=input @slice-value="$target.value"}
