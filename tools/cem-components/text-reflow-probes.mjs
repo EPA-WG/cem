@@ -1,4 +1,4 @@
-import { surfaceSpacingFixtures, spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
+import { collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -12,7 +12,7 @@ import { measureTextReflow } from './text-reflow-measurement.mjs';
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/text-reflow');
 const spacingInteractions = process.argv.includes('--spacing-interactions');
-const available = spacingInteractions ? [...spacingFixtures, ...surfaceSpacingFixtures] : ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
+const available = spacingInteractions ? [...spacingFixtures, ...surfaceSpacingFixtures, ...collectionSpacingFixtures] : ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
 const browserFilter = process.argv.find(value => value.startsWith('--browser='))?.split('=')[1];
 const pointerFilter = process.argv.find(value => value.startsWith('--pointer='))?.split('=')[1];
 assert.ok(!browserFilter || ['chromium', 'firefox'].includes(browserFilter));
@@ -91,7 +91,7 @@ try {
                     const errors = [], onError = error => errors.push(error.message);
                     page.on('pageerror', onError);
                     await page.goto(`${origin}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
-                    await page.locator('cem-gallery-page > [part=content] :is(button,input:not([type=hidden]),textarea)').first().waitFor();
+                    await page.locator('cem-gallery-page > [part=content] :is(button,input:not([type=hidden]),textarea,select,a[href])').first().waitFor();
                     await page.waitForLoadState('networkidle');
                     await page.locator('cem-gallery-page').evaluate(async node => {
                         node.setAttribute('data-cem-density', 'normal');

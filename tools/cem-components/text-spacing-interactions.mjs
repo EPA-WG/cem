@@ -8,6 +8,8 @@ export const spacingFixtures = ['field', 'text-field', 'textarea', 'checkbox', '
 export const surfaceSpacingFixtures = ['dialog', 'dialog-shell', 'tooltip']
     .flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
+export const collectionSpacingFixtures = ['fieldset', 'list', 'suggestions'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
+
 // Browser-side override shared by the geometric and interaction modes.
 export function installTextSpacing() {
     if (window.reflowProbeRestore) throw new Error('A text override is already installed');
@@ -57,14 +59,14 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
         interactions = await verifyFamilyInteractions(page, fixture, undefined, async () => {
             assertSpacing(await page.evaluate(spacingSamples));
             const state = await page.evaluate(measureTextReflow, { mode: 'spacing-open', fixture });
-            assert.ok(state.pageWidth <= state.viewport + 1, 'open state document overflow');
+            assert.ok(state.pageWidth <= state.viewport + 1, `open state document overflow: ${state.pageWidth}/${state.viewport}; owners: ${JSON.stringify(state.edgeOwners.filter(row => row.category !== 'source/code'))}`);
             assert.equal(state.clippedTextByCategory.documentation + state.clippedTextByCategory.example, 0, JSON.stringify(state.clippedText));
             assert.equal(state.textEdgesByCategory.documentation + state.textEdgesByCategory.example, 0, JSON.stringify(state.textEdges));
             openStates.push(state);
         });
         assertSpacing(await page.evaluate(spacingSamples));
         observed = await page.evaluate(measureTextReflow, { mode: 'spacing-interactions', fixture });
-        assert.ok(observed.pageWidth <= observed.viewport + 1, `document overflow: ${observed.pageWidth}/${observed.viewport}`);
+        assert.ok(observed.pageWidth <= observed.viewport + 1, `document overflow: ${observed.pageWidth}/${observed.viewport}; owners: ${JSON.stringify(observed.edgeOwners.filter(row => row.category !== 'source/code'))}`);
         assert.equal(observed.clippedTextByCategory.documentation + observed.clippedTextByCategory.example, 0, JSON.stringify(observed.clippedText.filter(r => r.category !== 'source/code')));
         assert.equal(observed.textEdgesByCategory.documentation + observed.textEdgesByCategory.example, 0, JSON.stringify(observed.textEdges.filter(r => r.category !== 'source/code')));
         const zone = await page.locator('cem-gallery-page > [part=content]').evaluate(node => getComputedStyle(node).getPropertyValue('--cem-coupling-zone-min').trim());

@@ -92,9 +92,9 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the canonical dialog spacing repair is committed and pushed, clear
-  context before fieldset/list/suggestions (recommended). Read the
-  [dialog spacing acceptance](../packages/cem-components/docs/canonical-dialog-spacing-evaluation.md),
+- [ ] After the collection spacing decision and matrix are completed, committed and
+  pushed, clear context before the next family (recommended). Read the
+  [collection spacing findings](../packages/cem-components/docs/collection-spacing-pointer-evaluation.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
@@ -133,8 +133,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         stop for any shared caret or other production-policy decision.
       - Canonical dialog body/close spacing is implemented and verified; see
         [acceptance evidence](../packages/cem-components/docs/canonical-dialog-spacing-evaluation.md).
-      - [ ] Add text-spacing and pointer/open-state fixtures for fieldset, list
+      - [ ] Finish text-spacing and pointer/open-state verification for fieldset, list
         and suggestions property/gallery pages across themes, densities and widths.
+        Fixtures are added; the 320px pilot found documentation-table overflow.
+        Decide emergency cell wrapping versus horizontal table scrollports, then
+        repair the demos and run both full 1,008-condition matrices. See
+        [pilot findings](../packages/cem-components/docs/collection-spacing-pointer-evaluation.md).
       - [ ] Continue spacing interaction checks beyond the field/choice and
         surface families. Explicit spacing and target geometry cover 26 of 122
         page compositions; 96 remain outside the dedicated matrices. Pointer and

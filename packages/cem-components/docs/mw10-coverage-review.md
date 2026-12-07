@@ -41,7 +41,10 @@ compared super-compact control heights are preserved. The accepted
 [canonical dialog repair](canonical-dialog-spacing-evaluation.md) now clears the
 open close-button conflicts in all 672 dialog observations, preserves 560
 super-compact open-target heights and passes 1,008 pointer plus 1,008 spacing
-conditions. Continue with fieldset/list/suggestions; inline-link and physical
+conditions. The [fieldset/list/suggestions pilot](collection-spacing-pointer-evaluation.md)
+adds six registered fixtures but finds 320px documentation-table overflow under
+text spacing. Their full matrix acceptance remains pending; do not raise the
+26-page complete-geometry count from registration alone. Inline-link and physical
 input acceptance remain separate.
 
 ## Inventory and evidence boundaries

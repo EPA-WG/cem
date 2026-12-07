@@ -5,7 +5,7 @@ import { resolve, extname } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { expect } from 'playwright/test';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
-import { surfaceSpacingFixtures, spacingFixtures } from './text-spacing-interactions.mjs';
+import { collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures } from './text-spacing-interactions.mjs';
 import { verifyPointerInteractions } from './target-pointer-interactions.mjs';
 import { diagnoseNativeTouchEditing } from './native-touch-editing-diagnostic.mjs';
 import { verifyTargetFloors } from './target-floor-checks.mjs';
@@ -15,8 +15,9 @@ const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/target-spacing');
 const samplePages = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
 const surfaces = process.argv.includes('--surfaces');
-assert.ok(!surfaces || !process.argv.includes('--fields'), 'Choose one family');
-const family = process.argv.includes('--fields') || surfaces;
+const collections = process.argv.includes('--collections');
+assert.ok([surfaces, collections, process.argv.includes('--fields')].filter(Boolean).length <= 1, 'Choose one family');
+const family = process.argv.includes('--fields') || surfaces || collections;
 const geometryOnly = process.argv.includes('--geometry-only');
 const collectFailures = process.argv.includes('--collect-failures');
 assert.ok(!collectFailures || family && !geometryOnly, 'collect-failures requires family interaction mode');
@@ -25,7 +26,7 @@ assert.ok(!process.argv.includes('--diagnose-native-editing') || geometryOnly, '
 const option = name => process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1];
 const demoGap = option('demo-gap');
 assert.ok(!demoGap || surfaces && Number(demoGap) > 0 && Number(demoGap) <= 100, 'demo-gap is a bounded surface-demo override');
-const availablePages = surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
+const availablePages = collections ? collectionSpacingFixtures : surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
 const positionalPages = process.argv[3]?.startsWith('--') ? undefined : process.argv[3];
 const pages = option('pages')?.split(',') ?? (family ? availablePages : positionalPages?.split(',') ?? availablePages);
 const widths = option('widths')?.split(',').map(Number) ?? (family ? [1280, 320] : [1280]);
@@ -66,7 +67,7 @@ try {
                     page.on('pageerror', onError);
                     const loadFixture = async () => {
                         await page.goto(`${origin}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
-                        await page.locator('cem-gallery-page > [part=content] button').first().waitFor();
+                        await page.locator('cem-gallery-page > [part=content] :is(button,select,a[href])').first().waitFor();
                         await page.waitForLoadState('networkidle');
                         await page.locator('cem-gallery-page').evaluate(async node => {
                             node.setAttribute('data-cem-density', 'normal');
@@ -187,8 +188,9 @@ try {
     await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
     const summary = reports.map(({ targets, interactions, ...entry }) => ({ ...entry, targets: targets.length,
         interactions: interactions && { input: interactions.input, checks: interactions.checks, tooltip: interactions.tooltip, activations: interactions.scrolls.length,
-            openTargets: interactions.open?.targets.length ?? 0,
-            openSpacingConflictCandidates: interactions.open?.targets.filter(t => t.spacingConflicts.length).length ?? 0 },
+            openObservations: interactions.openStates?.length ?? (interactions.open ? 1 : 0),
+            openTargets: interactions.openStates?.reduce((sum, state) => sum + state.targets.length, 0) ?? interactions.open?.targets.length ?? 0,
+            openSpacingConflictCandidates: interactions.openStates?.reduce((sum, state) => sum + state.targets.filter(t => t.spacingConflicts.length).length, 0) ?? interactions.open?.targets.filter(t => t.spacingConflicts.length).length ?? 0 },
         undersizedBoxes: targets.filter(t => !t.sizeCandidate).length,
         spacingConflictCandidates: targets.filter(t => !t.sizeCandidate && t.spacingConflicts.length).length }));
     await writeFile(resolve(output, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');

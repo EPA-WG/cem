@@ -1179,3 +1179,12 @@ links the corresponding design and verification records.
   heights remain unchanged. All 336 tooltip bounds and 35,112 control restorations
   pass. Inline-link candidates remain separate. See the
   [canonical spacing evaluation](../../packages/cem-components/docs/canonical-dialog-spacing-evaluation.md).
+
+## Collection spacing/pointer fixture checkpoint
+
+- [x] Register fieldset, list and suggestions property/gallery spacing and native
+  pointer probes, including open-state observations, form value/reset and native
+  list selection. Repair readiness for button-free galleries. Pilot findings and
+  the pending table layout decision are recorded in the
+  [collection evaluation](../../packages/cem-components/docs/collection-spacing-pointer-evaluation.md).
+  Full matrix acceptance remains active in `docs/todo.md`.

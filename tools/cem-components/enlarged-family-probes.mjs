@@ -1183,6 +1183,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         await edit(control);
         const channel = scope.getByRole('combobox', { name: 'Channel', exact: true });
         await tabTo(channel); await page.keyboard.press('ArrowDown'); await settle();
+        if (observeOpen) await observeOpen();
         await page.keyboard.press('End'); await page.keyboard.press('Enter'); await settle();
         assert.equal(await channel.evaluate(node => node.value), 'post'); await focus(channel);
         await page.keyboard.press('ArrowDown'); await page.keyboard.press('Home'); await page.keyboard.press('Enter'); await settle();
@@ -1225,6 +1226,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             assert.equal(await surface.evaluate(node => node.matches(':popover-open')), true);
             const popup = await surface.evaluate(node => ({ bounds: node.getBoundingClientRect().toJSON(), viewport: [innerWidth, innerHeight] }));
             checks.push({ suggestionsPopup: popup });
+            if (observeOpen) await observeOpen();
             assert.ok(popup.bounds.top >= -1 && popup.bounds.left >= -1 && popup.bounds.bottom <= popup.viewport[1] + 1 && popup.bounds.right <= popup.viewport[0] + 1, `suggestions popup outside viewport: ${JSON.stringify(popup)}`);
             assert.ok(await control.evaluate(node => !!node.ownerDocument.getElementById(node.getAttribute('aria-activedescendant'))));
             await page.keyboard.press('Escape'); await settle(); assert.equal(await control.inputValue(), 'Be');
