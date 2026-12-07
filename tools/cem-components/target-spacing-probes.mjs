@@ -23,6 +23,8 @@ assert.ok(!collectFailures || family && !geometryOnly, 'collect-failures require
 assert.ok(!geometryOnly || family, 'geometry-only is a field/choice family mode');
 assert.ok(!process.argv.includes('--diagnose-native-editing') || geometryOnly, 'native snapshot diagnosis is isolated from interaction acceptance; use --geometry-only');
 const option = name => process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1];
+const demoGap = option('demo-gap');
+assert.ok(!demoGap || surfaces && Number(demoGap) > 0 && Number(demoGap) <= 100, 'demo-gap is a bounded surface-demo override');
 const availablePages = surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
 const positionalPages = process.argv[3]?.startsWith('--') ? undefined : process.argv[3];
 const pages = option('pages')?.split(',') ?? (family ? availablePages : positionalPages?.split(',') ?? availablePages);
@@ -93,12 +95,23 @@ try {
                         for (const density of ['normal', 'compact', 'super-compact']) {
                             const reloadedAfterFailure = needsReload;
                             if (needsReload) { await loadFixture(); needsReload = false; }
-                            await page.locator('cem-gallery-page > [part=content]').evaluate((node, { theme, density }) => {
+                            await page.locator('cem-gallery-page > [part=content]').evaluate((node, { theme, density, demoGap }) => {
                                 node.setAttribute('data-theme', `cem-theme-${theme}`);
                                 node.setAttribute('data-cem-density', density);
-                            }, { theme, density });
+                                if (demoGap) node.style.setProperty('--cem-gap-group', `${demoGap}px`);
+                            }, { theme, density, demoGap });
                             await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
                             const observation = await page.evaluate(measureTargetSpacing, { fixture, allContent: family });
+                            if (surfaces) {
+                                observation.demoLayouts = await page.locator('cem-gallery-page > [part=content]').evaluate(root =>
+                                    [...root.querySelectorAll('.property-fields-host > :not(template,style,script),.demo-form-actions,.demo-control-group')]
+                                        .map(node => ({ display: getComputedStyle(node).display, gap: getComputedStyle(node).gap,
+                                            expected: getComputedStyle(node).getPropertyValue('--cem-gap-group').trim() })));
+                                for (const layout of observation.demoLayouts) {
+                                    assert.ok(['grid', 'flex'].includes(layout.display));
+                                    if (demoGap) assert.equal(layout.gap, `${demoGap}px`);
+                                }
+                            }
                             if (fixture === 'cem-bundle') {
                                 const columns = await page.locator('cem-table[label="Sortable records"]').evaluate(table => {
                                     const headers = [...table.querySelectorAll('cem-sort-header button')].map(node => node.getBoundingClientRect());

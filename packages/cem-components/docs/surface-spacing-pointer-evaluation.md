@@ -116,3 +116,9 @@ control dimensions and zero super-compact floors. The nonmodal dialog's body/clo
 boundary needs ownership review before any canonical spacing change. Then add
 fieldset, list and suggestions property/gallery spacing/pointer fixtures. Physical
 touch and assistive-technology acceptance remain separate MW-11 work.
+
+
+The subsequent [demo-gap ownership review](surface-gap-review.md) clears all
+2,100 closed non-link conflict observations with shared demo classes, preserving
+super-compact control heights. Inline links and the canonical template-body /
+close boundary remain separate findings; the latter needs an ownership decision.

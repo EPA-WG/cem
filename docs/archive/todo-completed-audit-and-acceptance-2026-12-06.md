@@ -1147,3 +1147,18 @@ accepts a single authored HTTP(S) document base. Direct and concrete config
 page reads and native HTML parsing share the original SSR CPU budget.
 The [SSR completion index](../archive/todo-completed-index-2026-11-09.md#ssr)
 links the corresponding design and verification records.
+
+
+## Surface demo-gap repair and boundary review
+
+- [x] Verify demo-owned surface gaps with all 1,008 full-theme geometry
+  conditions and 33,432 target observations. All 2,100 closed non-link conflict
+  observations clear; 756 inline-link candidates remain. All 9,744 compared
+  super-compact control heights are unchanged and all 336 conditions keep zero
+  floors. An inherited 20px group-gap override passes 144 conditions/layouts.
+- [x] Capture the dialog body/close boundary without changing canonical layout.
+  Named template bodies bypass the eager body's margin wrapper. All 144 Light
+  pointer and 144 spacing conditions pass; 16 open close-button candidates remain.
+  Supplemental tooltips are preserved. The declarative gate passes. Canonical
+  ownership remains an explicit decision in the active TODO; see the
+  [review](../../packages/cem-components/docs/surface-gap-review.md).

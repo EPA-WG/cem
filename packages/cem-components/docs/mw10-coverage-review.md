@@ -35,8 +35,10 @@ touch confirmation remain open. The subsequent [surface batch](surface-spacing-p
 1,008 text-spacing and 1,008 pointer conditions on those six pages, including
 open-state measurements and restoration. Explicit spacing/target geometry now
 covers 26 pages; 96 remain. Surface target-spacing candidates remain findings:
-2,856 closed targets and 112 nonmodal close-button observations. Review demo-owned
-separation and the canonical dialog boundary before fieldset/list/suggestions.
+2,856 closed targets and 112 nonmodal close-button observations. The subsequent [demo-gap repair](surface-gap-review.md) clears all 2,100 closed
+non-link conflict observations; 756 inline-link candidates remain. All 9,744
+compared super-compact control heights are preserved. Decide canonical
+body/close ownership before fieldset/list/suggestions.
 
 ## Inventory and evidence boundaries
 

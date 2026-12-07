@@ -92,9 +92,9 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the dialog/tooltip spacing and pointer batch is committed and pushed,
-  clear context before surface target-spacing review (recommended). Read the
-  [surface evaluation](../packages/cem-components/docs/surface-spacing-pointer-evaluation.md),
+- [ ] After the canonical dialog spacing decision and its follow-up are resolved,
+  committed and pushed, clear context before fieldset/list/suggestions (recommended).
+  Read the [pending ownership review](../packages/cem-components/docs/surface-gap-review.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
@@ -131,10 +131,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [ ] Resolve field/choice native-editing acceptance after the MW-11
         physical-device confirmation. Preserve the failing center-tap assertion;
         stop for any shared caret or other production-policy decision.
-      - [ ] Review surface target-spacing candidates: start with demo-owned gaps
-        between property fields and authored launchers, then classify the nonmodal
-        dialog body/close-control boundary. Preserve supplemental tooltips and
-        zero super-compact floors; stop before changing canonical dialog spacing.
+      - [ ] Decide canonical dialog body/close spacing ownership. Demo-owned
+        gaps are repaired and verified; named template bodies bypass the eager
+        body's margin wrapper. Recommended: canonical separation for both body
+        modes using existing tokens, preserving supplemental tooltips and zero
+        super-compact floors. Application-owned template spacing is the alternative.
+        Stop before changing the declaration/materialization contract. See the
+        [ownership review and verified demo repair](../packages/cem-components/docs/surface-gap-review.md).
       - [ ] Add text-spacing and pointer/open-state fixtures for fieldset, list
         and suggestions property/gallery pages after the surface spacing review.
       - [ ] Continue spacing interaction checks beyond the field/choice and
