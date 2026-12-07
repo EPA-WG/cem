@@ -171,3 +171,12 @@ Next review demo-owned spacing on the three collection property pages, preservin
 canonical select rows, then add datepicker/timepicker/slider spacing and pointer
 fixtures. This completed, committed checkpoint is a suitable context-clear point;
 use `docs/todo.md`, this record and `CLAUDE.md` for the next session.
+
+## December 7 demo-gap follow-up
+
+The [property-page gap review](collection-demo-gap-review.md) reuses shared demo
+wrapper/column classes and passes all 504 changed-page text-spacing conditions.
+Its pointer follow-up exposes a persistent choice-select popup overflow at 320px;
+shared geometry ownership is pending. The earlier full-matrix pass above remains
+historical evidence, not acceptance of the changed layout. Canonical select rows
+and supplemental tooltips remain unchanged.

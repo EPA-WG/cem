@@ -54,6 +54,17 @@ export async function verifyCollectionPointerInteractions(page, fixture, hasTouc
         for (const scope of scopes) {
             const host = scope.locator('cem-suggestions'), editor = host.getByRole('combobox');
             const initial = await editor.inputValue();
+            if (!gallery) {
+                const states = page.getByRole('radiogroup', { name: 'Field state', exact: true });
+                const readonly = states.getByRole('radio', { name: 'readonly', exact: true });
+                const editable = states.getByRole('radio', { name: 'default', exact: true });
+                await activate(readonly); await expect(readonly).toBeChecked();
+                // Readonly detaches suggestion semantics; query the native field owner.
+                await expect(host.getByLabel('Letter', { exact: true })).toHaveJSProperty('readOnly', true);
+                await activate(editable); await expect(editable).toBeChecked();
+                await expect(editor).toHaveJSProperty('readOnly', false);
+                checks.push('native property-radio activation, readonly propagation and default restoration');
+            }
             await activate(editor); await expect(editor).toBeFocused();
             await page.keyboard.press('Control+a'); await page.keyboard.type('Be'); await settle();
             await expect(editor).toHaveValue('Be');

@@ -146,10 +146,12 @@ this coverage review.
 
 ## Recommended next batches
 
-1. **Review collection demo gaps.** Inspect the 756 non-link candidate
-   observations on fieldset, list and suggestions property pages. Prefer shared
-   demo-owned spacing; preserve canonical select rows and super-compact sizing.
-   Keep the 2,016 inline-link and 224 open-row candidates classified separately.
+1. **Resolve collection popup geometry.** The [demo-gap follow-up](collection-demo-gap-review.md)
+   applies shared wrapper/column spacing and passes all 504 changed-page
+   text-spacing conditions. Chromium pointer verification exposes persistent
+   choice-select popup overflow at 320px. Decide shared geometry ownership,
+   repair and rerun before claiming pointer acceptance. Preserve canonical rows
+   and super-compact sizing; distinguish prose links from reference-link rows.
 2. **Extend spacing and pointer checks by family.** Start with datepicker,
    timepicker and slider property/gallery pages. Cover keyboard and native
    click/tap routes, open surfaces, all themes/system schemes and densities,
@@ -163,7 +165,7 @@ this coverage review.
    closing MW-10, then continue MW-11 supported-host WebKit and physical-device/AT
    acceptance.
 
-No new policy decision is required to start these measurement batches. Preserve
+The choice-select geometry decision above is pending before continuing this batch. Preserve
 [canonical coupling ownership](../../cem-theme/src/lib/tokens/cem-coupling.md#60-explicit-desktop-density-policy):
 compact uses the precise-pointer gate; super-compact keeps zero zone/guard/halo
 minimums on every modality. Do not enlarge super-compact controls or remove

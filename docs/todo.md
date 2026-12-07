@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After this completed collection batch is committed and pushed, clear context
-  before the demo-gap review (recommended). Read the
-  [collection spacing acceptance](../packages/cem-components/docs/collection-spacing-pointer-evaluation.md),
+- [ ] After the collection popup decision and verification are resolved, committed
+  and pushed, clear context before the date/time/range batch (recommended).
+  Do not clear during the pending decision or a running matrix. Read the
+  [collection gap review](../packages/cem-components/docs/collection-demo-gap-review.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
@@ -136,10 +137,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - Fieldset/list/suggestions now pass both 1,008-condition matrices; demo
         table wrapping and measurement calibration are complete. See the
         [acceptance evidence](../packages/cem-components/docs/collection-spacing-pointer-evaluation.md).
-      - [ ] Review demo-owned gaps on fieldset, list and suggestions property
-        pages (756 non-link spacing-candidate observations). Preserve canonical
-        select-row styling (224 open candidates) and super-compact sizing;
-        classify the 2,016 inline-link candidates separately.
+      - Demo-owned fieldset/list/suggestions gaps now use shared wrapper/column
+        classes; all 756 non-link candidates clear across 504 geometry conditions,
+        and all 504 text-spacing conditions pass. See the
+        [gap review and popup failure](../packages/cem-components/docs/collection-demo-gap-review.md)
+        and [completed checklist](archive/todo-completed-audit-and-acceptance-2026-12-07.md).
+      - [ ] Resolve choice-select popup geometry ownership before finishing the
+        collection pointer matrix. Chromium coarse/320px/dark/normal places the
+        Channel popup bottom at 915.3px in a 900px viewport; it remains clipped
+        after one second. Recommendation pending owner decision: reuse shared
+        popup geometry in the generic choice-select capability, then rerun the
+        failing sequence and full changed-page pointer matrix. Preserve canonical
+        rows, supplemental tooltips and super-compact sizing.
+      - [ ] Classify collection prose links separately from reference-link rows;
+        reference rows are not automatically inline-text spacing exemptions.
       - [ ] Add text-spacing and pointer/open-state fixtures for datepicker,
         timepicker and slider property/gallery pages across themes, densities,
         pointer profiles and both widths; preserve supplemental tooltips.

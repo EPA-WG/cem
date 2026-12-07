@@ -127,6 +127,10 @@ try {
                                 assert.ok(sortTargets.every(target => !target.spacingConflicts.length), 'sort headers have clear spacing');
                             }
                             if (family) assert.ok(observation.pageWidth <= observation.viewport + 1, `document overflow: ${observation.pageWidth}/${observation.viewport}`);
+                            if (collections && !fixture.endsWith('-gallery')) {
+                                const conflicts = observation.targets.filter(target => target.element !== 'a' && target.spacingConflicts.length);
+                                assert.equal(conflicts.length, 0, `demo controls need separate hit areas: ${JSON.stringify(conflicts)}`);
+                            }
                             assert.ok(observation.targets.length, `${fixture} must render targets`);
                             assert.ok(observation.targets.every(target => target.zone === (density === 'super-compact' ? '0px' : density === 'compact' && !hasTouch ? '1.5rem' : '3rem')), 'isolated profile resolves the canonical coupling floor');
                             assert.equal(observation.media[hasTouch ? 'pointer: coarse' : 'pointer: fine'], true, 'requested pointer media must be active');
