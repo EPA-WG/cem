@@ -16,6 +16,8 @@ const output = resolve(process.argv[2] ?? 'dist/reports/target-spacing');
 const samplePages = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
 const family = process.argv.includes('--fields');
 const geometryOnly = process.argv.includes('--geometry-only');
+const collectFailures = process.argv.includes('--collect-failures');
+assert.ok(!collectFailures || family && !geometryOnly, 'collect-failures requires field/choice interaction mode');
 assert.ok(!geometryOnly || family, 'geometry-only is a field/choice family mode');
 assert.ok(!process.argv.includes('--diagnose-native-editing') || geometryOnly, 'native snapshot diagnosis is isolated from interaction acceptance; use --geometry-only');
 const option = name => process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1];
@@ -39,7 +41,7 @@ const server = createServer(async (request, response) => {
 });
 const reports = [];
 await mkdir(output, { recursive: true });
-await Promise.all(['summary.json', 'failure.json', 'native-editing-diagnostic.json'].map(name => rm(resolve(output, name), { force: true })));
+await Promise.all(['summary.json', 'failure.json', 'failures.json', 'native-editing-diagnostic.json'].map(name => rm(resolve(output, name), { force: true })));
 await writeFile(resolve(output, 'observations.json'), '[]\n');
 try {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
@@ -58,21 +60,25 @@ try {
                     const errors = [];
                     const onError = error => errors.push(error.message);
                     page.on('pageerror', onError);
-                    await page.goto(`${origin}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
-                    await page.locator('cem-gallery-page > [part=content] button').first().waitFor();
-                    await page.waitForLoadState('networkidle');
-                    await page.locator('cem-gallery-page').evaluate(async node => {
-                        node.setAttribute('data-cem-density', 'normal');
-                        await window.cemPlaygroundRuntime.whenRenderSettled(node);
-                    });
-                    await page.evaluate(async () => {
-                        const runtime = window.cemPlaygroundRuntime;
-                        for (let round = 0; round < 3; round++) {
-                            await Promise.all([...document.querySelectorAll('template[data-cem-island="instance"]')].map(node => runtime.whenRenderSettled(node.parentElement)));
-                            await new Promise(done => setTimeout(done, 100));
-                        }
-                        await document.fonts.ready;
-                    });
+                    const loadFixture = async () => {
+                        await page.goto(`${origin}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
+                        await page.locator('cem-gallery-page > [part=content] button').first().waitFor();
+                        await page.waitForLoadState('networkidle');
+                        await page.locator('cem-gallery-page').evaluate(async node => {
+                            node.setAttribute('data-cem-density', 'normal');
+                            await window.cemPlaygroundRuntime.whenRenderSettled(node);
+                        });
+                        await page.evaluate(async () => {
+                            const runtime = window.cemPlaygroundRuntime;
+                            for (let round = 0; round < 3; round++) {
+                                await Promise.all([...document.querySelectorAll('template[data-cem-island="instance"]')].map(node => runtime.whenRenderSettled(node.parentElement)));
+                                await new Promise(done => setTimeout(done, 100));
+                            }
+                            await document.fonts.ready;
+                        });
+                    };
+                    await loadFixture();
+                    let needsReload = false;
                     if (fixture === 'cem-bundle') await verifyTargetFloors(page);
                     if (fixture.endsWith('-open')) {
                         const menu = page.locator('cem-demo-element[legend="Open submenu selection"] [slot=demo]');
@@ -83,6 +89,8 @@ try {
                     for (const theme of themes) for (const colorScheme of theme === 'native' ? ['light', 'dark'] : [theme.includes('dark') ? 'dark' : 'light']) {
                         await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
                         for (const density of ['normal', 'compact', 'super-compact']) {
+                            const reloadedAfterFailure = needsReload;
+                            if (needsReload) { await loadFixture(); needsReload = false; }
                             await page.locator('cem-gallery-page > [part=content]').evaluate((node, { theme, density }) => {
                                 node.setAttribute('data-theme', `cem-theme-${theme}`);
                                 node.setAttribute('data-cem-density', density);
@@ -109,7 +117,7 @@ try {
                             if (process.argv.includes('--diagnose-native-editing') && engineName === 'chromium' && hasTouch && fixture === 'cem-textarea' && width === 320 && density === 'compact') {
                                 await writeFile(resolve(output, 'native-editing-diagnostic.json'), JSON.stringify(await diagnoseNativeTouchEditing(page), null, 2) + '\n');
                             }
-                            let interactions;
+                            let interactions, failure;
                             if (family && !geometryOnly) await page.evaluate(() => {
                                 window.targetProbeEvents = [];
                                 window.targetProbeListener = event => {
@@ -127,15 +135,18 @@ try {
                             catch (error) {
                                 await mkdir(output, { recursive: true });
                                 await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
-                                await writeFile(resolve(output, 'failure.json'), JSON.stringify({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density, error: error.stack, events: await page.evaluate(() => window.targetProbeEvents), observation }, null, 2));
-                                throw error;
+                                failure = { error: error.stack, events: await page.evaluate(() => window.targetProbeEvents) };
+                                await writeFile(resolve(output, 'failure.json'), JSON.stringify({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density, ...failure, observation }, null, 2));
+                                if (!collectFailures) throw error;
+                                needsReload = true;
+                                console.error(`${engineName} ${fixture} ${width}px ${theme}/${colorScheme} ${density}: FAILED (retained; next condition reloads)`);
                             } finally {
                                 if (family && !geometryOnly) await page.evaluate(() => {
                                     for (const type of ['focusin', 'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionend']) document.removeEventListener(type, window.targetProbeListener, true);
                                     delete window.targetProbeListener; delete window.targetProbeEvents;
                                 });
                             }
-                            reports.push({ width, geometryOnly, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
+                            reports.push({ width, geometryOnly, reloadedAfterFailure, outcome: failure ? 'failed' : 'passed', failure, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
                         }
                     }
                     if (fixture === 'cem-bundle') {
@@ -166,5 +177,10 @@ try {
         undersizedBoxes: targets.filter(t => !t.sizeCandidate).length,
         spacingConflictCandidates: targets.filter(t => !t.sizeCandidate && t.spacingConflicts.length).length }));
     await writeFile(resolve(output, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
-    console.log(`Measured ${reports.length} conditions; evidence: ${output}`);
+    const expected = (option('browser') ? 1 : 2) * (option('pointer') ? 1 : 2) * widths.length * pages.length * themes.reduce((sum, theme) => sum + (theme === 'native' ? 2 : 1), 0) * 3;
+    assert.equal(reports.length, expected, 'every planned condition has an outcome');
+    const failures = reports.filter(row => row.outcome === 'failed');
+    await writeFile(resolve(output, 'failures.json'), JSON.stringify(failures, null, 2) + '\n');
+    if (failures.length) process.exitCode = 1;
+    console.log(`Measured ${reports.length} conditions; ${failures.length} interaction failures; evidence: ${output}`);
 } finally { await new Promise(done => server.close(done)); }

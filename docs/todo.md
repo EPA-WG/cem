@@ -106,9 +106,12 @@ for the current native work and the conditional diagnostic items on recurrence.
   emulated-touch checks. The user continued this session.
 - [x] Review the target-spacing pilot handoff. The user approved demo-owned gaps
   first and retained canonical rows, tooltips and super-compact sizing.
-- [ ] After the demo-gap repair is committed and pushed, clear context before
-  the remaining pointer/open-state matrix (recommended). Read the
-  [repair and native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
+- [x] Review the demo-gap repair handoff before the full pointer/open-state
+  matrix. The user continued this session.
+- [ ] After the field/choice pointer matrix is committed and pushed, clear
+  context before the dialog/tooltip family (recommended). Read the
+  [pointer matrix](../packages/cem-components/docs/field-choice-pointer-matrix.md),
+  [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
   separate scope/physical-device confirmation.
@@ -700,13 +703,28 @@ for the current native work and the conditional diagnostic items on recurrence.
         control dimensions and zero super-compact floors. The user approved demo
         gaps first; canonical option rows remain unchanged. See the
         [target pilot](../packages/cem-components/docs/target-spacing-fields-evaluation.md).
-      - [ ] Complete full-theme fine/coarse pointer interactions and open-state
-        target geometry for the 16 field/choice pages at 1280px/320px. Closed-page
-        geometry is complete; retain and report the native center-tap failure
-        while collecting remaining evidence. Continue by family afterward and
-        include loaded-font target spacing when reaching icon controls. Preserve
-        canonical rows, supplemental tooltips and explicit super-compact sizing;
+      - [x] Add an explicit failure-collecting field/choice probe mode: retain
+        each failed assertion, reload before the next condition, and exit nonzero
+        if any fail. Verify that every planned condition has an outcome.
+        The six-condition pilot retains one failure, reloads before continuing,
+        and exits nonzero; default fail-fast behavior is preserved.
+      - [x] Collect full-theme fine/coarse pointer interactions and open-state
+        target geometry for the 16 field/choice pages at 1280px/320px. All 2,688
+        planned conditions have outcomes: 2,681 pass; seven Chromium coarse-input
+        textarea edits fail at 320px. All 672 open-popup observations fit the
+        document width; 224 spacing candidates remain in canonical select rows.
+        All 896 super-compact conditions retain zero floors. Collection is
+        complete, not native-editing acceptance. No production behavior changed;
+        the declarative gate passes. See the
+        [pointer matrix](../packages/cem-components/docs/field-choice-pointer-matrix.md).
+      - [ ] Resolve field/choice native-editing acceptance after the MW-11
+        physical-device confirmation. Preserve the failing center-tap assertion;
         stop for any shared caret or other production-policy decision.
+      - [ ] Add text-spacing interaction and fine/coarse pointer/open-state
+        fixtures for the six dialog, dialog-shell and tooltip property/gallery
+        pages across themes, densities and 1280px/320px widths. Preserve
+        supplemental tooltips and super-compact sizing; stop for production-policy
+        decisions. Keep the Chromium native-editing acceptance follow-up in MW-11.
       - [ ] Continue spacing interaction checks by component family beyond these
         16 pages. Explicit spacing measurements now cover 20 of 122 page
         compositions; 102 remain outside the dedicated spacing matrix. Target

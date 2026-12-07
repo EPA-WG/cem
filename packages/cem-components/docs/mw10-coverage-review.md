@@ -26,7 +26,13 @@ width overflow. Together with the original sample, full-theme closed-page target
 geometry reaches 20 pages; 102 remain unsampled. The Light/coarse pointer batch
 has 191 passes and one Chromium native-editing failure across 192 conditions.
 Script-free copies reproduce the editing problem, so no shared caret workaround
-is introduced. Full-theme pointer/open-state coverage remains open.
+is introduced. The subsequent [full-theme pointer matrix](field-choice-pointer-matrix.md)
+now records all 2,688 planned outcomes: 2,681 pass and seven Chromium coarse-input
+textarea edits fail at 320px. Both Firefox profiles pass. All 672 open-popup
+observations fit the document width; 224 spacing candidates remain in canonical
+select rows. Collection is complete, but native-editing acceptance and physical
+touch confirmation remain open. Next cover the six dialog/dialog-shell/tooltip
+property/gallery pages with explicit spacing and pointer/open-state fixtures.
 
 ## Inventory and evidence boundaries
 
