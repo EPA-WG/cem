@@ -18,12 +18,15 @@ export async function verifySurfacePointerInteractions(page, fixture, hasTouch, 
         const popupId = await dialog.getAttribute('id'); assert.ok(popupId);
         open = await page.evaluate(measureTargetSpacing, { fixture, allContent: true, popupId });
         assert.ok(open.targets.length > 0); assert.ok(open.pageWidth <= open.viewport + 1);
+        const closeTarget = open.targets.find(target => target.part?.split(' ').includes('close'));
+        assert.ok(closeTarget && !closeTarget.spacingConflicts.length, 'canonical close control clears adjacent targets');
         open.boundary = await dialog.evaluate(node => {
             const close = node.querySelector('[part~=close]');
             const input = node.querySelector('input:not([type=hidden]),textarea');
             const body = node.querySelector('[part~=body]');
             return { bodyWrapper: Boolean(body), relatedGap: getComputedStyle(node).getPropertyValue('--cem-gap-related').trim(),
                 bodyMargin: body ? getComputedStyle(body).marginBlockEnd : null,
+                closeMargin: close ? getComputedStyle(close).marginBlockStart : null,
                 inputToClose: close && input ? close.getBoundingClientRect().top - input.getBoundingClientRect().bottom : null,
                 children: [...node.children].filter(child => !child.matches('template,style,script')).map(child => ({
                     tag: child.localName, part: child.getAttribute('part'), slot: child.getAttribute('slot'),

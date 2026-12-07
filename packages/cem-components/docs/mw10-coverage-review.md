@@ -37,8 +37,12 @@ open-state measurements and restoration. Explicit spacing/target geometry now
 covers 26 pages; 96 remain. Surface target-spacing candidates remain findings:
 2,856 closed targets and 112 nonmodal close-button observations. The subsequent [demo-gap repair](surface-gap-review.md) clears all 2,100 closed
 non-link conflict observations; 756 inline-link candidates remain. All 9,744
-compared super-compact control heights are preserved. Decide canonical
-body/close ownership before fieldset/list/suggestions.
+compared super-compact control heights are preserved. The accepted
+[canonical dialog repair](canonical-dialog-spacing-evaluation.md) now clears the
+open close-button conflicts in all 672 dialog observations, preserves 560
+super-compact open-target heights and passes 1,008 pointer plus 1,008 spacing
+conditions. Continue with fieldset/list/suggestions; inline-link and physical
+input acceptance remain separate.
 
 ## Inventory and evidence boundaries
 

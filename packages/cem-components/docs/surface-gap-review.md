@@ -17,7 +17,7 @@ The change separates independent demo controls and preserves native form, focus,
 reference and tooltip semantics. Inline prose links retain their existing layout.
 The dialog's internal body and close control are deliberately outside this repair.
 
-## Canonical boundary finding — decision pending
+## Canonical boundary finding — subsequently resolved
 
 Both `cem-dialog` and `cem-dialog-shell` apply `margin-block-end:
 var(--cem-gap-related)` to `[part~=body]`. Their eager-body branch supplies that
@@ -36,7 +36,7 @@ the template body in the nonmodal property example and eager body in the modal
 gallery; they do not claim a fresh matrix of every materialization/presentation
 combination. The declaration contains the same branch in both compatibility tags.
 
-Recommended decision: make the canonical dialog own a consistent body-to-close
+The subsequently accepted decision was to make the canonical dialog own a consistent body-to-close
 boundary for eager and template bodies, using existing spacing tokens while
 preserving content-sized controls and zero super-compact floors. The alternative
 is explicit application/demo ownership of template-body end spacing, documented
@@ -108,3 +108,9 @@ component behavior, not a newly repeated full-theme interaction pass. Emulated
 coarse input does not establish physical touch, mobile keyboard or spoken AT
 acceptance. Inline link candidates and the unresolved canonical body/close
 boundary are not silently waived.
+
+
+The user accepted canonical ownership after this review. The
+[implemented boundary and verification](canonical-dialog-spacing-evaluation.md)
+now clear the close-button candidates without changing the materialization
+contract or super-compact heights. The earlier findings above are historical.

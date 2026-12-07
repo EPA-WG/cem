@@ -1162,3 +1162,20 @@ links the corresponding design and verification records.
   Supplemental tooltips are preserved. The declarative gate passes. Canonical
   ownership remains an explicit decision in the active TODO; see the
   [review](../../packages/cem-components/docs/surface-gap-review.md).
+
+
+## Canonical dialog body/close boundary
+
+- [x] Apply the approved canonical spacing ownership to eager and template
+  bodies in both dialog tags. The close root owns the inherited related-gap margin;
+  direct-child materialization, projection, hidden behavior and native lifecycle
+  remain intact. No runtime JavaScript, new tokens or minimum-size policy changed.
+- [x] Add the failing-before/passing-after colocated boundary regression. All 23
+  dialog/materialization stories pass, including 216 combinations of body modes,
+  presentations, densities and generated/native/provider close roots. The full
+  component build and its architecture/style/catalog/state gates pass.
+- [x] Complete all 1,008 pointer and 1,008 spacing conditions. All 672 open-dialog
+  observations clear spacing conflicts; all 560 compared super-compact open-target
+  heights remain unchanged. All 336 tooltip bounds and 35,112 control restorations
+  pass. Inline-link candidates remain separate. See the
+  [canonical spacing evaluation](../../packages/cem-components/docs/canonical-dialog-spacing-evaluation.md).

@@ -18,7 +18,10 @@
         overflow: hidden; overscroll-behavior: contain;
       }
       [part~='heading'] { margin-block: 0 var(--cem-gap-related); font: inherit; font-weight: var(--cem-typography-ui-font-weight); }
-      [part~='body'] { margin-block-end: var(--cem-gap-related); }
+      [part~='surface'] > :is([part~='close'], [slot='close']):where(:not([hidden])) {
+        display: flex; inline-size: fit-content; max-inline-size: 100%;
+        margin-block-start: var(--cem-gap-related);
+      }
       [part~='trigger'], [part~='close'] {
         background: var(--cem-action-contextual-default-background); color: var(--cem-action-contextual-default-text);
         border: 0; border-radius: var(--cem-bend-control); cursor: pointer;

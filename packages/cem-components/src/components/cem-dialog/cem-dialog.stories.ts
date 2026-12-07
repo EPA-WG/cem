@@ -1,7 +1,7 @@
 import { expect, userEvent, waitFor } from 'storybook/test';
-import preview, { loadCemDeclaration, whenCemRendered, createCemStoryRuntime } from '../../../../cem-elements/.storybook/preview.js';
+import preview, { loadCemDeclaration, loadCemComponent, whenCemRendered, createCemStoryRuntime } from '../../../../cem-elements/.storybook/preview.js';
 import declarationSource from './cem-dialog.xhtml?raw';
-const meta = preview.meta({ component: 'cem-dialog', title: 'CEM Components/cem-dialog', loaders: [async () => { await loadCemDeclaration('cem-dialog', declarationSource); return {}; }] });
+const meta = preview.meta({ component: 'cem-dialog', title: 'CEM Components/cem-dialog', loaders: [async () => { await loadCemComponent('cem-action'); await loadCemDeclaration('cem-dialog', declarationSource); return {}; }] });
 function required<T extends HTMLElement>(root: ParentNode, selector: string): T {
     const node = root.querySelector<T>(selector); if (!node) throw new Error(`Missing ${selector}`); return node;
 }
@@ -171,5 +171,63 @@ export const ModalBackdropInheritance = meta.story({
         expect(getComputedStyle(owner, '::backdrop').backgroundColor).toBe('rgba(0, 0, 0, 0)');
         expect(getComputedStyle(owner, '::backdrop').opacity).toBe('1');
         await userEvent.click(required(owner, '[part=close]'));
+    },
+});
+
+export const CanonicalBodyCloseSpacing = meta.story({
+    render: () => '<section class="cem-theme-light"></section>',
+    play: async ({ canvasElement }) => {
+        const root = required<HTMLElement>(canvasElement, 'section');
+        for (const density of ['normal', 'compact', 'super-compact']) {
+            root.setAttribute('data-cem-density', density);
+            for (const presentation of ['nonmodal', 'modal', 'popover']) {
+                for (const bodyMode of ['eager', 'template-eager', 'retain', 'dispose']) {
+                    for (const projected of [false, 'native', 'provider']) {
+                        const host = document.createElement('cem-dialog');
+                        host.setAttribute('label', 'Spacing task'); host.setAttribute('trigger', 'Open');
+                        host.setAttribute('close-label', 'Done');
+                        if (presentation === 'popover') host.setAttribute('popover', 'manual');
+                        else host.setAttribute('mode', presentation);
+                        const body = '<input aria-label="Draft" value="Initial" autofocus>';
+                        const close = projected === 'provider' ? '<cem-action slot="close" label="Projected close"></cem-action>' : projected ? '<button slot="close" type="button">Projected close</button>' : '';
+                        if (bodyMode === 'eager') host.innerHTML = body + close;
+                        else {
+                            host.setAttribute('materialize', bodyMode === 'template-eager' ? 'eager' : bodyMode);
+                            host.innerHTML = `<template><template slot="body">${body}</template>${close}</template>`;
+                        }
+                        root.append(host); await whenCemRendered(host);
+                        const owner = required<HTMLDialogElement>(host, 'dialog');
+                        const source = required<HTMLElement>(host, '[part=trigger]');
+                        const isOpen = () => owner.open || owner.matches(':popover-open');
+                        await userEvent.click(source); await waitFor(() => expect(isOpen()).toBe(true));
+                        const input = required<HTMLInputElement>(owner, 'input');
+                        const control = required<HTMLElement>(owner, projected ? '[slot=close]' : '[part=close]');
+                        if (projected === 'provider') await whenCemRendered(control);
+                        const activation = projected === 'provider' ? required<HTMLElement>(control, 'button') : control;
+                        control.setAttribute('hidden', ''); expect(getComputedStyle(control).display).toBe('none'); control.removeAttribute('hidden');
+                        const initialHeight = activation.getBoundingClientRect().height;
+                        for (const override of [null, '20px']) {
+                            if (override) root.style.setProperty('--cem-gap-related', override);
+                            else root.style.removeProperty('--cem-gap-related');
+                            await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+                            const expected = override ? 20 : density === 'normal' ? 8 : 4;
+                            expect(parseFloat(getComputedStyle(control).marginBlockStart)).toBe(expected);
+                            expect(control.getBoundingClientRect().top - input.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(expected - .1);
+                            expect(Math.abs(activation.getBoundingClientRect().height - initialHeight)).toBeLessThan(.1);
+                            if (density === 'super-compact') expect(getComputedStyle(control).getPropertyValue('--cem-coupling-zone-min').trim()).toBe('0px');
+                        }
+                        root.style.removeProperty('--cem-gap-related');
+                        input.value = 'Retained draft';
+                        await userEvent.click(activation); await waitFor(() => expect(isOpen()).toBe(false));
+                        expect(document.activeElement).toBe(source);
+                        await userEvent.click(source); await waitFor(() => expect(isOpen()).toBe(true));
+                        const reopened = required<HTMLInputElement>(owner, 'input');
+                        if (bodyMode === 'dispose') { expect(reopened).not.toBe(input); expect(reopened.value).toBe('Initial'); }
+                        else { expect(reopened).toBe(input); expect(reopened.value).toBe('Retained draft'); }
+                        await userEvent.click(activation); host.remove();
+                    }
+                }
+            }
+        }
     },
 });

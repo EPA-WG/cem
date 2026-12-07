@@ -92,9 +92,9 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the canonical dialog spacing decision and its follow-up are resolved,
-  committed and pushed, clear context before fieldset/list/suggestions (recommended).
-  Read the [pending ownership review](../packages/cem-components/docs/surface-gap-review.md),
+- [ ] After the canonical dialog spacing repair is committed and pushed, clear
+  context before fieldset/list/suggestions (recommended). Read the
+  [dialog spacing acceptance](../packages/cem-components/docs/canonical-dialog-spacing-evaluation.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
@@ -131,15 +131,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [ ] Resolve field/choice native-editing acceptance after the MW-11
         physical-device confirmation. Preserve the failing center-tap assertion;
         stop for any shared caret or other production-policy decision.
-      - [ ] Decide canonical dialog body/close spacing ownership. Demo-owned
-        gaps are repaired and verified; named template bodies bypass the eager
-        body's margin wrapper. Recommended: canonical separation for both body
-        modes using existing tokens, preserving supplemental tooltips and zero
-        super-compact floors. Application-owned template spacing is the alternative.
-        Stop before changing the declaration/materialization contract. See the
-        [ownership review and verified demo repair](../packages/cem-components/docs/surface-gap-review.md).
+      - Canonical dialog body/close spacing is implemented and verified; see
+        [acceptance evidence](../packages/cem-components/docs/canonical-dialog-spacing-evaluation.md).
       - [ ] Add text-spacing and pointer/open-state fixtures for fieldset, list
-        and suggestions property/gallery pages after the surface spacing review.
+        and suggestions property/gallery pages across themes, densities and widths.
       - [ ] Continue spacing interaction checks beyond the field/choice and
         surface families. Explicit spacing and target geometry cover 26 of 122
         page compositions; 96 remain outside the dedicated matrices. Pointer and

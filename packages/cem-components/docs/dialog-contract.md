@@ -53,6 +53,24 @@ remains available. Focus moved elsewhere, an unavailable destination, and
 [project navigation workflow](project-navigation-contract.md) demonstrates delayed
 Save, failed Save, Discard and Cancel with declarative state and shared controls.
 
+## Body-to-close spacing
+
+The dialog owns the boundary between body content and its direct generated or
+projected close control. The close root forms a block-level, content-sized flex
+row with `margin-block-start: var(--cem-gap-related)` and a maximum inline size
+of 100%. A projected native button or shared control provider receives the same
+boundary. Hidden close roots are excluded from this layout rule.
+
+Eager bodies retain their wrapper; named body templates and their materialized
+roots remain direct children of the native owner. The old eager-only body-end
+margin is removed, so template and eager authoring share one boundary owner
+without changing retention, disposal or projection identity. Authored body
+margins may add space; the component does not reset them. Inherited related-gap
+overrides remain effective, including density-specific values. This spacing does
+not introduce a control-height or target-floor minimum; super-compact controls
+remain content-sized with zero canonical coupling floors. With no close control,
+there is no extra body-to-close margin.
+
 ## Close-policy and request compatibility
 
 For a native dialog without popover presentation, explicit `closedby="none"`
