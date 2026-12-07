@@ -31,8 +31,12 @@ now records all 2,688 planned outcomes: 2,681 pass and seven Chromium coarse-inp
 textarea edits fail at 320px. Both Firefox profiles pass. All 672 open-popup
 observations fit the document width; 224 spacing candidates remain in canonical
 select rows. Collection is complete, but native-editing acceptance and physical
-touch confirmation remain open. Next cover the six dialog/dialog-shell/tooltip
-property/gallery pages with explicit spacing and pointer/open-state fixtures.
+touch confirmation remain open. The subsequent [surface batch](surface-spacing-pointer-evaluation.md) passes
+1,008 text-spacing and 1,008 pointer conditions on those six pages, including
+open-state measurements and restoration. Explicit spacing/target geometry now
+covers 26 pages; 96 remain. Surface target-spacing candidates remain findings:
+2,856 closed targets and 112 nonmodal close-button observations. Review demo-owned
+separation and the canonical dialog boundary before fieldset/list/suggestions.
 
 ## Inventory and evidence boundaries
 

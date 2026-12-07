@@ -4,7 +4,7 @@ import { measureIconFonts } from './icon-font-probes.mjs';
 export const familyComponents = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete', 'dialog', 'dialog-shell', 'tooltip', 'fieldset', 'list', 'suggestions', 'datepicker', 'timepicker', 'slider', 'nav', 'tabs', 'stepper', 'tree', 'accordion', 'expansion', 'dropdown', 'table', 'sort-header', 'paginator', 'chip', 'app-bar', 'sheet', 'card', 'badge', 'alert', 'progress', 'progress-spinner', 'skeleton', 'recovery-status', 'toast', 'stack', 'grid', 'divider', 'text', 'icon', 'avatar', 'surface', 'media-preview', 'data-view', 'tab', 'step', 'tree-item', 'option', 'option-group', 'theme-switch'];
 export const familyFixtures = familyComponents.flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
-export async function verifyFamilyInteractions(page, fixture, nativePointer) {
+export async function verifyFamilyInteractions(page, fixture, nativePointer, observeOpen) {
     const gallery = fixture.endsWith('-gallery'), name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
     const checks = [];
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
@@ -875,6 +875,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
         const trigger = scope.getByRole('button', { name: gallery ? 'Confirm details' : 'Open task', exact: true });
         await tabTo(trigger); await page.keyboard.press('Enter'); await settle();
         const dialog = scope.locator('dialog'); assert.equal(await dialog.evaluate(node => node.open), true);
+        await observeOpen?.();
         const field = dialog.getByRole('textbox');
         // Nonmodal property pages intentionally retain native opening policy.
         if (!gallery) await field.focus();
@@ -1244,6 +1245,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer) {
         await tabTo(trigger); await settle(); await focus(trigger);
         const tip = scope.locator('cem-tooltip [role=tooltip]');
         assert.equal(await tip.evaluate(node => node.matches(':popover-open')), true);
+        await observeOpen?.();
         assert.equal(await trigger.getAttribute('aria-describedby'), description);
         const tooltip = await tip.evaluate(node => ({ text: node.textContent, bounds: node.getBoundingClientRect().toJSON(), viewport: [innerWidth, innerHeight] }));
         checks.push({ tooltip });

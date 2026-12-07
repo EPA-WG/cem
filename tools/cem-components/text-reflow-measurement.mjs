@@ -26,12 +26,26 @@ export function measureTextReflow({ mode, fixture }) {
         if (boxes.some(r => r.right > viewport + 1 || r.left < -1)) {
             textEdges.push({ ...describe(owner), text: text.textContent.trim().slice(0, 100), rect: rect(owner) });
         }
+        let visibleBoxes = boxes;
         for (let ancestor = owner; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
             const s = getComputedStyle(ancestor), r = ancestor.getBoundingClientRect();
             const x = /hidden|clip/.test(s.overflowX), y = /hidden|clip/.test(s.overflowY);
-            if ((x || y) && boxes.some(b => x && (b.left < r.left - 1 || b.right > r.right + 1) || y && (b.top < r.top - 1 || b.bottom > r.bottom + 1))) {
+            if ((x || y) && visibleBoxes.some(b => x && (b.left < r.left - 1 || b.right > r.right + 1) || y && (b.top < r.top - 1 || b.bottom > r.bottom + 1))) {
                 clipped.push({ ...describe(owner), text: text.textContent.trim().slice(0, 100), clipOwner: describe(ancestor), rect: rect(ancestor), overflow: [s.overflowX, s.overflowY] }); break;
             }
+            // Native top-layer surfaces escape clipping by DOM ancestors. Their
+            // own overflow still applies to descendants and must be measured.
+            if (ancestor.matches(':modal,:popover-open')) break;
+            // Content outside an intervening scrollport is reachable by scrolling,
+            // not permanently clipped by a more distant gallery/container edge.
+            const scrollX = /auto|scroll/.test(s.overflowX), scrollY = /auto|scroll/.test(s.overflowY);
+            if (scrollX || scrollY) visibleBoxes = visibleBoxes.map(b => ({
+                left: scrollX ? Math.max(b.left, r.left) : b.left,
+                right: scrollX ? Math.min(b.right, r.right) : b.right,
+                top: scrollY ? Math.max(b.top, r.top) : b.top,
+                bottom: scrollY ? Math.min(b.bottom, r.bottom) : b.bottom,
+            })).filter(b => b.right > b.left && b.bottom > b.top);
+
         }
     }
     const categories = ['example', 'documentation', 'source/code'];

@@ -5,7 +5,7 @@ import { resolve, extname } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { expect } from 'playwright/test';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
-import { spacingFixtures } from './text-spacing-interactions.mjs';
+import { surfaceSpacingFixtures, spacingFixtures } from './text-spacing-interactions.mjs';
 import { verifyPointerInteractions } from './target-pointer-interactions.mjs';
 import { diagnoseNativeTouchEditing } from './native-touch-editing-diagnostic.mjs';
 import { verifyTargetFloors } from './target-floor-checks.mjs';
@@ -14,16 +14,18 @@ import { verifyTargetFloors } from './target-floor-checks.mjs';
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/target-spacing');
 const samplePages = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
-const family = process.argv.includes('--fields');
+const surfaces = process.argv.includes('--surfaces');
+assert.ok(!surfaces || !process.argv.includes('--fields'), 'Choose one family');
+const family = process.argv.includes('--fields') || surfaces;
 const geometryOnly = process.argv.includes('--geometry-only');
 const collectFailures = process.argv.includes('--collect-failures');
-assert.ok(!collectFailures || family && !geometryOnly, 'collect-failures requires field/choice interaction mode');
+assert.ok(!collectFailures || family && !geometryOnly, 'collect-failures requires family interaction mode');
 assert.ok(!geometryOnly || family, 'geometry-only is a field/choice family mode');
 assert.ok(!process.argv.includes('--diagnose-native-editing') || geometryOnly, 'native snapshot diagnosis is isolated from interaction acceptance; use --geometry-only');
 const option = name => process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1];
-const availablePages = family ? spacingFixtures : samplePages;
+const availablePages = surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
 const positionalPages = process.argv[3]?.startsWith('--') ? undefined : process.argv[3];
-const pages = option('pages')?.split(',') ?? (family ? spacingFixtures : positionalPages?.split(',') ?? availablePages);
+const pages = option('pages')?.split(',') ?? (family ? availablePages : positionalPages?.split(',') ?? availablePages);
 const widths = option('widths')?.split(',').map(Number) ?? (family ? [1280, 320] : [1280]);
 assert.ok(widths.length && widths.every(width => [1280, 320].includes(width)), 'Unknown viewport width');
 assert.ok(pages.every(page => availablePages.includes(page)), 'Unknown probe fixture');
@@ -171,7 +173,7 @@ try {
     await mkdir(output, { recursive: true });
     await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
     const summary = reports.map(({ targets, interactions, ...entry }) => ({ ...entry, targets: targets.length,
-        interactions: interactions && { input: interactions.input, checks: interactions.checks, activations: interactions.scrolls.length,
+        interactions: interactions && { input: interactions.input, checks: interactions.checks, tooltip: interactions.tooltip, activations: interactions.scrolls.length,
             openTargets: interactions.open?.targets.length ?? 0,
             openSpacingConflictCandidates: interactions.open?.targets.filter(t => t.spacingConflicts.length).length ?? 0 },
         undersizedBoxes: targets.filter(t => !t.sizeCandidate).length,

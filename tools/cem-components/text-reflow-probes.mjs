@@ -1,4 +1,4 @@
-import { spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
+import { surfaceSpacingFixtures, spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -12,7 +12,7 @@ import { measureTextReflow } from './text-reflow-measurement.mjs';
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/text-reflow');
 const spacingInteractions = process.argv.includes('--spacing-interactions');
-const available = spacingInteractions ? spacingFixtures : ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
+const available = spacingInteractions ? [...spacingFixtures, ...surfaceSpacingFixtures] : ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
 const browserFilter = process.argv.find(value => value.startsWith('--browser='))?.split('=')[1];
 const pointerFilter = process.argv.find(value => value.startsWith('--pointer='))?.split('=')[1];
 assert.ok(!browserFilter || ['chromium', 'firefox'].includes(browserFilter));
@@ -22,6 +22,8 @@ const calibrationOnly = process.argv.includes('--calibration-only');
 const fixtures = calibrationOnly ? [] : process.argv[3] === 'fields-choices' ? spacingFixtures : process.argv[3]?.split(',') ?? available;
 assert.ok(fixtures.every(value => available.includes(value)));
 assert.ok(!loadedFonts || fixtures.every(value => value === 'cem-icon-button-gallery'), 'loaded-font checks currently cover the icon-button gallery');
+const spacingWidth = Number(process.argv.find(value => value.startsWith('--width='))?.split('=')[1] ?? 1280);
+assert.ok([1280, 320].includes(spacingWidth));
 const representative = process.argv.includes('--representative');
 const themes = representative ? ['light'] : ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml' };
@@ -62,6 +64,17 @@ try {
                 const clean = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });
                 assert.equal(clean.pageWidth, clean.viewport); assert.equal(clean.clippedTextCount, 0); assert.equal(clean.edgeOwnerCount, 0);
                 assert.equal(clean.visibleControls, 1); assert.equal(clean.textEdgeCount, 0);
+                await page.setContent('<!doctype html><div style="width:1px;height:1px;overflow:hidden"><dialog><p>Top layer text</p><div style="width:12px;overflow:hidden;white-space:nowrap">Internally clipped text</div></dialog></div>');
+                await page.locator('dialog').evaluate(node => node.showModal());
+                const topLayer = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });
+                assert.ok(!topLayer.clippedText.some(row => row.text === 'Top layer text'), 'top layer escapes ancestor clipping');
+                assert.ok(topLayer.clippedText.some(row => row.text === 'Internally clipped text'), 'top-layer internal clipping remains detectable');
+                await page.setContent('<!doctype html><div style="width:100px;height:60px;overflow:hidden"><div style="height:40px;overflow:auto"><p style="margin-top:100px">Scroll reachable text</p></div><div style="height:10px;overflow:hidden;white-space:nowrap">Permanently clipped text</div></div>');
+                const scrollClip = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });
+                assert.ok(!scrollClip.clippedText.some(row => row.text === 'Scroll reachable text'), 'scroll-reachable content is not ancestor-clipped');
+                assert.ok(scrollClip.clippedText.some(row => row.text === 'Permanently clipped text'), 'permanent clipping remains detectable');
+
+
                 await page.setContent('<!doctype html><p style="font-size:20px;line-height:1;letter-spacing:0;word-spacing:0;margin-block-end:3px">Calibration text</p><button>Control</button>');
                 const authored = await page.content();
                 assert.throws(() => assertSpacing([]));
@@ -72,7 +85,7 @@ try {
                 assert.equal(await page.content(), authored);
                 assert.deepEqual(await page.evaluate(spacingSamples), unmodified);
                 if (loadedFonts) await assert.rejects(page.evaluate(loadIconFonts), /Required font did not load/, 'missing faces must not count as successful font delivery');
-                await page.setViewportSize({ width: 1280, height: 900 });
+                await page.setViewportSize({ width: spacingInteractions ? spacingWidth : 1280, height: 900 });
                 console.error(`${engineName} ${hasTouch ? 'coarse' : 'fine'}: measurement calibration passed`);
                 for (const fixture of fixtures) {
                     const errors = [], onError = error => errors.push(error.message);

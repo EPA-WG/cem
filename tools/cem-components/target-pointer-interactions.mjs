@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { verifySurfacePointerInteractions } from './surface-pointer-interactions.mjs';
 import { expect } from 'playwright/test';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
 
@@ -26,6 +27,8 @@ export async function verifyPointerInteractions(page, fixture, hasTouch) {
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
     const gallery = fixture.endsWith('-gallery');
     const name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
+    if (['dialog', 'dialog-shell', 'tooltip'].includes(name))
+        return verifySurfacePointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     // Exercise an authored property control without leaving a persistent change.
     if (!gallery) {
         const control = page.locator('main input[type=text]:not(:disabled):not([readonly])').first();

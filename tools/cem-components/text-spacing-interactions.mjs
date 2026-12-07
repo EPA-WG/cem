@@ -5,6 +5,9 @@ import { measureTextReflow } from './text-reflow-measurement.mjs';
 export const spacingFixtures = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete']
     .flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
+export const surfaceSpacingFixtures = ['dialog', 'dialog-shell', 'tooltip']
+    .flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
+
 // Browser-side override shared by the geometric and interaction modes.
 export function installTextSpacing() {
     if (window.reflowProbeRestore) throw new Error('A text override is already installed');
@@ -42,15 +45,23 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
         window.spacingBaseline = [...root.querySelectorAll('button,a[href],input:not([type=hidden]),textarea,select,[contenteditable]')]
             .filter(node => node.checkVisibility({ checkVisibilityCSS: true })).map(node => {
                 const r = node.getBoundingClientRect(), s = getComputedStyle(node);
-                return { node, style: node.getAttribute('style'), width: r.width, height: r.height,
+                return { node, style: node.style.cssText, width: r.width, height: r.height,
                     values: [s.lineHeight, s.letterSpacing, s.wordSpacing, s.marginBlockEnd] };
             });
     });
     let observed, interactions, sampleCount;
+    const openStates = [];
     try {
         await page.evaluate(installTextSpacing); await settle();
         const samples = await page.evaluate(spacingSamples); assertSpacing(samples); sampleCount = samples.length;
-        interactions = await verifyFamilyInteractions(page, fixture);
+        interactions = await verifyFamilyInteractions(page, fixture, undefined, async () => {
+            assertSpacing(await page.evaluate(spacingSamples));
+            const state = await page.evaluate(measureTextReflow, { mode: 'spacing-open', fixture });
+            assert.ok(state.pageWidth <= state.viewport + 1, 'open state document overflow');
+            assert.equal(state.clippedTextByCategory.documentation + state.clippedTextByCategory.example, 0, JSON.stringify(state.clippedText));
+            assert.equal(state.textEdgesByCategory.documentation + state.textEdgesByCategory.example, 0, JSON.stringify(state.textEdges));
+            openStates.push(state);
+        });
         assertSpacing(await page.evaluate(spacingSamples));
         observed = await page.evaluate(measureTextReflow, { mode: 'spacing-interactions', fixture });
         assert.ok(observed.pageWidth <= observed.viewport + 1, `document overflow: ${observed.pageWidth}/${observed.viewport}`);
@@ -62,15 +73,23 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
         await page.evaluate(() => { window.reflowProbeRestore?.(); delete window.reflowProbeRestore; });
         await settle();
     }
+    // Anchor cleanup can leave an empty style attribute; compare declarations,
+    // so absent and empty attributes are equivalent while authored styles persist.
     const restoration = await page.evaluate(() => {
         const rows = window.spacingBaseline; delete window.spacingBaseline;
-        return { controls: rows.length, changed: rows.filter(({ node, style, width, height, values }) => {
-            if (!node.isConnected || node.getAttribute('style') !== style) return true;
+        const changed = rows.filter(({ node, style, width, height, values }) => {
+            if (!node.isConnected || node.style.cssText !== style) return true;
             const r = node.getBoundingClientRect(), s = getComputedStyle(node);
             return Math.abs(r.width - width) > .1 || Math.abs(r.height - height) > .1
                 || JSON.stringify(values) !== JSON.stringify([s.lineHeight, s.letterSpacing, s.wordSpacing, s.marginBlockEnd]);
-        }).length };
+        });
+        return { controls: rows.length, changed: changed.length, differences: changed.map(({ node, style, width, height, values }) => ({
+            tag: node.localName, text: node.textContent?.slice(0, 80), connected: node.isConnected,
+            before: { style, width, height, values }, after: { style: node.style.cssText,
+                width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height,
+                values: [getComputedStyle(node).lineHeight, getComputedStyle(node).letterSpacing, getComputedStyle(node).wordSpacing, getComputedStyle(node).marginBlockEnd] }
+        })) };
     });
-    assert.ok(restoration.controls > 0); assert.equal(restoration.changed, 0, 'author styles and baseline geometry must restore');
-    return { ...observed, interactions, spacingSamples: sampleCount, restoration };
+    assert.ok(restoration.controls > 0); assert.equal(restoration.changed, 0, `author styles and baseline geometry must restore: ${JSON.stringify(restoration.differences)}`);
+    return { ...observed, interactions, openStates, spacingSamples: sampleCount, restoration };
 }
