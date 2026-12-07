@@ -1136,6 +1136,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         const bounds = await surface.evaluate(node => ({ bounds: node.getBoundingClientRect().toJSON(), viewport: [innerWidth, innerHeight] }));
         checks.push({ pickerSurface: bounds });
         assert.ok(bounds.bounds.top >= -1 && bounds.bounds.left >= -1 && bounds.bounds.bottom <= bounds.viewport[1] + 1 && bounds.bounds.right <= bounds.viewport[0] + 1, `picker outside viewport: ${JSON.stringify(bounds)}`);
+        if (observeOpen) await observeOpen();
         const activeDay = () => host.locator('[part=day][tabindex="0"]');
         if (date) { await focus(activeDay()); await page.keyboard.press('ArrowRight'); await settle(); await focus(activeDay()); }
         else { await focus(control); await page.keyboard.press('ArrowDown'); await settle(); }

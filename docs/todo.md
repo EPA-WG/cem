@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the validation-fixture repair is committed and pushed, clear
+- [ ] After the date/time/range matrices are complete, committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [choice-select geometry handoff](../packages/cem-components/docs/choice-select-popup-geometry.md),
+  [date/time/range handoff](../packages/cem-components/docs/picker-spacing-pointer-evaluation.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
@@ -155,12 +155,21 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         validation; add a focused settlement/diagnostic regression before a fix.
       - [ ] Classify collection prose links separately from reference-link rows;
         reference rows are not automatically inline-text spacing exemptions.
-      - [ ] Add text-spacing and pointer/open-state fixtures for datepicker,
-        timepicker and slider property/gallery pages across themes, densities,
-        pointer profiles and both widths; preserve supplemental tooltips.
+      - Datepicker/timepicker/slider now pass 1,008 pointer and 1,008 text-spacing
+        conditions with the approved demo-owned slider width repair. See the
+        [acceptance evidence](../packages/cem-components/docs/picker-spacing-pointer-evaluation.md).
+      - [ ] Review the 3,990 demo-owned closed non-link spacing candidates on
+        datepicker/timepicker/slider property pages and datepicker/timepicker
+        galleries. Preserve canonical time-option rows (560 open candidates),
+        supplemental tooltips and super-compact sizing. Classify 2,352 link
+        candidates and native-thumb adjacency separately; touch dragging and
+        coincident paired values still require separate acceptance.
+      - [ ] Add text-spacing and pointer/open-state checks for nav, tabs, stepper
+        and tree property/gallery pages across themes, densities, both widths
+        and pointer profiles; preserve supplemental tooltips and super-compact sizing.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Explicit spacing and target geometry cover 32 of 122 page compositions;
-        90 remain outside the dedicated matrices. Pointer/open-state acceptance
+        Explicit spacing and target measurements cover 38 of 122 page compositions;
+        84 remain outside the dedicated matrices. Pointer/open-state acceptance
         remains separate; the field/choice native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
         coverage ledger before closing MW-10. Keep hybrid/unknown-device and

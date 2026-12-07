@@ -1,3 +1,4 @@
+import { verifyPickerPointerInteractions } from './picker-pointer-interactions.mjs';
 import { verifyCollectionPointerInteractions } from './collection-pointer-interactions.mjs';
 import assert from 'node:assert/strict';
 import { verifySurfacePointerInteractions } from './surface-pointer-interactions.mjs';
@@ -28,6 +29,8 @@ export async function verifyPointerInteractions(page, fixture, hasTouch) {
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
     const gallery = fixture.endsWith('-gallery');
     const name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
+    if (['datepicker', 'timepicker', 'slider'].includes(name))
+        return verifyPickerPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (['fieldset', 'list', 'suggestions'].includes(name))
         return verifyCollectionPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (['dialog', 'dialog-shell', 'tooltip'].includes(name))

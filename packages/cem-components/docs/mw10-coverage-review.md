@@ -51,6 +51,16 @@ spacing candidates, plus 224 canonical select-row candidates. These remain
 geometric findings, not waived assertions or automatic conformance failures.
 Physical input acceptance remains separate.
 
+The [date/time/range batch](picker-spacing-pointer-evaluation.md) subsequently
+passes 1,008 pointer and 1,008 text-spacing conditions on six more pages, including
+42,336 exact control restorations and 672 open states per matrix. Approved
+full-width demo wrappers restore paired slider thumb access without changing
+canonical sizing; 504 native thumb hit observations retain canonical diameters.
+Current dedicated coverage reaches **38 pages; 84 remain**. The batch retains
+3,990 closed non-link candidates, 2,352 link candidates and 560 canonical open
+time-row candidates for separate ownership/exception review. Native thumb
+adjacency and physical touch dragging are not proven by the rectangle inventory.
+
 ## Inventory and evidence boundaries
 
 There are **122 HTML playground pages**: 59 component property/gallery pairs,
@@ -148,11 +158,13 @@ this coverage review.
 
 The [choice-select geometry follow-up](choice-select-popup-geometry.md) completes
 all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
-fixtures are now repaired, with 39 related stories passing. The next family is
-ready to start; pre-render error propagation remains a separate runtime follow-up.
+fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
+remains a separate runtime follow-up.
 
-1. **Extend spacing and pointer checks by family.** Start with datepicker,
-   timepicker and slider property/gallery pages. Cover keyboard and native
+1. **Review date/time/range demo gaps.** Review the 3,990 closed non-link
+   candidates, retaining canonical time rows, super-compact sizing and separate
+   link/thumb-area classifications. Then extend spacing and pointer checks to
+   nav, tabs, stepper and tree property/gallery pages. Cover keyboard and native
    click/tap routes, open surfaces, all themes/system schemes and densities,
    both widths and pointer profiles, and exact restoration. Add the explicit
    fixture TODO before implementation. Continue through remaining galleries,

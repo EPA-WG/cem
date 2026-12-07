@@ -32,3 +32,13 @@ and ownership decisions remain in the active checklist.
   select and geometry stories pass; focused lint is clean. The exposed runtime
   exception-reporting question is recorded separately in the active TODO.
   See [fixture evidence](../../packages/cem-components/docs/choice-select-popup-geometry.md#validation-fixture-repair-2026-12-07).
+
+- [x] Add datepicker/timepicker/slider property/gallery text-spacing and native
+  pointer fixtures, including picker editing/cancel/commit/reset, open surfaces,
+  mouse thumb dragging and trusted native thumb taps. Owner approved demo-owned
+  full-width slider wrappers after paired-thumb interception was reproduced.
+  Both 1,008-condition matrices pass, with 42,336 exact control restorations and
+  672 open states per matrix. All 504 sampled thumb diameters retain canonical
+  sizing, including 168 super-compact observations. Target findings and physical
+  touch-drag limits remain explicit. Dedicated coverage reaches 38/122 pages.
+  See [acceptance evidence](../../packages/cem-components/docs/picker-spacing-pointer-evaluation.md).

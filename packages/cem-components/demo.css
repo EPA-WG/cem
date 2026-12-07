@@ -126,3 +126,9 @@ cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
 .demo-table :where(th, td) {
     overflow-wrap: anywhere;
 }
+
+/* Demo wrappers give percentage-sized controls a usable flex-row width. */
+.demo-full-width {
+    inline-size: 100%;
+    min-inline-size: 0;
+}
