@@ -74,6 +74,14 @@ try {
                 assert.ok(!scrollClip.clippedText.some(row => row.text === 'Scroll reachable text'), 'scroll-reachable content is not ancestor-clipped');
                 assert.ok(scrollClip.clippedText.some(row => row.text === 'Permanently clipped text'), 'permanent clipping remains detectable');
 
+                await page.setContent('<!doctype html><style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style><div class="sr" role="status"><span>Hidden announcement</span></div><div role="status" style="width:1px;height:1px;overflow:hidden;white-space:nowrap">Clipped visible status</div><div style="position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap">Small clipped text</div>');
+                const hiddenText = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });
+                assert.equal(hiddenText.visuallyHiddenTextCount, 1);
+                assert.equal(hiddenText.visuallyHiddenText[0].text, 'Hidden announcement');
+                assert.ok(!hiddenText.clippedText.some(row => row.text === 'Hidden announcement'));
+                assert.ok(!hiddenText.textEdges.some(row => row.text === 'Hidden announcement'));
+                assert.ok(hiddenText.clippedText.some(row => row.text === 'Clipped visible status'));
+                assert.ok(hiddenText.clippedText.some(row => row.text === 'Small clipped text'));
 
                 await page.setContent('<!doctype html><p style="font-size:20px;line-height:1;letter-spacing:0;word-spacing:0;margin-block-end:3px">Calibration text</p><button>Control</button>');
                 const authored = await page.content();

@@ -1187,4 +1187,20 @@ links the corresponding design and verification records.
   list selection. Repair readiness for button-free galleries. Pilot findings and
   the pending table layout decision are recorded in the
   [collection evaluation](../../packages/cem-components/docs/collection-spacing-pointer-evaluation.md).
-  Full matrix acceptance remains active in `docs/todo.md`.
+  Full matrix acceptance was left active at that checkpoint and is completed below.
+
+## Collection table wrapping and full matrices
+
+- [x] Apply approved emergency wrapping to five documentation tables using the
+  shared `.demo-table` class. Preserve native table structure, supplemental
+  tooltips and canonical component/theme sizing.
+- [x] Calibrate intentionally visually hidden status text separately from visible
+  clipping. Nested hidden announcements are recognized; clipped visible statuses
+  and small clipped text remain failures. The original 120-condition reflow
+  regression passes in Chromium and Firefox.
+- [x] Complete and audit both 1,008-condition matrices, including 840 open states
+  per matrix and all 30,912 control restorations. All 244 comparable pre-repair
+  super-compact control heights remain unchanged; all 336 super-compact conditions
+  per matrix retain zero canonical floors. Dedicated geometry reaches 32 pages;
+  remaining demo gaps, inline links and canonical rows stay active in the TODO.
+  See the [collection acceptance](../../packages/cem-components/docs/collection-spacing-pointer-evaluation.md).

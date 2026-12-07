@@ -41,11 +41,15 @@ compared super-compact control heights are preserved. The accepted
 [canonical dialog repair](canonical-dialog-spacing-evaluation.md) now clears the
 open close-button conflicts in all 672 dialog observations, preserves 560
 super-compact open-target heights and passes 1,008 pointer plus 1,008 spacing
-conditions. The [fieldset/list/suggestions pilot](collection-spacing-pointer-evaluation.md)
-adds six registered fixtures but finds 320px documentation-table overflow under
-text spacing. Their full matrix acceptance remains pending; do not raise the
-26-page complete-geometry count from registration alone. Inline-link and physical
-input acceptance remain separate.
+conditions. The subsequent [collection repair and verification](collection-spacing-pointer-evaluation.md)
+passes 1,008 spacing and 1,008 pointer conditions on fieldset/list/suggestions
+pages after approved demo-table wrapping. All 30,912 control restorations and
+840 open spacing observations pass; 244 compared super-compact control heights
+are unchanged. Explicit spacing/target geometry now covers **32 pages; 90 remain**.
+The collection batch retains 756 property-control and 2,016 inline-link closed
+spacing candidates, plus 224 canonical select-row candidates. These remain
+geometric findings, not waived assertions or automatic conformance failures.
+Physical input acceptance remains separate.
 
 ## Inventory and evidence boundaries
 
@@ -142,21 +146,16 @@ this coverage review.
 
 ## Recommended next batches
 
-1. **Text-spacing interaction fixture, then fields and choices.** Extend the
-   shared probe with a spacing-only interaction mode, calibrate all four overrides,
-   and restore exact author styles. Begin with property/gallery pages for field,
-   text-field, textarea, checkbox, radio, switch, select and autocomplete (16 pages).
-   Use existing native editing/activation/focus assertions while spacing remains
-   applied. Cover both browsers, all six themes (Native in both system schemes),
-   three densities and fine/coarse emulation; verify actual media. Add the explicit fixture
-   TODO before implementation. Refresh the original four-page sample with the
-   current text-edge measurement schema as part of this extension.
-2. **Target spacing and emulated touch in the same family.** Extend target
-   inventory to those pages, their property controls and relevant open popup
-   states at 1280px and 320px. Include label hit areas, inherited canonical floors,
-   safe adjacency, representative touch activation/dismissal and scroll access.
-   Add a loaded-font target-spacing pass when reaching icon controls. Expand by
-   component family through the remaining galleries, navigation pages and index.
+1. **Review collection demo gaps.** Inspect the 756 non-link candidate
+   observations on fieldset, list and suggestions property pages. Prefer shared
+   demo-owned spacing; preserve canonical select rows and super-compact sizing.
+   Keep the 2,016 inline-link and 224 open-row candidates classified separately.
+2. **Extend spacing and pointer checks by family.** Start with datepicker,
+   timepicker and slider property/gallery pages. Cover keyboard and native
+   click/tap routes, open surfaces, all themes/system schemes and densities,
+   both widths and pointer profiles, and exact restoration. Add the explicit
+   fixture TODO before implementation. Continue through remaining galleries,
+   navigation pages and index; add loaded-font target checks for icon controls.
 3. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular

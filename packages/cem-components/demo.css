@@ -121,3 +121,8 @@ cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
 .demo-control-group > h2 {
     flex-basis: 100%;
 }
+
+/* Documentation tables can shrink around long attribute names at text spacing. */
+.demo-table :where(th, td) {
+    overflow-wrap: anywhere;
+}

@@ -97,7 +97,7 @@ window.cemPlaygroundRuntime = runtime;
 <cem-gallery-page heading="cem-suggestions: Full examples and variation matrix">
 <template>
 <main>
-<p>Suggestions attach to the existing editor in <a href="cem-field-gallery.html">cem-field</a> or <a href="cem-text-field-gallery.html">cem-text-field</a>. The field keeps its label, help, validation and form value; the attachment owns the suggestion list.</p><p><a href="./cem-suggestions.html">Suggestions property playground and source</a> · <a href="../src/components/cem-suggestions/cem-suggestions.stories.ts">Automated stories</a></p><table><caption>First local profile</caption><tr><th>Input</th><th>Behavior</th></tr>
+<p>Suggestions attach to the existing editor in <a href="cem-field-gallery.html">cem-field</a> or <a href="cem-text-field-gallery.html">cem-text-field</a>. The field keeps its label, help, validation and form value; the attachment owns the suggestion list.</p><p><a href="./cem-suggestions.html">Suggestions property playground and source</a> · <a href="../src/components/cem-suggestions/cem-suggestions.stories.ts">Automated stories</a></p><table class="demo-table"><caption>First local profile</caption><tr><th>Input</th><th>Behavior</th></tr>
 <tr><td data-gallery-attribute="profile">profile</td><td>listbox (default) provides the custom list; native-datalist delegates the popup to the browser.</td></tr>
 <tr><td data-gallery-attribute="label">label</td><td>Listbox accessible name; default Suggestions. The projected field owns its visible label and help.</td></tr>
 <tr><td>filter / filter-by</td><td>contains (default), prefix, none. label (default), value, or label value; omit filter-by with none.</td></tr>
@@ -112,7 +112,7 @@ window.cemPlaygroundRuntime = runtime;
 
 <h2>Audited source examples</h2>
 <p>These seven legends map the pinned autocomplete examples to the adopted field attachment. Numeric editing is shown without suggestions; numeric selection awaits an additional native profile. Static material parity markers do not establish these interactions.</p>
-<table><caption>Source-intent coverage</caption><tr><th>Source legend</th><th>Current coverage</th></tr>
+<table class="demo-table"><caption>Source-intent coverage</caption><tr><th>Source legend</th><th>Current coverage</th></tr>
 <tr><td>No value</td><td>Empty labeled field, ordinary editing without a popup.</td></tr>
 <tr><td>No value with placeholder</td><td>Native number field and placeholder; no suggestion set.</td></tr>
 <tr><td>Value defined</td><td>Initial abc; edits, including empty, survive attachment rerenders.</td></tr>

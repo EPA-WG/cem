@@ -16,11 +16,28 @@ export function measureTextReflow({ mode, fixture }) {
     const scrollRegions = elements.filter(node => {
         const s = getComputedStyle(node); return /auto|scroll/.test(s.overflowX) && node.scrollWidth > node.clientWidth + 1;
     }).map(node => ({ ...describe(node), rect: rect(node), clientWidth: node.clientWidth, scrollWidth: node.scrollWidth }));
-    const clipped = [], textEdges = [];
+    // Recognize the explicit visually-hidden recipe, not arbitrary small or
+    // clipped text. Keep it in separate evidence instead of calling it visible.
+    const visuallyHiddenOwner = node => {
+        for (let ancestor = node; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
+            const s = getComputedStyle(ancestor), r = ancestor.getBoundingClientRect();
+            if (s.position === 'absolute' && r.width <= 1 && r.height <= 1
+                && s.overflowX === 'hidden' && s.overflowY === 'hidden'
+                && s.clipPath === 'inset(50%)') return ancestor;
+            if (ancestor.matches(':modal,:popover-open')) break;
+        }
+        return null;
+    };
+    const clipped = [], textEdges = [], visuallyHiddenText = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
         const text = walker.currentNode, owner = text.parentElement;
         if (!text.textContent.trim() || !owner || !visible(owner) || owner.closest('script,style,template')) continue;
+        const hiddenOwner = visuallyHiddenOwner(owner);
+        if (hiddenOwner) {
+            visuallyHiddenText.push({ ...describe(owner), hiddenOwner: describe(hiddenOwner), rect: rect(hiddenOwner) });
+            continue;
+        }
         const range = document.createRange(); range.selectNodeContents(text);
         const boxes = [...range.getClientRects()].filter(r => r.width && r.height);
         if (boxes.some(r => r.right > viewport + 1 || r.left < -1)) {
@@ -64,5 +81,6 @@ export function measureTextReflow({ mode, fixture }) {
         spacingSample: { fontSize, lineHeight: parseFloat(ps.lineHeight), letterSpacing: parseFloat(ps.letterSpacing) || 0, wordSpacing: parseFloat(ps.wordSpacing) || 0, paragraphAfter: parseFloat(ps.marginBlockEnd) || 0 },
         visibleControls: inputs.length, edgeOwnerCount: edgeOwners.length, edgeOwnersByCategory: counts(describedEdges), edgeOwners: sample(describedEdges),
         textEdgeCount: textEdges.length, textEdgesByCategory: counts(textEdges), textEdges: sample(textEdges),
+        visuallyHiddenTextCount: visuallyHiddenText.length, visuallyHiddenText: sample(visuallyHiddenText),
         clippedTextCount: clipped.length, clippedTextByCategory: counts(clipped), clippedText: sample(clipped), scrollRegions };
 }

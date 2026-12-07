@@ -92,9 +92,9 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the collection spacing decision and matrix are completed, committed and
-  pushed, clear context before the next family (recommended). Read the
-  [collection spacing findings](../packages/cem-components/docs/collection-spacing-pointer-evaluation.md),
+- [ ] After this completed collection batch is committed and pushed, clear context
+  before the demo-gap review (recommended). Read the
+  [collection spacing acceptance](../packages/cem-components/docs/collection-spacing-pointer-evaluation.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
@@ -133,16 +133,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         stop for any shared caret or other production-policy decision.
       - Canonical dialog body/close spacing is implemented and verified; see
         [acceptance evidence](../packages/cem-components/docs/canonical-dialog-spacing-evaluation.md).
-      - [ ] Finish text-spacing and pointer/open-state verification for fieldset, list
-        and suggestions property/gallery pages across themes, densities and widths.
-        Fixtures are added; the 320px pilot found documentation-table overflow.
-        Decide emergency cell wrapping versus horizontal table scrollports, then
-        repair the demos and run both full 1,008-condition matrices. See
-        [pilot findings](../packages/cem-components/docs/collection-spacing-pointer-evaluation.md).
-      - [ ] Continue spacing interaction checks beyond the field/choice and
-        surface families. Explicit spacing and target geometry cover 26 of 122
-        page compositions; 96 remain outside the dedicated matrices. Pointer and
-        open-state acceptance remain separate; the native-editing failure stays open.
+      - Fieldset/list/suggestions now pass both 1,008-condition matrices; demo
+        table wrapping and measurement calibration are complete. See the
+        [acceptance evidence](../packages/cem-components/docs/collection-spacing-pointer-evaluation.md).
+      - [ ] Review demo-owned gaps on fieldset, list and suggestions property
+        pages (756 non-link spacing-candidate observations). Preserve canonical
+        select-row styling (224 open candidates) and super-compact sizing;
+        classify the 2,016 inline-link candidates separately.
+      - [ ] Add text-spacing and pointer/open-state fixtures for datepicker,
+        timepicker and slider property/gallery pages across themes, densities,
+        pointer profiles and both widths; preserve supplemental tooltips.
+      - [ ] Continue spacing interaction checks across the remaining families.
+        Explicit spacing and target geometry cover 32 of 122 page compositions;
+        90 remain outside the dedicated matrices. Pointer/open-state acceptance
+        remains separate; the field/choice native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
         coverage ledger before closing MW-10. Keep hybrid/unknown-device and
         physical-touch/AT limits explicit; rectangular geometry is not conformance.
