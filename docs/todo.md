@@ -92,7 +92,7 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After choice-select geometry verification is committed and pushed, clear
+- [ ] After the validation-fixture repair is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
   [choice-select geometry handoff](../packages/cem-components/docs/choice-select-popup-geometry.md),
@@ -146,9 +146,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         pointer and 504 text-spacing conditions pass. Canonical rows, tooltips
         and super-compact dimensions are preserved. See the
         [geometry acceptance](../packages/cem-components/docs/choice-select-popup-geometry.md).
-      - [ ] Reconcile the two existing choice-validation fixtures: both fail
-        before producing their expected controls with the committed pre-geometry
-        runtime too. See the [baseline evidence](../packages/cem-components/docs/choice-select-popup-geometry.md).
+      - Both choice-validation fixtures are repaired; the focused validation,
+        payload-contract, select and geometry set passes 39/39. See the
+        [fixture acceptance](../packages/cem-components/docs/choice-select-popup-geometry.md#validation-fixture-repair-2026-12-07).
+      - [ ] Investigate pre-render capability error propagation: the missing
+        choice payload contract threw in `beforeRender` without surfacing through
+        `whenRenderSettled` or `diagnosticsFor`. Preserve fail-closed payload
+        validation; add a focused settlement/diagnostic regression before a fix.
       - [ ] Classify collection prose links separately from reference-link rows;
         reference rows are not automatically inline-text spacing exemptions.
       - [ ] Add text-spacing and pointer/open-state fixtures for datepicker,

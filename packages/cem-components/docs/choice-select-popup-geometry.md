@@ -55,8 +55,8 @@ or introducing an unrelated popover lifecycle.
   its 19 non-null-assertion warnings are on unchanged lines of the select stories.
 - Two choice-validation stories fail before producing their expected controls.
   An isolated replay using the committed pre-change choice-select implementation
-  reproduces both failures. They remain a separate fixture follow-up, not a pass
-  or a geometry regression. Logs: `/tmp/choice-geometry-validation-baseline.log`
+  reproduces both failures. They were a separate fixture follow-up, not a geometry
+  regression; the repair is recorded below. Logs: `/tmp/choice-geometry-validation-baseline.log`
   and `/tmp/choice-geometry-stories.log`.
 
 ```sh
@@ -100,8 +100,40 @@ intentionally unchanged. These rectangular findings are not WCAG conformance
 claims or physical-device acceptance.
 
 The popup ownership decision and collection changed-page verification are now
-complete. Next reconcile the two pre-existing choice-validation fixtures, then
-extend text-spacing/pointer coverage to datepicker, timepicker and slider; review
+complete. The two pre-existing choice-validation fixtures are subsequently repaired
+below. Next extend text-spacing/pointer coverage to datepicker, timepicker and slider; review
 reference-link rows separately. Dedicated spacing/target coverage remains 32 of
 122 page compositions (90 outside the matrices). Clear context after this work
 is committed and pushed, before starting the next acceptance batch.
+
+## Validation-fixture repair (2026-12-07)
+
+The two historical failures above are resolved by correcting their shared fixture
+mount helper. The fixture declared `capability="choice-select"` but omitted the
+required declaration-owned payload vocabulary. `normalizeChoiceOptions` therefore
+threw `cem.choice.payload_contract` in `beforeRender`, before either fixture could
+produce a validation anchor. An additional one-second diagnostic wait left the
+same empty render; timing was not the cause. Template attribute/content changes
+and declaration-scope isolation alone also failed to resolve it.
+
+The helper now declares a flat payload contract for `cem-option` in the unqualified
+and HTML namespaces. It explicitly authors `type="text/cem-ml"` and puts source
+text in the template content fragment, and asserts declaration diagnostics before
+mounting the form. The original focus, validity, form submission, retained-node
+and replacement assertions remain intact. Temporary tracing and scope experiments
+were removed. No runtime, canonical component, tooltip or density code changed.
+
+The isolated two-story run and all **39 stories across four focused files** pass.
+Focused ESLint passes without warnings, and `git diff --check` passes. Reproduce
+the focused regression set with:
+
+```sh
+yarn nx run cem-elements:test --args='src/lib/choice-validation.stories.ts src/lib/choice-payload-contract.stories.ts src/lib/surface-geometry.stories.ts packages/cem-components/src/components/cem-select/cem-select.stories.ts'
+```
+
+Diagnostic logs are `/tmp/choice-validation-error.log` (original payload-contract
+exception) and `/tmp/choice-validation-contract.log` (isolated pass). A separate
+runtime follow-up should investigate why this pre-render exception did not reach
+the fixture through `whenRenderSettled` or `diagnosticsFor`; this fixture repair
+does not change runtime error propagation. The existing 504-condition pointer and
+text-spacing evidence remains valid for the unchanged production implementation.

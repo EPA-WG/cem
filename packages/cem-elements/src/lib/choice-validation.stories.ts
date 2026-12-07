@@ -13,13 +13,17 @@ async function mount(root: HTMLElement, name: string, source: string) {
     const declaration = document.createElement(runtime.declarationTag);
     declaration.setAttribute('tag', `story-choice-validation-${name}`);
     declaration.setAttribute('capability', 'choice-select');
+    // The capability consumes only the vocabulary admitted by its declaration.
+    declaration.setAttribute('payload-item', 'cem-option Q{http://www.w3.org/1999/xhtml}cem-option');
+    declaration.setAttribute('payload-topology', 'flat');
     const template = document.createElement('template');
-    template.type = 'text/cem-ml';
-    template.textContent = source;
+    template.setAttribute('type', 'text/cem-ml');
+    template.content.textContent = source;
     declaration.append(template);
     root.append(declaration);
     runtime.registerDeclaration(declaration);
     await runtime.whenDeclarationSettled(declaration);
+    expect(runtime.diagnosticsFor(declaration)).toEqual([]);
     const form = document.createElement('form');
     const choice = document.createElement(`story-choice-validation-${name}`) as Choice;
     choice.setAttribute('name', 'fruit');

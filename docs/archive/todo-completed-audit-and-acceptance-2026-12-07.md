@@ -25,3 +25,10 @@ and ownership decisions remain in the active checklist.
   focused lint pass (19 unchanged-line lint warnings). Two validation fixtures
   fail identically with the pre-change runtime and remain in the active TODO.
   See [acceptance evidence](../../packages/cem-components/docs/choice-select-popup-geometry.md).
+
+- [x] Repair the two choice-validation fixtures by declaring their flat option
+  payload contract. Retain all original validity, focus, replacement and form
+  assertions; no production or styling changes. All 39 validation, payload,
+  select and geometry stories pass; focused lint is clean. The exposed runtime
+  exception-reporting question is recorded separately in the active TODO.
+  See [fixture evidence](../../packages/cem-components/docs/choice-select-popup-geometry.md#validation-fixture-repair-2026-12-07).

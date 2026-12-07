@@ -146,18 +146,18 @@ this coverage review.
 
 ## Recommended next batches
 
-1. **Reconcile the existing validation fixtures.** The [shared choice-select
-   geometry follow-up](choice-select-popup-geometry.md) completes all 504 pointer
-   and 504 text-spacing conditions, preserving canonical rows and super-compact
-   dimensions. Two choice-validation stories fail before rendering controls on
-   both the committed baseline and repaired runtime; investigate their setup.
-2. **Extend spacing and pointer checks by family.** Start with datepicker,
+The [choice-select geometry follow-up](choice-select-popup-geometry.md) completes
+all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
+fixtures are now repaired, with 39 related stories passing. The next family is
+ready to start; pre-render error propagation remains a separate runtime follow-up.
+
+1. **Extend spacing and pointer checks by family.** Start with datepicker,
    timepicker and slider property/gallery pages. Cover keyboard and native
    click/tap routes, open surfaces, all themes/system schemes and densities,
    both widths and pointer profiles, and exact restoration. Add the explicit
    fixture TODO before implementation. Continue through remaining galleries,
    navigation pages and index; add loaded-font target checks for icon controls.
-3. **Classify exceptions and close the coverage ledger.** Distinguish intentional
+2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular
    conflict count into a conformance claim. Reconcile current evidence before
