@@ -289,6 +289,24 @@ the [declarative UI principle](declarative-ui-principle.md) and
       An Apple test host is still needed.
       [Persistent fixtures](cem-element-aria-reference-profile.md#repeatable-chromium-accessibility-tree-probe)
 
+## Separate shared keynav capability
+
+- [ ] Implement `keynav` as a separate shared `cem-elements` capability and have
+      `composite-menu`, autocomplete/suggestions, tab bar and button bar reuse it.
+      Share enable/disable inheritance, orientation/RTL, eligible-item traversal,
+      wrapping and Home/End policies with one keyboard-event owner per group.
+      Preserve each control's accessibility, focus and activation semantics:
+      menus retain submenu behavior and focus restoration; suggestions retain
+      editor focus, caret/IME handling and active-descendant navigation; tabs
+      retain roving focus and their automatic/manual activation policy; button
+      bars retain native activation and form behavior without invoking commands
+      on focus movement. Keep dropdown/shared popup reuse separate from keyboard
+      navigation ownership.
+- [ ] Fixture: verify the shared navigation contract and each adopting control's
+      focus/activation policy, including RTL, disabled/hidden and dynamically
+      removed items, empty groups, inherited opt-out, and absence of duplicate
+      key handling; preserve suggestions' editing/IME and native button/form keys.
+
 ## Autocomplete and suggestions design for CEM inputs
 
 The shared controller, declarative field composition, native profiles and
@@ -296,6 +314,13 @@ host-integrated fixtures are implemented. Remaining acceptance uses the
 [suggestions acceptance record](../packages/cem-components/docs/suggestions-acceptance.md)
 and its repeatable device procedures; automated input does not establish
 physical-device or spoken assistive-technology coverage.
+
+- [ ] Review autocomplete/suggestions reuse of shared `cem-elements` `keynav`
+      behavior together with `cem-dropdown` and its shared popup capabilities.
+      Identify reusable navigation, disabled-item skipping and popup lifecycle
+      contracts without duplicating handlers. Preserve combobox/listbox semantics,
+      editor focus, caret, IME handling and active-suggestion announcements; menu
+      focus movement must not replace the editable-field interaction contract.
 
 - [ ] Complete physical touch/pen, real keyboard/IME, screen-reader and mobile
       viewport runs for both field providers. Record browser/OS/device/AT versions
@@ -324,6 +349,20 @@ physical-device or spoken assistive-technology coverage.
       semantics and relationship grants into each separate contract. Labels must
       not rewrite numeric values; token edits must preserve caret, separators and
       composition; one provider owns each adopted surface.
+
+## Tab bar and button bar shared behavior review
+
+- [ ] Evaluate shared `cem-elements` `keynav` reuse for tab-bar arrow navigation,
+      orientation, RTL, Home/End and disabled-item skipping. Preserve tablist/tab
+      semantics, roving focus and the tab activation policy. Consider
+      `cem-dropdown`/shared popup reuse for overflow tabs while preserving selected
+      tab state and focus restoration.
+
+- [ ] Evaluate shared `cem-elements` `keynav` reuse for button-bar arrow navigation,
+      orientation, RTL and disabled-item skipping. Preserve native button
+      activation, form behavior and ordinary Tab navigation unless the declared
+      group opts into composite navigation. Consider `cem-dropdown`/shared popup
+      reuse for overflow or grouped actions without duplicate keyboard handlers.
 
 ## Studio startup failure watch
 
