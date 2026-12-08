@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the feedback-family checks are committed and pushed, clear
+- [ ] After the feedback demo-spacing review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [feedback-family handoff](../packages/cem-components/docs/feedback-spacing-pointer-evaluation.md),
+  [feedback demo-spacing handoff](../packages/cem-components/docs/feedback-demo-gap-review.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Retain the raw Firefox native-select failure with separate keyboard evidence.
@@ -332,15 +332,23 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         1,176 state observations each; all 248 pilot super-compact native dimensions
         are unchanged. See the
         [feedback-family evidence](../packages/cem-components/docs/feedback-spacing-pointer-evaluation.md).
-      - [ ] Review 1,176 feedback-family demo-control and 1,512 utility-link
+      - [x] Add feedback-family spacing regression assertions for demo controls
+        and grouped utility links in closed and changed states.
+      - [x] Review 1,176 feedback-family demo-control and 1,512 utility-link
         observations with shared field gaps and recovery state/reason layouts;
         retain 336 sentence-embedded toast references separately. Preserve
         canonical sizing, tooltips and raw native-input failures with separate
         keyboard evidence.
+        Shared demo layouts clear all 2,688 targeted closed and 3,892 changed-state
+        observations; 336 inline toast references remain separately classified.
+        Both 1,008-condition matrices pass with 13,440 restorations. All 3,472
+        closed and 5,264 changed-state super-compact native dimensions are unchanged.
+        Three Chromium load-interrupted batches pass on unchanged reruns. See the
+        [feedback demo-gap review](../packages/cem-components/docs/feedback-demo-gap-review.md).
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now cover 80 of 122 page compositions;
-        42 remain outside the dedicated matrices. After the feedback demo-spacing
-        review, add stack, grid and divider property/gallery pages.
+        42 remain outside the dedicated matrices. Next add stack, grid and divider
+        property/gallery pages.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full

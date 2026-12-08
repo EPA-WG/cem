@@ -182,14 +182,15 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Review skeleton/recovery-status/toast demo spacing and utility links.** The
-   [feedback-family matrices](feedback-spacing-pointer-evaluation.md) pass both
-   1,008-condition matrices with 13,440 restorations and 1,176 state observations
-   each; all 248 pilot super-compact native dimensions are unchanged. Review
-   1,176 demo-control and 1,512 utility-link candidates with shared demo layouts,
-   keeping 336 sentence-embedded toast references separate. Preserve earlier
-   inline-prose classifications, raw native-input failures and canonical paginator
-   spacing. Then extend to stack/grid/divider. Coverage reaches 80 pages (42 remain).
+1. **Extend checks to stack, grid and divider.** The
+   [feedback demo-spacing review](feedback-demo-gap-review.md) clears 2,688
+   targeted closed and 3,892 changed-state candidates using existing demo layout
+   classes, retaining 336 inline toast references separately. Both 1,008-condition
+   matrices pass with 13,440 restorations and 1,176 state observations each;
+   all 3,472 closed and 5,264 changed-state super-compact native dimensions are
+   unchanged. Three Chromium load-interrupted batches pass on unchanged reruns.
+   Preserve earlier inline-prose classifications, raw native-input failures and
+   canonical paginator spacing. Dedicated coverage remains 80 pages (42 remain).
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular
