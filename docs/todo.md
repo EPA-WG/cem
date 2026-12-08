@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the composition demo-gap review is committed and pushed, clear
+- [ ] After the content-family checks are committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [composition demo-gap handoff](../packages/cem-components/docs/composition-demo-gap-review.md),
+  [content-family handoff](../packages/cem-components/docs/content-spacing-pointer-evaluation.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Retain the raw Firefox native-select failure with separate keyboard evidence.
@@ -287,10 +287,22 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         sheet form-action widths follow the new wrapping row. Keep the 336
         sentence-embedded chip references separately classified. See the
         [demo-gap evidence](../packages/cem-components/docs/composition-demo-gap-review.md).
+      - [x] Add card, badge and alert property/gallery text-spacing and pointer
+        fixtures: retained native card editing through busy state; projected
+        content, tone and explicit urgency controls; passive gallery semantics;
+        state geometry, density floors and separately classified spacing candidates.
+        Both 1,008-condition matrices pass with 12,096 restorations and 1,680
+        state observations per matrix. All 176 pilot super-compact native
+        dimensions are unchanged. See the
+        [content-family evidence](../packages/cem-components/docs/content-spacing-pointer-evaluation.md).
+      - [ ] Review 532 card/badge/alert demo property-control candidates with
+        shared field gaps and tone-option layout; review 1,512 utility-link
+        observations separately. Preserve tooltips, canonical sizing and the
+        earlier raw native-input failures with separate keyboard evidence.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Dedicated spacing/target fixtures now cover 64 of 122 page compositions;
-        58 remain outside the dedicated matrices. Continue with card, badge and
-        alert property/gallery pages.
+        Dedicated spacing/target fixtures now cover 70 of 122 page compositions;
+        52 remain outside the dedicated matrices. After the content-family spacing
+        review, continue with progress and progress-spinner property/gallery pages.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full

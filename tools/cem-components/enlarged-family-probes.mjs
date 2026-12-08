@@ -653,6 +653,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             return { bounds: r.toJSON(), root: root.toJSON(), contained: r.left >= root.left - 1 && r.right <= root.right + 1 && r.top >= root.top - 1 && r.bottom <= root.bottom + 1 };
         });
         assert.ok(state.contained, `card editor containment: ${JSON.stringify(state)}`); checks.push({ cardEditor: state });
+        await observeOpen?.();
         if (!gallery) {
             const original = await field.inputValue(); await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.type('Retained card draft');
             const group = page.getByRole('group', { name: 'busy', exact: true });
@@ -660,6 +661,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             await tabTo(absent); await page.keyboard.press('ArrowDown'); await settle(); await focus(present);
             assert.equal(await host.locator('[part=root]').getAttribute('aria-busy'), 'true');
             assert.equal(await field.inputValue(), 'Retained card draft');
+            await observeOpen?.();
             await page.keyboard.press('ArrowUp'); await settle(); await focus(absent);
             assert.equal(await host.locator('[part=root]').getAttribute('aria-busy'), null);
             assert.equal(await field.inputValue(), 'Retained card draft');
@@ -674,6 +676,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             const tones = ['info', 'success', 'warning', 'danger', 'info'];
             assert.deepEqual(states.map(s => s.tone), name === 'badge' ? tones : tones.flatMap(t => [t, t]));
             if (name === 'alert') assert.deepEqual(states.map(s => s.role), tones.flatMap(() => ['status', 'alert']));
+            await observeOpen?.();
         } else {
             const host = page.locator(`main cem-${name}`), root = host.locator('[part=root]');
             await passiveContent(root);
@@ -682,15 +685,18 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             await tabTo(fallback); await page.keyboard.press('ArrowDown'); await settle(); await focus(projected);
             assert.equal((await root.textContent()).trim(), name === 'badge' ? 'Projected content' : 'Authored message markup');
             await passiveContent(root);
+            await observeOpen?.();
             await page.keyboard.press('ArrowUp'); await settle(); await focus(fallback);
             const tone = page.getByRole('group', { name: 'tone', exact: true }), info = tone.getByRole('radio', { name: 'info', exact: true });
             await tabTo(info); await page.keyboard.press('ArrowDown'); await settle();
             await focus(tone.getByRole('radio', { name: 'success', exact: true })); assert.equal(await root.getAttribute('data-tone'), 'success');
+            await observeOpen?.();
             await page.keyboard.press('ArrowUp'); await settle(); await focus(info); assert.equal(await root.getAttribute('data-tone'), 'info');
             if (name === 'alert') {
                 const role = page.getByRole('group', { name: 'role', exact: true }), status = role.getByRole('radio', { name: 'status', exact: true });
                 await tabTo(status); await page.keyboard.press('ArrowDown'); await settle(); await focus(role.getByRole('radio', { name: 'alert', exact: true }));
                 assert.equal(await root.getAttribute('role'), 'alert');
+                await observeOpen?.();
                 await page.keyboard.press('ArrowUp'); await settle(); await focus(status); assert.equal(await root.getAttribute('role'), 'status');
             }
             await passiveContent(root); checks.push('native content/tone controls and explicit alert urgency; restore authored state');

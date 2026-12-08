@@ -20,6 +20,8 @@ export const tableSpacingFixtures = ['table', 'sort-header', 'paginator'].flatMa
 
 export const compositionSpacingFixtures = ['chip', 'app-bar', 'sheet'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
+export const contentSpacingFixtures = ['card', 'badge', 'alert'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
+
 // Browser-side override shared by the geometric and interaction modes.
 export function installTextSpacing() {
     if (window.reflowProbeRestore) throw new Error('A text override is already installed');

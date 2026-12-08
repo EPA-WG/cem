@@ -182,13 +182,14 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Extend checks to card, badge and alert.** The
-   [composition demo-gap review](composition-demo-gap-review.md) applies existing
-   shared property, form-action and utility-link spacing. Keep the 336
-   sentence-embedded chip-link observations separately classified, not claimed
-   as conformance. Preserve the raw Firefox native-select failure with separate
-   keyboard evidence, canonical paginator spacing and earlier native-editing
-   limitations. Dedicated coverage remains 64 pages (58 remain).
+1. **Review card/badge/alert demo spacing and utility links.** The
+   [content-family matrices](content-spacing-pointer-evaluation.md) pass both
+   1,008-condition matrices with 12,096 restorations, 1,680 state observations
+   each and 176 unchanged pilot super-compact native dimensions. Review 532
+   property-field/tone-radio and 1,512 utility-link candidate observations with
+   shared demo layouts first. Preserve earlier inline-prose classifications,
+   raw native-input failures and canonical paginator spacing. Then extend to
+   progress/progress-spinner. Coverage reaches 70 pages (52 remain).
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular
