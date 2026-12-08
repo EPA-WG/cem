@@ -121,3 +121,7 @@ and physical-device/AT acceptance remain open.
 
 After commit/push and completion of the matrices, context may be cleared.
 Resume from this report, `docs/todo.md`, `CLAUDE.md` and the working tree.
+
+The subsequent [demo-spacing review](composition-demo-gap-review.md) applies
+shared property/form-action gaps and utility-link wrapping, retaining the
+sentence-embedded references separately. Use that report for the current handoff.

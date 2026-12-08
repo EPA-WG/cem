@@ -1,3 +1,4 @@
+import { verifySheetDemoForm } from './sheet-demo-form-probe.mjs';
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
@@ -9,6 +10,7 @@ export async function verifyCompositionPointerInteractions(page, fixture, hasTou
     const observe = async state => {
         const measured = await page.evaluate(measureTargetSpacing, { fixture, allContent: true });
         assert.ok(measured.pageWidth <= measured.viewport + 1, `changed document overflow: ${measured.pageWidth}/${measured.viewport}`);
+        assert.equal(measured.targets.filter(target => (target.element !== 'a' || target.demoLinkGroup) && target.spacingConflicts.length).length, 0, 'demo controls and utility links need clear spacing');
         openStates.push({ ...measured, state });
     };
     if (name === 'chip') {
@@ -70,7 +72,8 @@ export async function verifyCompositionPointerInteractions(page, fixture, hasTou
             await observe('sheet reopened with retained edit');
             await activate(field); await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await settle();
             await expect(field).toHaveValue(original); await activate(closed); await expect(field).toBeHidden();
-            checks.push('native visibility choices, pointer editing and retained content restoration');
+            await verifySheetDemoForm(page, demo('Native form ownership'), { focus: activate, activate, settle });
+            checks.push('native visibility choices, pointer editing and retained content restoration; native form reset and submit ownership');
         } else {
             await observe('sheet edited');
             await activate(host.getByRole('button', { name: 'Reset', exact: true }));

@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the composition-family checks are committed and pushed, clear
+- [ ] After the composition demo-gap review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [composition-family handoff](../packages/cem-components/docs/composition-spacing-pointer-evaluation.md),
+  [composition demo-gap handoff](../packages/cem-components/docs/composition-demo-gap-review.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Retain the raw Firefox native-select failure with separate keyboard evidence.
@@ -275,14 +275,22 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Both 1,008-condition matrices pass with 17,136 restorations; 268 pilot
         super-compact native dimensions are unchanged. See the
         [composition-family evidence](../packages/cem-components/docs/composition-spacing-pointer-evaluation.md).
-      - [ ] Review 504 composition-family property-field candidates with shared
+      - [x] Add composition demo-spacing regression assertions and verify native
+        reset/submit ownership through the sheet gallery action wrapper.
+      - [x] Review 504 composition-family property-field candidates with shared
         demo gaps first; review 56 closed sheet-gallery form-action observations
         separately and classify 1,596 closed link observations. Preserve canonical
         sizing, tooltips and earlier native-input failures.
+        Shared demo gaps clear 1,820 targeted observations across both passing
+        1,008-condition matrices, with 17,136 restorations. All 3,752 closed and
+        4,816 changed-state super-compact control heights are unchanged; only
+        sheet form-action widths follow the new wrapping row. Keep the 336
+        sentence-embedded chip references separately classified. See the
+        [demo-gap evidence](../packages/cem-components/docs/composition-demo-gap-review.md).
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now cover 64 of 122 page compositions;
-        58 remain outside the dedicated matrices. After the composition-family
-        spacing review, continue with card, badge and alert property/gallery pages.
+        58 remain outside the dedicated matrices. Continue with card, badge and
+        alert property/gallery pages.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full

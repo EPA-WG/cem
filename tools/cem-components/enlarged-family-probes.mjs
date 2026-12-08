@@ -1,3 +1,4 @@
+import { verifySheetDemoForm } from './sheet-demo-form-probe.mjs';
 import assert from 'node:assert/strict';
 import { measureIconFonts } from './icon-font-probes.mjs';
 
@@ -769,7 +770,8 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await page.keyboard.press('Tab'); await settle();
             await open.focus(); await page.keyboard.press('ArrowUp'); await settle(); await focus(closed);
             assert.equal(await field.isVisible(), false);
-            checks.push('sheet native visibility controls retain focus and edited content; restore closed state');
+            await verifySheetDemoForm(page, demo('Native form ownership'), { focus: tabTo, activate: async control => { await tabTo(control); await page.keyboard.press('Enter'); await settle(); }, settle });
+            checks.push('sheet native visibility controls retain focus and edited content; restore closed state; native form reset and submit ownership');
         } else {
             await observeOpen?.();
             const original = await field.inputValue(); await edit(field);
