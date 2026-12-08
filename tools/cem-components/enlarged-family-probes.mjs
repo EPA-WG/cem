@@ -548,12 +548,12 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             checks.push({ feedback: states }); return states;
         };
         const initial = await inspect();
-        if (gallery) assert.deepEqual(initial.map(s => s.text), ['Fallback message', 'Projected message']);
+        if (gallery) { assert.deepEqual(initial.map(s => s.text), ['Fallback message', 'Projected message']); await observeOpen?.(); }
         else {
             const content = page.getByRole('group', { name: 'content', exact: true });
             const fallback = content.getByRole('radio', { name: 'fallback', exact: true }), projected = content.getByRole('radio', { name: 'projected', exact: true });
             await tabTo(fallback); await page.keyboard.press('ArrowDown'); await settle(); await focus(projected);
-            assert.equal((await inspect())[0].text, 'Authored message markup');
+            assert.equal((await inspect())[0].text, 'Authored message markup'); await observeOpen?.();
             await page.keyboard.press('ArrowUp'); await settle(); await focus(fallback);
             assert.equal((await inspect())[0].text, initial[0].text);
             checks.push('native content controls preserve focus, feedback semantics and authored state');
@@ -567,13 +567,13 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         if (gallery) assert.equal(await summary.getAttribute('aria-label'), 'Session recovery diagnostics');
         await tabTo(summary); await page.keyboard.press('Enter'); await settle(); await focus(summary);
         assert.equal(await details.evaluate(node => node.open), true);
-        await passiveContent(host.locator('[part=description]'));
+        await passiveContent(host.locator('[part=description]')); await observeOpen?.();
         if (!gallery) {
             const states = page.getByRole('group', { name: 'state', exact: true });
             const initial = states.getByRole('radio', { name: 'unconfigured', exact: true });
             await tabTo(initial); await page.keyboard.press('ArrowDown'); await settle();
             await focus(states.getByRole('radio', { name: 'observing', exact: true }));
-            assert.ok((await status.textContent()).includes('Status observed'));
+            assert.ok((await status.textContent()).includes('Status observed')); await observeOpen?.();
             assert.equal(await details.evaluate(node => node.open), true);
             await page.keyboard.press('ArrowUp'); await settle(); await focus(initial);
             assert.ok((await status.textContent()).includes('Not configured'));

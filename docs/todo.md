@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the progress demo-spacing review is committed and pushed, clear
+- [ ] After the feedback-family checks are committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [progress demo-spacing handoff](../packages/cem-components/docs/progress-demo-gap-review.md),
+  [feedback-family handoff](../packages/cem-components/docs/feedback-spacing-pointer-evaluation.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Retain the raw Firefox native-select failure with separate keyboard evidence.
@@ -325,10 +325,22 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         exact restorations; all 1,176 closed and 3,528 changed-state super-compact
         native widths/heights are unchanged. See the
         [progress demo-gap review](../packages/cem-components/docs/progress-demo-gap-review.md).
+      - [x] Add skeleton/recovery-status/toast property/gallery text-spacing and
+        pointer fixtures: content selection, passive feedback semantics, native
+        recovery disclosure and retained open state; inventory changed states.
+        Both 1,008-condition matrices pass with 13,440 exact restorations and
+        1,176 state observations each; all 248 pilot super-compact native dimensions
+        are unchanged. See the
+        [feedback-family evidence](../packages/cem-components/docs/feedback-spacing-pointer-evaluation.md).
+      - [ ] Review 1,176 feedback-family demo-control and 1,512 utility-link
+        observations with shared field gaps and recovery state/reason layouts;
+        retain 336 sentence-embedded toast references separately. Preserve
+        canonical sizing, tooltips and raw native-input failures with separate
+        keyboard evidence.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Dedicated spacing/target fixtures now cover 74 of 122 page compositions;
-        48 remain outside the dedicated matrices. Next add skeleton, recovery-status
-        and toast property/gallery pages.
+        Dedicated spacing/target fixtures now cover 80 of 122 page compositions;
+        42 remain outside the dedicated matrices. After the feedback demo-spacing
+        review, add stack, grid and divider property/gallery pages.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full

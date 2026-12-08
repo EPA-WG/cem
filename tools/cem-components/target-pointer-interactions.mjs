@@ -1,3 +1,4 @@
+import { verifyFeedbackPointerInteractions } from './feedback-pointer-interactions.mjs';
 import { verifyProgressPointerInteractions } from './progress-pointer-interactions.mjs';
 import { verifyContentPointerInteractions } from './content-pointer-interactions.mjs';
 import { verifyCompositionPointerInteractions } from './composition-pointer-interactions.mjs';
@@ -35,6 +36,8 @@ export async function verifyPointerInteractions(page, fixture, hasTouch) {
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
     const gallery = fixture.endsWith('-gallery');
     const name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
+    if (['skeleton', 'recovery-status', 'toast'].includes(name))
+        return verifyFeedbackPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (['progress', 'progress-spinner'].includes(name))
         return verifyProgressPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (['card', 'badge', 'alert'].includes(name))

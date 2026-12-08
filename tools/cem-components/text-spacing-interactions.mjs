@@ -24,6 +24,8 @@ export const contentSpacingFixtures = ['card', 'badge', 'alert'].flatMap(name =>
 
 export const progressSpacingFixtures = ['progress', 'progress-spinner'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
+export const feedbackSpacingFixtures = ['skeleton', 'recovery-status', 'toast'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
+
 // Browser-side override shared by the geometric and interaction modes.
 export function installTextSpacing() {
     if (window.reflowProbeRestore) throw new Error('A text override is already installed');
