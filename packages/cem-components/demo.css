@@ -112,7 +112,8 @@ cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
 }
 
 .demo-form-actions,
-.demo-control-group {
+.demo-control-group,
+.demo-link-group {
     display: flex;
     flex-wrap: wrap;
     gap: var(--cem-gap-group);

@@ -134,6 +134,11 @@ try {
                                 const conflicts = observation.targets.filter(target => target.element !== 'a' && target.spacingConflicts.length);
                                 assert.equal(conflicts.length, 0, `demo controls need separate hit areas: ${JSON.stringify(conflicts)}`);
                             }
+                            if (disclosures) {
+                                const links = observation.targets.filter(target => target.demoLinkGroup);
+                                assert.ok(links.length >= 2, 'disclosure utility links remain measured');
+                                assert.equal(links.filter(target => target.spacingConflicts.length).length, 0, 'demo link groups need clear spacing');
+                            }
                             assert.ok(observation.targets.length, `${fixture} must render targets`);
                             // Explicit nested density examples retain their own canonical boundary.
                             const floorMismatches = observation.targets.filter(target => {

@@ -105,3 +105,9 @@ sentence-embedded references separate. Then extend the matrices to table,
 sort-header and paginator. Preserve earlier canonical-row classifications and
 physical-device/AT work. Context can be cleared after commit/push; resume from
 this report, `docs/todo.md`, `CLAUDE.md` and the current working tree.
+
+The subsequent [link-gap repair](disclosure-link-gap-review.md) clears all 1,680
+utility/related-list observations across both fresh 1,008-condition matrices,
+preserving super-compact native-control dimensions. The 336 sentence-embedded
+references remain separately classified. Use that report and the active TODO
+as the current handoff; table/sort-header/paginator is the next family.

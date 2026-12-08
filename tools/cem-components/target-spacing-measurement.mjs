@@ -17,6 +17,7 @@ export function measureTargetSpacing({ fixture, allContent = false, popupId = nu
         const style = getComputedStyle(node);
         return [{ tag: host?.localName ?? node.localName, element: node.localName, part: node.getAttribute('part'),
             name: (node.getAttribute('aria-label') || node.textContent || node.getAttribute('name') || '').trim().replace(/\s+/g, ' ').slice(0, 100),
+            demoLinkGroup: node.localName === 'a' && !!node.closest('.demo-link-group'),
             propertyGroup: node.closest('fieldset')?.querySelector('legend')?.textContent?.trim(),
             labels: [...node.labels ?? []].map(label => label.textContent.trim()),
             legend: node.closest('cem-demo-element')?.getAttribute('legend'), size: host?.getAttribute('size'),

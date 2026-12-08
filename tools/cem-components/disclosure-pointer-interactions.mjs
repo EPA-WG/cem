@@ -10,6 +10,7 @@ export async function verifyDisclosurePointerInteractions(page, fixture, hasTouc
     const observe = async state => {
         const measured = await page.evaluate(measureTargetSpacing, { fixture, allContent: true });
         assert.ok(measured.pageWidth <= measured.viewport + 1, `open document overflow: ${measured.pageWidth}/${measured.viewport}`);
+        assert.equal(measured.targets.filter(target => target.demoLinkGroup && target.spacingConflicts.length).length, 0, 'expanded demo link groups need clear spacing');
         openStates.push({ ...measured, state });
     };
     if (name === 'dropdown') {
