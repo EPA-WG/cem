@@ -706,6 +706,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         } else await tabTo(button);
         await page.keyboard.press('Enter'); await settle(); await focus(button);
         assert.equal(await button.getAttribute('aria-pressed'), initial === 'true' ? 'false' : 'true');
+        await observeOpen?.();
         await page.keyboard.press('Space'); await settle(); await focus(button);
         assert.equal(await button.getAttribute('aria-pressed'), initial);
         checks.push('chip Enter/Space toggle, aria-pressed and restoration');
@@ -728,6 +729,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             });
             checks.push({ appBarLayout: layout });
             assert.ok(layout.titleContained && !layout.overlap && layout.scroll <= layout.width + 1, `projected app-bar layout: ${JSON.stringify(layout)}`);
+            await observeOpen?.();
             await tabTo(action); await page.keyboard.press('Enter'); await settle(); await focus(action);
             await page.keyboard.press('Space'); await settle(); await focus(action);
             await choices.getByRole('radio', { name: 'projected', exact: true }).focus();
@@ -745,6 +747,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             });
             assert.equal(state.heading, 'h1'); assert.ok(state.text.includes('content/article.md'));
             assert.ok(state.passive && state.contained && state.scroll <= state.width + 1);
+            await observeOpen?.();
             checks.push({ appBarHeading: state });
         }
     } else if (name === 'sheet') {
@@ -755,19 +758,23 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             assert.equal(await field.isVisible(), false);
             await tabTo(closed); await page.keyboard.press('ArrowDown'); await settle(); await focus(open);
             assert.equal(await field.isVisible(), true);
+            await observeOpen?.();
             const original = await field.inputValue();
             await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.type('Retained enlarged draft');
             await open.focus(); await page.keyboard.press('ArrowUp'); await settle(); await focus(closed);
             assert.equal(await field.isVisible(), false);
             await page.keyboard.press('ArrowDown'); await settle(); await focus(open);
             assert.equal(await field.inputValue(), 'Retained enlarged draft');
+            await observeOpen?.();
             await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await page.keyboard.press('Tab'); await settle();
             await open.focus(); await page.keyboard.press('ArrowUp'); await settle(); await focus(closed);
             assert.equal(await field.isVisible(), false);
             checks.push('sheet native visibility controls retain focus and edited content; restore closed state');
         } else {
+            await observeOpen?.();
             const original = await field.inputValue(); await edit(field);
             await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.type('Reset draft');
+            await observeOpen?.();
             const reset = host.getByRole('button', { name: 'Reset', exact: true });
             await tabTo(reset); await page.keyboard.press('Enter'); await settle(); await focus(reset);
             assert.equal(await field.inputValue(), original);

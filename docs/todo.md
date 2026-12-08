@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the table demo layout repair is committed and pushed, clear
+- [ ] After the composition-family checks are committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [table layout handoff](../packages/cem-components/docs/table-demo-layout-repair.md),
+  [composition-family handoff](../packages/cem-components/docs/composition-spacing-pointer-evaluation.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Retain the raw Firefox native-select failure with separate keyboard evidence.
@@ -266,10 +266,23 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [ ] Retain super-compact paginator action spacing as an unresolved
         canonical finding: 13.33px actions and 4px gaps. Changing canonical spacing
         requires a separate owner decision; no conformance exception is established.
+      - [x] Add chip, app-bar and sheet property/gallery text-spacing and pointer
+        fixtures: toggling, projected action activation, passive heading semantics,
+        retained sheet editing/visibility and reset; measure changed states and
+        classify spacing candidates without changing canonical sizing.
+      - [x] Apply existing demo-table wrapping to the chip gallery attribute
+        inventory and rerun its matrices plus the interrupted Chromium spacing batch.
+        Both 1,008-condition matrices pass with 17,136 restorations; 268 pilot
+        super-compact native dimensions are unchanged. See the
+        [composition-family evidence](../packages/cem-components/docs/composition-spacing-pointer-evaluation.md).
+      - [ ] Review 504 composition-family property-field candidates with shared
+        demo gaps first; review 56 closed sheet-gallery form-action observations
+        separately and classify 1,596 closed link observations. Preserve canonical
+        sizing, tooltips and earlier native-input failures.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Dedicated spacing/target fixtures now cover 58 of 122 page compositions;
-        64 remain outside the dedicated matrices. Continue with chip,
-        app-bar and sheet property/gallery pages.
+        Dedicated spacing/target fixtures now cover 64 of 122 page compositions;
+        58 remain outside the dedicated matrices. After the composition-family
+        spacing review, continue with card, badge and alert property/gallery pages.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full

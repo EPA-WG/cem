@@ -182,12 +182,15 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Extend checks to chip, app-bar and sheet.** The
-   [table demo layout repair](table-demo-layout-repair.md) applies authored
-   two-column sort rows and shared link groups after the ownership review.
-   Preserve the unresolved canonical paginator action-spacing finding and the
-   raw Firefox native-select failure with separate keyboard evidence. Neither
-   is an approved conformance exception. Coverage remains 58 pages (64 remain).
+1. **Review composition-family demo spacing and links.** The
+   [chip/app-bar/sheet matrix](composition-spacing-pointer-evaluation.md) passes
+   both 1,008-condition matrices after shared demo-table wrapping, with 17,136
+   restorations and 268 unchanged pilot super-compact control dimensions.
+   Review 504 property-field, 56 closed sheet-gallery form-action and 1,596
+   link candidates separately. Preserve the raw Firefox native-select failure
+   with separate keyboard evidence, the canonical paginator finding and earlier
+   native-editing limitations. Then extend to card/badge/alert. Coverage reaches
+   64 pages (58 remain).
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular
