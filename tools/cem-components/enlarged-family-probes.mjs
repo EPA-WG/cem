@@ -787,6 +787,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         else assert.equal(state.cells, 4);
         assert.ok(state.overflow.every(root => root.scroll <= root.width + 1), 'table content needs keyboard-accessible local scrolling');
         checks.push({ table: state });
+        if (observeOpen) await observeOpen();
     } else if (name === 'sort-header') {
         const host = gallery ? demo('Direction and hidden').locator('cem-sort-header:not([hidden])').first() : page.locator('main cem-sort-header');
         const button = host.getByRole('button');
@@ -799,6 +800,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             const direction = directions[(directions.indexOf(initial) + step) % 3];
             assert.equal(await host.locator('[role=columnheader]').getAttribute('aria-sort'), direction === 'none' ? null : direction);
             await focus(button);
+            if (step === 1 && observeOpen) await observeOpen();
         }
         checks.push('keyboard sort cycle and state restoration');
     } else if (name === 'paginator') {
@@ -807,12 +809,14 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         const initial = Number(await host.getAttribute('page-index') || 0);
         await tabTo(next); await page.keyboard.press('Enter'); await settle(); await focus(next);
         assert.equal(Number(await host.getAttribute('page-index')), initial + 1);
+        if (observeOpen) await observeOpen();
         await tabTo(previous); await page.keyboard.press('Space'); await settle(); await focus(previous);
         assert.equal(Number(await host.getAttribute('page-index')), initial);
         const select = host.locator('select'); const original = await select.inputValue();
         await tabTo(select); await page.keyboard.press('Home'); await settle(); await focus(select);
         await page.keyboard.press('Tab'); await settle();
         assert.equal(await select.inputValue(), '10');
+        if (observeOpen) await observeOpen();
         await select.focus(); await page.keyboard.press('Home'); await settle();
         await page.keyboard.press('ArrowDown'); await settle(); await focus(select);
         await page.keyboard.press('Tab'); await settle();

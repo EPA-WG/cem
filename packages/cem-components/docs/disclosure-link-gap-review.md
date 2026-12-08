@@ -82,3 +82,8 @@ native-editing failures and physical-device/AT acceptance work. Automated
 rectangular geometry and emulated pointer input are not conformance acceptance.
 After commit/push, context can be cleared; resume from this report,
 `docs/todo.md`, `CLAUDE.md` and the current working tree.
+
+The subsequent [table-family matrix](table-spacing-pointer-evaluation.md) adds
+all six next-family fixtures. Its text-spacing matrix passes; pointer coverage
+retains a Firefox native-select emulation failure and a pending coverage decision.
+Use that report and the active TODO as the current handoff.
