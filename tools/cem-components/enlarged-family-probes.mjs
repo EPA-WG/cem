@@ -995,6 +995,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         assert.equal(await host.getByRole('link', { name: 'Overview', exact: true }).count(), 0);
         await page.keyboard.press('Enter'); await settle();
         assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
+        if (observeOpen) await observeOpen();
         await page.keyboard.press('Tab'); await focus(host.getByRole('link', { name: 'Overview', exact: true }));
         await page.keyboard.press('Enter'); await settle(); assert.equal(new URL(page.url()).hash, '#overview');
         await page.keyboard.press('Tab');
@@ -1035,6 +1036,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         assert.equal(await selected(), 0);
         await page.keyboard.press('Enter'); await settle(); assert.equal(await selected(), 1);
         assert.equal(await field.count(), 0);
+        if (observeOpen) await observeOpen();
         await page.keyboard.press('End'); await focus(last); assert.equal(await selected(), 1);
         if (tabs) assert.equal(await headers.nth(2).isDisabled(), true);
         await page.keyboard.press('Home'); await focus(first); assert.equal(await selected(), 1);
@@ -1103,6 +1105,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         await page.keyboard.press('ArrowLeft'); await settle(); assert.equal(await branch.getAttribute('aria-expanded'), 'false');
         assert.equal(await child.count(), 0);
         await page.keyboard.press('Space'); await settle(); assert.equal(await branch.getAttribute('aria-expanded'), 'true');
+        if (observeOpen) await observeOpen();
         await page.keyboard.press('ArrowDown'); await focus(child);
         await host.evaluate(node => { window.cemTreeActivations = []; window.cemTreeObserver = event => window.cemTreeActivations.push(event.detail); node.addEventListener('cem-tree-activate', window.cemTreeObserver); });
         try { await page.keyboard.press('Enter'); await settle(); await focus(child); }

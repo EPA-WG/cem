@@ -56,7 +56,7 @@ passes 1,008 pointer and 1,008 text-spacing conditions on six more pages, includ
 42,336 exact control restorations and 672 open states per matrix. Approved
 full-width demo wrappers restore paired slider thumb access without changing
 canonical sizing; 504 native thumb hit observations retain canonical diameters.
-Current dedicated coverage reaches **38 pages; 84 remain**. The batch retains
+That batch brought dedicated coverage to **38 pages; 84 remained**. The batch retains
 3,990 closed non-link candidates, 2,352 link candidates and 560 canonical open
 time-row candidates for separate ownership/exception review. Native thumb
 adjacency and physical touch dragging are not proven by the rectangle inventory.
@@ -66,6 +66,15 @@ The subsequent [picker demo-gap repair](picker-demo-gap-review.md) passes both
 and preserves 9,520 super-compact control heights and 5,712 open-target heights.
 All 37,128 control restorations and 672 open states per matrix pass. Link and
 canonical time-row candidates remain separate; dedicated coverage stays at 38/122.
+
+The [navigation-family batch](navigation-spacing-pointer-evaluation.md) subsequently
+passes 1,344 pointer and 1,344 text-spacing conditions, including 70,896 exact
+control restorations and 1,344 changed states per matrix. Demo table wrapping and
+approved retained-label wrapping resolve narrow text failures; measurement now
+honors nested density boundaries and scroll-reachable text. All 900 compared pilot
+super-compact native-control heights are unchanged. Dedicated coverage now reaches
+**46 pages; 76 remain**. The 868 demo-control, 3,584 component-row and 2,520 link
+candidates require separate ownership/exception review.
 
 ## Inventory and evidence boundaries
 
@@ -167,10 +176,11 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Continue navigation-family coverage.** Picker demo gaps are repaired;
-   retain canonical time rows and separate link/thumb-area classifications.
-   Extend spacing and pointer checks to nav, tabs, stepper and tree
-   property/gallery pages. Cover keyboard and native
+1. **Review navigation-family demo gaps, then continue surface coverage.**
+   Review the 868 demo-control candidates; retain canonical tabs/tree rows,
+   super-compact sizing and separate link classifications. Then extend spacing
+   and pointer checks to accordion, expansion and dropdown property/gallery
+   pages. Cover keyboard and native
    click/tap routes, open surfaces, all themes/system schemes and densities,
    both widths and pointer profiles, and exact restoration. Add the explicit
    fixture TODO before implementation. Continue through remaining galleries,

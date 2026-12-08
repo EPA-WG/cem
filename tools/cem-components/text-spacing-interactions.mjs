@@ -12,6 +12,8 @@ export const collectionSpacingFixtures = ['fieldset', 'list', 'suggestions'].fla
 
 export const pickerSpacingFixtures = ['datepicker', 'timepicker', 'slider'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
+export const navigationSpacingFixtures = ['nav', 'tabs', 'stepper', 'tree'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
+
 // Browser-side override shared by the geometric and interaction modes.
 export function installTextSpacing() {
     if (window.reflowProbeRestore) throw new Error('A text override is already installed');

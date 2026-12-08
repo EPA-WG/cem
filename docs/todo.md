@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the picker demo-gap review is complete, committed and pushed, clear
+- [ ] After the navigation-family matrices are complete, committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [picker gap-review handoff](../packages/cem-components/docs/picker-demo-gap-review.md),
+  [navigation-family handoff](../packages/cem-components/docs/navigation-spacing-pointer-evaluation.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
@@ -167,12 +167,22 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         time-option rows (560 open candidates) and native-thumb adjacency
         separately. Preserve supplemental tooltips and super-compact sizing;
         physical touch dragging and coincident paired values need separate acceptance.
-      - [ ] Add text-spacing and pointer/open-state checks for nav, tabs, stepper
-        and tree property/gallery pages across themes, densities, both widths
-        and pointer profiles; preserve supplemental tooltips and super-compact sizing.
+      - Nav/tabs/stepper/tree now pass 1,344 pointer and 1,344 text-spacing
+        conditions, with 70,896 exact control restorations and 1,344 expanded
+        states per matrix. Demo table wrapping and approved retained-label wrapping
+        are verified; nested density and scroll-reachable measurement calibration
+        preserve canonical floors. See the
+        [acceptance evidence](../packages/cem-components/docs/navigation-spacing-pointer-evaluation.md).
+      - [ ] Review the 868 navigation-family demo property-control spacing
+        candidates using shared demo classes. Preserve supplemental tooltips and
+        super-compact sizing; keep the 3,584 tabs/tree row and 2,520 link candidates
+        separate for ownership/exception review before any canonical change.
+      - [ ] Add text-spacing and pointer/open-state checks for accordion,
+        expansion and dropdown property/gallery pages across themes, densities,
+        widths and pointer profiles; preserve canonical sizing and tooltips.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Explicit spacing and target measurements cover 38 of 122 page compositions;
-        84 remain outside the dedicated matrices. Pointer/open-state acceptance
+        Explicit spacing and target measurements cover 46 of 122 page compositions;
+        76 remain outside the dedicated matrices. Pointer/open-state acceptance
         remains separate; the field/choice native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
         coverage ledger before closing MW-10. Keep hybrid/unknown-device and

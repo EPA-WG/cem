@@ -52,3 +52,15 @@ and ownership decisions remain in the active checklist.
   Supplemental tooltips and canonical rows remain intact; links and physical
   thumb-area acceptance remain separate. See the
   [gap-review evidence](../../packages/cem-components/docs/picker-demo-gap-review.md).
+
+- [x] Add nav/tabs/stepper/tree property/gallery text-spacing and pointer fixtures,
+  including expanded-state measurements, disclosure/link activation, retained
+  panel editing/selection and tree expansion/activation. Repair gallery inventory
+  wrapping and apply owner-approved demo-label wrapping. Calibrate nested density
+  boundaries and scroll-reachable text while preserving overwide-scrollport and
+  permanent-clipping detection. Both 1,344-condition matrices pass; all 70,896
+  control restorations and 1,344 changed states per matrix pass. All 900 compared
+  pilot super-compact native-control heights are unchanged. Dedicated coverage is
+  46/122 pages; 868 demo-control, 3,584 component-row and 2,520 link candidates
+  remain for separate review. See the
+  [acceptance evidence](../../packages/cem-components/docs/navigation-spacing-pointer-evaluation.md).

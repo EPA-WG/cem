@@ -5,7 +5,7 @@ import { resolve, extname } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { expect } from 'playwright/test';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
-import { pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures } from './text-spacing-interactions.mjs';
+import { navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures } from './text-spacing-interactions.mjs';
 import { verifyPointerInteractions } from './target-pointer-interactions.mjs';
 import { diagnoseNativeTouchEditing } from './native-touch-editing-diagnostic.mjs';
 import { verifyTargetFloors } from './target-floor-checks.mjs';
@@ -16,9 +16,10 @@ const output = resolve(process.argv[2] ?? 'dist/reports/target-spacing');
 const samplePages = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
 const surfaces = process.argv.includes('--surfaces');
 const pickers = process.argv.includes('--pickers');
+const navigation = process.argv.includes('--navigation');
 const collections = process.argv.includes('--collections');
-assert.ok([pickers, surfaces, collections, process.argv.includes('--fields')].filter(Boolean).length <= 1, 'Choose one family');
-const family = process.argv.includes('--fields') || surfaces || collections || pickers;
+assert.ok([navigation, pickers, surfaces, collections, process.argv.includes('--fields')].filter(Boolean).length <= 1, 'Choose one family');
+const family = process.argv.includes('--fields') || surfaces || collections || pickers || navigation;
 const geometryOnly = process.argv.includes('--geometry-only');
 const collectFailures = process.argv.includes('--collect-failures');
 assert.ok(!collectFailures || family && !geometryOnly, 'collect-failures requires family interaction mode');
@@ -27,7 +28,7 @@ assert.ok(!process.argv.includes('--diagnose-native-editing') || geometryOnly, '
 const option = name => process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1];
 const demoGap = option('demo-gap');
 assert.ok(!demoGap || surfaces && Number(demoGap) > 0 && Number(demoGap) <= 100, 'demo-gap is a bounded surface-demo override');
-const availablePages = pickers ? pickerSpacingFixtures : collections ? collectionSpacingFixtures : surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
+const availablePages = navigation ? navigationSpacingFixtures : pickers ? pickerSpacingFixtures : collections ? collectionSpacingFixtures : surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
 const positionalPages = process.argv[3]?.startsWith('--') ? undefined : process.argv[3];
 const pages = option('pages')?.split(',') ?? (family ? availablePages : positionalPages?.split(',') ?? availablePages);
 const widths = option('widths')?.split(',').map(Number) ?? (family ? [1280, 320] : [1280]);
@@ -133,7 +134,14 @@ try {
                                 assert.equal(conflicts.length, 0, `demo controls need separate hit areas: ${JSON.stringify(conflicts)}`);
                             }
                             assert.ok(observation.targets.length, `${fixture} must render targets`);
-                            assert.ok(observation.targets.every(target => target.zone === (density === 'super-compact' ? '0px' : density === 'compact' && !hasTouch ? '1.5rem' : '3rem')), 'isolated profile resolves the canonical coupling floor');
+                            // Explicit nested density examples retain their own canonical boundary.
+                            const floorMismatches = observation.targets.filter(target => {
+                                const boundary = target.densityBoundary ?? density;
+                                assert.ok(['normal', 'compact', 'super-compact'].includes(boundary), `unknown density boundary: ${boundary}`);
+                                const expected = boundary === 'super-compact' ? '0px' : boundary === 'compact' && !hasTouch ? '1.5rem' : '3rem';
+                                return target.zone !== expected;
+                            });
+                            assert.deepEqual(floorMismatches, [], `canonical coupling floor (${fixture}, ${theme}, ${density}): ${JSON.stringify(floorMismatches)}`);
                             assert.equal(observation.media[hasTouch ? 'pointer: coarse' : 'pointer: fine'], true, 'requested pointer media must be active');
                             if (process.argv.includes('--diagnose-native-editing') && engineName === 'chromium' && hasTouch && fixture === 'cem-textarea' && width === 320 && density === 'compact') {
                                 await writeFile(resolve(output, 'native-editing-diagnostic.json'), JSON.stringify(await diagnoseNativeTouchEditing(page), null, 2) + '\n');

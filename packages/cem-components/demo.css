@@ -137,3 +137,8 @@ cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
 .demo-sections {
     gap: var(--cem-gap-section);
 }
+
+/* Authored demo text can wrap within narrow retained panels. */
+.demo-wrap-text {
+    overflow-wrap: anywhere;
+}

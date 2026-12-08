@@ -1,4 +1,4 @@
-import { pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
+import { navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -12,7 +12,7 @@ import { measureTextReflow } from './text-reflow-measurement.mjs';
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/text-reflow');
 const spacingInteractions = process.argv.includes('--spacing-interactions');
-const available = spacingInteractions ? [...spacingFixtures, ...surfaceSpacingFixtures, ...collectionSpacingFixtures, ...pickerSpacingFixtures] : ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
+const available = spacingInteractions ? [...spacingFixtures, ...surfaceSpacingFixtures, ...collectionSpacingFixtures, ...pickerSpacingFixtures, ...navigationSpacingFixtures] : ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
 const browserFilter = process.argv.find(value => value.startsWith('--browser='))?.split('=')[1];
 const pointerFilter = process.argv.find(value => value.startsWith('--pointer='))?.split('=')[1];
 assert.ok(!browserFilter || ['chromium', 'firefox'].includes(browserFilter));
@@ -73,6 +73,15 @@ try {
                 const scrollClip = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });
                 assert.ok(!scrollClip.clippedText.some(row => row.text === 'Scroll reachable text'), 'scroll-reachable content is not ancestor-clipped');
                 assert.ok(scrollClip.clippedText.some(row => row.text === 'Permanently clipped text'), 'permanent clipping remains detectable');
+
+                await page.setContent('<!doctype html><style>body{margin:0}</style><div style="width:100px;overflow:auto"><span style="display:block;width:600px;text-align:right">Reachable horizontal text</span></div><div style="width:400px;overflow:auto;text-align:right">Overwide scrollport</div><div style="width:100px;overflow:hidden;white-space:nowrap"><span style="margin-left:400px">Clipped horizontal text</span></div>');
+                const horizontalScroll = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });
+                assert.ok(horizontalScroll.scrollReachableText.some(row => row.text === 'Reachable horizontal text'));
+                assert.ok(!horizontalScroll.textEdges.some(row => row.text === 'Reachable horizontal text'));
+                assert.ok(horizontalScroll.textEdges.some(row => row.text === 'Overwide scrollport'));
+                assert.ok(horizontalScroll.pageWidth > horizontalScroll.viewport, 'overwide scrollport still expands the page');
+                assert.ok(horizontalScroll.clippedText.some(row => row.text === 'Clipped horizontal text'));
+                assert.ok(horizontalScroll.textEdges.some(row => row.text === 'Clipped horizontal text'));
 
                 await page.setContent('<!doctype html><style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style><div class="sr" role="status"><span>Hidden announcement</span></div><div role="status" style="width:1px;height:1px;overflow:hidden;white-space:nowrap">Clipped visible status</div><div style="position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap">Small clipped text</div>');
                 const hiddenText = await page.evaluate(measureTextReflow, { mode: 'baseline', fixture: 'cem-bundle' });

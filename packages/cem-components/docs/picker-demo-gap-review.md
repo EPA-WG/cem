@@ -102,3 +102,7 @@ super-compact time rows, link classification, physical thumb dragging and the
 prior field/choice native-editing failure open. Clear context after this gap-review
 batch is committed and pushed; resume from this report, the active TODO and
 `CLAUDE.md`.
+
+The subsequent [navigation-family batch](navigation-spacing-pointer-evaluation.md)
+completes both 1,344-condition matrices and raises dedicated coverage to 46/122.
+Use that report and the active TODO as the current handoff.

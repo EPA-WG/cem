@@ -28,7 +28,7 @@ export function measureTextReflow({ mode, fixture }) {
         }
         return null;
     };
-    const clipped = [], textEdges = [], visuallyHiddenText = [];
+    const clipped = [], textEdges = [], visuallyHiddenText = [], scrollReachableText = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
         const text = walker.currentNode, owner = text.parentElement;
@@ -40,9 +40,7 @@ export function measureTextReflow({ mode, fixture }) {
         }
         const range = document.createRange(); range.selectNodeContents(text);
         const boxes = [...range.getClientRects()].filter(r => r.width && r.height);
-        if (boxes.some(r => r.right > viewport + 1 || r.left < -1)) {
-            textEdges.push({ ...describe(owner), text: text.textContent.trim().slice(0, 100), rect: rect(owner) });
-        }
+        const outsideViewport = rows => rows.some(r => r.right > viewport + 1 || r.left < -1);
         let visibleBoxes = boxes;
         for (let ancestor = owner; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
             const s = getComputedStyle(ancestor), r = ancestor.getBoundingClientRect();
@@ -64,6 +62,9 @@ export function measureTextReflow({ mode, fixture }) {
             })).filter(b => b.right > b.left && b.bottom > b.top);
 
         }
+        const description = { ...describe(owner), text: text.textContent.trim().slice(0, 100), rect: rect(owner) };
+        if (outsideViewport(visibleBoxes)) textEdges.push(description);
+        else if (outsideViewport(boxes)) scrollReachableText.push(description);
     }
     const categories = ['example', 'documentation', 'source/code'];
     const counts = rows => Object.fromEntries(categories.map(value => [value, rows.filter(row => row.category === value).length]));
@@ -81,6 +82,7 @@ export function measureTextReflow({ mode, fixture }) {
         spacingSample: { fontSize, lineHeight: parseFloat(ps.lineHeight), letterSpacing: parseFloat(ps.letterSpacing) || 0, wordSpacing: parseFloat(ps.wordSpacing) || 0, paragraphAfter: parseFloat(ps.marginBlockEnd) || 0 },
         visibleControls: inputs.length, edgeOwnerCount: edgeOwners.length, edgeOwnersByCategory: counts(describedEdges), edgeOwners: sample(describedEdges),
         textEdgeCount: textEdges.length, textEdgesByCategory: counts(textEdges), textEdges: sample(textEdges),
+        scrollReachableTextCount: scrollReachableText.length, scrollReachableText: sample(scrollReachableText),
         visuallyHiddenTextCount: visuallyHiddenText.length, visuallyHiddenText: sample(visuallyHiddenText),
         clippedTextCount: clipped.length, clippedTextByCategory: counts(clipped), clippedText: sample(clipped), scrollRegions };
 }
