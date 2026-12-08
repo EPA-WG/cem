@@ -1,3 +1,4 @@
+import { verifyDisclosurePointerInteractions } from './disclosure-pointer-interactions.mjs';
 import { verifyNavigationPointerInteractions } from './navigation-pointer-interactions.mjs';
 import { verifyPickerPointerInteractions } from './picker-pointer-interactions.mjs';
 import { verifyCollectionPointerInteractions } from './collection-pointer-interactions.mjs';
@@ -30,6 +31,8 @@ export async function verifyPointerInteractions(page, fixture, hasTouch) {
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
     const gallery = fixture.endsWith('-gallery');
     const name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
+    if (['accordion', 'expansion', 'dropdown'].includes(name))
+        return verifyDisclosurePointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (['nav', 'tabs', 'stepper', 'tree'].includes(name))
         return verifyNavigationPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (['datepicker', 'timepicker', 'slider'].includes(name))

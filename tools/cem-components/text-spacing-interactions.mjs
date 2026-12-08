@@ -14,6 +14,8 @@ export const pickerSpacingFixtures = ['datepicker', 'timepicker', 'slider'].flat
 
 export const navigationSpacingFixtures = ['nav', 'tabs', 'stepper', 'tree'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
+export const disclosureSpacingFixtures = ['accordion', 'expansion', 'dropdown'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
+
 // Browser-side override shared by the geometric and interaction modes.
 export function installTextSpacing() {
     if (window.reflowProbeRestore) throw new Error('A text override is already installed');
@@ -47,11 +49,40 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
     const settle = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     await settle();
     await page.evaluate(() => {
+        window.spacingOpenPopovers = [...document.querySelectorAll(':popover-open')];
+        // Only live, uniquely named runtime anchor leases are transient. Preserve
+        // authored anchor names, priorities and every other inline declaration.
+        window.spacingReadStyle = node => {
+            const style = document.createElement('span').style;
+            style.cssText = node.style.cssText;
+            const names = style.getPropertyValue('anchor-name').split(',').map(name => name.trim()).filter(Boolean);
+            const retained = names.filter(name => !/^--cem-surface-[0-9a-f-]{36}$/.test(name)
+                || ![...document.querySelectorAll('[style]')].some(panel => panel.style.getPropertyValue('position-anchor').trim() === name));
+            if (retained.length !== names.length) {
+                if (retained.length) style.setProperty('anchor-name', retained.join(', '), style.getPropertyPriority('anchor-name'));
+                else style.removeProperty('anchor-name');
+            }
+            return style.cssText;
+        };
+        // Calibrate on an inert author/runtime mixture: changing the author's
+        // name or another declaration must remain observable.
+        const anchor = document.createElement('span'), panel = document.createElement('span');
+        const lease = '--cem-surface-00000000-0000-0000-0000-000000000000';
+        anchor.style.cssText = `color: red; anchor-name: --authored, ${lease} !important`;
+        panel.style.setProperty('position-anchor', lease); document.body.append(panel);
+        try {
+            if (window.spacingReadStyle(anchor) !== 'color: red; anchor-name: --authored !important;') throw new Error('Anchor style calibration failed');
+            anchor.style.setProperty('anchor-name', '--changed', 'important');
+            if (!window.spacingReadStyle(anchor).includes('--changed')) throw new Error('Authored anchor change was hidden');
+            anchor.style.setProperty('anchor-name', lease);
+            panel.remove();
+            if (!window.spacingReadStyle(anchor).includes(lease)) throw new Error('Unleased anchor was hidden');
+        } finally { panel.remove(); }
         const root = document.querySelector('cem-gallery-page > [part=content]');
         window.spacingBaseline = [...root.querySelectorAll('button,a[href],input:not([type=hidden]),textarea,select,[contenteditable]')]
             .filter(node => node.checkVisibility({ checkVisibilityCSS: true })).map(node => {
                 const r = node.getBoundingClientRect(), s = getComputedStyle(node);
-                return { node, style: node.style.cssText, width: r.width, height: r.height,
+                return { node, style: window.spacingReadStyle(node), width: r.width, height: r.height,
                     values: [s.lineHeight, s.letterSpacing, s.wordSpacing, s.marginBlockEnd] };
             });
     });
@@ -76,7 +107,13 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
         const zone = await page.locator('cem-gallery-page > [part=content]').evaluate(node => getComputedStyle(node).getPropertyValue('--cem-coupling-zone-min').trim());
         if (density === 'super-compact') assert.equal(zone, '0px');
     } finally {
-        await page.evaluate(() => { window.reflowProbeRestore?.(); delete window.reflowProbeRestore; });
+        await page.evaluate(() => {
+            window.reflowProbeRestore?.(); delete window.reflowProbeRestore;
+            // Native outside interaction dismisses unrelated gallery examples too.
+            // Restore their initial open state before comparing baseline geometry.
+            for (const panel of window.spacingOpenPopovers ?? []) if (panel.isConnected && !panel.matches(':popover-open')) panel.showPopover();
+            delete window.spacingOpenPopovers;
+        });
         await settle();
     }
     // Anchor cleanup can leave an empty style attribute; compare declarations,
@@ -84,18 +121,19 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
     const restoration = await page.evaluate(() => {
         const rows = window.spacingBaseline; delete window.spacingBaseline;
         const changed = rows.filter(({ node, style, width, height, values }) => {
-            if (!node.isConnected || node.style.cssText !== style) return true;
+            if (!node.isConnected || window.spacingReadStyle(node) !== style) return true;
             const r = node.getBoundingClientRect(), s = getComputedStyle(node);
             return Math.abs(r.width - width) > .1 || Math.abs(r.height - height) > .1
                 || JSON.stringify(values) !== JSON.stringify([s.lineHeight, s.letterSpacing, s.wordSpacing, s.marginBlockEnd]);
         });
         return { controls: rows.length, changed: changed.length, differences: changed.map(({ node, style, width, height, values }) => ({
             tag: node.localName, text: node.textContent?.slice(0, 80), connected: node.isConnected,
-            before: { style, width, height, values }, after: { style: node.style.cssText,
+            before: { style, width, height, values }, after: { style: window.spacingReadStyle(node),
                 width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height,
                 values: [getComputedStyle(node).lineHeight, getComputedStyle(node).letterSpacing, getComputedStyle(node).wordSpacing, getComputedStyle(node).marginBlockEnd] }
         })) };
     });
+    await page.evaluate(() => { delete window.spacingReadStyle; });
     assert.ok(restoration.controls > 0); assert.equal(restoration.changed, 0, `author styles and baseline geometry must restore: ${JSON.stringify(restoration.differences)}`);
     return { ...observed, interactions, openStates, spacingSamples: sampleCount, restoration };
 }

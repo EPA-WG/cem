@@ -908,6 +908,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         assert.equal(await panel.isVisible(), false);
         await page.keyboard.press('Enter'); await settle(); await focus(trigger);
         assert.equal(await panel.isVisible(), true, 'expanded body must have visible area');
+        if (observeOpen) await observeOpen();
         const field = first.locator('input');
         const intoBody = async () => {
             await page.keyboard.press('Tab'); await settle();
@@ -971,9 +972,11 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         await focus(first);
         const bounds = await popup.evaluate(node => { const box = node.getBoundingClientRect(); return { box: box.toJSON(), viewport: [innerWidth, innerHeight], contained: box.left >= -1 && box.top >= -1 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1 }; });
         assert.ok(bounds.contained, `dropdown outside viewport: ${JSON.stringify(bounds)}`); checks.push({ surface: bounds });
+        if (observeOpen) await observeOpen();
         await page.keyboard.press('End'); await focus(gallery ? host.getByRole('menuitem', { name: 'Third link', exact: true }) : host.getByRole('menuitem', { name: 'More', exact: true }));
         if (!gallery) {
             await page.keyboard.press('ArrowRight'); await focus(host.getByRole('menuitem', { name: 'Nested', exact: true }));
+            if (observeOpen) await observeOpen();
             await page.keyboard.press('Escape'); await focus(host.getByRole('menuitem', { name: 'More', exact: true }));
             assert.equal(await popup.evaluate(node => node.matches(':popover-open')), true);
         }

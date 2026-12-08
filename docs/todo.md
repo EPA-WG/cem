@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the navigation demo-gap review is complete, committed and pushed, clear
+- [ ] After the disclosure matrix findings are committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [navigation gap-review handoff](../packages/cem-components/docs/navigation-demo-gap-review.md),
+  [disclosure handoff](../packages/cem-components/docs/disclosure-spacing-pointer-evaluation.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
@@ -181,13 +181,33 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [ ] Classify the 3,584 canonical tabs/tree row and 2,520 navigation link
         candidates separately before any canonical sizing change; preserve
         supplemental tooltips and the explicit super-compact policy.
-      - [ ] Add text-spacing and pointer/open-state checks for accordion,
+      - [x] Add text-spacing and pointer/open-state checks for accordion,
         expansion and dropdown property/gallery pages across themes, densities,
         widths and pointer profiles; preserve canonical sizing and tooltips.
+        Fixture routes: disclosure toggle and retained native editing, independent
+        accordion sections, dropdown/nested-menu dismissal and activation, open-state
+        geometry, exact restoration and canonical density-floor verification.
+        Calibrate restoration against live runtime anchor leases while retaining
+        authored anchor names, priorities and other inline declarations.
+        All 1,008 pointer conditions pass. Text spacing records 968 unique
+        passes, one reproduced failure and 39 unreached conditions; the 42-case
+        padding diagnostic is separate from unchanged-source acceptance.
+      - [ ] Resolve Firefox accordion-gallery inner-scrollport focus clipping:
+        320px/Light/super-compact/fine reproduces 3px of the focused retained
+        input below its body scrollport. Temporary 2em body scroll padding
+        clears all 42 Firefox/320px diagnostic conditions; decide demo versus
+        canonical ownership before shipping a repair. Keep the original containment
+        assertion. See the
+        [disclosure evidence](../packages/cem-components/docs/disclosure-spacing-pointer-evaluation.md).
+      - [ ] Review the 448 disclosure property-control spacing candidates with
+        demo-owned gaps first; classify links separately and preserve canonical
+        target sizes.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Explicit spacing and target measurements cover 46 of 122 page compositions;
-        76 remain outside the dedicated matrices. Pointer/open-state acceptance
-        remains separate; the field/choice native-editing failure stays open.
+        Dedicated fixtures now cover 52 of 122 page compositions;
+        70 remain outside the dedicated matrices. Disclosure text-spacing
+        acceptance is pending the Firefox focus-clearance decision.
+        Pointer/open-state acceptance remains separate; the field/choice
+        native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
         coverage ledger before closing MW-10. Keep hybrid/unknown-device and
         physical-touch/AT limits explicit; rectangular geometry is not conformance.

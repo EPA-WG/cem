@@ -182,14 +182,15 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Continue accordion/expansion/dropdown coverage.** Navigation demo gaps
-   are repaired; retain canonical tabs/tree rows, super-compact sizing and separate
-   link classifications. Extend spacing and pointer checks to accordion,
-   expansion and dropdown property/gallery pages. Cover keyboard and native
-   click/tap routes, open surfaces, all themes/system schemes and densities,
-   both widths and pointer profiles, and exact restoration. Add the explicit
-   fixture TODO before implementation. Continue through remaining galleries,
-   navigation pages and index; add loaded-font target checks for icon controls.
+1. **Resolve disclosure focus clearance, then review demo gaps.** The
+   [disclosure batch](disclosure-spacing-pointer-evaluation.md) adds accordion,
+   expansion and dropdown property/gallery fixtures. Firefox leaves 3px of a
+   focused accordion input below its body scrollport at 320px with text spacing;
+   temporary 2em body scroll padding clears all 42 diagnostic conditions. Decide
+   demo versus canonical ownership before shipping that repair. Preserve the
+   containment assertion, supplemental tooltips and super-compact sizing. Review
+   the disclosure property-control spacing candidates next, then extend to table,
+   sort-header and paginator pages. Keep prior canonical rows and links separate.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular
