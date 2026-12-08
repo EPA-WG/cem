@@ -1,3 +1,4 @@
+import { inspectProgress } from './progress-semantics-probe.mjs';
 import { verifySheetDemoForm } from './sheet-demo-form-probe.mjs';
 import assert from 'node:assert/strict';
 import { measureIconFonts } from './icon-font-probes.mjs';
@@ -584,31 +585,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         checks.push('native recovery disclosure Enter/Space, polite status and retained open state through metadata changes');
     } else if (['progress', 'progress-spinner'].includes(name)) {
         const spinner = name === 'progress-spinner';
-        const inspect = async host => {
-            const state = await host.evaluate(node => {
-                const progress = node.querySelector('progress'), root = node.querySelector('[part=root]'), r = root.getBoundingClientRect();
-                const svg = node.querySelector('svg'), indicator = node.querySelector('[part=indicator]');
-                return { label: progress.getAttribute('aria-label'), value: progress.value, max: progress.max, position: progress.position,
-                    hasValue: progress.hasAttribute('value'), indeterminate: progress.matches(':indeterminate'),
-                    passive: progress.tabIndex === -1 && !node.querySelector('[tabindex],button,input,select,textarea,a[href]'),
-                    bounds: r.toJSON(), contained: r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1,
-                    describedby: progress.getAttribute('aria-describedby'),
-                    description: progress.getAttribute('aria-describedby')?.split(/\s+/).map(id => document.getElementById(id)?.textContent.trim()).join(' '),
-                    svgHidden: svg?.getAttribute('aria-hidden'), svgFocusable: svg?.getAttribute('focusable'),
-                    dash: indicator?.getAttribute('stroke-dasharray'), animation: indicator ? getComputedStyle(indicator).animationName : null,
-                    reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches };
-            });
-            assert.ok(state.label && state.passive && state.contained, `progress semantics/containment: ${JSON.stringify(state)}`);
-            assert.equal(state.indeterminate, state.position === -1);
-            if (!state.hasValue) assert.equal(state.position, -1);
-            if (spinner) {
-                assert.equal(state.svgHidden, 'true'); assert.equal(state.svgFocusable, 'false');
-                assert.equal(state.reducedMotion, true); assert.equal(state.animation, 'none');
-                const percent = state.indeterminate ? 25 : state.value / state.max * 100;
-                assert.equal(state.dash, `${percent} ${100 - percent}`);
-            }
-            checks.push({ progress: state }); return state;
-        };
+        const inspect = host => inspectProgress(host, spinner, checks);
         if (gallery) {
             const hosts = demo('Value and range normalization').locator(`cem-${name}`);
             assert.equal(await hosts.count(), 6);
@@ -624,21 +601,22 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
                 const state = await inspect(demo('Task context').locator('cem-progress-spinner'));
                 assert.equal(state.description, 'Transferring three of twelve records.');
             }
+            await observeOpen?.();
         } else {
             const host = page.locator(`main cem-${name}`), mode = page.getByRole('group', { name: 'mode', exact: true });
             const unknown = mode.getByRole('radio', { name: 'indeterminate', exact: true }), known = mode.getByRole('radio', { name: 'determinate', exact: true });
             const original = await inspect(host); assert.equal(original.position, -1);
             if (spinner) assert.equal(original.description, 'Transferring the selected files.');
             await tabTo(unknown); await page.keyboard.press('ArrowDown'); await settle(); await focus(known);
-            assert.equal((await inspect(host)).position, .25);
+            assert.equal((await inspect(host)).position, .25); await observeOpen?.();
             const valueField = page.locator('main cem-element.properties').getByRole('textbox', { name: 'value', exact: true });
             const maxField = page.locator('main cem-element.properties').getByRole('textbox', { name: 'max', exact: true });
             const setNumber = async (field, value) => {
                 await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.type(value); await page.keyboard.press('Tab'); await settle();
                 assert.equal(await field.inputValue(), value);
             };
-            await setNumber(valueField, '50'); assert.equal((await inspect(host)).position, .5);
-            await setNumber(maxField, '200'); assert.equal((await inspect(host)).position, .25);
+            await setNumber(valueField, '50'); assert.equal((await inspect(host)).position, .5); await observeOpen?.();
+            await setNumber(maxField, '200'); assert.equal((await inspect(host)).position, .25); await observeOpen?.();
             await setNumber(valueField, '25'); await setNumber(maxField, '100');
             await known.focus(); await page.keyboard.press('ArrowUp'); await settle(); await focus(unknown);
             const restored = await inspect(host); assert.equal(restored.position, -1); assert.equal(restored.max, original.max);

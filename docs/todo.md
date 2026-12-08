@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the content demo-spacing review is committed and pushed, clear
+- [ ] After the progress-family checks are committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [content demo-spacing handoff](../packages/cem-components/docs/content-demo-gap-review.md),
+  [progress-family handoff](../packages/cem-components/docs/progress-spacing-pointer-evaluation.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Retain the raw Firefox native-select failure with separate keyboard evidence.
@@ -306,10 +306,22 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         matrices pass with 12,096 exact restorations; all 2,464 closed and 5,320
         changed-state super-compact native widths/heights are unchanged. See the
         [content demo-gap review](../packages/cem-components/docs/content-demo-gap-review.md).
+      - [x] Add progress/progress-spinner property/gallery text-spacing and
+        pointer fixtures: mode and numeric editing, normalized range semantics,
+        description linkage, reduced-motion graphics, passive gallery inspection
+        and state geometry; inventory spacing separately from canonical sizing.
+        Both 672-condition matrices pass with 6,888 exact restorations and
+        1,344 state observations each. All 84 pilot super-compact native dimensions
+        are unchanged. See the
+        [progress-family evidence](../packages/cem-components/docs/progress-spacing-pointer-evaluation.md).
+      - [ ] Review 588 progress/spinner demo-control and 1,008 utility-link
+        candidate observations with shared field gaps, mode-option layout and
+        wrapping link groups first. Preserve canonical sizing, tooltips and raw
+        native-input failures with separate keyboard evidence.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Dedicated spacing/target fixtures now cover 70 of 122 page compositions;
-        52 remain outside the dedicated matrices. Next add progress and
-        progress-spinner property/gallery pages.
+        Dedicated spacing/target fixtures now cover 74 of 122 page compositions;
+        48 remain outside the dedicated matrices. After the progress demo-spacing
+        review, add skeleton, recovery-status and toast property/gallery pages.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
