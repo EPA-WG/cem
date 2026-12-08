@@ -139,9 +139,13 @@ try {
                                 const conflicts = observation.targets.filter(target => ['cem-field', 'cem-radio'].includes(target.tag) && target.spacingConflicts.length);
                                 assert.equal(conflicts.length, 0, `table demo fields and radios need separate hit areas: ${JSON.stringify(conflicts)}`);
                             }
-                            if (disclosures) {
+                            if (fixture === 'cem-sort-header-gallery') {
+                                const conflicts = observation.targets.filter(target => target.tag === 'cem-sort-header' && target.spacingConflicts.length);
+                                assert.equal(conflicts.length, 0, 'authored sort-header columns need clear spacing');
+                            }
+                            if (disclosures || tables) {
                                 const links = observation.targets.filter(target => target.demoLinkGroup);
-                                assert.ok(links.length >= 2, 'disclosure utility links remain measured');
+                                assert.ok(links.length >= 2, 'demo utility links remain measured');
                                 assert.equal(links.filter(target => target.spacingConflicts.length).length, 0, 'demo link groups need clear spacing');
                             }
                             assert.ok(observation.targets.length, `${fixture} must render targets`);

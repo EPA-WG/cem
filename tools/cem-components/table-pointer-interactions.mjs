@@ -13,6 +13,10 @@ export async function verifyTablePointerInteractions(page, fixture, hasTouch, { 
     const observe = async state => {
         const measured = await page.evaluate(measureTargetSpacing, { fixture, allContent: true });
         assert.ok(measured.pageWidth <= measured.viewport + 1, `changed document overflow: ${measured.pageWidth}/${measured.viewport}`);
+        const links = measured.targets.filter(target => target.demoLinkGroup);
+        assert.ok(links.length >= 6, 'all related and utility links remain measured');
+        assert.equal(links.filter(target => target.spacingConflicts.length).length, 0, 'changed-state demo link spacing');
+        if (fixture === 'cem-sort-header-gallery') assert.equal(measured.targets.filter(target => target.tag === 'cem-sort-header' && target.spacingConflicts.length).length, 0, 'changed-state sort column spacing');
         openStates.push({ ...measured, state });
     };
     if (name === 'table') {
@@ -40,6 +44,34 @@ export async function verifyTablePointerInteractions(page, fixture, hasTouch, { 
         assert.ok(state.overflow.every(root => root.scroll <= root.width + 1), 'table content needs keyboard-accessible local scrolling');
         checks.push({ table: state });
     } else if (name === 'sort-header') {
+        if (gallery) {
+            const tables = page.locator('[slot=demo] cem-table');
+            const checkColumns = async () => {
+                const layouts = await tables.evaluateAll(nodes => nodes.filter(table => table.checkVisibility()).flatMap(table => {
+                    const headers = [...table.querySelectorAll('cem-sort-header:not([hidden]) button')].map(node => node.getBoundingClientRect());
+                    const cells = [...table.querySelectorAll('[role=cell]')].map(node => node.getBoundingClientRect());
+                    // The hidden-column example intentionally removes a header from layout.
+                    if (headers.length !== 2) return [];
+                    const rtl = getComputedStyle(table).direction === 'rtl';
+                    return [{ sameRow: Math.abs(headers[0].top - headers[1].top) < 0.1,
+                        ordered: rtl ? headers[1].right <= headers[0].left : headers[0].right <= headers[1].left,
+                        aligned: headers.every((header, index) => Math.abs(header.left - cells[index].left) < 0.1) }];
+                }));
+                assert.ok(layouts.length);
+                assert.ok(layouts.every(layout => layout.sameRow && layout.ordered && layout.aligned), JSON.stringify(layouts));
+            };
+            await checkColumns();
+            const directions = await tables.evaluateAll(nodes => nodes.map(table => table.getAttribute('dir')));
+            try {
+                await tables.evaluateAll(nodes => nodes.forEach(table => table.setAttribute('dir', 'rtl')));
+                await settle();
+                await checkColumns();
+            } finally {
+                await tables.evaluateAll((nodes, values) => nodes.forEach((table, index) => values[index] === null ? table.removeAttribute('dir') : table.setAttribute('dir', values[index])), directions);
+                await settle();
+            }
+            checks.push('authored header/data columns align in LTR and temporary RTL, with direction restored');
+        }
         const initial = await host.getAttribute('direction') || 'none';
         if (!gallery) {
             const group = page.getByRole('group', { name: 'direction', exact: true });
@@ -56,6 +88,19 @@ export async function verifyTablePointerInteractions(page, fixture, hasTouch, { 
             assert.equal(await host.getAttribute('direction') || 'none', direction);
             assert.equal(await host.locator('[role=columnheader]').getAttribute('aria-sort'), direction === 'none' ? null : direction);
             if (step === 1) await observe('sort direction changed');
+        }
+        if (gallery) {
+            const peer = host.locator('..').locator('cem-sort-header').nth(1);
+            const peerInitial = await peer.getAttribute('direction') || 'none';
+            await activate(button);
+            await activate(peer.getByRole('button'));
+            assert.equal(await host.getAttribute('direction') || 'none', 'none', 'sorting a peer clears the initial header');
+            assert.equal(await peer.getAttribute('direction'), 'ascending');
+            await activate(peer.getByRole('button'));
+            await activate(peer.getByRole('button'));
+            assert.equal(await peer.getAttribute('direction') || 'none', peerInitial);
+            assert.equal(await host.getAttribute('direction') || 'none', initial);
+            checks.push('native peer sort clears its sibling and restores both headers');
         }
         checks.push('native sort activation, aria-sort cycle and restoration');
     } else {

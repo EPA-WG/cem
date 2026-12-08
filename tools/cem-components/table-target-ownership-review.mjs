@@ -33,7 +33,7 @@ const links = new Map();
 for (const name of ['table', 'sort-header', 'paginator']) for (const suffix of ['', '-gallery']) {
     const fixture = `cem-${name}${suffix}`;
     const source = await readFile(resolve(root, `packages/cem-components/playgrounds/${fixture}.html`), 'utf8');
-    const related = source.match(/Related: ([\s\S]*?)<\/p>/)?.[1];
+    const related = source.match(/Related:(?:<\/span>)?\s*([\s\S]*?)<\/p>/)?.[1];
     assert.ok(related, `${fixture}: explicit Related list`);
     const labels = [...related.matchAll(/<a href="[^"]+">([^<]+)<\/a>/g)].map(match => match[1]);
     assert.equal(labels.length, 3);

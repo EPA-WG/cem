@@ -140,3 +140,7 @@ app-bar and sheet (58 of 122 pages currently covered; 64 remain).
 After commit/push, context may be cleared. Resume from this review, `docs/todo.md`,
 `CLAUDE.md` and the working tree. Do not treat this classification as a completed
 layout repair or an approval to change super-compact spacing.
+
+The subsequent [demo layout repair](table-demo-layout-repair.md) implements the
+row and link recommendations. Use that report for post-repair evidence; this
+review preserves the original ownership inventory.

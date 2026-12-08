@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the table target ownership review is committed and pushed, clear
+- [ ] After the table demo layout repair is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [table ownership handoff](../packages/cem-components/docs/table-target-ownership-review.md),
+  [table layout handoff](../packages/cem-components/docs/table-demo-layout-repair.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Retain the raw Firefox native-select failure with separate keyboard evidence.
@@ -251,17 +251,24 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         paginator action spacing remains a canonical finding. Links comprise
         1,344 Related-list and 1,512 utility-navigation observations. See the
         [ownership review](../packages/cem-components/docs/table-target-ownership-review.md).
-      - [ ] Repair sort-header gallery header/data row composition using the
+      - [x] Add table-family link-gap and gallery column/RTL/peer-sort assertions
+        to the existing pointer fixtures, retaining raw Firefox selection checks.
+      - [x] Repair sort-header gallery header/data row composition using the
         established demo-owned two-column grid, and apply shared wrapping/gaps to
         all six table-family utility/Related link groups. Preserve link identities,
         RTL alignment, peer sorting and canonical heights; rerun affected matrices.
+        All 3,976 targeted observations are cleared. Text spacing passes 1,008
+        conditions with 24,864 restorations; pointer/inspection retains 924 passes,
+        two raw Firefox failures and 82 unreached conditions. Geometry completes
+        1,008 inventories; 4,816 closed and 5,978 changed-state super-compact
+        control heights are unchanged. See the
+        [demo layout evidence](../packages/cem-components/docs/table-demo-layout-repair.md).
       - [ ] Retain super-compact paginator action spacing as an unresolved
         canonical finding: 13.33px actions and 4px gaps. Changing canonical spacing
         requires a separate owner decision; no conformance exception is established.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now cover 58 of 122 page compositions;
-        64 remain outside the dedicated matrices. Complete table-family demo-row
-        and link repairs, then continue with chip,
+        64 remain outside the dedicated matrices. Continue with chip,
         app-bar and sheet property/gallery pages.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
