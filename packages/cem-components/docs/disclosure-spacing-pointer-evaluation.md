@@ -2,7 +2,8 @@
 
 This 2026-12-07 batch adds dedicated checks for the accordion, expansion and
 dropdown property/gallery pages. Canonical declarations, theme tokens, demo
-styles, supplemental tooltips and super-compact sizing are unchanged.
+styles, supplemental tooltips and super-compact sizing were unchanged in the
+initial batch. The approved gallery-only clearance follow-up is recorded below.
 
 ## Routes and measurement
 
@@ -54,7 +55,7 @@ physical-device, spoken-AT or WCAG conformance acceptance. The earlier
 field/choice Chromium native-editing failure remains open. Existing canonical
 row, link and native-thumb spacing classifications remain separate work.
 
-## Firefox inner-scrollport finding
+## Initial Firefox inner-scrollport finding
 
 The unchanged-source Firefox/320px/Light/super-compact/fine route fails when Tab
 enters the retained input in the accordion gallery's “Direction and accessible
@@ -69,10 +70,10 @@ The full Firefox/320px diagnostic also passes all 42 theme/scheme, density and
 pointer conditions (`dist/reports/disclosure-focus-padding-matrix`).
 It is injected by a temporary copy of the runner, not shipped as production CSS
 or used to claim unchanged-source acceptance. The current shared focus-reveal
-helper checks viewport edges, not ancestor scrollports. The pending decision is
-whether disclosure clearance belongs to the demo or the canonical component;
-the recommendation is demo-owned clearance first, preserving application
-layout defaults. The user asked to stop for such decisions.
+helper checks viewport edges, not ancestor scrollports. The initial decision was
+whether disclosure clearance belonged to the demo or the canonical component.
+The user subsequently approved demo-owned clearance, preserving application
+layout defaults; see the follow-up below.
 
 Modern Web Guidance's `accessibility` guide was consulted during this diagnosis.
 Its keyboard-validation guidance supports retaining the native Tab and full
@@ -98,7 +99,7 @@ menus. These are observation counts, not unique controls. All gallery non-link
 closed targets clear this rectangular spacing screen. Links remain a separate
 classification; do not enlarge canonical controls to clear this inventory.
 
-## Text-spacing results and handoff
+## Initial text-spacing results
 
 The unchanged-source runs record **968 unique passing conditions**, **one
 reproducible failure** and **39 conditions not reached** after that failure in
@@ -117,16 +118,53 @@ on all targets, including **16,968 super-compact target observations**. All
 remain unchanged. Modified-tool syntax checks, `git diff --check` and the Nx
 `@epa-wg/cem-components:verify-declarative` gate pass.
 
-Dedicated fixtures now cover **52 of 122 pages**; **70 remain** outside the
-matrices. Disclosure text-spacing acceptance remains open. Next:
+## Approved demo-owned clearance
 
-1. Decide demo versus canonical body-clearance ownership, apply the selected
-   repair, and rerun the affected text-spacing and pointer configurations.
-2. Review the 448 demo property-control spacing candidates; classify the 2,016
-   link candidates separately.
-3. Extend the matrices to table, sort-header and paginator pages, retaining the
-   earlier native-editing, canonical-row, physical-device and AT follow-ups.
+The accordion gallery now sets `scroll-padding-block: 2em` on disclosure bodies
+inside its rendered demo slots. This gives native focus scrolling a comfortable
+inset in the bounded bodies without changing their dimensions, native control
+sizes, canonical declarations, theme tokens, supplemental tooltips or shared
+runtime behavior. The rule applies across the gallery's examples, including RTL,
+and does not use `!important` or add test-only markup. Other pages are unchanged.
 
-After this checkpoint is committed and pushed, context can be cleared. Resume
-from this report, `docs/todo.md`, `CLAUDE.md` and the current working tree. Keep
-the pending ownership decision explicit.
+The `form-factor-adaptation` guide recommends applying scroll padding “on the
+scroll container” so native focus scrolling can reveal controls. This repair
+uses that ownership principle for an inner disclosure scrollport. The 2em value
+is the approved, measured demo clearance; canonical target floors and the
+explicit super-compact policy remain intact.
+
+Reproduction of the changed-page matrices:
+
+```sh
+node tools/cem-components/target-spacing-probes.mjs dist/reports/disclosure-clearance-pointer --disclosures --pages=cem-accordion-gallery
+node tools/cem-components/text-reflow-probes.mjs dist/reports/disclosure-clearance-spacing-1280 cem-accordion-gallery --spacing-interactions --width=1280
+node tools/cem-components/text-reflow-probes.mjs dist/reports/disclosure-clearance-spacing-320 cem-accordion-gallery --spacing-interactions --width=320
+```
+
+Reports are split by browser and width under
+`dist/reports/disclosure-clearance-{pointer,spacing}-{browser}-{width}`. These
+runs load the checked-in gallery CSS, with no diagnostic override. The original
+full-control containment, restoration and clipping assertions are unchanged.
+
+Both changed-page matrices pass **168 conditions**, including **56** outer
+super-compact configurations each. The text-spacing matrix passes **5,376
+control restorations** and **168 expanded states**, with no document overflow,
+non-source clipping or text-edge overflow. All **1,736 closed-state** and
+**1,736 expanded-state** super-compact target widths and heights match the
+pre-repair pointer matrix. Canonical density-floor checks and declarative
+verification pass.
+
+Replacing the original accordion-gallery results with these reruns completes
+both six-page matrices: **1,008 passing conditions each** and **1,176 expanded
+states each**, with **25,368 control restorations** in the combined text-spacing
+evidence. The other five pages retain their prior passing results; this is a
+changed-page rerun, not a fresh whole-library acceptance run. The earlier failed
+and diagnostic reports remain historical evidence, not additional passes.
+
+Dedicated fixtures cover **52 of 122 pages**; **70 remain** outside the matrices.
+The focus-clearance decision and repair are complete. Next review the **448 demo
+property-control spacing candidates**, classifying the **2,016 link candidates**
+separately; then extend checks to table, sort-header and paginator pages.
+Preserve the earlier native-editing, canonical-row, physical-device and AT
+follow-ups. Context may be cleared after commit/push; resume from this report,
+`docs/todo.md`, `CLAUDE.md` and the current working tree.

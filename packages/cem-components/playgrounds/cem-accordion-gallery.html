@@ -23,7 +23,12 @@ const runtime = installCemElementRuntime(window, { processingPoolPolicy: { queue
 window.cemPlaygroundRuntime = runtime;
 </script>
 <link rel="stylesheet" href="../demo.css">
-<style>body { margin: 0; font-family: var(--cem-typography-ui-font-family); } main, .properties { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); display: grid; gap: var(--cem-gap-group); } [data-gallery-theme] { padding: var(--cem-inset-container); background: var(--cem-palette-comfort); color: var(--cem-palette-comfort-text); } cem-demo-element { display: block; margin-block: var(--cem-gap-group); }</style>
+<style>body { margin: 0; font-family: var(--cem-typography-ui-font-family); } main, .properties { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); display: grid; gap: var(--cem-gap-group); } [data-gallery-theme] { padding: var(--cem-inset-container); background: var(--cem-palette-comfort); color: var(--cem-palette-comfort-text); } cem-demo-element { display: block; margin-block: var(--cem-gap-group); }
+/* Demo-owned clearance for native focus inside bounded disclosure bodies. */
+cem-demo-element [slot=demo] cem-expansion [part=panel] {
+    scroll-padding-block: 2em;
+}
+</style>
 </head><body>
 <cem-element hidden><template type="text/cem-ml">
 {cem-element @tag=cem-expansion @src="@epa-wg/cem-components/components/cem-expansion/cem-expansion.xhtml#cem-expansion"}

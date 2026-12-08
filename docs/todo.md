@@ -92,7 +92,7 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the disclosure matrix findings are committed and pushed, clear
+- [ ] After the disclosure clearance repair is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
   [disclosure handoff](../packages/cem-components/docs/disclosure-spacing-pointer-evaluation.md),
@@ -192,20 +192,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         All 1,008 pointer conditions pass. Text spacing records 968 unique
         passes, one reproduced failure and 39 unreached conditions; the 42-case
         padding diagnostic is separate from unchanged-source acceptance.
-      - [ ] Resolve Firefox accordion-gallery inner-scrollport focus clipping:
-        320px/Light/super-compact/fine reproduces 3px of the focused retained
-        input below its body scrollport. Temporary 2em body scroll padding
-        clears all 42 Firefox/320px diagnostic conditions; decide demo versus
-        canonical ownership before shipping a repair. Keep the original containment
-        assertion. See the
+      - [x] Resolve Firefox accordion-gallery inner-scrollport focus clipping:
+        approved gallery-owned 2em body scroll padding passes all 168 pointer
+        and 168 text-spacing conditions. All 5,376 control restorations pass;
+        1,736 closed and 1,736 expanded super-compact target dimensions match
+        the baseline. Combined six-page evidence now passes both 1,008-condition
+        matrices. See the
         [disclosure evidence](../packages/cem-components/docs/disclosure-spacing-pointer-evaluation.md).
       - [ ] Review the 448 disclosure property-control spacing candidates with
         demo-owned gaps first; classify links separately and preserve canonical
         target sizes.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated fixtures now cover 52 of 122 page compositions;
-        70 remain outside the dedicated matrices. Disclosure text-spacing
-        acceptance is pending the Firefox focus-clearance decision.
+        70 remain outside the dedicated matrices. Disclosure focus clearance
+        is resolved; review demo-owned gaps before the table family.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
