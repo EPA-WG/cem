@@ -77,10 +77,10 @@ cause or a claim about physical touch devices.
 
 The pointer fixture retains its original value assertion. No production
 workaround, forced click, `selectOption` or synthetic value assignment is added.
-The pending coverage decision is whether to retain the raw failure with separate
-keyboard evidence (recommended) or permit native keyboard re-entry in the
-pointer fixture. The latter would be a different tested interaction, not proof
-that tap-to-key selection succeeds. The user asked to stop for such decisions.
+The user chose to retain the raw failure with separate keyboard evidence.
+Native keyboard re-entry is diagnostic evidence only; it does not replace the
+pointer fixture or prove tap-to-key selection succeeds. Physical native-picker
+acceptance remains open.
 
 Independent Firefox/coarse paginator closed-geometry runs are stored under
 `dist/reports/table-pointer-geometry-firefox-{1280,320}` with `--geometry-only`.
@@ -101,7 +101,8 @@ records. It identifies the following repeated candidate observations:
 | Canonical paginator property controls | 112 |
 | Links across all six pages | 2,856 |
 
-Review the **896 demo-owned control candidates** with shared demo gaps first.
+The [subsequent demo-gap review](table-demo-gap-review.md) addresses these
+**896 demo-owned control candidates** using shared demo gaps.
 Keep **1,232 canonical control candidates** and **2,856 links** separate before
 proposing sizing changes or exemptions. The passive tables are not activation
 targets. These counts do not describe unique controls or establish conformance.
@@ -135,12 +136,12 @@ unchanged. Canonical sources and all demo CSS remain unchanged. Modified-tool
 syntax checks, diff checks and the Nx declarative architecture gate pass.
 
 Dedicated spacing/target coverage now reaches **58 of 122 pages**; **64 remain**
-outside the matrices. Pointer acceptance remains open for the native-select
-coverage decision. Next resolve that decision while preserving the raw native
-reproduction, review the 896 demo-control candidates with demo-owned gaps, and
-classify canonical controls and links separately. Then continue with chip,
-app-bar and sheet pages. Earlier native-editing and physical-device/AT work
-remains open.
+outside the matrices. The raw Firefox pointer failure remains open with separate
+passing keyboard evidence, per the user decision. The subsequent
+[demo-gap review](table-demo-gap-review.md) addresses the 896 demo-control
+candidates; canonical controls and links remain separate follow-ups before
+chip, app-bar and sheet pages. Earlier native-editing and physical-device/AT
+work remains open.
 
 After commit/push, context can be cleared. Resume from this report, the native
 select diagnostic, `docs/todo.md`, `CLAUDE.md` and the current working tree. Do

@@ -182,16 +182,15 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Resolve table-family pointer coverage, then review demo gaps.** The
-   [table-family matrix](table-spacing-pointer-evaluation.md) passes all 1,008
-   text-spacing conditions. Pointer/inspection records 924 passes, two Firefox
-   emulated-touch native-select failures and 82 unreached cases. A standalone
-   native reproduction is retained; keyboard selection works. Decide whether
-   to retain the raw failure (recommended) or test native keyboard re-entry.
-   Independent geometry completes all 1,008 closed inventories, not pointer
-   acceptance. Review 896 demo-control candidates first, keeping canonical
-   controls and links separate. Then extend to chip/app-bar/sheet. Coverage
-   reaches 58 pages (64 remain); preserve tooltip and super-compact policies.
+1. **Review the remaining table-family canonical targets and links.** The user
+   chose to retain the raw Firefox emulated-touch native-select failure with
+   separate passing keyboard evidence. Geometry supplements are inventories,
+   not pointer acceptance. The [demo-gap follow-up](table-demo-gap-review.md)
+   addresses the 896 property-control observations with shared demo classes.
+   Keep 1,232 closed canonical-control candidates, 84 accepted changed-state
+   paginator-gallery candidates and 2,856 closed links separately classified.
+   Then extend to chip/app-bar/sheet. Coverage reaches 58 pages (64 remain);
+   preserve tooltip and super-compact policies.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular

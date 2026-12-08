@@ -92,12 +92,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the table-family findings are committed and pushed, clear
+- [ ] After the table demo-gap review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [table-family handoff](../packages/cem-components/docs/table-spacing-pointer-evaluation.md),
+  [table demo-gap handoff](../packages/cem-components/docs/table-demo-gap-review.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
+  Retain the raw Firefox native-select failure with separate keyboard evidence.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
   separate scope/physical-device confirmation.
 
@@ -226,18 +227,27 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         native-select failures and 82 unreached conditions; independent geometry
         completes all 1,008 closed inventories. See the
         [table-family evidence](../packages/cem-components/docs/table-spacing-pointer-evaluation.md).
-      - [ ] Resolve the Firefox emulated-touch native-select coverage decision:
-        tap→Home/Enter retains 25 in an untouched native select; keyboard entry
-        and native Tab/Shift+Tab re-entry select 10. Retain the raw failure and
-        separate keyboard evidence (recommended), or explicitly approve a
-        different pointer-fixture route. No production workaround is applied.
-      - [ ] Review 896 table-family demo-control candidates using demo gaps first;
-        keep 1,232 closed canonical sort-header/paginator, 84 changed-state gallery
-        paginator and 2,856 closed link candidate observations separate.
+      - [x] Retain the raw Firefox emulated-touch native-select failure with
+        separate passing keyboard evidence (user decision). Tap→Home/Enter
+        retains 25; keyboard entry selects 10. No production workaround or
+        replacement pointer route; physical native-picker acceptance remains open.
+      - [x] Add demo-field/radio spacing assertions and a sort-direction radio
+        round trip; rerun the three changed property-page matrices.
+      - [x] Clear all 896 table-family demo-control candidates using shared demo
+        gaps and column-layout direction options. All 504 text-spacing conditions
+        pass with 11,424 restorations; pointer checks retain 462 passes, two raw
+        Firefox failures and 40 unreached cases. Geometry completes 504 inventories.
+        All 2,632 closed and 3,360 changed-state super-compact control heights
+        are unchanged. See the
+        [demo-gap evidence](../packages/cem-components/docs/table-demo-gap-review.md).
+      - [ ] Review 1,232 closed canonical sort-header/paginator candidates,
+        84 changed-state gallery paginator observations and 2,856 closed links
+        separately; classify utility/related links before proposing changes.
+        Preserve raw Firefox native-select failure and separate keyboard evidence.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now cover 58 of 122 page compositions;
-        64 remain outside the dedicated matrices. Resolve table-family pointer
-        coverage and review spacing candidates, then continue with chip,
+        64 remain outside the dedicated matrices. Review remaining table-family
+        canonical/link spacing candidates, then continue with chip,
         app-bar and sheet property/gallery pages.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.

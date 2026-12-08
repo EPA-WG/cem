@@ -41,6 +41,14 @@ export async function verifyTablePointerInteractions(page, fixture, hasTouch, { 
         checks.push({ table: state });
     } else if (name === 'sort-header') {
         const initial = await host.getAttribute('direction') || 'none';
+        if (!gallery) {
+            const group = page.getByRole('group', { name: 'direction', exact: true });
+            await activate(group.getByRole('radio', { name: 'ascending', exact: true }));
+            await expect(host).toHaveAttribute('direction', 'ascending');
+            await activate(group.getByRole('radio', { name: initial, exact: true }));
+            await expect(host).toHaveAttribute('direction', initial);
+            checks.push('native sort-direction radio round trip');
+        }
         const directions = ['none', 'ascending', 'descending'], button = host.getByRole('button');
         for (let step = 1; step <= 3; step++) {
             await activate(button);

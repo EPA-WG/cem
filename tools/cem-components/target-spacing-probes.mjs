@@ -135,6 +135,10 @@ try {
                                 const conflicts = observation.targets.filter(target => target.element !== 'a' && target.spacingConflicts.length);
                                 assert.equal(conflicts.length, 0, `demo controls need separate hit areas: ${JSON.stringify(conflicts)}`);
                             }
+                            if (tables && !fixture.endsWith('-gallery')) {
+                                const conflicts = observation.targets.filter(target => ['cem-field', 'cem-radio'].includes(target.tag) && target.spacingConflicts.length);
+                                assert.equal(conflicts.length, 0, `table demo fields and radios need separate hit areas: ${JSON.stringify(conflicts)}`);
+                            }
                             if (disclosures) {
                                 const links = observation.targets.filter(target => target.demoLinkGroup);
                                 assert.ok(links.length >= 2, 'disclosure utility links remain measured');
