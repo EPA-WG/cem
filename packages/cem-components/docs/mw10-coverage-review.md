@@ -182,15 +182,14 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Review the remaining table-family canonical targets and links.** The user
-   chose to retain the raw Firefox emulated-touch native-select failure with
-   separate passing keyboard evidence. Geometry supplements are inventories,
-   not pointer acceptance. The [demo-gap follow-up](table-demo-gap-review.md)
-   addresses the 896 property-control observations with shared demo classes.
-   Keep 1,232 closed canonical-control candidates, 84 accepted changed-state
-   paginator-gallery candidates and 2,856 closed links separately classified.
-   Then extend to chip/app-bar/sheet. Coverage reaches 58 pages (64 remain);
-   preserve tooltip and super-compact policies.
+1. **Repair table-family demo row composition and documentation links.** The
+   [ownership review](table-target-ownership-review.md) attributes 1,120 sort-header
+   observations to authored stacked rows; use the established bundle-demo grid.
+   Apply shared wrapping/gaps to the 1,344 Related-list and 1,512 utility-link
+   observations. Preserve the unresolved canonical paginator action-spacing
+   finding and the raw Firefox native-select failure with separate keyboard
+   evidence. Neither is an approved conformance exception. Then extend to
+   chip/app-bar/sheet; coverage remains 58 pages (64 remain).
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular

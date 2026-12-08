@@ -99,3 +99,6 @@ physical-device and assistive-technology acceptance remain open.
 After commit/push and completion of the matrices, clear context before the next
 batch. Resume from this report, `docs/todo.md`, `CLAUDE.md` and the working tree;
 retain both the raw Firefox failure and its separate keyboard evidence.
+
+The subsequent [target ownership review](table-target-ownership-review.md)
+classifies these remaining findings and defines the next demo-row/link repairs.
