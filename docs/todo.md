@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the progress-family checks are committed and pushed, clear
+- [ ] After the progress demo-spacing review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [progress-family handoff](../packages/cem-components/docs/progress-spacing-pointer-evaluation.md),
+  [progress demo-spacing handoff](../packages/cem-components/docs/progress-demo-gap-review.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Retain the raw Firefox native-select failure with separate keyboard evidence.
@@ -314,14 +314,21 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         1,344 state observations each. All 84 pilot super-compact native dimensions
         are unchanged. See the
         [progress-family evidence](../packages/cem-components/docs/progress-spacing-pointer-evaluation.md).
-      - [ ] Review 588 progress/spinner demo-control and 1,008 utility-link
+      - [x] Add progress-family spacing regression assertions for demo controls
+        and grouped utility links in closed and changed states.
+      - [x] Review 588 progress/spinner demo-control and 1,008 utility-link
         candidate observations with shared field gaps, mode-option layout and
         wrapping link groups first. Preserve canonical sizing, tooltips and raw
         native-input failures with separate keyboard evidence.
+        Shared demo layout classes clear all 1,596 closed and 3,780 changed-state
+        candidate observations. Both 672-condition matrices pass with 6,888
+        exact restorations; all 1,176 closed and 3,528 changed-state super-compact
+        native widths/heights are unchanged. See the
+        [progress demo-gap review](../packages/cem-components/docs/progress-demo-gap-review.md).
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now cover 74 of 122 page compositions;
-        48 remain outside the dedicated matrices. After the progress demo-spacing
-        review, add skeleton, recovery-status and toast property/gallery pages.
+        48 remain outside the dedicated matrices. Next add skeleton, recovery-status
+        and toast property/gallery pages.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
