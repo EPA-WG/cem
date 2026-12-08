@@ -168,3 +168,9 @@ separately; then extend checks to table, sort-header and paginator pages.
 Preserve the earlier native-editing, canonical-row, physical-device and AT
 follow-ups. Context may be cleared after commit/push; resume from this report,
 `docs/todo.md`, `CLAUDE.md` and the current working tree.
+
+The subsequent [demo-gap review](disclosure-demo-gap-review.md) clears all 448
+property-control candidates across both 504-condition changed-page matrices,
+with super-compact heights preserved. The 2,016 link observations are classified
+as 336 sentence-embedded, 504 related-component-list and 1,176 utility-navigation
+observations. Use that report and the active TODO as the current handoff.

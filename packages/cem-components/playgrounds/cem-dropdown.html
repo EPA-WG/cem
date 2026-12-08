@@ -119,7 +119,7 @@
 </cem-element>
 
 <cem-gallery-page id="playground-theme" heading="cem-dropdown: Property playground">
-<template><p>A native trigger opens a positioned panel; compose nested menus in its default slot.</p><p><a href="./cem-dropdown-gallery.html">Full examples and variation matrix</a> · <a href="https://github.com/EPA-WG/cem/blob/develop/packages/cem-components/src/components/cem-dropdown/cem-dropdown.stories.ts">Automated stories</a></p><main><cem-element><template type="text/cem-ml">
+<template><p>A native trigger opens a positioned panel; compose nested menus in its default slot.</p><p><a href="./cem-dropdown-gallery.html">Full examples and variation matrix</a> · <a href="https://github.com/EPA-WG/cem/blob/develop/packages/cem-components/src/components/cem-dropdown/cem-dropdown.stories.ts">Automated stories</a></p><main><cem-element class="property-fields-host"><template type="text/cem-ml">
 {slice @name=label | Dropdown}{slice @name=open | true}{slice @name=disabled | absent}{slice @name=hidden | absent}{slice @name=dir | ltr}{slice @name=class | consumer-dropdown}{slice @name=name | Open content}
 {cem-field @label=label @value="{$datadom.slices.label}" @slice=label @slice-event=input @slice-value="$target.value"}{cem-field @label="aria-label" @value="{$datadom.slices.name}" @slice=name @slice-event=input @slice-value="$target.value"}{cem-field @label=class @value="{$datadom.slices.class}" @slice=class @slice-event=input @slice-value="$target.value"}
 {fieldset @slice=open @slice-event=change @slice-value="$target.value" | {legend | open}{cem-radio @name=dropdown-open @value=true @checked=true | true}{cem-radio @name=dropdown-open @value=false | false}}

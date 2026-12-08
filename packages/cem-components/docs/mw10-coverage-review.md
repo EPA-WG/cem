@@ -182,14 +182,14 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Review disclosure demo gaps, then extend coverage.** The
-   [disclosure batch](disclosure-spacing-pointer-evaluation.md) now passes both
-   1,008-condition matrices after the approved gallery-owned focus clearance.
-   The changed-page reruns pass 168 pointer and 168 text-spacing conditions,
-   preserving super-compact target dimensions. Review 448 demo property-control
-   spacing candidates and classify 2,016 link candidates separately. Then extend
-   to table, sort-header and paginator pages. Preserve supplemental tooltips,
-   super-compact sizing and prior canonical-row/link classifications.
+1. **Review disclosure navigation-link layouts, then extend coverage.** The
+   [disclosure gap review](disclosure-demo-gap-review.md) applies shared demo
+   control gaps on the three property pages and separates the link inventory:
+   336 sentence-embedded observations, 504 related-component-list observations,
+   and 1,176 utility-navigation observations. Review the utility and related-link
+   layouts with demo-owned wrapping/gaps; paragraph markup alone is not an inline
+   exception. Then extend to table, sort-header and paginator pages. Preserve
+   supplemental tooltips, super-compact sizing and prior canonical-row evidence.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular

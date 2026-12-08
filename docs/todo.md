@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the disclosure clearance repair is committed and pushed, clear
+- [ ] After the disclosure demo-gap review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [disclosure handoff](../packages/cem-components/docs/disclosure-spacing-pointer-evaluation.md),
+  [disclosure gap-review handoff](../packages/cem-components/docs/disclosure-demo-gap-review.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
@@ -199,13 +199,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         the baseline. Combined six-page evidence now passes both 1,008-condition
         matrices. See the
         [disclosure evidence](../packages/cem-components/docs/disclosure-spacing-pointer-evaluation.md).
-      - [ ] Review the 448 disclosure property-control spacing candidates with
-        demo-owned gaps first; classify links separately and preserve canonical
-        target sizes.
+      - [x] Review and clear the 448 disclosure property-control spacing
+        candidates using shared demo-owned gaps. Both 504-condition matrices
+        pass with zero non-link candidates, 10,920 restorations and 672 expanded
+        states. All 2,856 closed and 3,752 expanded super-compact control heights
+        are unchanged. See the
+        [gap review and link classification](../packages/cem-components/docs/disclosure-demo-gap-review.md).
+      - [ ] Review 1,176 disclosure utility-navigation and 504 related-component
+        list candidates with demo-owned wrapping/gaps. Keep the 336 sentence-
+        embedded link observations separate as inline-prose exception candidates,
+        not automatic conformance.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated fixtures now cover 52 of 122 page compositions;
         70 remain outside the dedicated matrices. Disclosure focus clearance
-        is resolved; review demo-owned gaps before the table family.
+        is resolved; review utility/related-link layouts before the table family.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full

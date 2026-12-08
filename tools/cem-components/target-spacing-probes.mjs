@@ -130,7 +130,7 @@ try {
                                 assert.ok(sortTargets.every(target => !target.spacingConflicts.length), 'sort headers have clear spacing');
                             }
                             if (family) assert.ok(observation.pageWidth <= observation.viewport + 1, `document overflow: ${observation.pageWidth}/${observation.viewport}`);
-                            if (pickers || (collections || navigation) && !fixture.endsWith('-gallery')) {
+                            if (pickers || (collections || navigation || disclosures) && !fixture.endsWith('-gallery')) {
                                 const conflicts = observation.targets.filter(target => target.element !== 'a' && target.spacingConflicts.length);
                                 assert.equal(conflicts.length, 0, `demo controls need separate hit areas: ${JSON.stringify(conflicts)}`);
                             }
