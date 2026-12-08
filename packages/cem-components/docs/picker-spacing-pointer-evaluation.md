@@ -128,8 +128,8 @@ Dedicated spacing/target measurements now reach **38 of 122 page compositions**;
 **84 remain** outside these matrices. This does not close MW-10, physical input
 acceptance, or the earlier native textarea editing failure.
 
-Next review the 3,990 demo-owned closed non-link spacing candidates, preserving
-canonical time rows and super-compact sizing. Classify link rows and native-thumb
-adjacency separately. Then extend the matrices to nav, tabs, stepper and tree
-property/gallery pages. Clear context after this batch is committed and pushed,
-before the next review; read this report, the active TODO and `CLAUDE.md` first.
+The subsequent [demo-gap review](picker-demo-gap-review.md) clears all 3,990
+closed non-link candidates across both 840-condition changed-page matrices,
+preserving canonical heights and rows. Next extend the matrices to nav, tabs,
+stepper and tree property/gallery pages; link rows and native-thumb adjacency
+remain separate. Use the gap-review report and active TODO as the current handoff.

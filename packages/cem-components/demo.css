@@ -132,3 +132,8 @@ cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
     inline-size: 100%;
     min-inline-size: 0;
 }
+
+/* Distinct demo sections need more separation than controls in one group. */
+.demo-sections {
+    gap: var(--cem-gap-section);
+}

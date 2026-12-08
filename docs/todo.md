@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the date/time/range matrices are complete, committed and pushed, clear
+- [ ] After the picker demo-gap review is complete, committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [date/time/range handoff](../packages/cem-components/docs/picker-spacing-pointer-evaluation.md),
+  [picker gap-review handoff](../packages/cem-components/docs/picker-demo-gap-review.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
@@ -158,12 +158,15 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - Datepicker/timepicker/slider now pass 1,008 pointer and 1,008 text-spacing
         conditions with the approved demo-owned slider width repair. See the
         [acceptance evidence](../packages/cem-components/docs/picker-spacing-pointer-evaluation.md).
-      - [ ] Review the 3,990 demo-owned closed non-link spacing candidates on
-        datepicker/timepicker/slider property pages and datepicker/timepicker
-        galleries. Preserve canonical time-option rows (560 open candidates),
-        supplemental tooltips and super-compact sizing. Classify 2,352 link
-        candidates and native-thumb adjacency separately; touch dragging and
-        coincident paired values still require separate acceptance.
+      - Picker demo gaps are repaired: both 840-condition changed-page matrices
+        pass and all 3,990 closed non-link candidates clear. All 9,520 compared
+        super-compact control heights and 5,712 open-target heights are unchanged.
+        See the [gap-review evidence](../packages/cem-components/docs/picker-demo-gap-review.md)
+        and completed checklist in the archive.
+      - [ ] Classify picker link candidates (2,352 across six pages), canonical
+        time-option rows (560 open candidates) and native-thumb adjacency
+        separately. Preserve supplemental tooltips and super-compact sizing;
+        physical touch dragging and coincident paired values need separate acceptance.
       - [ ] Add text-spacing and pointer/open-state checks for nav, tabs, stepper
         and tree property/gallery pages across themes, densities, both widths
         and pointer profiles; preserve supplemental tooltips and super-compact sizing.

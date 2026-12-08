@@ -42,3 +42,13 @@ and ownership decisions remain in the active checklist.
   sizing, including 168 super-compact observations. Target findings and physical
   touch-drag limits remain explicit. Dedicated coverage reaches 38/122 pages.
   See [acceptance evidence](../../packages/cem-components/docs/picker-spacing-pointer-evaluation.md).
+
+- [x] Review and repair datepicker/timepicker/slider demo spacing gaps using
+  shared field/radio layouts, gallery groups, form-action rows and section gaps.
+  Both changed-page matrices pass 840 conditions; all 3,990 closed non-link
+  candidates clear. All 9,520 compared super-compact control heights and 5,712
+  open-target heights are unchanged. Verification includes 504 native property-radio
+  round trips, 37,128 exact control restorations and 672 open states per matrix.
+  Supplemental tooltips and canonical rows remain intact; links and physical
+  thumb-area acceptance remain separate. See the
+  [gap-review evidence](../../packages/cem-components/docs/picker-demo-gap-review.md).

@@ -10,6 +10,14 @@ export async function verifyPickerPointerInteractions(page, fixture, hasTouch, {
     const host = scope.locator(`cem-${name}`), form = gallery ? scope.locator('form') : scope;
     const reset = scope.getByRole('button', { name: gallery ? date ? 'Reset arrival' : 'Reset' : date ? 'Reset date' : 'Reset values', exact: true });
     const openStates = [];
+    if (!gallery) {
+        const direction = page.getByRole('group', { name: 'dir', exact: true });
+        for (const value of ['rtl', 'ltr']) {
+            await activate(direction.getByRole('radio', { name: value, exact: true }));
+            await expect(host).toHaveAttribute('dir', value);
+        }
+        checks.push('native property radio direction round trip through the fieldset change handler');
+    }
     if (name === 'slider') {
         const inputs = host.locator('input[type=range]');
         const original = await inputs.evaluateAll(nodes => nodes.map(node => node.value));
