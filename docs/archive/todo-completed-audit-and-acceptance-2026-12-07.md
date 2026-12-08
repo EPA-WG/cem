@@ -64,3 +64,12 @@ and ownership decisions remain in the active checklist.
   46/122 pages; 868 demo-control, 3,584 component-row and 2,520 link candidates
   remain for separate review. See the
   [acceptance evidence](../../packages/cem-components/docs/navigation-spacing-pointer-evaluation.md).
+
+- [x] Repair the 868 navigation-family demo property-control spacing candidates
+  using shared generated-field grids and radio columns. Both 672-condition
+  changed-page matrices pass, including 672 direction and 168 Kind radio round
+  trips, 19,488 exact control restorations and 672 expanded states per matrix.
+  All 5,152 closed-state and 5,040 expanded-state native-control heights are
+  unchanged under super-compact page profiles. Canonical rows, nested density,
+  supplemental tooltips and link classifications remain intact. See the
+  [gap-review evidence](../../packages/cem-components/docs/navigation-demo-gap-review.md).

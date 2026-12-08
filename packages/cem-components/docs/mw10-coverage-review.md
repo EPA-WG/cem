@@ -76,6 +76,12 @@ super-compact native-control heights are unchanged. Dedicated coverage now reach
 **46 pages; 76 remain**. The 868 demo-control, 3,584 component-row and 2,520 link
 candidates require separate ownership/exception review.
 
+The [navigation demo-gap repair](navigation-demo-gap-review.md) subsequently clears
+all 868 property-control candidates across 672 pointer and 672 text-spacing
+conditions. All 19,488 control restorations and 672 changed states per matrix pass;
+5,152 closed-state and 5,040 expanded-state native heights are unchanged under
+super-compact page profiles. Canonical row/link classifications remain open.
+
 ## Inventory and evidence boundaries
 
 There are **122 HTML playground pages**: 59 component property/gallery pairs,
@@ -176,11 +182,10 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Review navigation-family demo gaps, then continue surface coverage.**
-   Review the 868 demo-control candidates; retain canonical tabs/tree rows,
-   super-compact sizing and separate link classifications. Then extend spacing
-   and pointer checks to accordion, expansion and dropdown property/gallery
-   pages. Cover keyboard and native
+1. **Continue accordion/expansion/dropdown coverage.** Navigation demo gaps
+   are repaired; retain canonical tabs/tree rows, super-compact sizing and separate
+   link classifications. Extend spacing and pointer checks to accordion,
+   expansion and dropdown property/gallery pages. Cover keyboard and native
    click/tap routes, open surfaces, all themes/system schemes and densities,
    both widths and pointer profiles, and exact restoration. Add the explicit
    fixture TODO before implementation. Continue through remaining galleries,

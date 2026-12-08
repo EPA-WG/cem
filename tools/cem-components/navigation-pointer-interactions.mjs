@@ -7,6 +7,25 @@ export async function verifyNavigationPointerInteractions(page, fixture, hasTouc
     const name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
     const openStates = [];
+    if (!gallery) {
+        const host = page.locator(`main cem-${name}`);
+        const direction = page.getByRole('group', { name: 'dir', exact: true });
+        for (const value of ['rtl', 'ltr']) {
+            await activate(direction.getByRole('radio', { name: value, exact: true }));
+            await expect(host).toHaveAttribute('dir', value);
+        }
+        checks.push('native direction radio round trip through the fieldset change handler');
+        if (name === 'tree') {
+            const kind = page.getByRole('group', { name: 'kind', exact: true });
+            const branch = host.locator('[data-tree-value=files]');
+            const original = await branch.getAttribute('data-kind');
+            for (const value of ['folder', original]) {
+                await activate(kind.getByRole('radio', { name: value, exact: true }));
+                await expect(branch).toHaveAttribute('data-kind', value);
+            }
+            checks.push('native tree kind radio round trip and projection');
+        }
+    }
     // These are in-flow disclosure/panel states, not viewport-bounded popups.
     const observe = async state => {
         const measured = await page.evaluate(measureTargetSpacing, { fixture, allContent: true });

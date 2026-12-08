@@ -136,3 +136,9 @@ physical-device/AT acceptance remain open.
 
 Clear context after this batch is committed and pushed. Resume from this report,
 the active TODO and `CLAUDE.md`.
+
+The subsequent [demo-gap review](navigation-demo-gap-review.md) clears all 868
+property-control candidates across both 672-condition changed-page matrices,
+with native control heights preserved. The galleries' canonical rows and all
+link classifications remain separate. Use that report and the active TODO as
+the current handoff; accordion/expansion/dropdown is the next matrix batch.

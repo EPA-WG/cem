@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the navigation-family matrices are complete, committed and pushed, clear
+- [ ] After the navigation demo-gap review is complete, committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [navigation-family handoff](../packages/cem-components/docs/navigation-spacing-pointer-evaluation.md),
+  [navigation gap-review handoff](../packages/cem-components/docs/navigation-demo-gap-review.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Keep the Chromium center-tap failure visible; a shared caret workaround needs
@@ -173,10 +173,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         are verified; nested density and scroll-reachable measurement calibration
         preserve canonical floors. See the
         [acceptance evidence](../packages/cem-components/docs/navigation-spacing-pointer-evaluation.md).
-      - [ ] Review the 868 navigation-family demo property-control spacing
-        candidates using shared demo classes. Preserve supplemental tooltips and
-        super-compact sizing; keep the 3,584 tabs/tree row and 2,520 link candidates
-        separate for ownership/exception review before any canonical change.
+      - Navigation property gaps are repaired: both 672-condition matrices pass
+        and all 868 demo non-link candidates clear. All 5,152 closed-state and
+        5,040 expanded-state native-control heights are unchanged under super-compact
+        page profiles. See the
+        [gap-review evidence](../packages/cem-components/docs/navigation-demo-gap-review.md).
+      - [ ] Classify the 3,584 canonical tabs/tree row and 2,520 navigation link
+        candidates separately before any canonical sizing change; preserve
+        supplemental tooltips and the explicit super-compact policy.
       - [ ] Add text-spacing and pointer/open-state checks for accordion,
         expansion and dropdown property/gallery pages across themes, densities,
         widths and pointer profiles; preserve canonical sizing and tooltips.
