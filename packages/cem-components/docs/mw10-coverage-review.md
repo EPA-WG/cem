@@ -182,15 +182,13 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Review text/icon/avatar demo gaps and utility links.**
-   The [family batch](identity-spacing-pointer-evaluation.md) registers six pages
-   (92 registered, 30 remain). Both 1,008-condition matrices now pass after the
-   [approved local focus-reveal opt-in](icon-gallery-focus-diagnosis.md#approved-demo-opt-in-and-final-verification),
-   with 12,936 exact control restorations and unchanged super-compact target/icon
-   dimensions. Preserve the historical raw focus failures and intermittent
-   Chromium tap/edit failure alongside separate passing keyboard/pointer evidence.
-   Review 616 closed field/radio and 1,260 link candidate observations with
-   demo-owned gaps first. Then extend to surface, media-preview and data-view.
+1. **Extend text-spacing and pointer checks to surface, media-preview and data-view.**
+   The [text/icon/avatar family](identity-spacing-pointer-evaluation.md) registers
+   six pages (92 registered, 30 remain). The subsequent
+   [demo-gap review](identity-demo-gap-review.md) records the field/radio and
+   utility-link repairs with existing shared demo classes. Keep its raw Chromium
+   tap/edit pilot failure separate from full-matrix and keyboard results, and
+   retain the historical Firefox focus failures and their approved repair.
    The [network diagnosis](localhost-network-diagnosis.md) retains earlier
    mirrored-network failures and a clean post-reboot repeat; revisit host
    mitigation only on recurrence and stop before changing network settings.

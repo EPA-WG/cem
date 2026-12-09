@@ -13,6 +13,7 @@ export async function verifyIdentityPointerInteractions(page, fixture, hasTouch,
         await inspect();
         const measured = await page.evaluate(measureTargetSpacing, { fixture, allContent: true });
         assert.ok(measured.pageWidth <= measured.viewport + 1, 'identity state document overflow');
+        assert.equal(measured.targets.filter(target => (target.element !== 'a' || target.demoLinkGroup) && target.spacingConflicts.length).length, 0, 'demo controls and grouped utility links need clear spacing');
         openStates.push({ ...measured, state });
     };
     await inspect();

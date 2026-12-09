@@ -3,7 +3,8 @@
 Follow-up: the [approved focus-reveal opt-in](icon-gallery-focus-diagnosis.md#approved-demo-opt-in-and-final-verification)
 completes all 1,008 spacing conditions with 12,936 exact restorations. Both family
 matrices now pass; the raw failures and original batch evidence below are retained.
-Demo-owned spacing candidates and earlier native-input failures remain open.
+The [demo-gap follow-up](identity-demo-gap-review.md) records the subsequent
+spacing repair and fresh matrices. Earlier native-input failures remain separate.
 
 This batch adds dedicated fixtures for six text/icon/avatar property and gallery
 pages. Native property editing, radio choices, projected icon links, accessible

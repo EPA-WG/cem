@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the text/icon/avatar acceptance batch is committed and pushed, clear
+- [ ] After the text/icon/avatar demo-gap review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [demo-gap review](../packages/cem-components/docs/identity-demo-gap-review.md),
   [icon-gallery focus diagnosis](../packages/cem-components/docs/icon-gallery-focus-diagnosis.md),
   [text/icon/avatar handoff](../packages/cem-components/docs/identity-spacing-pointer-evaluation.md),
   [localhost network diagnosis](../packages/cem-components/docs/localhost-network-diagnosis.md),
@@ -415,14 +416,22 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         all 504 target and 3,472 icon-root dimensions across 56 super-compact
         conditions match. Preserve raw failures and separate keyboard evidence.
         See the [final verification](../packages/cem-components/docs/icon-gallery-focus-diagnosis.md#approved-demo-opt-in-and-final-verification).
-      - [ ] Review text/icon/avatar demo-owned field/radio gaps (616 closed
+      - [x] Add closed/changed-state spacing regression assertions for the
+        text/icon/avatar demo controls and grouped utility links.
+      - [x] Review text/icon/avatar demo-owned field/radio gaps (616 closed
         candidate observations) and utility links (1,260), classifying links
-        separately. Preserve canonical sizing and supplemental tooltips.
+        separately. Both 1,008-condition matrices pass; all 1,876 closed and
+        5,320 changed-state candidates clear. All 2,296 closed and 8,680 changed
+        super-compact control dimensions and 4,928 component-content dimensions
+        match. Preserve the reproduced raw Chromium pilot editing failure and
+        separate keyboard evidence. See the
+        [demo-gap review](../packages/cem-components/docs/identity-demo-gap-review.md).
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 92 of 122 page compositions;
         30 remain outside the dedicated matrices. Text/icon/avatar matrices are
         complete. Next add surface, media-preview and data-view property/gallery
-        pages after the current demo-gap review.
+        pages. The demo-gap review is complete; supplemental tooltips and
+        canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full

@@ -158,7 +158,7 @@
             Font Awesome, and Material Icons. Use <a href="./cem-icon-button-gallery.html"><code>cem-icon-button</code></a>
             for an interactive icon command or link, and <a href="./cem-action-gallery.html"><code>cem-action</code></a>
             for a general action.</p>
-        <p><a href="./cem-icon-gallery.html">Full examples and variation matrix</a> · <a
+        <p class="demo-link-group"><a href="./cem-icon-gallery.html">Full examples and variation matrix</a> <a
             href="https://github.com/EPA-WG/cem/blob/develop/packages/cem-components/src/components/cem-icon/cem-icon.stories.ts">Automated
             stories</a></p></header>
     <main>
@@ -172,7 +172,7 @@
 {slice @name=align | center}
                 {slice @name=hidden | absent}
                 {slice @name=class | consumer-icon}
-                {div @class=workspace | {section @aria-label="Icon properties" | {h2 | Properties}
+                {div @class=workspace | {section @class=property-fields @aria-label="Icon properties" | {h2 | Properties}
                 {cem-field @label="image" @value="{$datadom.slices.image}" @slice=image @slice-event=input
                 @slice-value="$target.value"}
                 {cem-field @label="label" @value="{$datadom.slices.label}" @slice=label @slice-event=input
