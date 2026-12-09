@@ -1,3 +1,4 @@
+import { verifyIdentityPointerInteractions } from './identity-pointer-interactions.mjs';
 import { verifyLayoutPointerInteractions } from './layout-pointer-interactions.mjs';
 import { verifyFeedbackPointerInteractions } from './feedback-pointer-interactions.mjs';
 import { verifyProgressPointerInteractions } from './progress-pointer-interactions.mjs';
@@ -37,6 +38,8 @@ export async function verifyPointerInteractions(page, fixture, hasTouch) {
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
     const gallery = fixture.endsWith('-gallery');
     const name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
+    if (['text', 'icon', 'avatar'].includes(name))
+        return verifyIdentityPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (['stack', 'grid', 'divider'].includes(name))
         return verifyLayoutPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (['skeleton', 'recovery-status', 'toast'].includes(name))

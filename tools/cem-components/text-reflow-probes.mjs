@@ -1,5 +1,5 @@
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
-import { layoutSpacingFixtures, feedbackSpacingFixtures, progressSpacingFixtures, contentSpacingFixtures, compositionSpacingFixtures, tableSpacingFixtures, disclosureSpacingFixtures, navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
+import { identitySpacingFixtures, layoutSpacingFixtures, feedbackSpacingFixtures, progressSpacingFixtures, contentSpacingFixtures, compositionSpacingFixtures, tableSpacingFixtures, disclosureSpacingFixtures, navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, rm } from 'node:fs/promises';
@@ -13,7 +13,7 @@ import { measureTextReflow } from './text-reflow-measurement.mjs';
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/text-reflow');
 const spacingInteractions = process.argv.includes('--spacing-interactions');
-const available = spacingInteractions ? [...spacingFixtures, ...surfaceSpacingFixtures, ...collectionSpacingFixtures, ...pickerSpacingFixtures, ...navigationSpacingFixtures, ...disclosureSpacingFixtures, ...tableSpacingFixtures, ...compositionSpacingFixtures, ...contentSpacingFixtures, ...progressSpacingFixtures, ...feedbackSpacingFixtures, ...layoutSpacingFixtures] : ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
+const available = spacingInteractions ? [...spacingFixtures, ...surfaceSpacingFixtures, ...collectionSpacingFixtures, ...pickerSpacingFixtures, ...navigationSpacingFixtures, ...disclosureSpacingFixtures, ...tableSpacingFixtures, ...compositionSpacingFixtures, ...contentSpacingFixtures, ...progressSpacingFixtures, ...feedbackSpacingFixtures, ...layoutSpacingFixtures, ...identitySpacingFixtures] : ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
 const browserFilter = process.argv.find(value => value.startsWith('--browser='))?.split('=')[1];
 const pointerFilter = process.argv.find(value => value.startsWith('--pointer='))?.split('=')[1];
 assert.ok(!browserFilter || ['chromium', 'firefox'].includes(browserFilter));

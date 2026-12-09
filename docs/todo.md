@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the localhost network diagnosis is committed and pushed, clear
+- [ ] After the text/icon/avatar acceptance batch is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [text/icon/avatar handoff](../packages/cem-components/docs/identity-spacing-pointer-evaluation.md),
   [localhost network diagnosis](../packages/cem-components/docs/localhost-network-diagnosis.md),
   [layout demo-spacing handoff](../packages/cem-components/docs/layout-demo-gap-review.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
@@ -393,10 +394,27 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         automatic retries or longer readiness waits have been applied.
         Keep original interrupted reports and passing isolated runs separate
         from component interaction acceptance.
+      - [x] Add the approved demo-owned Material icon specimen scroll region;
+        preserve canonical glyphs and verify keyboard scrolling in Chromium.
+      - [x] Add text/icon/avatar text-spacing and pointer fixtures. All 1,008
+        pointer conditions and 924 spacing conditions pass (504 Chromium,
+        420 Firefox), with 12,180 exact restorations; preserve
+        the raw Chromium coarse-input label-restoration pilot failure separately.
+      - [ ] Finish Firefox icon-gallery text-spacing acceptance. At 1280px,
+        Tab/reverse-Tab leaves Details for an earlier Search all link; at 320px,
+        the focused specimen region is partly offscreen. Two conditions fail
+        and 82 gallery conditions remain unrun. Both failures persist after
+        diagnostic waits. Preserve raw failures; diagnose before changing focus
+        policy or weakening full-visibility assertions. See the
+        [family evidence](../packages/cem-components/docs/identity-spacing-pointer-evaluation.md).
+      - [ ] Review text/icon/avatar demo-owned field/radio gaps (616 closed
+        candidate observations) and utility links (1,260), classifying links
+        separately. Preserve canonical sizing and supplemental tooltips.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Dedicated spacing/target fixtures now cover 86 of 122 page compositions;
-        36 remain outside the dedicated matrices. Next add text, icon and avatar
-        property/gallery pages.
+        Dedicated spacing/target fixtures now register 92 of 122 page compositions;
+        30 remain outside the dedicated matrices. Firefox icon-gallery spacing
+        remains incomplete. Next add surface, media-preview and data-view
+        property/gallery pages after the current focus and demo-gap review.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full

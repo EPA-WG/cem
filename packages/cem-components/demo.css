@@ -143,3 +143,10 @@ cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
 .demo-wrap-text {
     overflow-wrap: anywhere;
 }
+
+/* Keep font specimens accessible when unavailable font ligatures expose long names. */
+.demo-scroll-region {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-x: auto;
+}

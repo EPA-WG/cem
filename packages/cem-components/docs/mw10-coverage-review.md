@@ -182,15 +182,19 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Investigate Chromium network-change interruptions, then extend to text/icon/avatar.**
-   The [layout demo-spacing review](layout-demo-gap-review.md) clears all 1,568
-   closed and 2,940 changed-state candidates. Both 1,008-condition matrices pass
-   with 11,088 restorations; all 2,016 closed and 5,600 changed-state super-compact
-   native dimensions are unchanged. Startup diagnostics capture failed localhost
-   runtime/style requests with ERR_NETWORK_CHANGED; the event source remains
-   unknown. Preserve interrupted evidence, passing isolated runs, earlier raw
-   native-input failures and canonical paginator spacing. Coverage remains 86
-   pages (36 remain).
+1. **Resolve icon-gallery keyboard focus, then review identity demo gaps.**
+   The [text/icon/avatar batch](identity-spacing-pointer-evaluation.md) adds six
+   pages (92 registered, 30 remain) and passes 1,008 pointer conditions. Chromium
+   spacing passes 504 conditions and unaffected Firefox pages pass 420. Two
+   Firefox icon-gallery focus failures and 82 unrun conditions remain open.
+   Preserve its raw failures and the intermittent Chromium tap/edit pilot failure
+   alongside separate passing keyboard/pointer evidence. Review 616 closed
+   field/radio and 1,260 link candidate observations with demo-owned gaps first.
+   Then extend to surface, media-preview and data-view. The
+   [network diagnosis](localhost-network-diagnosis.md) correlates earlier
+   IPv4/IPv6 cancellations with mirrored host metric resets; the post-reboot
+   repeat is clean. Revisit host mitigation only on recurrence, with a decision
+   before changing network settings.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular

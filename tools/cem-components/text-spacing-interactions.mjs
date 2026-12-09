@@ -28,6 +28,8 @@ export const feedbackSpacingFixtures = ['skeleton', 'recovery-status', 'toast'].
 
 export const layoutSpacingFixtures = ['stack', 'grid', 'divider'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
+export const identitySpacingFixtures = ['text', 'icon', 'avatar'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
+
 // Browser-side override shared by the geometric and interaction modes.
 export function installTextSpacing() {
     if (window.reflowProbeRestore) throw new Error('A text override is already installed');
@@ -110,7 +112,7 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
             assert.equal(state.clippedTextByCategory.documentation + state.clippedTextByCategory.example, 0, JSON.stringify(state.clippedText));
             assert.equal(state.textEdgesByCategory.documentation + state.textEdgesByCategory.example, 0, JSON.stringify(state.textEdges));
             openStates.push(state);
-        });
+        }, { fontMode: 'fallback' });
         assertSpacing(await page.evaluate(spacingSamples));
         observed = await page.evaluate(measureTextReflow, { mode: 'spacing-interactions', fixture });
         assert.ok(observed.pageWidth <= observed.viewport + 1, `document overflow: ${observed.pageWidth}/${observed.viewport}; owners: ${JSON.stringify(observed.edgeOwners.filter(row => row.category !== 'source/code'))}`);
