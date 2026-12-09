@@ -90,8 +90,10 @@ Host/browser network-change diagnosis remains separate from component acceptance
 
 ## Handoff and limits
 
-Next investigate the source of Chromium network-change interruptions on local
-resource requests, retaining the captured evidence and unchanged readiness checks. Then extend dedicated checks to text, icon and avatar.
+The [component-free network diagnosis](localhost-network-diagnosis.md) now
+reproduces a local module cancellation during WSL interface address/route resets.
+Next correlate Windows metric changes with those resets without changing host
+settings. Then extend dedicated checks to text, icon and avatar.
 Coverage remains 86 of 122 page compositions, with 36 remaining.
 
 Retain the raw Firefox native-select tap→Home/Enter failure and its separate

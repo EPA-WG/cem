@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the layout demo-spacing review is committed and pushed, clear
+- [ ] After the localhost network diagnosis is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [localhost network diagnosis](../packages/cem-components/docs/localhost-network-diagnosis.md),
   [layout demo-spacing handoff](../packages/cem-components/docs/layout-demo-gap-review.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
@@ -363,11 +364,19 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         closed and 2,940 changed-state candidates clear. All 2,016 closed and
         5,600 changed-state super-compact native dimensions are unchanged. See the
         [layout demo-gap review](../packages/cem-components/docs/layout-demo-gap-review.md).
-      - [ ] Investigate Chromium network-change events interrupting localhost
-        resources. Captured startup failure shows ERR_NETWORK_CHANGED on runtime
-        modules/stylesheets, absent runtime and an unrendered gallery. Retain
-        interrupted reports and passing isolated runs; do not infer the event
-        source or add retries/longer waits. Keep separate from interaction acceptance.
+      - [x] Add a bounded localhost network diagnostic correlating browser
+        requests/NetLog, Linux interface events and direct HTTP requests; preserve
+        failures without retrying or changing network settings.
+      - [x] Reproduce Chromium localhost network-change interruption without CEM:
+        one module request fails during eth0 address/route replacement in WSL
+        mirrored mode; all 359 direct HTTP checks pass. See the
+        [diagnosis and limits](../packages/cem-components/docs/localhost-network-diagnosis.md).
+      - [ ] Correlate Windows Wi-Fi metric changes with Linux interface resets
+        using synchronized read-only captures. The observed 30↔35 route metrics
+        match an upstream WSL report, but the local Windows trigger is unproven.
+        Stop for a decision before changing host network settings. Keep original
+        interrupted reports, passing isolated runs and unchanged readiness checks;
+        no automatic retries or longer waits. This is separate from acceptance.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now cover 86 of 122 page compositions;
         36 remain outside the dedicated matrices. Next add text, icon and avatar
