@@ -2,6 +2,8 @@
 
 Follow-up: the [surface editing diagnosis](surface-editing-diagnosis.md) reproduces
 the rapid-tap failure without CEM and retains the original acceptance outcomes.
+The subsequent [demo-gap review](preview-demo-gap-review.md) records layout repairs
+and fresh verification without changing the native-input policy.
 
 This batch registers the six property/gallery pages for `cem-surface`,
 `cem-media-preview` and `cem-data-view`. Dedicated spacing/target fixtures now

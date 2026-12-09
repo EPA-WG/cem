@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the surface-gallery editing diagnosis is committed and pushed, clear
+- [ ] After the preview-family demo-gap review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [preview demo-gap review](../packages/cem-components/docs/preview-demo-gap-review.md),
   [surface editing diagnosis](../packages/cem-components/docs/surface-editing-diagnosis.md),
   [preview-family verification](../packages/cem-components/docs/preview-spacing-pointer-evaluation.md),
   [demo-gap review](../packages/cem-components/docs/identity-demo-gap-review.md),
@@ -446,14 +447,23 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         prevents the failure, while four post-return-delay cases still fail.
         No acceptance assertion, shared caret policy or sizing changes. See the
         [diagnosis](../packages/cem-components/docs/surface-editing-diagnosis.md).
-      - [ ] Review preview-family demo gaps and utility links: 952 closed
+      - [x] Add closed/changed-state spacing regression assertions for preview
+        demo controls and grouped utility links.
+      - [x] Review preview-family demo gaps and utility links: 952 closed
         field/checkbox/radio and 1,512 link candidate observations. Prefer
         demo-owned gaps; preserve projected-control ownership and canonical sizes.
+        Clear all 952 non-link and 1,260 utility-link closed observations; retain
+        252 sentence-link observations separately. All 1,008 spacing conditions
+        pass with 16,128 exact restorations. Pointer outcomes remain 966 passes
+        and the same 42 failures; raw traces and keyboard evidence stay separate.
+        All 3,752 closed/16,016 changed-state super-compact control dimensions
+        and 3,752 preview-root dimensions match. See the
+        [demo-gap review](../packages/cem-components/docs/preview-demo-gap-review.md).
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 98 of 122 page compositions;
         24 remain outside the dedicated matrices. Preview-family collection is
-        complete; pointer acceptance stays open as recorded above. After its
-        diagnosis/gap review, add tab, step and tree-item property/gallery pages.
+        complete; pointer acceptance stays open as recorded above. The diagnosis
+        and gap review are complete. Next add tab, step and tree-item pages.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
