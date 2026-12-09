@@ -12,6 +12,7 @@ export async function verifyPayloadPointerInteractions(page, fixture, hasTouch, 
         await inspectPayload(hosts, checks);
         const measured = await page.evaluate(measureTargetSpacing, { fixture, allContent: true });
         assert.ok(measured.pageWidth <= measured.viewport + 1, 'payload state document overflow');
+        assert.equal(measured.targets.filter(target => (target.element !== 'a' || target.demoLinkGroup) && target.spacingConflicts.length).length, 0, 'demo controls and grouped utility links need clear spacing');
         openStates.push({ ...measured, state });
     };
     const setValue = async (field, value) => {

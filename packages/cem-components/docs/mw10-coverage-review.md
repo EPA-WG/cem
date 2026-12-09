@@ -182,12 +182,12 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Review tab/step/tree-item demo spacing and utility links.**
+1. **Extend dedicated checks to option, option-group and theme-switch.**
    The [payload-family verification](payload-spacing-pointer-evaluation.md)
-   registers six more pages (104/122 registered, 18 remain). Review demo property
-   fields and utility navigation separately from consuming-owner targets. Preserve
-   canonical rows, supplemental tooltips and the super-compact policy. Then extend
-   dedicated checks to option, option-group and theme-switch pages.
+   registers six more pages (104/122 registered, 18 remain). The subsequent
+   [demo-gap review](payload-demo-gap-review.md) separates property fields and
+   wrapping utility rows using existing demo classes. Preserve canonical rows,
+   supplemental tooltips and the super-compact policy.
    Keep the initial Playwright disabled-header actionability timeout separate
    from the corrected native-coordinate negative check, and retain earlier raw
    browser failures alongside independent keyboard evidence. The

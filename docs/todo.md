@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the tab/step/tree-item verification batch is committed and pushed, clear
+- [ ] After the tab/step/tree-item demo-gap review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [payload demo-gap review](../packages/cem-components/docs/payload-demo-gap-review.md),
   [payload-family verification](../packages/cem-components/docs/payload-spacing-pointer-evaluation.md),
   [preview demo-gap review](../packages/cem-components/docs/preview-demo-gap-review.md),
   [surface editing diagnosis](../packages/cem-components/docs/surface-editing-diagnosis.md),
@@ -468,13 +469,21 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         original disabled-header fixture timeout is retained separately from
         corrected native-coordinate checks. No production sizing/tooltip changes.
         See the [verification](../packages/cem-components/docs/payload-spacing-pointer-evaluation.md).
-      - [ ] Review tab/step/tree-item demo spacing and utility links: 616 closed
-        property-field and 1,512 link candidate observations. Classify demo
-        owners separately from canonical targets; preserve super-compact sizing.
+      - [x] Apply existing demo-owned field gaps and wrapping utility-link groups;
+        add closed/changed-state spacing assertions and rerun both matrices,
+        comparing super-compact dimensions against the retained baseline.
+      - [x] Review tab/step/tree-item demo spacing and utility links. All 616
+        property-field and 1,512 utility-link closed candidates clear; all 15,232
+        changed-state candidates clear. Sentence references retain prose layout
+        and have no recorded conflicts. Both 1,008-condition matrices pass with
+        18,816 exact restorations. All 4,032 closed and 30,856 changed-state
+        super-compact non-link dimensions match. Raw failures and independent
+        keyboard evidence remain retained. See the
+        [demo-gap review](../packages/cem-components/docs/payload-demo-gap-review.md).
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 104 of 122 page compositions;
         18 remain outside the dedicated matrices. Tab/step/tree-item verification
-        is complete. After its demo-spacing review, add option, option-group
+        and demo-spacing review are complete. Next add option, option-group
         and theme-switch pages. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice
