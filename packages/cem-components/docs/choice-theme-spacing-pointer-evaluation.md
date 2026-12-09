@@ -69,7 +69,9 @@ at initial, 100ms and 500ms samples. In
 **0.2833–56.2833px** without changing focus. The diagnostic still fails the
 original assertion; the intervention is evidence, not a passing acceptance case.
 A demo-owned opt-in to the existing shared focus-reveal capability is proposed;
-ownership is pending the user's decision. No scrolling repair is applied.
+ownership was pending at this checkpoint. The subsequently approved demo-owned
+repair and checked-state settlement diagnosis are recorded in the
+[theme-switch follow-up](theme-switch-followup.md).
 
 Firefox pointer runs also record a different failure in theme-switch-gallery:
 a native theme choice updates the host's theme, but its menuitemradio remains
@@ -107,13 +109,14 @@ Rerun full matrices after the decision/repairs rather than combining truncated
 inventories into a coverage claim. Earlier spacing candidate totals from live
 summaries are provisional and need refreshed complete evidence.
 
-Next resolve focus-reveal ownership, diagnose the separate Firefox checked-state
-mismatch and rerun the interrupted matrices. Then review this family's demo gaps,
+The [follow-up](theme-switch-followup.md) resolves focus-reveal ownership and
+corrects the pointer fixture's premature nested-render completion boundary.
+Next rerun the interrupted matrices. Then review this family's demo gaps,
 utility links, consuming-owner targets and menu/background intersections
 separately. After acceptance, add action, icon-button and menu-item property-page
 spacing and pointer checks. The other uncovered pages are menu property/gallery, LTR/RTL menu
 navigation, source-editor property/gallery, workspace property/gallery and index.
 Preserve earlier Firefox native-select and Chromium rapid-tap failures, their
 independent keyboard evidence and the physical-device confirmation boundary.
-Resolve the pending decision before clearing context; resume from this report
-and `docs/todo.md` after the next repair checkpoint.
+Resume from the follow-up and `docs/todo.md` after the repair checkpoint; retain
+this original partial evidence without converting it into a full-matrix pass.

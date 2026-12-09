@@ -51,11 +51,14 @@ const themes = option('themes')?.split(',') ?? availableThemes;
 assert.ok(themes.every(theme => availableThemes.includes(theme)), 'Unknown theme');
 assert.ok(!option('browser') || ['chromium', 'firefox'].includes(option('browser')), 'Unknown browser');
 assert.ok(!option('pointer') || ['fine', 'coarse'].includes(option('pointer')), 'Unknown pointer');
+const fixtureHtml = option('fixture-html');
+assert.ok(!fixtureHtml || process.argv.includes('--theme-selection-diagnostics') && pages.length === 1 && pages[0] === 'cem-theme-switch-gallery', 'fixture-html is only a theme-selection diagnostic baseline');
+const fixtureBody = fixtureHtml ? await readFile(resolve(fixtureHtml)) : null;
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const server = createServer(async (request, response) => {
     const file = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
     if (!file.startsWith(root + '/')) { response.writeHead(403).end(); return; }
-    try { response.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }).end(await readFile(file)); }
+    try { response.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }).end(fixtureBody && file === resolve(root, 'packages/cem-components/playgrounds/cem-theme-switch-gallery.html') ? fixtureBody : await readFile(file)); }
     catch { response.writeHead(404).end(); }
 });
 const reports = [];
@@ -200,7 +203,7 @@ try {
                                     delete window.targetProbeListener; delete window.targetProbeEvents;
                                 });
                             }
-                            reports.push({ width, geometryOnly, reloadedAfterFailure, outcome: failure ? 'failed' : 'passed', failure, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
+                            reports.push({ fixtureSource: fixtureHtml, width, geometryOnly, reloadedAfterFailure, outcome: failure ? 'failed' : 'passed', failure, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
                         }
                     }
                     if (fixture === 'cem-bundle') {

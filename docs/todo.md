@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the choice/theme decision and repair batch is committed and pushed, clear
+- [ ] After the theme-switch focus/settlement follow-up is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [theme-switch follow-up](../packages/cem-components/docs/theme-switch-followup.md),
   [choice/theme verification](../packages/cem-components/docs/choice-theme-spacing-pointer-evaluation.md),
   [payload demo-gap review](../packages/cem-components/docs/payload-demo-gap-review.md),
   [payload-family verification](../packages/cem-components/docs/payload-spacing-pointer-evaluation.md),
@@ -486,16 +487,22 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         selections, retained inputs, storage, dismissal and restoration. Pilots
         pass 72 pointer and 18 spacing conditions. See the
         [choice/theme verification](../packages/cem-components/docs/choice-theme-spacing-pointer-evaluation.md).
-      - [ ] Resolve focus-reveal ownership for the theme-switch retained-input
-        gallery specimen: Firefox wide text-spacing leaves its focused trigger
-        14.7px above the viewport after 500ms; nearest scrolling reveals it without
-        changing focus. Demo-owned shared capability opt-in is recommended;
-        user decision pending. No repair applied.
-      - [ ] Diagnose Firefox theme-gallery checked-state mismatch: host theme
-        changes but selected menuitemradio remains unchecked. Keep the three raw
-        failure log entries and the two last-failure traces separate from pilots
-        and keyboard evidence; do not add a timing workaround.
-      - [ ] Rerun both choice/theme matrices after the decision/repairs. Partial
+      - [x] Apply approved demo-owned focus reveal to the theme-switch retained-
+        input gallery specimen. All 24 representative spacing conditions pass
+        with 1,056 exact restorations; all 468 compared non-link dimensions match,
+        including 156 super-compact controls. Canonical defaults and tooltips
+        remain unchanged. See the [follow-up](../packages/cem-components/docs/theme-switch-followup.md).
+      - [x] Add a retained-state diagnostic fixture for the checked-state mismatch,
+        preserving the failing assertion and sampling nested selection propagation.
+      - [x] Diagnose the theme-gallery probe's premature completion boundary:
+        78/84 selections are still unselected/unchecked after concurrent waits,
+        with or without the focus wrapper; ordered owner-to-child settlement
+        reaches all 84 ready before assertion. Correct the pointer fixture using
+        public lifecycle waits, preserving assertions, timeout and raw failures.
+        Corrected verification passes all 24 cross-engine/pointer conditions,
+        with all 336 selections ready before assertion. See the follow-up.
+      - [ ] Rerun both choice/theme matrices after the approved focus repair and
+        corrected pointer settlement. Partial
         spacing evidence retains 685 passes and 9,398 exact restorations. Pointer
         shutdown interrupted report rewrites; raw files and 133 recovered complete
         prefix rows are retained, not a full-matrix acceptance claim. Then review

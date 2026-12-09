@@ -51,6 +51,16 @@
 {cem-element @tag=cem-theme-switch      @src="@epa-wg/cem-components/components/cem-theme-switch/cem-theme-switch.xhtml#cem-theme-switch"}
 </template></cem-element>
 
+<!-- Demo-owned focus clearance for the retained-input specimen. -->
+<cem-element tag="cem-demo-focus-region" capability="focus-reveal">
+    <template type="text/cem-ml">
+        {style @type="text/css" | ```
+            :scope { display: block; min-inline-size: 0; }
+        ```}
+        {slot}
+    </template>
+</cem-element>
+
 <cem-gallery-page id="playground-theme" heading="cem-theme-switch: Full examples and variation matrix">
 <template>
 
@@ -70,7 +80,7 @@
 <cem-theme-switch storage-key="default-theme"><p>Default slot content follows the selected theme.</p></cem-theme-switch>
 </template></cem-demo-element>
 <cem-demo-element legend="Saved selection and retained input"><template slot="source">
-<cem-theme-switch storage-key="retained-theme" mode="dark" contrast="true" class="consumer-theme"><label>Retained value <input value="Draft"></label><p>Select another theme and reload: the selection is restored.</p></cem-theme-switch>
+<cem-demo-focus-region><cem-theme-switch storage-key="retained-theme" mode="dark" contrast="true" class="consumer-theme"><label>Retained value <input value="Draft"></label><p>Select another theme and reload: the selection is restored.</p></cem-theme-switch></cem-demo-focus-region>
 </template></cem-demo-element>
 <cem-demo-element legend="Hidden by presence"><template slot="source">
 <cem-theme-switch storage-key="hidden-theme" hidden="false"><p>Hidden by presence.</p></cem-theme-switch>
