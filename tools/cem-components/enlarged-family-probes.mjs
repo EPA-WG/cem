@@ -402,7 +402,12 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             checks.push({ fontMode, iconFonts: fonts });
             if (gallery) {
                 const link = demo('Visible labels and projected content').getByRole('link', { name: 'Details', exact: true });
-                await tabTo(link); await page.keyboard.press('Enter'); await settle();
+                // Details is the final explicit tab stop on wide pages. Stay inside
+                // the document: Firefox headless does not round-trip through its end.
+                await link.focus(); await settle();
+                await page.keyboard.press('Shift+Tab'); await settle();
+                await page.keyboard.press('Tab'); await focus(link);
+                await page.keyboard.press('Enter'); await settle();
                 assert.equal(new URL(page.url()).hash, '#icon-labels');
                 await page.evaluate(() => history.replaceState(null, '', location.pathname));
                 checks.push('projected native link keyboard activation and fragment restoration');

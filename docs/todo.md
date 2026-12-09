@@ -95,6 +95,7 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 - [ ] After the text/icon/avatar acceptance batch is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [icon-gallery focus diagnosis](../packages/cem-components/docs/icon-gallery-focus-diagnosis.md),
   [text/icon/avatar handoff](../packages/cem-components/docs/identity-spacing-pointer-evaluation.md),
   [localhost network diagnosis](../packages/cem-components/docs/localhost-network-diagnosis.md),
   [layout demo-spacing handoff](../packages/cem-components/docs/layout-demo-gap-review.md),
@@ -400,13 +401,22 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         pointer conditions and 924 spacing conditions pass (504 Chromium,
         420 Firefox), with 12,180 exact restorations; preserve
         the raw Chromium coarse-input label-restoration pilot failure separately.
-      - [ ] Finish Firefox icon-gallery text-spacing acceptance. At 1280px,
-        Tab/reverse-Tab leaves Details for an earlier Search all link; at 320px,
-        the focused specimen region is partly offscreen. Two conditions fail
-        and 82 gallery conditions remain unrun. Both failures persist after
-        diagnostic waits. Preserve raw failures; diagnose before changing focus
-        policy or weakening full-visibility assertions. See the
-        [family evidence](../packages/cem-components/docs/identity-spacing-pointer-evaluation.md).
+      - [x] Add a focused icon-gallery diagnostic tracing focus/Tab order and
+        scroll geometry in live and script-free DOM, with separate direct
+        keyboard activation evidence; retain the original failed assertions.
+      - [x] Diagnose Firefox Details-link focus at the document boundary with
+        live/inert DOM and a minimal two-link control. Correct the fixture's
+        traversal to Shift+Tab/Tab without weakening focus assertions; all 42
+        wide Firefox icon-gallery conditions pass. Spacing total: 966 passes.
+      - [ ] Decide demo-only focus-reveal opt-in for the Material icon specimen
+        wrapper. Native partial reverse-Tab scrolling reproduces without CEM;
+        an inert-copy experiment with the existing shared reveal helper restores
+        full visibility without resizing. No demo focus policy has changed.
+        See the [diagnosis](../packages/cem-components/docs/icon-gallery-focus-diagnosis.md).
+      - [ ] Finish the 42 narrow Firefox icon-gallery spacing conditions after
+        the reveal decision (one original failure, 41 unrun). Preserve raw
+        failures and separate direct-activation/keyboard-scroll evidence; do not
+        weaken full-visibility assertions. Rerun affected Chromium controls.
       - [ ] Review text/icon/avatar demo-owned field/radio gaps (616 closed
         candidate observations) and utility links (1,260), classifying links
         separately. Preserve canonical sizing and supplemental tooltips.

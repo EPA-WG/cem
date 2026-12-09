@@ -185,8 +185,10 @@ remains a separate runtime follow-up.
 1. **Resolve icon-gallery keyboard focus, then review identity demo gaps.**
    The [text/icon/avatar batch](identity-spacing-pointer-evaluation.md) adds six
    pages (92 registered, 30 remain) and passes 1,008 pointer conditions. Chromium
-   spacing passes 504 conditions and unaffected Firefox pages pass 420. Two
-   Firefox icon-gallery focus failures and 82 unrun conditions remain open.
+   spacing passes 504 conditions. The [focus diagnosis](icon-gallery-focus-diagnosis.md)
+   corrects a wide-screen fixture assumption, bringing Firefox to 462 passes
+   (966 spacing passes total). One narrow Firefox failure and 41 unrun conditions
+   await a demo-only focus-reveal scope decision.
    Preserve its raw failures and the intermittent Chromium tap/edit pilot failure
    alongside separate passing keyboard/pointer evidence. Review 616 closed
    field/radio and 1,260 link candidate observations with demo-owned gaps first.

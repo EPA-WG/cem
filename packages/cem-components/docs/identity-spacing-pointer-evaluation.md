@@ -1,5 +1,10 @@
 # Text, icon and avatar text-spacing/pointer evaluation
 
+Follow-up: the [focus diagnosis](icon-gallery-focus-diagnosis.md) resolves the
+wide Firefox fixture assumption, adding 42 passes (966 spacing passes total).
+The narrow gallery still needs a demo-owned focus-reveal scope decision.
+The original batch and raw failures below remain historical evidence.
+
 This batch adds dedicated fixtures for six text/icon/avatar property and gallery
 pages. Native property editing, radio choices, projected icon links, accessible
 image names, decorative glyph hiding, passive text and authored-state restoration
