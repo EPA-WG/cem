@@ -182,21 +182,18 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Resolve icon-gallery keyboard focus, then review identity demo gaps.**
-   The [text/icon/avatar batch](identity-spacing-pointer-evaluation.md) adds six
-   pages (92 registered, 30 remain) and passes 1,008 pointer conditions. Chromium
-   spacing passes 504 conditions. The [focus diagnosis](icon-gallery-focus-diagnosis.md)
-   corrects a wide-screen fixture assumption, bringing Firefox to 462 passes
-   (966 spacing passes total). One narrow Firefox failure and 41 unrun conditions
-   await a demo-only focus-reveal scope decision.
-   Preserve its raw failures and the intermittent Chromium tap/edit pilot failure
-   alongside separate passing keyboard/pointer evidence. Review 616 closed
-   field/radio and 1,260 link candidate observations with demo-owned gaps first.
-   Then extend to surface, media-preview and data-view. The
-   [network diagnosis](localhost-network-diagnosis.md) correlates earlier
-   IPv4/IPv6 cancellations with mirrored host metric resets; the post-reboot
-   repeat is clean. Revisit host mitigation only on recurrence, with a decision
-   before changing network settings.
+1. **Review text/icon/avatar demo gaps and utility links.**
+   The [family batch](identity-spacing-pointer-evaluation.md) registers six pages
+   (92 registered, 30 remain). Both 1,008-condition matrices now pass after the
+   [approved local focus-reveal opt-in](icon-gallery-focus-diagnosis.md#approved-demo-opt-in-and-final-verification),
+   with 12,936 exact control restorations and unchanged super-compact target/icon
+   dimensions. Preserve the historical raw focus failures and intermittent
+   Chromium tap/edit failure alongside separate passing keyboard/pointer evidence.
+   Review 616 closed field/radio and 1,260 link candidate observations with
+   demo-owned gaps first. Then extend to surface, media-preview and data-view.
+   The [network diagnosis](localhost-network-diagnosis.md) retains earlier
+   mirrored-network failures and a clean post-reboot repeat; revisit host
+   mitigation only on recurrence and stop before changing network settings.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular

@@ -408,23 +408,21 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         live/inert DOM and a minimal two-link control. Correct the fixture's
         traversal to Shift+Tab/Tab without weakening focus assertions; all 42
         wide Firefox icon-gallery conditions pass. Spacing total: 966 passes.
-      - [ ] Decide demo-only focus-reveal opt-in for the Material icon specimen
-        wrapper. Native partial reverse-Tab scrolling reproduces without CEM;
-        an inert-copy experiment with the existing shared reveal helper restores
-        full visibility without resizing. No demo focus policy has changed.
-        See the [diagnosis](../packages/cem-components/docs/icon-gallery-focus-diagnosis.md).
-      - [ ] Finish the 42 narrow Firefox icon-gallery spacing conditions after
-        the reveal decision (one original failure, 41 unrun). Preserve raw
-        failures and separate direct-activation/keyboard-scroll evidence; do not
-        weaken full-visibility assertions. Rerun affected Chromium controls.
+      - [x] Apply the approved demo-only focus-reveal opt-in to the Material
+        icon specimen wrapper using the existing shared capability. All 168
+        affected spacing and 168 pointer conditions pass. The complete family
+        spacing matrix now passes 1,008 conditions with 12,936 exact restorations;
+        all 504 target and 3,472 icon-root dimensions across 56 super-compact
+        conditions match. Preserve raw failures and separate keyboard evidence.
+        See the [final verification](../packages/cem-components/docs/icon-gallery-focus-diagnosis.md#approved-demo-opt-in-and-final-verification).
       - [ ] Review text/icon/avatar demo-owned field/radio gaps (616 closed
         candidate observations) and utility links (1,260), classifying links
         separately. Preserve canonical sizing and supplemental tooltips.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 92 of 122 page compositions;
-        30 remain outside the dedicated matrices. Firefox icon-gallery spacing
-        remains incomplete. Next add surface, media-preview and data-view
-        property/gallery pages after the current focus and demo-gap review.
+        30 remain outside the dedicated matrices. Text/icon/avatar matrices are
+        complete. Next add surface, media-preview and data-view property/gallery
+        pages after the current demo-gap review.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full

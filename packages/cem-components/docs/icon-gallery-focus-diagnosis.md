@@ -1,5 +1,9 @@
 # Firefox icon-gallery focus diagnosis
 
+Update: the user-approved demo-only opt-in is implemented and verified. The
+[final verification](#approved-demo-opt-in-and-final-verification) completes the
+family spacing matrix. The original diagnosis and raw failures remain below.
+
 The two icon-gallery failures have different causes. The wide-screen failure is
 a fixture assumption about leaving and re-entering the document's tab order.
 The narrow-screen failure reproduces native partial focus scrolling without the
@@ -99,3 +103,43 @@ Next decide the demo-only reveal scope, finish the narrow gallery matrix, then
 review the 616 field/radio and 1,260 link spacing candidates. The next family is
 surface, media-preview and data-view. Context may be cleared after commit/push;
 resume from this report, `docs/todo.md` and the current working tree.
+
+## Approved demo opt-in and final verification
+
+The icon gallery now declares a local `cem-demo-focus-region` owner with the
+existing `focus-reveal` capability and wraps only the Material icon specimen
+region. Its template projects the existing content in a block container with
+`min-inline-size: 0`. The wrapper adds no tab stop, role, keyboard handler or
+application-wide policy. The existing named, focusable scroll region remains
+the target; the capability reveals it after native focus settles. Shared runtime
+code, canonical icon declarations, glyph sizes and supplemental tooltips are
+unchanged. No new JavaScript behavior was introduced.
+
+All four affected spacing batches pass **42 conditions each**: Firefox and
+Chromium, 320px and 1280px, both pointer profiles, seven theme/system-scheme
+combinations and three densities. Reports are under
+`dist/reports/identity-reveal-spacing-{browser}-{width}/`. The affected pointer
+rerun passes **168/168 conditions** at `dist/reports/identity-reveal-pointer/`.
+
+Replacing the earlier gallery rows with these results completes **1,008/1,008
+family spacing conditions**, **12,936 exact control restorations** and **4,704
+changed-state observations**. The family pointer matrix remains **1,008/1,008**
+with 2,352 changed-state observations. All **504 target widths/heights** and
+**3,472 icon-content-root widths/heights** compared across **56 super-compact
+conditions** match the pre-opt-in pointer evidence. The comparison summary is
+`dist/reports/identity-reveal-verification.json`.
+
+The live/inert diagnostic at `dist/reports/icon-gallery-focus-opt-in/` verifies
+all eight live specimen focus paths are fully visible. Both narrow Firefox
+inert copies retain the original partial visibility, confirming the local
+capability supplies the correction. All 16 direct Enter activations still pass;
+these remain separate from the historical document-boundary failure. The
+original raw failures were not overwritten. The Nx declarative architecture
+gate and diff checks pass.
+
+Spacing candidates remain unchanged: 616 closed field/radio observations and
+1,260 closed link observations (5,320 total changed-state candidates). Next
+review demo-owned gaps and utility links, keeping inline/prose links distinct.
+Then extend checks to surface, media-preview and data-view. The earlier raw
+Chromium editing and Firefox native-select failures remain open independently;
+these passing gallery results do not close them or physical-device/AT acceptance.

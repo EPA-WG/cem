@@ -1,9 +1,9 @@
 # Text, icon and avatar text-spacing/pointer evaluation
 
-Follow-up: the [focus diagnosis](icon-gallery-focus-diagnosis.md) resolves the
-wide Firefox fixture assumption, adding 42 passes (966 spacing passes total).
-The narrow gallery still needs a demo-owned focus-reveal scope decision.
-The original batch and raw failures below remain historical evidence.
+Follow-up: the [approved focus-reveal opt-in](icon-gallery-focus-diagnosis.md#approved-demo-opt-in-and-final-verification)
+completes all 1,008 spacing conditions with 12,936 exact restorations. Both family
+matrices now pass; the raw failures and original batch evidence below are retained.
+Demo-owned spacing candidates and earlier native-input failures remain open.
 
 This batch adds dedicated fixtures for six text/icon/avatar property and gallery
 pages. Native property editing, radio choices, projected icon links, accessible
@@ -66,7 +66,7 @@ observed selection/replacement failure; it does not establish a runtime cause.
 No caret or focus workaround is applied. Collected pointer outcomes must remain
 separate from passing keyboard-spacing evidence.
 
-## Verification and handoff
+## Initial verification and handoff
 
 The complete pointer matrix passes **1,008/1,008 conditions**, with **2,352
 changed-state observations**, **12,936 closed targets** and **39,816 changed-state

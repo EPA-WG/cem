@@ -154,6 +154,16 @@
     </template>
 </cem-element>
 
+<!-- This demo-only owner reveals its focused descendant without changing glyph sizing. -->
+<cem-element tag="cem-demo-focus-region" capability="focus-reveal">
+    <template type="text/cem-ml">
+        {style @type="text/css" | ```
+            :scope { display: block; min-inline-size: 0; }
+        ```}
+        {slot}
+    </template>
+</cem-element>
+
 <cem-gallery-page id="playground-theme" heading="cem-icon: Full examples and variation matrix">
 <template>
 
@@ -273,6 +283,7 @@
         <cem-demo-element type="cem-ml" id="legacy-material" data-legacy-icon-case="material" legend="Google Material icon font"
                           description="&lt;p&gt; &lt;cem-icon image=&quot;https://www.gstatic.com/images/icons/material/apps/fonts/1x/catalog/v5/favicon.svg&quot;&gt; Material Icons · &lt;a href=&quot;https://fonts.google.com/icons&quot;&gt;Search all&lt;/a&gt;&lt;/cem-icon&gt; &lt;/p&gt;">
             <template>
+{cem-demo-focus-region |
 {div @class=demo-scroll-region @role=region @aria-label="Material icon specimens" @tabindex=0 |
 {cem-icon @image=recycling | recycling}
 {cem-icon @image=shopping_cart | shopping_cart}
@@ -288,6 +299,7 @@
 {cem-icon @image=logout}
 {cem-icon @image=add_circle}
 {cem-icon @image=cancel}
+}
 }
             </template>
         </cem-demo-element>
