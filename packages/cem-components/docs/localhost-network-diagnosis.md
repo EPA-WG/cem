@@ -90,3 +90,24 @@ keyboard evidence, plus earlier Chromium editing and canonical paginator issues.
 
 After commit/push, context may be cleared. Resume from this report,
 `docs/todo.md`, `CLAUDE.md` and the current working tree.
+
+## IPv6 loopback comparison
+
+The diagnostic now accepts `--host=::1 --port=8080` (IPv4 and an allocated port
+remain the defaults). External-request filtering uses the exact selected origin.
+A simultaneous 180-second comparison produced:
+
+| Address | Browser attempts passing | Direct checks passing | Linux event chunks |
+| --- | ---: | ---: | ---: |
+| `http://[::1]:8080` | 671/671 | 360/360 | 0 |
+| `http://127.0.0.1:45001` | 666/666 | 359/359 | 0 |
+
+An independent curl request to IPv6 also returned HTTP 200. Both captures contain
+one initial NetLog network event and no failed requests. Reports are retained in
+`dist/reports/localhost-network-ipv6/` and
+`dist/reports/localhost-network-ipv4-control/`. Syntax and diff checks pass.
+
+IPv6 loopback works on this host. No interface reset occurred in this window,
+so these results do not establish that IPv6 avoids the earlier cancellation.
+Repeat both transports during naturally occurring resets before adopting IPv6
+as a mitigation. The temporary diagnostic servers stop when their captures end.

@@ -10,6 +10,9 @@ const option = name => process.argv.find(value => value.startsWith(`--${name}=`)
 const seconds = Number(option('seconds') ?? 180), workers = Number(option('workers') ?? 2);
 assert.ok(Number.isInteger(seconds) && seconds >= 5 && seconds <= 600);
 assert.ok(Number.isInteger(workers) && workers >= 1 && workers <= 4);
+const host = option('host') ?? '127.0.0.1', port = Number(option('port') ?? 0);
+assert.ok(['127.0.0.1', '::1'].includes(host));
+assert.ok(Number.isInteger(port) && port >= 0 && port <= 65535);
 const output = resolve(process.argv[2] ?? 'dist/reports/localhost-network');
 await mkdir(output, { recursive: true });
 const started = Date.now(), now = () => ({ at: new Date().toISOString(), elapsedMs: Date.now() - started });
@@ -37,17 +40,17 @@ let stopped = false;
 const stop = () => { stopped = true; };
 process.once('SIGINT', stop);
 try {
-    await new Promise(done => server.listen(0, '127.0.0.1', done));
-    const origin = `http://127.0.0.1:${server.address().port}`;
+    await new Promise((done, reject) => { server.once('error', reject); server.listen(port, host, done); });
+    const origin = `http://${host === '::1' ? '[::1]' : host}:${server.address().port}`;
     browser = await chromium.launch({ args: [`--log-net-log=${resolve(output, 'netlog.json')}`] });
     const version = browser.version(), deadline = Date.now() + seconds * 1000;
-    console.log(`Probe started: Chromium ${version}; ${workers} workers; ${seconds}s; ${output}`);
+    console.log(`Probe started: Chromium ${version}; ${workers} workers; ${seconds}s; ${origin}; ${output}`);
     const progress = setInterval(() => console.log(`Progress: ${attempts.length} browser attempts, ${attempts.filter(a=>!a.ok).length} failures, ${networkEvents.length} network event chunks`), 30000);
     try {
         await Promise.all([
             ...Array.from({ length: workers }, async (_, worker) => {
                 const context = await browser.newContext();
-                await context.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort());
+                await context.route(url => ['http:', 'https:'].includes(url.protocol) && url.origin !== origin, route => route.abort());
                 const page = await context.newPage();
                 page.on('requestfailed', request => requests.push({ ...now(), worker, url: request.url(), type: request.resourceType(), failure: request.failure() }));
                 page.on('pageerror', error => requests.push({ ...now(), worker, pageError: error.message }));
@@ -78,7 +81,7 @@ try {
     const netlog = JSON.parse(await readFile(resolve(output, 'netlog.json'), 'utf8'));
     const types = Object.fromEntries(Object.entries(netlog.constants.logEventTypes).map(([name,id])=>[id,name]));
     const networkChanges = netlog.events.filter(event => /NETWORK.*CHANG|DNS_CONFIG_CHANGED/.test(types[event.type] ?? '')).map(event => ({ ...event, name: types[event.type] }));
-    const summary = { version, seconds, workers, started: new Date(started).toISOString(),
+    const summary = { version, origin, seconds, workers, started: new Date(started).toISOString(),
         browserAttempts: attempts.length, browserFailures: attempts.filter(a=>!a.ok).length,
         directAttempts: direct.length, directFailures: direct.filter(a=>!a.ok).length,
         networkChangedRequests: requests.filter(r=>r.failure?.errorText==='net::ERR_NETWORK_CHANGED').length,

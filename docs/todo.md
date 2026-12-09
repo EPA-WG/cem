@@ -371,6 +371,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         one module request fails during eth0 address/route replacement in WSL
         mirrored mode; all 359 direct HTTP checks pass. See the
         [diagnosis and limits](../packages/cem-components/docs/localhost-network-diagnosis.md).
+      - [x] Add IPv6 loopback support and run a simultaneous three-minute
+        comparison: IPv6 671/671 and IPv4 666/666 browser attempts pass.
+      - [ ] Repeat the IPv6/IPv4 comparison during observed interface resets;
+        neither capture saw a reset, so IPv6 mitigation remains unproven.
       - [ ] Correlate Windows Wi-Fi metric changes with Linux interface resets
         using synchronized read-only captures. The observed 30↔35 route metrics
         match an upstream WSL report, but the local Windows trigger is unproven.
