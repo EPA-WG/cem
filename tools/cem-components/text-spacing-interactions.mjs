@@ -32,6 +32,8 @@ export const identitySpacingFixtures = ['text', 'icon', 'avatar'].flatMap(name =
 
 export const previewSpacingFixtures = ['surface', 'media-preview', 'data-view'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
 
+export const payloadSpacingFixtures = ['tab', 'step', 'tree-item'].flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
+
 // Browser-side override shared by the geometric and interaction modes.
 export function installTextSpacing() {
     if (window.reflowProbeRestore) throw new Error('A text override is already installed');

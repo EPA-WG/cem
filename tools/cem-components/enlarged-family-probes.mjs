@@ -1,3 +1,4 @@
+import { inspectPayload } from './payload-semantics-probe.mjs';
 import { inspectPreview } from './preview-semantics-probe.mjs';
 import { inspectIdentity } from './identity-semantics-probe.mjs';
 import { inspectLayout, inspectDivider } from './layout-semantics-probe.mjs';
@@ -87,18 +88,8 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         const hosts = gallery ? page.locator(`cem-demo-element [slot=demo] cem-${name}:not([hidden])`)
             : page.locator(`main .properties cem-${name}`).first();
         const inspect = async () => {
-            await passiveContent(hosts.locator(':scope > [part=root]'));
-            const states = await hosts.evaluateAll(nodes => nodes.map(host => {
-                const root = host.querySelector('[part=root]'), r = root.getBoundingClientRect();
-                return { role: root.getAttribute('role'), hostRole: host.getAttribute('role'), tab: root.getAttribute('tabindex'),
-                    hostTab: host.getAttribute('tabindex'), text: root.textContent.trim(), direction: getComputedStyle(root).direction,
-                    contained: r.left >= -1 && r.right <= innerWidth + 1 };
-            }));
-            for (const state of states) {
-                assert.equal(state.role, null); assert.equal(state.hostRole, null);
-                assert.equal(state.tab, null); assert.equal(state.hostTab, null); assert.ok(state.contained);
-            }
-            checks.push({ payloads: states });
+            await inspectPayload(hosts, checks);
+            if (['tab', 'step', 'tree-item'].includes(name)) await observeOpen?.();
         };
         await inspect();
         if (!gallery) {
@@ -172,6 +163,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
                 assert.equal(await first.getAttribute('aria-current'), 'step');
                 await page.keyboard.press('Enter'); await settle(); assert.equal(await second.getAttribute('aria-current'), 'step');
                 assert.equal(await owner.locator('[part=panel]:visible').innerText(), 'Optional');
+                await inspect();
                 await page.keyboard.press('Home'); await focus(first); assert.equal(await first.getAttribute('aria-disabled'), 'true');
                 await page.keyboard.press('Space'); await settle(); assert.equal(await second.getAttribute('aria-current'), 'step');
                 // The completed first step is deliberately not editable. Reset through the owner's public selection API.
@@ -202,7 +194,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
                 await tabTo(branch); await page.keyboard.press('ArrowDown'); await focus(branch);
                 assert.equal(await child.getAttribute('aria-disabled'), 'true'); assert.equal(await child.isDisabled(), true);
                 await page.keyboard.press('End'); await focus(branch); await page.keyboard.press('ArrowLeft'); await settle();
-                assert.equal(await branch.getAttribute('aria-expanded'), 'false');
+                assert.equal(await branch.getAttribute('aria-expanded'), 'false'); await inspect();
                 await page.keyboard.press('Space'); await settle(); assert.equal(await branch.getAttribute('aria-expanded'), 'true');
             }
         }

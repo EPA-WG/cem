@@ -1,3 +1,4 @@
+import { verifyPayloadPointerInteractions } from './payload-pointer-interactions.mjs';
 import { verifyPreviewPointerInteractions } from './preview-pointer-interactions.mjs';
 import { verifyIdentityPointerInteractions } from './identity-pointer-interactions.mjs';
 import { verifyLayoutPointerInteractions } from './layout-pointer-interactions.mjs';
@@ -39,6 +40,8 @@ export async function verifyPointerInteractions(page, fixture, hasTouch) {
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
     const gallery = fixture.endsWith('-gallery');
     const name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
+    if (['tab', 'step', 'tree-item'].includes(name))
+        return verifyPayloadPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (['surface', 'media-preview', 'data-view'].includes(name))
         return verifyPreviewPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (['text', 'icon', 'avatar'].includes(name))

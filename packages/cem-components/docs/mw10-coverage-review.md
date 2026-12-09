@@ -182,15 +182,17 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Extend text-spacing and pointer checks to tab, step and tree-item.**
-   The [preview-family demo-gap review](preview-demo-gap-review.md) records the
-   property-control and utility-link repair using existing shared demo classes.
-   Dedicated coverage remains 98/122 pages (24 remain). Keep the sentence-embedded
-   data-view references separately classified and preserve raw native-editing
-   failures alongside independent keyboard evidence. The
-   [rapid-tap diagnosis](surface-editing-diagnosis.md) does not authorize a shared
-   caret workaround or a silent change to acceptance timing; physical-device
-   and browser confirmation remain open.
+1. **Review tab/step/tree-item demo spacing and utility links.**
+   The [payload-family verification](payload-spacing-pointer-evaluation.md)
+   registers six more pages (104/122 registered, 18 remain). Review demo property
+   fields and utility navigation separately from consuming-owner targets. Preserve
+   canonical rows, supplemental tooltips and the super-compact policy. Then extend
+   dedicated checks to option, option-group and theme-switch pages.
+   Keep the initial Playwright disabled-header actionability timeout separate
+   from the corrected native-coordinate negative check, and retain earlier raw
+   browser failures alongside independent keyboard evidence. The
+   [rapid-tap diagnosis](surface-editing-diagnosis.md) still does not authorize a
+   shared caret workaround or a silent change to acceptance timing.
    The [network diagnosis](localhost-network-diagnosis.md) retains earlier
    mirrored-network failures and a clean post-reboot repeat; revisit host
    mitigation only on recurrence and stop before changing network settings.

@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the preview-family demo-gap review is committed and pushed, clear
+- [ ] After the tab/step/tree-item verification batch is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [payload-family verification](../packages/cem-components/docs/payload-spacing-pointer-evaluation.md),
   [preview demo-gap review](../packages/cem-components/docs/preview-demo-gap-review.md),
   [surface editing diagnosis](../packages/cem-components/docs/surface-editing-diagnosis.md),
   [preview-family verification](../packages/cem-components/docs/preview-spacing-pointer-evaluation.md),
@@ -459,11 +460,22 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         All 3,752 closed/16,016 changed-state super-compact control dimensions
         and 3,752 preview-root dimensions match. See the
         [demo-gap review](../packages/cem-components/docs/preview-demo-gap-review.md).
+      - [x] Add tab/step/tree-item text-spacing and pointer fixtures covering
+        passive payloads, native property edits and consuming-owner interactions;
+        retain raw failures separately from keyboard evidence. Both 1,008-condition
+        matrices pass; 18,816 control restorations are exact. A 336-condition
+        gallery follow-up verifies selected-step/collapsed-tree spacing. The
+        original disabled-header fixture timeout is retained separately from
+        corrected native-coordinate checks. No production sizing/tooltip changes.
+        See the [verification](../packages/cem-components/docs/payload-spacing-pointer-evaluation.md).
+      - [ ] Review tab/step/tree-item demo spacing and utility links: 616 closed
+        property-field and 1,512 link candidate observations. Classify demo
+        owners separately from canonical targets; preserve super-compact sizing.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Dedicated spacing/target fixtures now register 98 of 122 page compositions;
-        24 remain outside the dedicated matrices. Preview-family collection is
-        complete; pointer acceptance stays open as recorded above. The diagnosis
-        and gap review are complete. Next add tab, step and tree-item pages.
+        Dedicated spacing/target fixtures now register 104 of 122 page compositions;
+        18 remain outside the dedicated matrices. Tab/step/tree-item verification
+        is complete. After its demo-spacing review, add option, option-group
+        and theme-switch pages. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
