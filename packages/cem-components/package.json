@@ -149,6 +149,7 @@
         "!**/*.tsbuildinfo",
         "playgrounds",
         "demo.css",
+        "demo-links.css",
         "build"
     ],
     "dependencies": {

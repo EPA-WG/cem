@@ -1,3 +1,5 @@
+@import url("./demo-links.css");
+
 html {
     font-family: system-ui, sans-serif;
     /* Page-owned focus clearance; component dimensions stay unchanged. */
@@ -112,8 +114,7 @@ cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
 }
 
 .demo-form-actions,
-.demo-control-group,
-.demo-link-group {
+.demo-control-group {
     display: flex;
     flex-wrap: wrap;
     gap: var(--cem-gap-group);

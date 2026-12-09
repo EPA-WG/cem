@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the complete choice/theme matrices are committed and pushed, clear
+- [ ] After the choice/theme demo-gap review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [choice/theme demo-gap review](../packages/cem-components/docs/choice-theme-demo-gap-review.md),
   [complete choice/theme matrices](../packages/cem-components/docs/choice-theme-complete-matrices.md),
   [theme-switch follow-up](../packages/cem-components/docs/theme-switch-followup.md),
   [choice/theme verification](../packages/cem-components/docs/choice-theme-spacing-pointer-evaluation.md),
@@ -512,14 +513,28 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         configurations. Original failures, interrupted files and recovered prefixes
         remain separate. See the
         [complete matrices](../packages/cem-components/docs/choice-theme-complete-matrices.md).
-      - [ ] Review option, option-group and theme-switch demo gaps and utility
+      - [x] Verify the extracted demo-link stylesheet remains in the package archive.
+        The package file list/verifier include it and the package dry-run passes.
+      - [x] Add choice/theme demo-gap regression assertions and run focused paired
+        pointer/text-spacing checks across engines, widths and densities; compare
+        super-compact dimensions and preserve open-menu raw intersections.
+      - [x] Review option, option-group and theme-switch demo gaps and utility
         links: 280 closed field and 1,764 link candidates. Classify changed-state
         consuming-owner targets and menu/background intersections separately;
         preserve canonical sizing, supplemental tooltips and raw failure evidence.
+        Both focused Light-theme matrices pass 144 conditions, with 2,376 exact
+        restorations and 592 closed/12,400 changed-state super-compact control
+        dimensions unchanged. All 40 field and 180 utility-link candidates in the
+        matched subset clear; 72 sentence-link observations remain separate.
+        Twelve top-layer menu observations pass all 72 item-center hit checks.
+        See the [demo-gap review](../packages/cem-components/docs/choice-theme-demo-gap-review.md).
+      - [ ] Rerun both complete all-theme choice/theme matrices after the demo-gap
+        repair. Keep raw open-menu/background intersections and earlier failures
+        separate from pointer and keyboard acceptance.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 110 of 122 page compositions;
-        12 remain unregistered. Both choice/theme matrices now pass.
-        After its spacing review, add action, icon-button and
+        12 remain unregistered. The pre-repair full matrices and focused repair
+        checks pass; after the all-theme repair rerun, add action, icon-button and
         menu-item property pages. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice

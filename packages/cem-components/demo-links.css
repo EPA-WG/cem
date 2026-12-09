@@ -1,0 +1,6 @@
+/* Wrapping utility navigation without changing control dimensions. */
+.demo-link-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cem-gap-group);
+}

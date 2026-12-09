@@ -83,7 +83,9 @@ Firefox native-select and Chromium rapid-tap editing failures.
 
 ## Next
 
-Review this family's demo-owned fields and utility links separately from
+The subsequent [demo-gap review](choice-theme-demo-gap-review.md) repairs the
+demo-owned fields and utility rows and passes focused Light-theme checks. Rerun
+both complete matrices after that repair. Keep separate ownership for
 consuming-owner targets and menu/background intersections. Rectangular spacing
 candidates are repeated observations, not unique defects or automatic conformance
 judgments. Then add action, icon-button and menu-item property-page checks.

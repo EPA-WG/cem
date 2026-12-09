@@ -46,6 +46,11 @@ export async function verifyThemeSwitchPointerInteractions(page, fixture, hasTou
             const measured = await page.evaluate(measureTargetSpacing, { fixture, allContent: true });
             assert.ok(measured.pageWidth <= measured.viewport + 1, 'theme state document overflow');
             const menu = host.getByRole('menu');
+            // Preserve raw menu/background intersections while asserting the
+            // demo-owned fields and utility links after the popup is dismissed.
+            if (!await menu.isVisible()) assert.equal(measured.targets.filter(target =>
+                (target.element !== 'a' || target.demoLinkGroup) && target.spacingConflicts.length).length,
+                0, 'closed theme demo controls and utility links need clear spacing');
             if (await menu.isVisible()) {
                 const r = await menu.boundingBox(), v = page.viewportSize();
                 assert.ok(r && r.width > 0 && r.height > 0 && r.x >= -1 && r.y >= -1 && r.x + r.width <= v.width + 1 && r.y + r.height <= v.height + 1, 'theme menu fits viewport');
