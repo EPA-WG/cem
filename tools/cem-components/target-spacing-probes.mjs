@@ -1,7 +1,8 @@
+import { writeProbeReport } from './write-probe-report.mjs';
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile, mkdir, writeFile, rm } from 'node:fs/promises';
+import { readFile, mkdir, rm } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { expect } from 'playwright/test';
@@ -64,7 +65,7 @@ const server = createServer(async (request, response) => {
 const reports = [];
 await mkdir(output, { recursive: true });
 await Promise.all(['summary.json', 'failure.json', 'failures.json', 'native-editing-diagnostic.json', 'startup-failure.json'].map(name => rm(resolve(output, name), { force: true })));
-await writeFile(resolve(output, 'observations.json'), '[]\n');
+await writeProbeReport(resolve(output, 'observations.json'), '[]\n');
 try {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
     const origin = `http://127.0.0.1:${server.address().port}`;
@@ -172,7 +173,7 @@ try {
                             assert.deepEqual(floorMismatches, [], `canonical coupling floor (${fixture}, ${theme}, ${density}): ${JSON.stringify(floorMismatches)}`);
                             assert.equal(observation.media[hasTouch ? 'pointer: coarse' : 'pointer: fine'], true, 'requested pointer media must be active');
                             if (process.argv.includes('--diagnose-native-editing') && engineName === 'chromium' && hasTouch && fixture === 'cem-textarea' && width === 320 && density === 'compact') {
-                                await writeFile(resolve(output, 'native-editing-diagnostic.json'), JSON.stringify(await diagnoseNativeTouchEditing(page), null, 2) + '\n');
+                                await writeProbeReport(resolve(output, 'native-editing-diagnostic.json'), JSON.stringify(await diagnoseNativeTouchEditing(page), null, 2) + '\n');
                             }
                             let interactions, failure;
                             if (family && !geometryOnly) await page.evaluate(() => {
@@ -191,9 +192,9 @@ try {
                             try { interactions = family && !geometryOnly ? await verifyPointerInteractions(page, fixture, hasTouch) : undefined; }
                             catch (error) {
                                 await mkdir(output, { recursive: true });
-                                await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
+                                await writeProbeReport(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
                                 failure = { error: error.stack, events: await page.evaluate(() => window.targetProbeEvents) };
-                                await writeFile(resolve(output, 'failure.json'), JSON.stringify({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density, ...failure, observation }, null, 2));
+                                await writeProbeReport(resolve(output, 'failure.json'), JSON.stringify({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density, ...failure, observation }, null, 2));
                                 if (!collectFailures) throw error;
                                 needsReload = true;
                                 console.error(`${engineName} ${fixture} ${width}px ${theme}/${colorScheme} ${density}: FAILED (retained; next condition reloads)`);
@@ -216,7 +217,7 @@ try {
                         await expect(button).toBeFocused();
                     }
                     await mkdir(output, { recursive: true });
-                    await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
+                    await writeProbeReport(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
                     assert.deepEqual(errors, [], `${fixture} page errors`);
                     page.off('pageerror', onError);
                     console.error(`${engineName} ${hasTouch ? 'coarse' : 'fine'} ${fixture} ${width}px: measured`);
@@ -226,7 +227,7 @@ try {
         } finally { await browser.close(); }
     }
     await mkdir(output, { recursive: true });
-    await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
+    await writeProbeReport(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
     const summary = reports.map(({ targets, interactions, ...entry }) => ({ ...entry, targets: targets.length,
         interactions: interactions && { input: interactions.input, checks: interactions.checks, tooltip: interactions.tooltip, activations: interactions.scrolls.length,
             openObservations: interactions.openStates?.length ?? (interactions.open ? 1 : 0),
@@ -234,11 +235,11 @@ try {
             openSpacingConflictCandidates: interactions.openStates?.reduce((sum, state) => sum + state.targets.filter(t => t.spacingConflicts.length).length, 0) ?? interactions.open?.targets.filter(t => t.spacingConflicts.length).length ?? 0 },
         undersizedBoxes: targets.filter(t => !t.sizeCandidate).length,
         spacingConflictCandidates: targets.filter(t => !t.sizeCandidate && t.spacingConflicts.length).length }));
-    await writeFile(resolve(output, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
+    await writeProbeReport(resolve(output, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
     const expected = (option('browser') ? 1 : 2) * (option('pointer') ? 1 : 2) * widths.length * pages.length * themes.reduce((sum, theme) => sum + (theme === 'native' ? 2 : 1), 0) * 3;
     assert.equal(reports.length, expected, 'every planned condition has an outcome');
     const failures = reports.filter(row => row.outcome === 'failed');
-    await writeFile(resolve(output, 'failures.json'), JSON.stringify(failures, null, 2) + '\n');
+    await writeProbeReport(resolve(output, 'failures.json'), JSON.stringify(failures, null, 2) + '\n');
     if (failures.length) process.exitCode = 1;
     console.log(`Measured ${reports.length} conditions; ${failures.length} interaction failures; evidence: ${output}`);
 } finally { await new Promise(done => server.close(done)); }

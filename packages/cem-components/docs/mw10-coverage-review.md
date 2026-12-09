@@ -182,16 +182,14 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Rerun the complete choice/theme matrices.**
-   The [choice/theme verification](choice-theme-spacing-pointer-evaluation.md)
-   registers six more pages (110/122 registered, 12 remain). The
-   [theme-switch follow-up](theme-switch-followup.md) applies approved demo-owned
-   focus reveal and corrects the pointer probe's premature nested-render boundary
-   with ordered public lifecycle waits. Focused checks and raw failures remain
-   separate; the full all-theme matrices still need a fresh completed run. Then
-   review demo fields/links and menu/background intersections before adding
-   action, icon-button and menu-item property pages. Preserve canonical rows,
-   supplemental tooltips and the super-compact policy.
+1. **Review choice/theme demo gaps and utility links.**
+   The [complete choice/theme matrices](choice-theme-complete-matrices.md) pass
+   all 1,008 pointer and 1,008 text-spacing conditions with 16,632 exact
+   restorations. Registration remains 110/122 pages (12 remain). Review the
+   280 closed field and 1,764 link candidates; classify changed-state
+   consuming-owner targets and menu/background intersections separately.
+   Then add action, icon-button and menu-item property-page checks.
+   Preserve canonical rows, supplemental tooltips and super-compact sizing.
    Keep the initial Playwright disabled-header actionability timeout separate
    from the corrected native-coordinate negative check, and retain earlier raw
    browser failures alongside independent keyboard evidence. The

@@ -111,7 +111,9 @@ summaries are provisional and need refreshed complete evidence.
 
 The [follow-up](theme-switch-followup.md) resolves focus-reveal ownership and
 corrects the pointer fixture's premature nested-render completion boundary.
-Next rerun the interrupted matrices. Then review this family's demo gaps,
+The subsequent [fresh complete matrices](choice-theme-complete-matrices.md)
+pass all 1,008 pointer and 1,008 text-spacing conditions, with 16,632 exact
+restorations. Next review this family's demo gaps,
 utility links, consuming-owner targets and menu/background intersections
 separately. After acceptance, add action, icon-button and menu-item property-page
 spacing and pointer checks. The other uncovered pages are menu property/gallery, LTR/RTL menu

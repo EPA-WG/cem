@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the theme-switch focus/settlement follow-up is committed and pushed, clear
+- [ ] After the complete choice/theme matrices are committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [complete choice/theme matrices](../packages/cem-components/docs/choice-theme-complete-matrices.md),
   [theme-switch follow-up](../packages/cem-components/docs/theme-switch-followup.md),
   [choice/theme verification](../packages/cem-components/docs/choice-theme-spacing-pointer-evaluation.md),
   [payload demo-gap review](../packages/cem-components/docs/payload-demo-gap-review.md),
@@ -501,16 +502,24 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         public lifecycle waits, preserving assertions, timeout and raw failures.
         Corrected verification passes all 24 cross-engine/pointer conditions,
         with all 336 selections ready before assertion. See the follow-up.
-      - [ ] Rerun both choice/theme matrices after the approved focus repair and
-        corrected pointer settlement. Partial
-        spacing evidence retains 685 passes and 9,398 exact restorations. Pointer
-        shutdown interrupted report rewrites; raw files and 133 recovered complete
-        prefix rows are retained, not a full-matrix acceptance claim. Then review
-        demo gaps/links and menu/background intersections separately.
+      - [x] Publish matrix reports atomically so an interrupted rewrite preserves
+        the last complete snapshot; rerun in fresh directories with unchanged
+        assertions/input timing and retain old failures separately.
+      - [x] Rerun both choice/theme matrices after the approved focus repair and
+        corrected pointer settlement. Both fresh 1,008-condition matrices pass,
+        with 16,632 exact control restorations and 336 super-compact conditions
+        each. All eight batches exit 0; cardinality confirms no missing or duplicate
+        configurations. Original failures, interrupted files and recovered prefixes
+        remain separate. See the
+        [complete matrices](../packages/cem-components/docs/choice-theme-complete-matrices.md).
+      - [ ] Review option, option-group and theme-switch demo gaps and utility
+        links: 280 closed field and 1,764 link candidates. Classify changed-state
+        consuming-owner targets and menu/background intersections separately;
+        preserve canonical sizing, supplemental tooltips and raw failure evidence.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 110 of 122 page compositions;
-        12 remain unregistered. Choice/theme acceptance is incomplete as above.
-        After its repairs and spacing review, add action, icon-button and
+        12 remain unregistered. Both choice/theme matrices now pass.
+        After its spacing review, add action, icon-button and
         menu-item property pages. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice

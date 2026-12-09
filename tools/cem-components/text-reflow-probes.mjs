@@ -1,8 +1,9 @@
+import { writeProbeReport } from './write-probe-report.mjs';
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
 import { choiceThemeSpacingFixtures, payloadSpacingFixtures, previewSpacingFixtures, identitySpacingFixtures, layoutSpacingFixtures, feedbackSpacingFixtures, progressSpacingFixtures, contentSpacingFixtures, compositionSpacingFixtures, tableSpacingFixtures, disclosureSpacingFixtures, navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile, mkdir, writeFile, rm } from 'node:fs/promises';
+import { readFile, mkdir, rm } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { loadIconFonts, measureIconFonts } from './icon-font-probes.mjs';
@@ -142,12 +143,12 @@ try {
                                 let observation;
                                 try { observation = await verifyTextSpacingInteractions(page, fixture, density); }
                                 catch (error) {
-                                    await writeFile(resolve(output, 'interaction-failure.json'), JSON.stringify({ browser: engineName, fixture, theme, colorScheme, density, hasTouch, message: error.message }, null, 2) + '\n');
+                                    await writeProbeReport(resolve(output, 'interaction-failure.json'), JSON.stringify({ browser: engineName, fixture, theme, colorScheme, density, hasTouch, message: error.message }, null, 2) + '\n');
                                     throw error;
                                 }
                                 assert.equal(observation.media[hasTouch ? 'coarse' : 'fine'], true);
                                 reports.push({ browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
-                                await writeFile(resolve(output, 'observations.partial.json'), JSON.stringify(reports, null, 2) + '\n');
+                                await writeProbeReport(resolve(output, 'observations.partial.json'), JSON.stringify(reports, null, 2) + '\n');
                                 continue;
                             }
                             for (const mode of ['baseline', 'spacing', 'text200', 'reflow320']) {
@@ -218,15 +219,15 @@ try {
                     }
                     assert.deepEqual(errors, [], `${fixture}: page errors`);
                     page.off('pageerror', onError);
-                    await writeFile(resolve(output, 'observations.partial.json'), JSON.stringify(reports, null, 2) + '\n');
+                    await writeProbeReport(resolve(output, 'observations.partial.json'), JSON.stringify(reports, null, 2) + '\n');
                     console.error(`${engineName} ${hasTouch ? 'coarse' : 'fine'} ${fixture}: measured`);
                 }
                 await context.close();
             }
         } finally { await browser.close(); }
     }
-    await writeFile(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
+    await writeProbeReport(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
     const summary = reports.map(({ edgeOwners, textEdges, clippedText, scrollRegions, ...row }) => ({ ...row, scrollRegionCount: scrollRegions.length }));
-    await writeFile(resolve(output, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
+    await writeProbeReport(resolve(output, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
     console.log(`Measured ${reports.length} conditions; evidence: ${output}`);
 } finally { await new Promise(done => server.close(done)); }

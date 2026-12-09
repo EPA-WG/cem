@@ -70,7 +70,7 @@ old boundary for diagnostic comparisons and requires diagnostics mode.
 
 This establishes a fixture settlement defect and a tested correction. Earlier
 five-second failure traces remain historical failures; the complete all-theme
-acceptance rerun is still required before closing the batch. Corrected-fixture
+acceptance rerun was still required at this checkpoint. Corrected-fixture
 verification passes **24 conditions** across both engines, widths, input profiles
 and three densities in Light page theme. All **336 selections** are already
 selected/checked before assertion; no condition fails. All four batches exit 0.
@@ -90,6 +90,7 @@ node tools/cem-components/target-spacing-probes.mjs dist/reports/theme-selection
 node tools/cem-components/target-spacing-probes.mjs dist/reports/theme-selection-owner-settlement --choice-themes --pages=cem-theme-switch-gallery --collect-failures --browser=firefox --themes=light --widths=1280,320 --pointer=fine --theme-selection-diagnostics
 ```
 
-Next rerun the incomplete family
-matrices before reviewing demo gaps/links and menu/background intersections.
+The subsequent [complete family matrices](choice-theme-complete-matrices.md)
+pass all 1,008 pointer and 1,008 text-spacing conditions, with 16,632 exact
+restorations. Next review demo gaps/links and menu/background intersections.
 Keep earlier native-input failures and independent keyboard evidence separate.
