@@ -182,15 +182,16 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Extend checks to stack, grid and divider.** The
-   [feedback demo-spacing review](feedback-demo-gap-review.md) clears 2,688
-   targeted closed and 3,892 changed-state candidates using existing demo layout
-   classes, retaining 336 inline toast references separately. Both 1,008-condition
-   matrices pass with 13,440 restorations and 1,176 state observations each;
-   all 3,472 closed and 5,264 changed-state super-compact native dimensions are
-   unchanged. Three Chromium load-interrupted batches pass on unchanged reruns.
+1. **Review stack/grid/divider demo spacing and utility links.** The
+   [layout-family matrices](layout-spacing-pointer-evaluation.md) pass both
+   1,008-condition matrices with 11,088 restorations and 1,848 state observations
+   each; all 144 pilot super-compact native dimensions are unchanged. Review 56
+   divider spacing-radio and 1,512 utility-link observations with shared demo
+   layouts first. Diagnose recurring Chromium coarse-gallery startup timeouts
+   separately; both interrupted pointer batches pass on unchanged reruns.
    Preserve earlier inline-prose classifications, raw native-input failures and
-   canonical paginator spacing. Dedicated coverage remains 80 pages (42 remain).
+   canonical paginator spacing. Then extend to text/icon/avatar. Coverage reaches
+   86 pages (36 remain).
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular

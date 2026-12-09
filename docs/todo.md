@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the feedback demo-spacing review is committed and pushed, clear
+- [ ] After the layout-family checks are committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [feedback demo-spacing handoff](../packages/cem-components/docs/feedback-demo-gap-review.md),
+  [layout-family handoff](../packages/cem-components/docs/layout-spacing-pointer-evaluation.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Retain the raw Firefox native-select failure with separate keyboard evidence.
@@ -345,10 +345,24 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         closed and 5,264 changed-state super-compact native dimensions are unchanged.
         Three Chromium load-interrupted batches pass on unchanged reruns. See the
         [feedback demo-gap review](../packages/cem-components/docs/feedback-demo-gap-review.md).
+      - [x] Add stack/grid/divider property/gallery text-spacing and pointer
+        fixtures: native gap/column and orientation/decorative/inset choices,
+        passive layout/semantic checks, restoration and changed-state inventories.
+        Both 1,008-condition matrices pass with 11,088 restorations and 1,848
+        state observations each; all 144 pilot super-compact native dimensions
+        are unchanged. See the
+        [layout-family evidence](../packages/cem-components/docs/layout-spacing-pointer-evaluation.md).
+      - [ ] Review 56 divider spacing-radio and 1,512 layout-family utility-link
+        observations with shared demo option/link classes first; preserve canonical
+        sizing, tooltips and raw native-input failures with separate keyboard evidence.
+      - [ ] Diagnose recurring Chromium coarse-pointer gallery startup timeouts
+        during parallel family matrices. Retain the feedback/layout interrupted
+        reports and passing reruns; capture load/runtime errors before changing
+        waits or adding retries. Keep this separate from interaction acceptance.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Dedicated spacing/target fixtures now cover 80 of 122 page compositions;
-        42 remain outside the dedicated matrices. Next add stack, grid and divider
-        property/gallery pages.
+        Dedicated spacing/target fixtures now cover 86 of 122 page compositions;
+        36 remain outside the dedicated matrices. After the layout demo-spacing
+        review, add text, icon and avatar property/gallery pages.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
