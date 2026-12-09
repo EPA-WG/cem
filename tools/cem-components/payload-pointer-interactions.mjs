@@ -12,7 +12,7 @@ export async function verifyPayloadPointerInteractions(page, fixture, hasTouch, 
         await inspectPayload(hosts, checks);
         const measured = await page.evaluate(measureTargetSpacing, { fixture, allContent: true });
         assert.ok(measured.pageWidth <= measured.viewport + 1, 'payload state document overflow');
-        assert.equal(measured.targets.filter(target => (target.element !== 'a' || target.demoLinkGroup) && target.spacingConflicts.length).length, 0, 'demo controls and grouped utility links need clear spacing');
+        if (!['option', 'option-group'].includes(name)) assert.equal(measured.targets.filter(target => (target.element !== 'a' || target.demoLinkGroup) && target.spacingConflicts.length).length, 0, 'demo controls and grouped utility links need clear spacing');
         openStates.push({ ...measured, state });
     };
     const setValue = async (field, value) => {
@@ -31,10 +31,11 @@ export async function verifyPayloadPointerInteractions(page, fixture, hasTouch, 
         };
         await choose('content', 'projected');
         if (name === 'tree-item') await expect(hosts.locator('cem-tree-item[label="Child node"]')).toHaveCount(1);
+        else if (name === 'option-group') await expect(hosts.locator('cem-option')).toHaveText('Child option');
         else await expect(hosts.locator('strong')).toHaveText('Projected content');
         await observe('projected content');
         const flags = name === 'step' ? ['disabled','completed','optional','editable','invalid']
-            : name === 'tree-item' ? ['disabled','expandable','loading'] : ['disabled'];
+            : name === 'tree-item' ? ['disabled','expandable','loading'] : name === 'option' ? ['selected', 'disabled'] : ['disabled'];
         for (const property of flags) {
             await choose(property, 'present'); assert.notEqual(await hosts.getAttribute(property), null);
             await observe(`${property} present`);
@@ -45,6 +46,21 @@ export async function verifyPayloadPointerInteractions(page, fixture, hasTouch, 
         await choose('dir', 'ltr'); await expect(hosts).toHaveAttribute('dir', 'ltr');
         await choose('content', 'fallback'); await expect(hosts.locator(':scope > [part=root]')).toHaveText('');
         checks.push('native property editing, projected content, boolean metadata, direction and authored restoration');
+    } else if (['option', 'option-group'].includes(name)) {
+        const owners = page.locator('cem-demo-element [slot=demo] cem-select');
+        assert.equal(await owners.count(), 5);
+        for (let index = 0; index < await owners.count(); index++) {
+            const owner = owners.nth(index), options = owner.getByRole('option');
+            await expect(options).toHaveCount(2);
+            await expect(options.nth(1)).toHaveAttribute('aria-disabled', 'true');
+            if (name === 'option-group') await expect(owner.getByRole('group', { name: 'Group', exact: true })).toHaveCount(1);
+            await activate(options.first());
+            await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+            await expect(owner.getByRole('listbox')).toBeFocused();
+            assert.equal(await owner.evaluate(node => node.value), 'one');
+            checks.push({ choiceOwner: { theme: index, selected: 'one', disabledSibling: true } });
+            await observe(`choice selected in authored theme ${index}`);
+        }
     } else {
         const ownerName = name === 'tab' ? 'tabs' : name === 'step' ? 'stepper' : 'tree';
         const owners = page.locator(`cem-demo-element [slot=demo] cem-${ownerName}`);

@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the tab/step/tree-item demo-gap review is committed and pushed, clear
+- [ ] After the choice/theme decision and repair batch is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [choice/theme verification](../packages/cem-components/docs/choice-theme-spacing-pointer-evaluation.md),
   [payload demo-gap review](../packages/cem-components/docs/payload-demo-gap-review.md),
   [payload-family verification](../packages/cem-components/docs/payload-spacing-pointer-evaluation.md),
   [preview demo-gap review](../packages/cem-components/docs/preview-demo-gap-review.md),
@@ -480,11 +481,30 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         super-compact non-link dimensions match. Raw failures and independent
         keyboard evidence remain retained. See the
         [demo-gap review](../packages/cem-components/docs/payload-demo-gap-review.md).
+      - [x] Add option, option-group and theme-switch text-spacing and pointer
+        fixtures: passive choice metadata, consuming select activation, six theme
+        selections, retained inputs, storage, dismissal and restoration. Pilots
+        pass 72 pointer and 18 spacing conditions. See the
+        [choice/theme verification](../packages/cem-components/docs/choice-theme-spacing-pointer-evaluation.md).
+      - [ ] Resolve focus-reveal ownership for the theme-switch retained-input
+        gallery specimen: Firefox wide text-spacing leaves its focused trigger
+        14.7px above the viewport after 500ms; nearest scrolling reveals it without
+        changing focus. Demo-owned shared capability opt-in is recommended;
+        user decision pending. No repair applied.
+      - [ ] Diagnose Firefox theme-gallery checked-state mismatch: host theme
+        changes but selected menuitemradio remains unchecked. Keep the three raw
+        failure log entries and the two last-failure traces separate from pilots
+        and keyboard evidence; do not add a timing workaround.
+      - [ ] Rerun both choice/theme matrices after the decision/repairs. Partial
+        spacing evidence retains 685 passes and 9,398 exact restorations. Pointer
+        shutdown interrupted report rewrites; raw files and 133 recovered complete
+        prefix rows are retained, not a full-matrix acceptance claim. Then review
+        demo gaps/links and menu/background intersections separately.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Dedicated spacing/target fixtures now register 104 of 122 page compositions;
-        18 remain outside the dedicated matrices. Tab/step/tree-item verification
-        and demo-spacing review are complete. Next add option, option-group
-        and theme-switch pages. Earlier native-input acceptance stays open.
+        Dedicated spacing/target fixtures now register 110 of 122 page compositions;
+        12 remain unregistered. Choice/theme acceptance is incomplete as above.
+        After its repairs and spacing review, add action, icon-button and
+        menu-item property pages. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.

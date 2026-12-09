@@ -182,11 +182,14 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Extend dedicated checks to option, option-group and theme-switch.**
-   The [payload-family verification](payload-spacing-pointer-evaluation.md)
-   registers six more pages (104/122 registered, 18 remain). The subsequent
-   [demo-gap review](payload-demo-gap-review.md) separates property fields and
-   wrapping utility rows using existing demo classes. Preserve canonical rows,
+1. **Resolve choice/theme failures before extending coverage.**
+   The [choice/theme verification](choice-theme-spacing-pointer-evaluation.md)
+   registers six more pages (110/122 registered, 12 remain). Pilots pass, but
+   Firefox finds a stable clipped gallery trigger and a separate checked-state
+   mismatch. Focus-reveal ownership awaits the user's decision; full matrices
+   are interrupted, with raw files and partial evidence retained. Resolve these,
+   rerun, then review demo fields/links and menu/background intersections. Next
+   add action, icon-button and menu-item property pages. Preserve canonical rows,
    supplemental tooltips and the super-compact policy.
    Keep the initial Playwright disabled-header actionability timeout separate
    from the corrected native-coordinate negative check, and retain earlier raw

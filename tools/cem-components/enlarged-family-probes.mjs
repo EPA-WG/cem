@@ -46,6 +46,11 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             const initial = await inspect(); await page.waitForTimeout(100); const after100 = await inspect();
             await page.waitForTimeout(400); const after500 = await inspect();
             diagnostics = { initial, after100, after500 };
+            if (process.argv.includes('--focus-reveal-diagnostics')) {
+                await control.evaluate(node => node.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }));
+                diagnostics.afterNearest = await inspect();
+            }
+            // The original focus assertion still fails; interventions are evidence only.
             checks.push({ focusDiagnostics: diagnostics });
         }
         assert.ok(state.active && state.focusVisible && state.fullyVisible, `unavailable focus: ${JSON.stringify({ ...state, observation: checks.length, diagnostics })}`);
@@ -89,7 +94,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             : page.locator(`main .properties cem-${name}`).first();
         const inspect = async () => {
             await inspectPayload(hosts, checks);
-            if (['tab', 'step', 'tree-item'].includes(name)) await observeOpen?.();
+            await observeOpen?.();
         };
         await inspect();
         if (!gallery) {
@@ -137,6 +142,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
                 // multi-select toggle; here its native default would scroll the page.
                 assert.equal(await options.first().getAttribute('aria-selected'), 'true');
                 checks.push({ choiceOwner: { options: 2, disabledSkipped: true, active } });
+                await inspect();
             }
         } else {
             const ownerName = name === 'tab' ? 'tabs' : name === 'step' ? 'stepper' : 'tree';
@@ -231,6 +237,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             for (const [choice, mode] of themes.entries()) {
                 await tabTo(trigger); await page.keyboard.press('Enter'); await settle();
                 assert.equal(await trigger.getAttribute('aria-expanded'), 'true', `theme menu opens for ${mode}`);
+                await observeOpen?.();
                 await page.keyboard.press('Home'); await settle();
                 for (let step = 0; step < choice; step++) { await page.keyboard.press('ArrowDown'); await settle(); }
                 const item = host.locator(`cem-icon-button[value="cem-theme-${mode}"] button`);
@@ -243,6 +250,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
                 assert.equal(await host.evaluate(node => localStorage.getItem(node.getAttribute('storage-key'))), `cem-theme-${mode}`);
                 if (input) { assert.ok(await field.evaluate((node, original) => node === original, input)); assert.equal(await field.inputValue(), 'Enlarged draft'); }
                 checks.push({ themeSelection: { mode, retained: !!input } });
+                await observeOpen?.();
             }
             // Restore via the same keyboard path, including the authored initial mode.
             await tabTo(trigger); await page.keyboard.press('Enter'); await settle(); await page.keyboard.press('Home'); await settle();
@@ -253,6 +261,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
             if (input) { await tabTo(field); await page.keyboard.press('Control+a'); await page.keyboard.insertText(originalInput); await page.keyboard.press('Tab'); await settle(); }
             // Keep storage aligned with the live binding; the browser profile is isolated.
             assert.equal(await host.evaluate(node => localStorage.getItem(node.getAttribute('storage-key'))), original);
+            await observeOpen?.();
             await settleRoot.dispose(); settleRoot = null;
         }
         checks.push('six keyboard theme selections, stored values, retained input identity, Escape return and restore');
