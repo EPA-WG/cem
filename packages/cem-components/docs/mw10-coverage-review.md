@@ -182,15 +182,14 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Rerun both complete choice/theme matrices after the demo-gap repair.**
-   The [demo-gap review](choice-theme-demo-gap-review.md) separates property-field
-   and utility-row layout from sentence references and popup/background geometry.
-   Demo classes repair the five fields and six utility rows, with canonical
-   controls and tooltips unchanged. Focused Light-theme repair verification is
-   separate from the [prior complete matrices](choice-theme-complete-matrices.md).
-   Complete the fresh all-theme runs next, retaining raw failures and cross-layer
-   candidates. Registration remains 110/122 pages (12 remain); then add action,
-   icon-button and menu-item property-page checks.
+1. **Add action, icon-button and menu-item property-page checks.**
+   The [complete choice/theme repair matrices](choice-theme-gap-complete-matrices.md)
+   pass all 1,008 pointer and 1,008 text-spacing conditions with 16,632 exact
+   restorations. All 280 field and 1,260 utility-link closed candidates clear;
+   504 sentence-link observations and raw popup/background geometry remain
+   separately classified. All 4,144 closed and 86,800 changed-state super-compact
+   dimensions match. Registration remains 110/122 pages (12 remain). Preserve
+   canonical controls, supplemental tooltips and the super-compact policy.
    Keep the initial Playwright disabled-header actionability timeout separate
    from the corrected native-coordinate negative check, and retain earlier raw
    browser failures alongside independent keyboard evidence. The

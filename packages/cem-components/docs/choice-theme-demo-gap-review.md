@@ -96,8 +96,11 @@ untouched. Keyboard/text-spacing evidence remains independent of pointer input.
 
 ## Next
 
-Rerun both complete all-theme choice/theme matrices after this layout repair,
-retaining raw menu/background candidates separately. Then add action,
+The subsequent [complete repair matrices](choice-theme-gap-complete-matrices.md)
+pass all 1,008 pointer and 1,008 text-spacing conditions, with 16,632 exact
+restorations and all 4,144 closed/86,800 changed-state super-compact dimensions
+preserved. All 280 field and 1,260 utility-link closed candidates clear; sentence
+links and raw menu/background candidates remain separate. Next add action,
 icon-button and menu-item property-page spacing and pointer checks. Dedicated
 registration remains 110/122 pages; 12 remain unregistered. Earlier native-select
 and rapid-tap failures, canonical-row findings and physical-device/AT acceptance

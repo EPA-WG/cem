@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the choice/theme demo-gap review is committed and pushed, clear
+- [ ] After the complete choice/theme repair matrices are committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [complete repair matrices](../packages/cem-components/docs/choice-theme-gap-complete-matrices.md),
   [choice/theme demo-gap review](../packages/cem-components/docs/choice-theme-demo-gap-review.md),
   [complete choice/theme matrices](../packages/cem-components/docs/choice-theme-complete-matrices.md),
   [theme-switch follow-up](../packages/cem-components/docs/theme-switch-followup.md),
@@ -528,13 +529,18 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         matched subset clear; 72 sentence-link observations remain separate.
         Twelve top-layer menu observations pass all 72 item-center hit checks.
         See the [demo-gap review](../packages/cem-components/docs/choice-theme-demo-gap-review.md).
-      - [ ] Rerun both complete all-theme choice/theme matrices after the demo-gap
-        repair. Keep raw open-menu/background intersections and earlier failures
-        separate from pointer and keyboard acceptance.
+      - [x] Rerun both complete all-theme choice/theme matrices after the demo-gap
+        repair. Both 1,008-condition matrices pass with 16,632 exact restorations;
+        all 4,144 closed and 86,800 changed-state super-compact dimensions match.
+        All 280 field and 1,260 utility-link closed candidates clear; 504 sentence-
+        link observations remain separate. Raw open-menu/background intersections,
+        earlier failures and independent keyboard evidence are retained. All eight
+        batches exit 0 and cardinality checks confirm complete unique coverage.
+        See the [complete repair matrices](../packages/cem-components/docs/choice-theme-gap-complete-matrices.md).
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 110 of 122 page compositions;
-        12 remain unregistered. The pre-repair full matrices and focused repair
-        checks pass; after the all-theme repair rerun, add action, icon-button and
+        12 remain unregistered. Both complete choice/theme repair matrices pass.
+        Next add action, icon-button and
         menu-item property pages. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice
