@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the text/icon/avatar demo-gap review is committed and pushed, clear
+- [ ] After the surface/media-preview/data-view verification batch is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [preview-family verification](../packages/cem-components/docs/preview-spacing-pointer-evaluation.md),
   [demo-gap review](../packages/cem-components/docs/identity-demo-gap-review.md),
   [icon-gallery focus diagnosis](../packages/cem-components/docs/icon-gallery-focus-diagnosis.md),
   [text/icon/avatar handoff](../packages/cem-components/docs/identity-spacing-pointer-evaluation.md),
@@ -426,12 +427,25 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         match. Preserve the reproduced raw Chromium pilot editing failure and
         separate keyboard evidence. See the
         [demo-gap review](../packages/cem-components/docs/identity-demo-gap-review.md).
+      - [x] Add surface/media-preview/data-view text-spacing and native-pointer
+        fixtures; verify state precedence, preview modes, data errors, focus and
+        restoration across themes/densities. All 1,008 spacing conditions pass
+        with 16,128 exact restorations. Pointer collection completes 1,008 outcomes:
+        966 pass and 42 Chromium coarse surface-gallery restorations fail.
+        Preserve all raw failures and separate passing keyboard evidence; see the
+        [preview-family report](../packages/cem-components/docs/preview-spacing-pointer-evaluation.md).
+      - [ ] Diagnose Chromium coarse surface-gallery restoration with focused and
+        script-free evidence before deciding on shared caret recovery. Retain
+        the intermittent media-preview pilot failure despite full-run passes.
+      - [ ] Review preview-family demo gaps and utility links: 952 closed
+        field/checkbox/radio and 1,512 link candidate observations. Prefer
+        demo-owned gaps; preserve projected-control ownership and canonical sizes.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Dedicated spacing/target fixtures now register 92 of 122 page compositions;
-        30 remain outside the dedicated matrices. Text/icon/avatar matrices are
-        complete. Next add surface, media-preview and data-view property/gallery
-        pages. The demo-gap review is complete; supplemental tooltips and
-        canonical super-compact sizing remain unchanged.
+        Dedicated spacing/target fixtures now register 98 of 122 page compositions;
+        24 remain outside the dedicated matrices. Preview-family collection is
+        complete; pointer acceptance stays open as recorded above. After its
+        diagnosis/gap review, add tab, step and tree-item property/gallery pages.
+        Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
