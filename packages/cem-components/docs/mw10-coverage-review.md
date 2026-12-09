@@ -182,12 +182,14 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Diagnose preview-family native editing and review demo gaps.**
+1. **Review preview-family demo gaps and utility links.**
    The [surface/media-preview/data-view batch](preview-spacing-pointer-evaluation.md)
    registers six more pages (98 registered, 24 remain). Preserve its raw Chromium
    coarse-input restoration failures separately from passing keyboard evidence;
-   establish a focused/script-free reproduction before deciding on any caret
-   recovery policy. Review property/projected-control gaps and utility links with
+   the [focused diagnosis](surface-editing-diagnosis.md) reproduces the rapid-tap
+   selection failure in script-free/minimal copies. Do not silently change the
+   acceptance cadence or add shared caret recovery; physical-device/browser
+   confirmation remains open. Review property/projected-control gaps and links with
    demo-owned spacing first. Then extend to tab, step and tree-item pages.
    The preceding [text/icon/avatar demo-gap review](identity-demo-gap-review.md)
    remains complete; its raw failures and historical Firefox focus evidence stay

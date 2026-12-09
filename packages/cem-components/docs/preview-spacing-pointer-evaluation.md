@@ -1,5 +1,8 @@
 # Surface, media-preview and data-view text-spacing/pointer evaluation
 
+Follow-up: the [surface editing diagnosis](surface-editing-diagnosis.md) reproduces
+the rapid-tap failure without CEM and retains the original acceptance outcomes.
+
 This batch registers the six property/gallery pages for `cem-surface`,
 `cem-media-preview` and `cem-data-view`. Dedicated spacing/target fixtures now
 cover 98 of 122 page compositions; 24 remain. Registration is distinct from

@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the surface/media-preview/data-view verification batch is committed and pushed, clear
+- [ ] After the surface-gallery editing diagnosis is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [surface editing diagnosis](../packages/cem-components/docs/surface-editing-diagnosis.md),
   [preview-family verification](../packages/cem-components/docs/preview-spacing-pointer-evaluation.md),
   [demo-gap review](../packages/cem-components/docs/identity-demo-gap-review.md),
   [icon-gallery focus diagnosis](../packages/cem-components/docs/icon-gallery-focus-diagnosis.md),
@@ -434,9 +435,17 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         966 pass and 42 Chromium coarse surface-gallery restorations fail.
         Preserve all raw failures and separate passing keyboard evidence; see the
         [preview-family report](../packages/cem-components/docs/preview-spacing-pointer-evaluation.md).
-      - [ ] Diagnose Chromium coarse surface-gallery restoration with focused and
+      - [x] Add a surface-gallery editing diagnostic with fresh live/script-free
+        copies, selection/event traces and separate keyboard/mouse comparisons.
+      - [x] Diagnose Chromium coarse surface-gallery restoration with focused and
         script-free evidence before deciding on shared caret recovery. Retain
         the intermittent media-preview pilot failure despite full-run passes.
+        All 168 diagnostic cases are collected: Chromium has 30 restoration
+        failures, including minimal native input copies, while Firefox passes
+        all 84. Rapid second taps emit dblclick; 500ms before the return tap
+        prevents the failure, while four post-return-delay cases still fail.
+        No acceptance assertion, shared caret policy or sizing changes. See the
+        [diagnosis](../packages/cem-components/docs/surface-editing-diagnosis.md).
       - [ ] Review preview-family demo gaps and utility links: 952 closed
         field/checkbox/radio and 1,512 link candidate observations. Prefer
         demo-owned gaps; preserve projected-control ownership and canonical sizes.
