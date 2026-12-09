@@ -373,14 +373,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         [diagnosis and limits](../packages/cem-components/docs/localhost-network-diagnosis.md).
       - [x] Add IPv6 loopback support and run a simultaneous three-minute
         comparison: IPv6 671/671 and IPv4 666/666 browser attempts pass.
-      - [ ] Repeat the IPv6/IPv4 comparison during observed interface resets;
-        neither capture saw a reset, so IPv6 mitigation remains unproven.
-      - [ ] Correlate Windows Wi-Fi metric changes with Linux interface resets
-        using synchronized read-only captures. The observed 30↔35 route metrics
-        match an upstream WSL report, but the local Windows trigger is unproven.
-        Stop for a decision before changing host network settings. Keep original
-        interrupted reports, passing isolated runs and unchanged readiness checks;
-        no automatic retries or longer waits. This is separate from acceptance.
+      - [x] Add a bounded read-only Windows interface-metric sampler for
+        synchronized host/Linux/browser diagnosis; capture 144 samples.
+      - [x] Repeat IPv6/IPv4 during interface resets: both transports record six
+        ERR_NETWORK_CHANGED requests across three failed loads. All 1,197 direct
+        HTTP checks pass; IPv6 alone is not a mitigation on this host.
+      - [x] Correlate Windows Wi-Fi 30↔35 metric changes with five Linux
+        address/route replacement bursts; preserve the paired raw captures.
+        See the [paired evidence](../packages/cem-components/docs/localhost-network-diagnosis.md#paired-capture-during-interface-resets).
+      - [ ] Decide host mitigation before changing network settings. Review a
+        fixed Wi-Fi metric or WSL networking alternative and its routing impact;
+        then rerun the same paired probe if approved. No host setting changes,
+        automatic retries or longer readiness waits have been applied.
+        Keep original interrupted reports and passing isolated runs separate
+        from component interaction acceptance.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now cover 86 of 122 page compositions;
         36 remain outside the dedicated matrices. Next add text, icon and avatar

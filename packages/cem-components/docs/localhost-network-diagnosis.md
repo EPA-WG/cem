@@ -1,6 +1,10 @@
 # Localhost network interruption diagnosis
 
-## Finding — 2026-12-08
+Latest result: the [paired capture](#paired-capture-during-interface-resets)
+reproduces cancellation on both IPv6 and IPv4 during host metric changes.
+IPv6 alone does not resolve this interruption.
+
+## Initial finding — 2026-12-08
 
 A component-free Chromium probe reproduced `net::ERR_NETWORK_CHANGED` on a
 localhost module request during Linux `eth0` address/route replacement. Chromium
@@ -78,8 +82,7 @@ The long reproduction is diagnostic evidence, not a passing component matrix.
 
 ## Next and limits
 
-Next capture Windows Wi-Fi metrics and Linux events concurrently to establish
-the local trigger. Any host network configuration change requires a decision;
+The follow-up below captures Windows Wi-Fi metrics and Linux events together. Any host network configuration change requires a decision;
 do not apply the upstream workaround automatically. Preserve raw failures and
 unchanged readiness assertions rather than masking interruptions with retries.
 
@@ -111,3 +114,63 @@ IPv6 loopback works on this host. No interface reset occurred in this window,
 so these results do not establish that IPv6 avoids the earlier cancellation.
 Repeat both transports during naturally occurring resets before adopting IPv6
 as a mitigation. The temporary diagnostic servers stop when their captures end.
+
+## Paired capture during interface resets
+
+The subsequent five-minute capture observed five route/address replacement
+bursts while Windows Wi-Fi IPv4 and IPv6 metrics alternated 30 → 35 → 30 → 35 →
+30 → 35. Automatic metrics remained enabled. Both Chromium probes reproduced
+`ERR_NETWORK_CHANGED`; IPv6 loopback is not a sufficient mitigation on this host.
+
+| Transport | Browser attempts | Failed loads | Cancelled requests | Direct HTTP checks |
+| --- | ---: | ---: | ---: | ---: |
+| IPv6 `[::1]:8080` | 1,096 | 3 | 6 | 599/599 pass |
+| IPv4 `127.0.0.1:45809` | 1,091 | 3 | 6 | 598/598 pass |
+
+Each failed load lost two `/data` fetches. These are independent attempts, with
+no automatic retries. The retained three-second readiness assertion then failed.
+No runtime or component code was loaded. Browser NetLogs contain 58 IPv6 and 59
+IPv4 filtered network events; Linux monitor chunk counts differ because stream
+chunking is not an event count.
+
+Five bursts on 2026-12-09, UTC (December 8 locally):
+
+| Linux IPv4 default-route deletion → restoration | Restored metric | Cancelled browser requests |
+| --- | ---: | --- |
+| 01:19:37.798 → .834 | 35 | None |
+| 01:19:42.953 → .981 | 30 | IPv6 at .961 |
+| 01:20:14.284 → .320 | 35 | IPv6 at .291–.292; IPv4 at .293–.295 |
+| 01:20:39.950 → .982 | 30 | Both at .958 |
+| 01:23:15.038 → .063 | 35 | IPv4 at .044–.045 |
+
+The read-only Windows sampler captured 144 observations beginning at
+01:19:29.058 UTC, about 18 seconds after the IPv6 probe began. Four first-changed
+metric sample intervals overlap the corresponding Linux bursts; the final
+35-valued sample begins roughly half a second after the final burst. Sampling
+intervals include PowerShell startup and query time, so they bound observations,
+not the exact Windows change instant. This is direct local correlation of the
+host metrics and mirrored resets. It does not establish what made Windows
+recalculate metrics (for example, radio link-speed changes were not sampled).
+
+Reproduce with these three commands in separate terminals, using fresh output
+paths to preserve prior reports:
+
+```sh
+node tools/cem-components/windows-network-metrics.mjs dist/reports/localhost-network-paired/windows-metrics.jsonl 300
+node tools/cem-components/localhost-network-diagnostic.mjs dist/reports/localhost-network-paired/ipv6 --host=::1 --port=8080 --seconds=300
+node tools/cem-components/localhost-network-diagnostic.mjs dist/reports/localhost-network-paired/ipv4 --seconds=300
+```
+
+For this capture the Windows sampler ran for 270 seconds, overlapping all five
+bursts. It uses read-only `Get-NetIPInterface` queries for connected interfaces
+and appends timestamped JSON Lines immediately. The initial `.ps1` attempt was
+blocked by host script policy; the final Node tool invokes the read-only command
+without changing execution policy. No `.ps1` file is shipped. All raw output is
+retained under `dist/reports/localhost-network-paired/`; interface names remain
+local. Node syntax and diff checks pass, and the sampler completed successfully.
+
+Next decide whether to change host routing/network configuration before applying
+any mitigation. A fixed Wi-Fi metric or a WSL networking alternative needs its
+routing implications reviewed and an explicit decision; neither was applied.
+Keep the failed requests visible and retain existing readiness limits. The next
+independent component acceptance family remains text, icon and avatar.
