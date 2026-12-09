@@ -92,10 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the layout-family checks are committed and pushed, clear
+- [ ] After the layout demo-spacing review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [layout-family handoff](../packages/cem-components/docs/layout-spacing-pointer-evaluation.md),
+  [layout demo-spacing handoff](../packages/cem-components/docs/layout-demo-gap-review.md),
   [native-editing diagnosis](../packages/cem-components/docs/target-spacing-demo-repair.md),
   this checklist and `CLAUDE.md`; inspect the current commit and working tree.
   Retain the raw Firefox native-select failure with separate keyboard evidence.
@@ -352,17 +352,26 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         state observations each; all 144 pilot super-compact native dimensions
         are unchanged. See the
         [layout-family evidence](../packages/cem-components/docs/layout-spacing-pointer-evaluation.md).
-      - [ ] Review 56 divider spacing-radio and 1,512 layout-family utility-link
+      - [x] Capture console, request and DOM startup diagnostics without changing
+        readiness assertions; verify failure capture and listener cleanup.
+      - [x] Add layout-family spacing regression assertions for demo controls
+        and grouped utility links in closed and changed states.
+      - [x] Review 56 divider spacing-radio and 1,512 layout-family utility-link
         observations with shared demo option/link classes first; preserve canonical
         sizing, tooltips and raw native-input failures with separate keyboard evidence.
-      - [ ] Diagnose recurring Chromium coarse-pointer gallery startup timeouts
-        during parallel family matrices. Retain the feedback/layout interrupted
-        reports and passing reruns; capture load/runtime errors before changing
-        waits or adding retries. Keep this separate from interaction acceptance.
+        Both 1,008-condition matrices pass with 11,088 restorations; all 1,568
+        closed and 2,940 changed-state candidates clear. All 2,016 closed and
+        5,600 changed-state super-compact native dimensions are unchanged. See the
+        [layout demo-gap review](../packages/cem-components/docs/layout-demo-gap-review.md).
+      - [ ] Investigate Chromium network-change events interrupting localhost
+        resources. Captured startup failure shows ERR_NETWORK_CHANGED on runtime
+        modules/stylesheets, absent runtime and an unrendered gallery. Retain
+        interrupted reports and passing isolated runs; do not infer the event
+        source or add retries/longer waits. Keep separate from interaction acceptance.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now cover 86 of 122 page compositions;
-        36 remain outside the dedicated matrices. After the layout demo-spacing
-        review, add text, icon and avatar property/gallery pages.
+        36 remain outside the dedicated matrices. Next add text, icon and avatar
+        property/gallery pages.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full

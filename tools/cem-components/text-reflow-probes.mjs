@@ -1,7 +1,8 @@
+import { withLoadDiagnostics } from './load-diagnostics.mjs';
 import { layoutSpacingFixtures, feedbackSpacingFixtures, progressSpacingFixtures, contentSpacingFixtures, compositionSpacingFixtures, tableSpacingFixtures, disclosureSpacingFixtures, navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, rm } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { loadIconFonts, measureIconFonts } from './icon-font-probes.mjs';
@@ -35,6 +36,7 @@ const server = createServer(async (request, response) => {
 });
 const reports = [];
 await mkdir(output, { recursive: true });
+await rm(resolve(output, 'startup-failure.json'), { force: true });
 try {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
     const origin = `http://127.0.0.1:${server.address().port}`;
@@ -107,19 +109,21 @@ try {
                 for (const fixture of fixtures) {
                     const errors = [], onError = error => errors.push(error.message);
                     page.on('pageerror', onError);
-                    await page.goto(`${origin}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
-                    await page.locator('cem-gallery-page > [part=content] :is(button,input:not([type=hidden]),textarea,select,a[href])').first().waitFor();
-                    await page.waitForLoadState('networkidle');
-                    await page.locator('cem-gallery-page').evaluate(async node => {
-                        node.setAttribute('data-cem-density', 'normal');
-                        await window.cemPlaygroundRuntime.whenRenderSettled(node);
-                    });
-                    await page.evaluate(async () => {
-                        for (let round = 0; round < 3; round++) {
-                            await Promise.all([...document.querySelectorAll('template[data-cem-island="instance"]')].map(node => window.cemPlaygroundRuntime.whenRenderSettled(node.parentElement)));
-                            await new Promise(done => setTimeout(done, 100));
-                        }
-                        await document.fonts.ready;
+                    await withLoadDiagnostics(page, output, { browser: engineName, fixture, hasTouch, width: page.viewportSize().width }, async () => {
+                        await page.goto(`${origin}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
+                        await page.locator('cem-gallery-page > [part=content] :is(button,input:not([type=hidden]),textarea,select,a[href])').first().waitFor();
+                        await page.waitForLoadState('networkidle');
+                        await page.locator('cem-gallery-page').evaluate(async node => {
+                            node.setAttribute('data-cem-density', 'normal');
+                            await window.cemPlaygroundRuntime.whenRenderSettled(node);
+                        });
+                        await page.evaluate(async () => {
+                            for (let round = 0; round < 3; round++) {
+                                await Promise.all([...document.querySelectorAll('template[data-cem-island="instance"]')].map(node => window.cemPlaygroundRuntime.whenRenderSettled(node.parentElement)));
+                                await new Promise(done => setTimeout(done, 100));
+                            }
+                            await document.fonts.ready;
+                        });
                     });
                     const fontDelivery = loadedFonts ? await page.evaluate(loadIconFonts) : null;
                     if (fixture.endsWith('-open')) {

@@ -1,3 +1,4 @@
+import { withLoadDiagnostics } from './load-diagnostics.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, rm } from 'node:fs/promises';
@@ -55,7 +56,7 @@ const server = createServer(async (request, response) => {
 });
 const reports = [];
 await mkdir(output, { recursive: true });
-await Promise.all(['summary.json', 'failure.json', 'failures.json', 'native-editing-diagnostic.json'].map(name => rm(resolve(output, name), { force: true })));
+await Promise.all(['summary.json', 'failure.json', 'failures.json', 'native-editing-diagnostic.json', 'startup-failure.json'].map(name => rm(resolve(output, name), { force: true })));
 await writeFile(resolve(output, 'observations.json'), '[]\n');
 try {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
@@ -74,7 +75,7 @@ try {
                     const errors = [];
                     const onError = error => errors.push(error.message);
                     page.on('pageerror', onError);
-                    const loadFixture = async () => {
+                    const loadFixture = () => withLoadDiagnostics(page, output, { browser: engineName, fixture, hasTouch, width }, async () => {
                         await page.goto(`${origin}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
                         await page.locator('cem-gallery-page > [part=content] :is(button,select,a[href])').first().waitFor();
                         await page.waitForLoadState('networkidle');
@@ -90,7 +91,7 @@ try {
                             }
                             await document.fonts.ready;
                         });
-                    };
+                    });
                     await loadFixture();
                     let needsReload = false;
                     if (fixture === 'cem-bundle') await verifyTargetFloors(page);
@@ -136,7 +137,7 @@ try {
                                 assert.ok(sortTargets.every(target => !target.spacingConflicts.length), 'sort headers have clear spacing');
                             }
                             if (family) assert.ok(observation.pageWidth <= observation.viewport + 1, `document overflow: ${observation.pageWidth}/${observation.viewport}`);
-                            if (feedback || progress || content || compositions || pickers || (collections || navigation || disclosures) && !fixture.endsWith('-gallery')) {
+                            if (layouts || feedback || progress || content || compositions || pickers || (collections || navigation || disclosures) && !fixture.endsWith('-gallery')) {
                                 const conflicts = observation.targets.filter(target => target.element !== 'a' && target.spacingConflicts.length);
                                 assert.equal(conflicts.length, 0, `demo controls need separate hit areas: ${JSON.stringify(conflicts)}`);
                             }
@@ -148,7 +149,7 @@ try {
                                 const conflicts = observation.targets.filter(target => target.tag === 'cem-sort-header' && target.spacingConflicts.length);
                                 assert.equal(conflicts.length, 0, 'authored sort-header columns need clear spacing');
                             }
-                            if (feedback || progress || content || disclosures || tables || compositions) {
+                            if (layouts || feedback || progress || content || disclosures || tables || compositions) {
                                 const links = observation.targets.filter(target => target.demoLinkGroup);
                                 assert.ok(links.length >= 2, 'demo utility links remain measured');
                                 assert.equal(links.filter(target => target.spacingConflicts.length).length, 0, 'demo link groups need clear spacing');
