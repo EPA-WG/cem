@@ -381,7 +381,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] Correlate Windows Wi-Fi 30↔35 metric changes with five Linux
         address/route replacement bursts; preserve the paired raw captures.
         See the [paired evidence](../packages/cem-components/docs/localhost-network-diagnosis.md#paired-capture-during-interface-resets).
-      - [ ] Decide host mitigation before changing network settings. Review a
+      - [x] Repeat the paired network probe after the user-reported PC reboot:
+        all 2,145 browser loads and 1,196 direct HTTP checks pass; no interface
+        resets, and all 96 Windows samples retain metric 30. See the
+        [post-reboot result](../packages/cem-components/docs/localhost-network-diagnosis.md#post-reboot-repeat).
+        Resume component acceptance; permanent resolution is not established.
+      - [ ] If network interruptions recur, decide host mitigation before
+        changing network settings. Review a
         fixed Wi-Fi metric or WSL networking alternative and its routing impact;
         then rerun the same paired probe if approved. No host setting changes,
         automatic retries or longer readiness waits have been applied.

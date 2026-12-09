@@ -1,8 +1,9 @@
 # Localhost network interruption diagnosis
 
-Latest result: the [paired capture](#paired-capture-during-interface-resets)
-reproduces cancellation on both IPv6 and IPv4 during host metric changes.
-IPv6 alone does not resolve this interruption.
+Latest result: the [post-reboot repeat](#post-reboot-repeat) passes all 2,145
+browser loads with no interface resets. The earlier paired capture still proves
+that IPv6 alone does not resolve the interruption when resets occur. Resume
+component acceptance; retain host mitigation as a decision if the issue recurs.
 
 ## Initial finding — 2026-12-08
 
@@ -174,3 +175,27 @@ any mitigation. A fixed Wi-Fi metric or a WSL networking alternative needs its
 routing implications reviewed and an explicit decision; neither was applied.
 Keep the failed requests visible and retain existing readiness limits. The next
 independent component acceptance family remains text, icon and avatar.
+
+## Post-reboot repeat
+
+After the user reported rebooting the PC, the same simultaneous five-minute
+probe ran with Chromium 148.0.7778.96 and two workers per transport. WSL still
+reports mirrored networking. No network settings or probe deadlines changed.
+
+| Transport | Browser loads passing | Direct HTTP checks passing | Cancelled requests |
+| --- | ---: | ---: | ---: |
+| IPv6 `[::1]:8080` | 1,076/1,076 | 599/599 | 0 |
+| IPv4 `127.0.0.1:45953` | 1,069/1,069 | 597/597 | 0 |
+
+Both Linux monitors recorded zero interface/route events. Each Chromium NetLog
+contains only an initial `DNS_CONFIG_CHANGED` event in the filtered network
+inventory, with no IP-address/network-change notifications. All 96 Windows
+samples show Wi-Fi metrics of 30 for IPv4 and IPv6, with automatic metrics enabled.
+The probes began at 2026-12-09 03:17:35 and 03:17:36 UTC (December 8 locally).
+Raw artifacts remain in `dist/reports/localhost-network-post-reboot/`.
+
+This is a clean observation after reboot, not proof of permanent resolution or
+that reboot alone caused it. The earlier failures and IPv6 counterexample remain
+valid. Resume text/icon/avatar component checks with existing startup-failure
+capture. If network interruptions recur, revisit host mitigation before changing
+settings. All temporary probe processes and servers completed normally.
