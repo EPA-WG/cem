@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
 
-export async function verifyMenuPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls }) {
+export async function verifyMenuPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls, observeLayers }) {
     const openStates = [];
     const observe = async state => {
         const measurement = await page.evaluate(measureTargetSpacing, { fixture, allContent: true });
@@ -12,6 +12,7 @@ export async function verifyMenuPointerInteractions(page, fixture, hasTouch, { a
             return { tag: node.localName, bounds: r.toJSON(), inViewport: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 };
         }));
         openStates.push({ ...measurement, state, panels });
+        if (observeLayers) await observeLayers({ state, measurement, panels });
         assert.ok(panels.every(panel => panel.inViewport), `menu panels must fit viewport: ${JSON.stringify(panels)}`);
     };
     const trusted = async control => {

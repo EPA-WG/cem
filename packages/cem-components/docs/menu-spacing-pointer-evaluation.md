@@ -96,7 +96,8 @@ checks, incompatible family flags are rejected before browser startup, and
 Registration is 113 family pages plus four retained representative compositions:
 **117/122 pages**, five remaining.
 
-Next review menu demo gaps and utility links, separating canonical rows and
-popup/background targets. Then add source-editor, workspace and index checks,
+The [completed ownership review](menu-spacing-ownership-review.md) classifies all
+candidates without filtering the raw reports. Next apply the demo field-group
+and utility-link wrappers, retaining popup/background targets separately. Then add source-editor, workspace and index checks,
 preserving supplemental tooltips, zero super-compact floors, raw native failures
 and independent keyboard evidence.

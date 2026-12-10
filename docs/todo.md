@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After menu spacing/pointer verification is committed and pushed, clear
+- [ ] After menu spacing ownership review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [menu spacing ownership review](../packages/cem-components/docs/menu-spacing-ownership-review.md),
   [menu spacing/pointer verification](../packages/cem-components/docs/menu-spacing-pointer-evaluation.md),
   [settled/full-matrix verification](../packages/cem-components/docs/command-property-settled-verification.md),
   [command-property gap repair](../packages/cem-components/docs/command-property-gap-repair.md),
@@ -603,13 +604,23 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Preserve the six initial observer-cleanup failures separately; the fixture
         now removes its listener from the retained element after menu dismissal.
         See the [menu verification](../packages/cem-components/docs/menu-spacing-pointer-evaluation.md).
-      - [ ] Review 448 initial-state and 7,252 changed-state menu spacing candidates.
-        Separate demo fields/radios and utility links from canonical menu rows,
-        inline links and popup/background overlap. Preserve tooltips and zero
-        super-compact floors; stop before changing ownership or interaction policy.
+      - [x] Review all 448 initial-state and 7,252 changed-state menu spacing
+        candidates. Three demo groups own all initial candidates and 6,412 changed
+        observations; 840 changed observations cross popup/background owners.
+        A separate 16-condition Light/super-compact diagnostic records 128 states
+        and 128 cross-layer directed edges; popup centers hit their controls and
+        flagged background centers are covered. The offline audit matches owner
+        identities across all 672 retained conditions and rejects unknown pairs.
+        No candidate is filtered or marked repaired; raw/native/keyboard evidence
+        remains intact. See the [ownership review](../packages/cem-components/docs/menu-spacing-ownership-review.md).
+      - [ ] Apply demo-owned menu spacing: wrap only the aria-label/class fields
+        in the shared property-fields group, and use demo-link-group on the two
+        utility-link paragraphs. Preserve links/bindings, field dimensions, canonical
+        rows, supplemental tooltips and zero super-compact floors. Verify geometry
+        and interaction restoration; retain popup/background observations separately.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 117 of 122 page compositions;
-        five remain unregistered. After the menu spacing review, add source-editor,
+        five remain unregistered. After the menu demo-spacing repair, add source-editor,
         workspace and playground index. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice
