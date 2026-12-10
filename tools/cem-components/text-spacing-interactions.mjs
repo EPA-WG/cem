@@ -1,3 +1,5 @@
+import { editorFixtures as editorSpacingFixtures } from './enlarged-editor-probes.mjs';
+export { editorSpacingFixtures };
 import { menuFixtures as menuSpacingFixtures } from './enlarged-menu-probes.mjs';
 export { menuSpacingFixtures };
 import assert from 'node:assert/strict';
@@ -53,7 +55,7 @@ export function installTextSpacing() {
 
 export function spacingSamples() {
     const root = document.querySelector('cem-gallery-page > [part=content]') ?? document.body;
-    return [...root.querySelectorAll('p,input:not([type=hidden]),textarea,button,[role=combobox],[role=option]')]
+    return [...root.querySelectorAll('p,input:not([type=hidden]),textarea,[contenteditable],button,[role=combobox],[role=option]')]
         .filter(node => node.checkVisibility({ checkVisibilityCSS: true })).map(node => {
             const s = getComputedStyle(node);
             return { tag: node.localName, text: (node.getAttribute('aria-label') || node.textContent || '').slice(0, 80),
@@ -141,7 +143,7 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
                 specimenScrollChecks.push(before);
             }
         }
-        interactions = menuSpacingFixtures.includes(fixture) || commandPropertySpacingFixtures.includes(fixture)
+        interactions = editorSpacingFixtures.includes(fixture) || menuSpacingFixtures.includes(fixture) || commandPropertySpacingFixtures.includes(fixture)
             ? await verifyEnlargedInteractions(page, fixture, undefined, undefined, observeState)
             : await verifyFamilyInteractions(page, fixture, undefined, observeState, { fontMode: 'fallback' });
         if (specimenScrollChecks.length) interactions.push({ specimenScrollChecks });

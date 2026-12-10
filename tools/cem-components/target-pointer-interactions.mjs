@@ -1,3 +1,4 @@
+import { verifyEditorPointerInteractions } from './editor-pointer-interactions.mjs';
 import { menuFixtures } from './enlarged-menu-probes.mjs';
 import { verifyMenuPointerInteractions } from './menu-pointer-interactions.mjs';
 import { verifyCommandPropertyPointerInteractions } from './command-property-pointer-interactions.mjs';
@@ -44,6 +45,8 @@ export async function verifyPointerInteractions(page, fixture, hasTouch) {
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
     const gallery = fixture.endsWith('-gallery');
     const name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
+    if (name === 'source-editor')
+        return verifyEditorPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (menuFixtures.includes(fixture))
         return verifyMenuPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (!gallery && ['action', 'icon-button', 'menu-item'].includes(name))

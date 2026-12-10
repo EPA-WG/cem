@@ -182,20 +182,20 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Add source-editor property/gallery spacing and pointer checks**, then
-   workspace property/gallery and the playground index. Registration remains
-   **117/122 pages (five remain)**. The [menu demo repair](menu-demo-gap-repair.md)
-   now passes both 672-condition matrices, with 23,016 exact restorations and
-   141,288 unchanged native control dimensions. All 448 initial and 6,412 changed
-   demo candidates clear; the 840 popup/background observations from the
-   [ownership review](menu-spacing-ownership-review.md) remain unchanged and
-   separately classified. Preserve tooltips and super-compact sizing.
-   The preceding [command-property verification](command-property-settled-verification.md)
-   retains native failures and separate keyboard evidence; this repair does not
-   resolve them or authorize a caret workaround. Earlier sentence-link and
-   popup/background evidence remain separately classified. The
-   [network diagnosis](localhost-network-diagnosis.md) retains earlier failures
-   and a clean post-reboot repeat; stop before changing network settings.
+1. **Resolve source-editor initialization and finish its matrices.** The
+   [source-editor pilot](editor-spacing-pointer-evaluation.md) adds two page
+   registrations, reaching **119/122 (three remain)**. Pointer records 21/24
+   passes and three Chromium coarse gallery editing failures. Keyboard records
+   18 passes, two Firefox geometry-restoration failures and four unrun conditions.
+   A separate diagnostic identifies the shared terminal-newline placeholder;
+   isolated Range-based initialization clears the Firefox height change without
+   changing production. Decide on the shared initialization approach before full
+   matrices, retaining Chromium input failures separately. Review demo spacing
+   candidates next, then add workspace property/gallery and playground index.
+   The [menu demo repair](menu-demo-gap-repair.md) remains verified in both
+   672-condition matrices. Its 840 popup/background observations remain separate.
+   Preserve earlier native failures, tooltips and super-compact sizing; these
+   new registrations do not close existing acceptance failures.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular

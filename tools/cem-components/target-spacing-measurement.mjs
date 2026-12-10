@@ -1,7 +1,7 @@
 // Rectangular spacing candidates, not an automatic conformance verdict.
 export function measureTargetSpacing({ fixture, allContent = false, popupId = null }) {
     const root = document.querySelector('cem-gallery-page > [part=content]') ?? document.body;
-    const selector = 'button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=treeitem],[role=tab],[role=option]';
+    const selector = 'button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=treeitem],[role=tab],[role=option]' + (fixture.startsWith('cem-source-editor') ? ',[role=textbox][contenteditable]' : '');
     const visible = node => node.checkVisibility({ checkVisibilityCSS: true }) && !node.closest('[inert]') && getComputedStyle(node).pointerEvents !== 'none';
     const rect = node => { const r = node.getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }; };
     const all = [...root.querySelectorAll(selector)].filter(node => allContent || fixture === 'cem-bundle' || node.closest('[slot=demo]'));

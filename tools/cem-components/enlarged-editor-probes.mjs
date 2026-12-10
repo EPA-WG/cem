@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 export const editorFixtures = ['cem-source-editor', 'cem-source-editor-gallery'];
 
-export async function verifyEditorInteractions(page, fixture) {
+export async function verifyEditorInteractions(page, fixture, observeState) {
     const checks = [];
     const settle = async () => page.evaluate(async () => {
         for (let round = 0; round < 2; round++) {
@@ -19,6 +19,7 @@ export async function verifyEditorInteractions(page, fixture) {
                 viewport: [innerWidth, innerHeight], fullyVisible: r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1 };
         });
         checks.push({ focus: state });
+        if (observeState) await observeState();
         assert.ok(state.active && state.visible && state.fullyVisible, `editor focus unavailable: ${JSON.stringify(state)}`);
     };
     const traversal = async control => {
@@ -54,6 +55,7 @@ export async function verifyEditorInteractions(page, fixture) {
         assert.equal(caret.start, draft.indexOf('\n')); assert.equal(caret.end, caret.start);
         assert.ok(caret.scrollWidth > caret.clientWidth && caret.visible, `long-line caret unavailable: ${JSON.stringify(caret)}`);
         checks.push({ caret });
+        if (observeState) await observeState();
         await page.keyboard.press('Control+End'); await page.keyboard.press('Backspace'); await page.keyboard.type('!'); await settle();
         const edited = draft.slice(0, -1) + '!'; assert.equal(await value(host), edited);
         if (mirror) assert.equal(await mirror.inputValue(), edited);

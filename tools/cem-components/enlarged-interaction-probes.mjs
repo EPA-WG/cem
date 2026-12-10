@@ -9,7 +9,7 @@ import { familyFixtures, verifyFamilyInteractions } from './enlarged-family-prob
 export async function verifyEnlargedInteractions(page, fixture, nativePointer, nativeOpenLink, observeState = async () => {}) {
     if (indexFixtures.includes(fixture)) return verifyIndexInteractions(page, nativeOpenLink);
     if (workspaceFixtures.includes(fixture)) return verifyWorkspaceInteractions(page, fixture);
-    if (editorFixtures.includes(fixture)) return verifyEditorInteractions(page, fixture);
+    if (editorFixtures.includes(fixture)) return verifyEditorInteractions(page, fixture, observeState);
     if (menuFixtures.includes(fixture)) return verifyMenuInteractions(page, fixture, observeState);
     if (familyFixtures.includes(fixture)) return verifyFamilyInteractions(page, fixture, nativePointer);
     const checks = [];

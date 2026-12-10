@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After menu demo-spacing repair is committed and pushed, clear
+- [ ] After source-editor pilot and initialization investigation are committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [source-editor pilot and investigation](../packages/cem-components/docs/editor-spacing-pointer-evaluation.md),
   [menu demo-spacing repair](../packages/cem-components/docs/menu-demo-gap-repair.md),
   [menu spacing ownership review](../packages/cem-components/docs/menu-spacing-ownership-review.md),
   [menu spacing/pointer verification](../packages/cem-components/docs/menu-spacing-pointer-evaluation.md),
@@ -623,13 +624,32 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         141,288 unchanged native dimensions. All 448 initial and 6,412 changed
         demo candidates clear; 840 popup/background observations remain unchanged.
         See the [repair verification](../packages/cem-components/docs/menu-demo-gap-repair.md).
+      - [x] Add source-editor property/gallery text-spacing and native pointer
+        fixtures. The narrow Light pilot records 21/24 pointer passes and three
+        Chromium coarse gallery editing failures. Keyboard records 18 passes,
+        two Firefox restoration failures and four unrun conditions; passing
+        conditions restore 570 controls exactly. Keep all raw failures and
+        independent keyboard evidence. See the [evaluation](../packages/cem-components/docs/editor-spacing-pointer-evaluation.md).
+      - [x] Investigate shared editor initialization with separate native
+        DOM/geometry evidence. Firefox restores identical trailing-newline source
+        but drops the initial placeholder BR, shrinking 132px to 128px with or
+        without spacing overrides. A focus-free Range probe distinguishes the
+        tested Chromium/Firefox terminal-LF behavior; isolated alternative
+        initialization clears the height difference. Production remains unchanged.
+      - [ ] Decide whether to adopt a document-cached, focus-free terminal-LF
+        probe in shared plaintext-editor initialization. Preserve Chromium whole-
+        source selection, native undo and edit-time DOM; verify newline/CRLF,
+        readonly/hidden initialization and supported-browser behavior before adoption.
+      - [ ] Diagnose Chromium coarse source-editor-gallery native editing failure
+        separately; preserve the raw assertion and successful keyboard evidence.
+      - [ ] Finish both complete source-editor matrices after the initialization
+        decision; review the 136 initial and 1,484 returned changed-state pilot
+        spacing candidates by owner. Full-theme acceptance remains pending.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Dedicated spacing/target fixtures now register 117 of 122 page compositions;
-        five remain unregistered. Next add source-editor,
-        workspace and playground index. Earlier native-input acceptance stays open.
+        Dedicated spacing/target fixtures now register 119 of 122 page compositions;
+        three remain unregistered: workspace property/gallery and playground index.
+        Registration is not acceptance. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
-        Pointer/open-state acceptance remains separate; the field/choice
-        native-editing failure stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
         coverage ledger before closing MW-10. Keep hybrid/unknown-device and
         physical-touch/AT limits explicit; rectangular geometry is not conformance.
