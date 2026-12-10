@@ -182,22 +182,16 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Repair the menu demo field group and utility links.**
-   [Menu ownership review](menu-spacing-ownership-review.md) classifies all 448
-   initial-state and 7,252 changed-state candidates. The two property fields and
-   two utility-link paragraphs account for all initial and 6,412 changed
-   observations. The other 840 cross popup/background owners; a separate
-   16-condition Light/super-compact diagnostic verifies 128 directed edges and
-   center hit tests. Preserve these separately; no canonical within-menu pair
-   needs a gap change on this evidence. Use existing demo field/link wrappers,
-   preserve field dimensions and links, then verify geometry and restoration.
-   The [complete menu matrices](menu-spacing-pointer-evaluation.md) remain the
-   672-condition-per-matrix baseline with 23,016 exact control restorations.
-   The review does not repair candidates or claim another full interaction run.
-   Registration remains **117/122 pages (five remain)**. Source-editor, workspace
-   and index follow the demo repair. Preserve tooltips and super-compact sizing.
+1. **Add source-editor property/gallery spacing and pointer checks**, then
+   workspace property/gallery and the playground index. Registration remains
+   **117/122 pages (five remain)**. The [menu demo repair](menu-demo-gap-repair.md)
+   now passes both 672-condition matrices, with 23,016 exact restorations and
+   141,288 unchanged native control dimensions. All 448 initial and 6,412 changed
+   demo candidates clear; the 840 popup/background observations from the
+   [ownership review](menu-spacing-ownership-review.md) remain unchanged and
+   separately classified. Preserve tooltips and super-compact sizing.
    The preceding [command-property verification](command-property-settled-verification.md)
-   retains native failures and separate keyboard evidence; this review does not
+   retains native failures and separate keyboard evidence; this repair does not
    resolve them or authorize a caret workaround. Earlier sentence-link and
    popup/background evidence remain separately classified. The
    [network diagnosis](localhost-network-diagnosis.md) retains earlier failures

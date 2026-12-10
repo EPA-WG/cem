@@ -124,9 +124,10 @@ project super-compact policy takes precedence over generic size recommendations.
 Relevant guidance: “Leave enough space around controls” and “Links inside
 sentences are exempt.” These are ownership recommendations, not applied UI fixes.
 
-## Next
+## Follow-up
 
-Apply the two-field demo wrapper and the two utility-link groups. Verify the
-complete geometry matrix and interaction restoration, preserving native dimensions
-and the separate popup/background inventory. Then continue source-editor,
-workspace and index fixtures; dedicated registration remains **117/122 pages**.
+The approved [demo repair](menu-demo-gap-repair.md) is now verified in both full
+672-condition matrices. It clears all demo-owned candidates and retains the
+840 popup/background observations unchanged. Native dimensions and exact control
+restoration pass. Continue source-editor, workspace and index fixtures;
+dedicated registration remains **117/122 pages**.

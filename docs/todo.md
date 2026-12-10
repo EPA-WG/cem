@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After menu spacing ownership review is committed and pushed, clear
+- [ ] After menu demo-spacing repair is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [menu demo-spacing repair](../packages/cem-components/docs/menu-demo-gap-repair.md),
   [menu spacing ownership review](../packages/cem-components/docs/menu-spacing-ownership-review.md),
   [menu spacing/pointer verification](../packages/cem-components/docs/menu-spacing-pointer-evaluation.md),
   [settled/full-matrix verification](../packages/cem-components/docs/command-property-settled-verification.md),
@@ -613,14 +614,18 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         identities across all 672 retained conditions and rejects unknown pairs.
         No candidate is filtered or marked repaired; raw/native/keyboard evidence
         remains intact. See the [ownership review](../packages/cem-components/docs/menu-spacing-ownership-review.md).
-      - [ ] Apply demo-owned menu spacing: wrap only the aria-label/class fields
+      - [x] Apply demo-owned menu spacing: wrap only the aria-label/class fields
         in the shared property-fields group, and use demo-link-group on the two
         utility-link paragraphs. Preserve links/bindings, field dimensions, canonical
         rows, supplemental tooltips and zero super-compact floors. Verify geometry
         and interaction restoration; retain popup/background observations separately.
+        Both 672-condition matrices pass, with 23,016 exact restorations and
+        141,288 unchanged native dimensions. All 448 initial and 6,412 changed
+        demo candidates clear; 840 popup/background observations remain unchanged.
+        See the [repair verification](../packages/cem-components/docs/menu-demo-gap-repair.md).
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 117 of 122 page compositions;
-        five remain unregistered. After the menu demo-spacing repair, add source-editor,
+        five remain unregistered. Next add source-editor,
         workspace and playground index. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice
