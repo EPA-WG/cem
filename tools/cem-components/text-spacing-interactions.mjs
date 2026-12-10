@@ -1,3 +1,5 @@
+import { menuFixtures as menuSpacingFixtures } from './enlarged-menu-probes.mjs';
+export { menuSpacingFixtures };
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { verifyEnlargedInteractions } from './enlarged-interaction-probes.mjs';
@@ -102,7 +104,7 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
             panel.remove();
             if (!window.spacingReadStyle(anchor).includes(lease)) throw new Error('Unleased anchor was hidden');
         } finally { panel.remove(); }
-        const root = document.querySelector('cem-gallery-page > [part=content]');
+        const root = document.querySelector('cem-gallery-page > [part=content]') ?? document.body;
         window.spacingBaseline = [...root.querySelectorAll('button,a[href],input:not([type=hidden]),textarea,select,[contenteditable]')]
             .filter(node => node.checkVisibility({ checkVisibilityCSS: true })).map(node => {
                 const r = node.getBoundingClientRect(), s = getComputedStyle(node);
@@ -139,7 +141,7 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
                 specimenScrollChecks.push(before);
             }
         }
-        interactions = commandPropertySpacingFixtures.includes(fixture)
+        interactions = menuSpacingFixtures.includes(fixture) || commandPropertySpacingFixtures.includes(fixture)
             ? await verifyEnlargedInteractions(page, fixture, undefined, undefined, observeState)
             : await verifyFamilyInteractions(page, fixture, undefined, observeState, { fontMode: 'fallback' });
         if (specimenScrollChecks.length) interactions.push({ specimenScrollChecks });
@@ -148,7 +150,7 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
         assert.ok(observed.pageWidth <= observed.viewport + 1, `document overflow: ${observed.pageWidth}/${observed.viewport}; owners: ${JSON.stringify(observed.edgeOwners.filter(row => row.category !== 'source/code'))}`);
         assert.equal(observed.clippedTextByCategory.documentation + observed.clippedTextByCategory.example, 0, JSON.stringify(observed.clippedText.filter(r => r.category !== 'source/code')));
         assert.equal(observed.textEdgesByCategory.documentation + observed.textEdgesByCategory.example, 0, JSON.stringify(observed.textEdges.filter(r => r.category !== 'source/code')));
-        const zone = await page.locator('cem-gallery-page > [part=content]').evaluate(node => getComputedStyle(node).getPropertyValue('--cem-coupling-zone-min').trim());
+        const zone = await page.locator(fixture.startsWith('cem-menu-keynav') ? 'body' : 'cem-gallery-page > [part=content]').evaluate(node => getComputedStyle(node).getPropertyValue('--cem-coupling-zone-min').trim());
         if (density === 'super-compact') assert.equal(zone, '0px');
     } finally {
         await page.evaluate(() => {

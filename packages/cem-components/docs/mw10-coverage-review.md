@@ -182,22 +182,24 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Add menu property/gallery and LTR/RTL navigation interaction checks.**
-   [Command-property settled/full-matrix verification](command-property-settled-verification.md)
-   completes 504 unique conditions in each matrix. Settled geometry passes with
-   9,240 snapshots and zero spacing conflicts; text spacing passes with 37,800
-   exact restorations. Pointer records 484 passes and 20 retained Chromium narrow
-   coarse-input restoration failures; 8,216 returned changed states have clear
-   spacing. Initial target dimensions match the baseline; 20 raw changed-state
-   differences remain separate from 8,489 immediate/settled snapshot differences.
-   Preserve the earlier 21 native failures and separate keyboard evidence.
-   The report string-limit failure and interrupted geometry evidence remain
-   retained; streaming report serialization and resumed matrices complete the run.
-   Registration remains **113/122 pages (nine remain)**. Source-editor, workspace
-   and index follow menu/navigation. Preserve supplemental tooltips and canonical
-   super-compact sizing. The [rapid-tap diagnosis](surface-editing-diagnosis.md)
-   does not authorize a caret workaround. Earlier raw failures, sentence links
-   and popup/background geometry remain separately classified. The
+1. **Review menu demo gaps and utility links.**
+   [Menu spacing/pointer verification](menu-spacing-pointer-evaluation.md) completes
+   both 672-condition matrices with zero interaction failures, including 224
+   super-compact conditions each. Keyboard checks restore 23,016 controls exactly;
+   pointer checks retain 6,552 changed states and 3,528 passing popup-bound checks.
+   The 448 initial-state and 7,252 changed-state spacing candidates remain for
+   ownership review. Separate demo fields/radios and utility links from canonical
+   rows, inline links and popup/background overlap before proposing repairs.
+   Retain the initial fixture-cleanup failures separately from the complete runs.
+   Registration is **117/122 pages (five remain)**. Source-editor, workspace and
+   index follow the menu spacing review. Preserve supplemental tooltips and
+   canonical super-compact sizing. The preceding
+   [command-property verification](command-property-settled-verification.md)
+   retains 20 native failures, the earlier 21 failures, raw geometry differences
+   and independent keyboard evidence; this menu batch does not resolve them.
+   The [rapid-tap diagnosis](surface-editing-diagnosis.md) does not authorize a
+   caret workaround. Earlier raw failures, sentence links and popup/background
+   geometry remain separately classified. The
    [network diagnosis](localhost-network-diagnosis.md) retains earlier failures
    and a clean post-reboot repeat; stop before changing network settings.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional

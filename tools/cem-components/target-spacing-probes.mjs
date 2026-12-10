@@ -7,7 +7,7 @@ import { resolve, extname } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { expect } from 'playwright/test';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
-import { commandPropertySpacingFixtures, choiceThemeSpacingFixtures, payloadSpacingFixtures, previewSpacingFixtures, identitySpacingFixtures, layoutSpacingFixtures, feedbackSpacingFixtures, progressSpacingFixtures, contentSpacingFixtures, compositionSpacingFixtures, tableSpacingFixtures, disclosureSpacingFixtures, navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures } from './text-spacing-interactions.mjs';
+import { menuSpacingFixtures, commandPropertySpacingFixtures, choiceThemeSpacingFixtures, payloadSpacingFixtures, previewSpacingFixtures, identitySpacingFixtures, layoutSpacingFixtures, feedbackSpacingFixtures, progressSpacingFixtures, contentSpacingFixtures, compositionSpacingFixtures, tableSpacingFixtures, disclosureSpacingFixtures, navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures } from './text-spacing-interactions.mjs';
 import { measureCommandPropertySettledGeometry } from './command-property-settled-geometry.mjs';
 import { verifyPointerInteractions } from './target-pointer-interactions.mjs';
 import { diagnoseNativeTouchEditing } from './native-touch-editing-diagnostic.mjs';
@@ -22,6 +22,7 @@ const pickers = process.argv.includes('--pickers');
 const navigation = process.argv.includes('--navigation');
 const tables = process.argv.includes('--tables');
 const compositions = process.argv.includes('--compositions');
+const menus = process.argv.includes('--menus');
 const commandProperties = process.argv.includes('--command-properties');
 const choiceThemes = process.argv.includes('--choice-themes');
 const payloads = process.argv.includes('--payloads');
@@ -33,8 +34,8 @@ const progress = process.argv.includes('--progress');
 const content = process.argv.includes('--content');
 const disclosures = process.argv.includes('--disclosures');
 const collections = process.argv.includes('--collections');
-assert.ok([commandProperties, choiceThemes, payloads, previews, identities, layouts, feedback, progress, content, compositions, tables, disclosures, navigation, pickers, surfaces, collections, process.argv.includes('--fields')].filter(Boolean).length <= 1, 'Choose one family');
-const family = process.argv.includes('--fields') || surfaces || collections || pickers || navigation || disclosures || tables || compositions || content || progress || feedback || layouts || identities || previews || payloads || choiceThemes || commandProperties;
+assert.ok([menus, commandProperties, choiceThemes, payloads, previews, identities, layouts, feedback, progress, content, compositions, tables, disclosures, navigation, pickers, surfaces, collections, process.argv.includes('--fields')].filter(Boolean).length <= 1, 'Choose one family');
+const family = menus || process.argv.includes('--fields') || surfaces || collections || pickers || navigation || disclosures || tables || compositions || content || progress || feedback || layouts || identities || previews || payloads || choiceThemes || commandProperties;
 const geometryOnly = process.argv.includes('--geometry-only');
 const settledCommandGeometry = process.argv.includes('--settled-command-geometry');
 assert.ok(!settledCommandGeometry || commandProperties && geometryOnly, 'settled-command-geometry requires command-properties geometry-only mode');
@@ -48,7 +49,7 @@ const commandDemoGapOption = option('command-demo-gap');
 const commandDemoGap = Number(commandDemoGapOption ?? 0);
 assert.ok(commandDemoGapOption === undefined || commandProperties && geometryOnly && [16, 24].includes(commandDemoGap), 'command-demo-gap is a geometry-only 16px/24px diagnostic');
 assert.ok(!demoGap || surfaces && Number(demoGap) > 0 && Number(demoGap) <= 100, 'demo-gap is a bounded surface-demo override');
-const availablePages = commandProperties ? commandPropertySpacingFixtures : choiceThemes ? choiceThemeSpacingFixtures : payloads ? payloadSpacingFixtures : previews ? previewSpacingFixtures : identities ? identitySpacingFixtures : layouts ? layoutSpacingFixtures : feedback ? feedbackSpacingFixtures : progress ? progressSpacingFixtures : content ? contentSpacingFixtures : compositions ? compositionSpacingFixtures : tables ? tableSpacingFixtures : disclosures ? disclosureSpacingFixtures : navigation ? navigationSpacingFixtures : pickers ? pickerSpacingFixtures : collections ? collectionSpacingFixtures : surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
+const availablePages = menus ? menuSpacingFixtures : commandProperties ? commandPropertySpacingFixtures : choiceThemes ? choiceThemeSpacingFixtures : payloads ? payloadSpacingFixtures : previews ? previewSpacingFixtures : identities ? identitySpacingFixtures : layouts ? layoutSpacingFixtures : feedback ? feedbackSpacingFixtures : progress ? progressSpacingFixtures : content ? contentSpacingFixtures : compositions ? compositionSpacingFixtures : tables ? tableSpacingFixtures : disclosures ? disclosureSpacingFixtures : navigation ? navigationSpacingFixtures : pickers ? pickerSpacingFixtures : collections ? collectionSpacingFixtures : surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
 const positionalPages = process.argv[3]?.startsWith('--') ? undefined : process.argv[3];
 const pages = option('pages')?.split(',') ?? (family ? availablePages : positionalPages?.split(',') ?? availablePages);
 const widths = option('widths')?.split(',').map(Number) ?? (family ? [1280, 320] : [1280]);
@@ -96,14 +97,23 @@ try {
                 await context.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort());
                 const page = await context.newPage();
                 for (const fixture of pages) {
+                    const standalone = fixture.startsWith('cem-menu-keynav');
+                    const fixtureRoot = standalone ? 'body' : 'cem-gallery-page > [part=content]';
                     const errors = [];
                     const onError = error => errors.push(error.message);
                     page.on('pageerror', onError);
                     const loadFixture = () => withLoadDiagnostics(page, output, { browser: engineName, fixture, hasTouch, width }, async () => {
                         await page.goto(`${origin}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
-                        await page.locator('cem-gallery-page > [part=content] :is(button,select,a[href])').first().waitFor();
+                        await page.locator(`${fixtureRoot} :is(button,select,a[href])`).first().waitFor();
+                        if (fixture === 'cem-menu-keynav-rtl') await page.waitForURL('**/cem-menu-keynav.html#rtl');
+                        if (standalone) {
+                            for (const menu of await page.locator('main > section[dir] > section > cem-menu').all())
+                                await menu.locator(':scope > [part~=composite] > cem-menu-item > button').first().waitFor();
+                            for (const dropdown of await page.locator('main > section[dir] cem-dropdown').all())
+                                await dropdown.locator('[part=base] button').waitFor();
+                        }
                         await page.waitForLoadState('networkidle');
-                        await page.locator('cem-gallery-page').evaluate(async node => {
+                        await page.locator(standalone ? 'body' : 'cem-gallery-page').evaluate(async node => {
                             node.setAttribute('data-cem-density', 'normal');
                             await window.cemPlaygroundRuntime.whenRenderSettled(node);
                         });
@@ -137,7 +147,8 @@ try {
                             if (settledCommandGeometry && resumed.has(conditionKey({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density }))) continue;
                             const reloadedAfterFailure = needsReload;
                             if (needsReload) { await loadFixture(); needsReload = false; }
-                            await page.locator('cem-gallery-page > [part=content]').evaluate((node, { theme, density, demoGap }) => {
+                            await page.locator(fixtureRoot).evaluate((node, { theme, density, demoGap }) => {
+                                if (node === document.body) node.classList.remove('cem-theme-light');
                                 node.setAttribute('data-theme', `cem-theme-${theme}`);
                                 node.setAttribute('data-cem-density', density);
                                 if (demoGap) node.style.setProperty('--cem-gap-group', `${demoGap}px`);

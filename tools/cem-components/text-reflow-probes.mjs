@@ -1,6 +1,6 @@
 import { writeProbeReport } from './write-probe-report.mjs';
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
-import { commandPropertySpacingFixtures, choiceThemeSpacingFixtures, payloadSpacingFixtures, previewSpacingFixtures, identitySpacingFixtures, layoutSpacingFixtures, feedbackSpacingFixtures, progressSpacingFixtures, contentSpacingFixtures, compositionSpacingFixtures, tableSpacingFixtures, disclosureSpacingFixtures, navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
+import { menuSpacingFixtures, commandPropertySpacingFixtures, choiceThemeSpacingFixtures, payloadSpacingFixtures, previewSpacingFixtures, identitySpacingFixtures, layoutSpacingFixtures, feedbackSpacingFixtures, progressSpacingFixtures, contentSpacingFixtures, compositionSpacingFixtures, tableSpacingFixtures, disclosureSpacingFixtures, navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures, installTextSpacing, spacingSamples, assertSpacing, verifyTextSpacingInteractions } from './text-spacing-interactions.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, rm } from 'node:fs/promises';
@@ -14,7 +14,7 @@ import { measureTextReflow } from './text-reflow-measurement.mjs';
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/text-reflow');
 const spacingInteractions = process.argv.includes('--spacing-interactions');
-const available = spacingInteractions ? [...commandPropertySpacingFixtures, ...choiceThemeSpacingFixtures, ...payloadSpacingFixtures, ...previewSpacingFixtures, ...spacingFixtures, ...surfaceSpacingFixtures, ...collectionSpacingFixtures, ...pickerSpacingFixtures, ...navigationSpacingFixtures, ...disclosureSpacingFixtures, ...tableSpacingFixtures, ...compositionSpacingFixtures, ...contentSpacingFixtures, ...progressSpacingFixtures, ...feedbackSpacingFixtures, ...layoutSpacingFixtures, ...identitySpacingFixtures] : ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
+const available = spacingInteractions ? [...menuSpacingFixtures, ...commandPropertySpacingFixtures, ...choiceThemeSpacingFixtures, ...payloadSpacingFixtures, ...previewSpacingFixtures, ...spacingFixtures, ...surfaceSpacingFixtures, ...collectionSpacingFixtures, ...pickerSpacingFixtures, ...navigationSpacingFixtures, ...disclosureSpacingFixtures, ...tableSpacingFixtures, ...compositionSpacingFixtures, ...contentSpacingFixtures, ...progressSpacingFixtures, ...feedbackSpacingFixtures, ...layoutSpacingFixtures, ...identitySpacingFixtures] : ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
 const browserFilter = process.argv.find(value => value.startsWith('--browser='))?.split('=')[1];
 const pointerFilter = process.argv.find(value => value.startsWith('--pointer='))?.split('=')[1];
 assert.ok(!browserFilter || ['chromium', 'firefox'].includes(browserFilter));
@@ -108,13 +108,22 @@ try {
                 await page.setViewportSize({ width: spacingInteractions ? spacingWidth : 1280, height: 900 });
                 console.error(`${engineName} ${hasTouch ? 'coarse' : 'fine'}: measurement calibration passed`);
                 for (const fixture of fixtures) {
+                    const standalone = fixture.startsWith('cem-menu-keynav');
+                    const fixtureRoot = standalone ? 'body' : 'cem-gallery-page > [part=content]';
                     const errors = [], onError = error => errors.push(error.message);
                     page.on('pageerror', onError);
                     await withLoadDiagnostics(page, output, { browser: engineName, fixture, hasTouch, width: page.viewportSize().width }, async () => {
                         await page.goto(`${origin}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
-                        await page.locator('cem-gallery-page > [part=content] :is(button,input:not([type=hidden]),textarea,select,a[href])').first().waitFor();
+                        await page.locator(`${fixtureRoot} :is(button,input:not([type=hidden]),textarea,select,a[href])`).first().waitFor();
+                        if (fixture === 'cem-menu-keynav-rtl') await page.waitForURL('**/cem-menu-keynav.html#rtl');
+                        if (standalone) {
+                            for (const menu of await page.locator('main > section[dir] > section > cem-menu').all())
+                                await menu.locator(':scope > [part~=composite] > cem-menu-item > button').first().waitFor();
+                            for (const dropdown of await page.locator('main > section[dir] cem-dropdown').all())
+                                await dropdown.locator('[part=base] button').waitFor();
+                        }
                         await page.waitForLoadState('networkidle');
-                        await page.locator('cem-gallery-page').evaluate(async node => {
+                        await page.locator(standalone ? 'body' : 'cem-gallery-page').evaluate(async node => {
                             node.setAttribute('data-cem-density', 'normal');
                             await window.cemPlaygroundRuntime.whenRenderSettled(node);
                         });
@@ -136,7 +145,8 @@ try {
                     for (const theme of themes) for (const colorScheme of theme === 'native' ? ['light', 'dark'] : [theme.includes('dark') ? 'dark' : 'light']) {
                         await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
                         for (const density of ['normal', 'compact', 'super-compact']) {
-                            await page.locator('cem-gallery-page > [part=content]').evaluate((node, values) => {
+                            await page.locator(fixtureRoot).evaluate((node, values) => {
+                                if (node === document.body) node.classList.remove('cem-theme-light');
                                 node.setAttribute('data-theme', `cem-theme-${values.theme}`); node.dataset.cemDensity = values.density;
                             }, { theme, density });
                             if (spacingInteractions) {

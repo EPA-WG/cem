@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 export const menuFixtures = ['cem-menu', 'cem-menu-gallery', 'cem-menu-keynav', 'cem-menu-keynav-rtl'];
 
-export async function verifyMenuInteractions(page, fixture) {
+export async function verifyMenuInteractions(page, fixture, observeState = async () => {}) {
     const checks = [];
     const settle = async () => page.evaluate(async () => {
         for (let round = 0; round < 2; round++) {
@@ -21,6 +21,7 @@ export async function verifyMenuInteractions(page, fixture) {
         });
         checks.push({ focus: state });
         assert.ok(state.active && state.visible && state.fullyVisible, `menu focus unavailable: ${JSON.stringify(state)}`);
+        await observeState();
     };
     const keyTo = async (key, control) => { await page.keyboard.press(key); await focus(control); };
     const tabTo = async control => {
@@ -86,6 +87,7 @@ export async function verifyMenuInteractions(page, fixture) {
             }
             await keyTo('ArrowUp', radios.first());
             assert.equal(await radios.first().isChecked(), true);
+            await observeState();
             checks.push({ property: name, restored: true });
         }
         assert.equal(await menu.isVisible(), true);

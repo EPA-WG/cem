@@ -10,7 +10,7 @@ export async function verifyEnlargedInteractions(page, fixture, nativePointer, n
     if (indexFixtures.includes(fixture)) return verifyIndexInteractions(page, nativeOpenLink);
     if (workspaceFixtures.includes(fixture)) return verifyWorkspaceInteractions(page, fixture);
     if (editorFixtures.includes(fixture)) return verifyEditorInteractions(page, fixture);
-    if (menuFixtures.includes(fixture)) return verifyMenuInteractions(page, fixture);
+    if (menuFixtures.includes(fixture)) return verifyMenuInteractions(page, fixture, observeState);
     if (familyFixtures.includes(fixture)) return verifyFamilyInteractions(page, fixture, nativePointer);
     const checks = [];
     assert.ok(['cem-action', 'cem-icon-button', 'cem-menu-item', 'cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery'].includes(fixture));
