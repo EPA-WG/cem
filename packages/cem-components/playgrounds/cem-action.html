@@ -272,7 +272,7 @@
     {article |
         {h3 | Icons — size follows the task}
         {p | An ordinary icon action fits medium; a prominent playback control can use large.}
-        {div @class=icon-actions |
+        {div @class="demo-control-group demo-target-spacing" @style="align-items:center" |
             {cem-action @id=size-icon @size=medium @variant=contextual @aria-label="Add item" @slice=exampleResult @slice-event=click @slice-value="'Item added.'" | {span @class=icon-glyph @aria-hidden=true | +}}
             {cem-action @id=size-play @size=large @variant=primary @aria-label="Play preview" @slice=exampleResult @slice-event=click @slice-value="'Playback sample activated.'" | {span @class=icon-glyph @aria-hidden=true | ▶}}
         }

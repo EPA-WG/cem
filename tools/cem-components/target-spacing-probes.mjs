@@ -41,6 +41,9 @@ assert.ok(!geometryOnly || family, 'geometry-only is a field/choice family mode'
 assert.ok(!process.argv.includes('--diagnose-native-editing') || geometryOnly, 'native snapshot diagnosis is isolated from interaction acceptance; use --geometry-only');
 const option = name => process.argv.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1];
 const demoGap = option('demo-gap');
+const commandDemoGapOption = option('command-demo-gap');
+const commandDemoGap = Number(commandDemoGapOption ?? 0);
+assert.ok(commandDemoGapOption === undefined || commandProperties && geometryOnly && [16, 24].includes(commandDemoGap), 'command-demo-gap is a geometry-only 16px/24px diagnostic');
 assert.ok(!demoGap || surfaces && Number(demoGap) > 0 && Number(demoGap) <= 100, 'demo-gap is a bounded surface-demo override');
 const availablePages = commandProperties ? commandPropertySpacingFixtures : choiceThemes ? choiceThemeSpacingFixtures : payloads ? payloadSpacingFixtures : previews ? previewSpacingFixtures : identities ? identitySpacingFixtures : layouts ? layoutSpacingFixtures : feedback ? feedbackSpacingFixtures : progress ? progressSpacingFixtures : content ? contentSpacingFixtures : compositions ? compositionSpacingFixtures : tables ? tableSpacingFixtures : disclosures ? disclosureSpacingFixtures : navigation ? navigationSpacingFixtures : pickers ? pickerSpacingFixtures : collections ? collectionSpacingFixtures : surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
 const positionalPages = process.argv[3]?.startsWith('--') ? undefined : process.argv[3];
@@ -102,6 +105,12 @@ try {
                         });
                     });
                     await loadFixture();
+                    if (commandDemoGap) await page.addStyleTag({ content: `
+                        .dimension-examples .demo-control-group,
+                        cem-demo-element[legend="Content alignment"] [slot="demo"] div[style*="display:grid"] {
+                            gap: max(var(--cem-gap-group), ${commandDemoGap}px) !important;
+                        }
+                    ` });
                     let needsReload = false;
                     if (fixture === 'cem-bundle') await verifyTargetFloors(page);
                     if (fixture.endsWith('-open')) {
@@ -146,7 +155,7 @@ try {
                                 assert.ok(sortTargets.every(target => !target.spacingConflicts.length), 'sort headers have clear spacing');
                             }
                             if (family) assert.ok(observation.pageWidth <= observation.viewport + 1, `document overflow: ${observation.pageWidth}/${observation.viewport}`);
-                            if (choiceThemes || payloads || previews || identities || layouts || feedback || progress || content || compositions || pickers || (collections || navigation || disclosures) && !fixture.endsWith('-gallery')) {
+                            if (commandProperties || choiceThemes || payloads || previews || identities || layouts || feedback || progress || content || compositions || pickers || (collections || navigation || disclosures) && !fixture.endsWith('-gallery')) {
                                 const conflicts = observation.targets.filter(target => target.element !== 'a' && target.spacingConflicts.length);
                                 assert.equal(conflicts.length, 0, `demo controls need separate hit areas: ${JSON.stringify(conflicts)}`);
                             }
@@ -158,7 +167,7 @@ try {
                                 const conflicts = observation.targets.filter(target => target.tag === 'cem-sort-header' && target.spacingConflicts.length);
                                 assert.equal(conflicts.length, 0, 'authored sort-header columns need clear spacing');
                             }
-                            if (choiceThemes || payloads || previews || identities || layouts || feedback || progress || content || disclosures || tables || compositions) {
+                            if ((commandProperties && fixture !== 'cem-action') || choiceThemes || payloads || previews || identities || layouts || feedback || progress || content || disclosures || tables || compositions) {
                                 const links = observation.targets.filter(target => target.demoLinkGroup);
                                 assert.ok(links.length >= 2, 'demo utility links remain measured');
                                 assert.equal(links.filter(target => target.spacingConflicts.length).length, 0, 'demo link groups need clear spacing');
@@ -205,7 +214,7 @@ try {
                                     delete window.targetProbeListener; delete window.targetProbeEvents;
                                 });
                             }
-                            reports.push({ fixtureSource: fixtureHtml, width, geometryOnly, reloadedAfterFailure, outcome: failure ? 'failed' : 'passed', failure, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
+                            reports.push({ fixtureSource: fixtureHtml, diagnosticCommandGap: commandDemoGap || undefined, width, geometryOnly, reloadedAfterFailure, outcome: failure ? 'failed' : 'passed', failure, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
                         }
                     }
                     if (fixture === 'cem-bundle') {

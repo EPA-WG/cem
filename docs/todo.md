@@ -92,9 +92,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the command-property ownership review is committed and pushed, clear
+- [ ] After the command-property demo-gap repair is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [command-property gap repair](../packages/cem-components/docs/command-property-gap-repair.md),
+  [command-property gap diagnosis](../packages/cem-components/docs/command-property-gap-diagnosis.md),
   [command-property ownership review](../packages/cem-components/docs/command-property-spacing-ownership-review.md),
   [command-property verification](../packages/cem-components/docs/command-properties-spacing-pointer-evaluation.md),
   [complete repair matrices](../packages/cem-components/docs/choice-theme-gap-complete-matrices.md),
@@ -558,15 +560,36 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         owner pairs remain. The offline audit passes; this does not clear candidates
         or claim a new browser run. See the
         [ownership review](../packages/cem-components/docs/command-property-spacing-ownership-review.md).
-      - [ ] Apply demo-owned gaps to the action icon row and icon-button alignment/
-        RTL grids; apply shared utility-link wrapping to icon-button/menu-item headers.
-        Add regression assertions and verify fresh geometry plus paired pointer/text-
-        spacing evidence, preserving native-control dimensions and all raw failures.
-        Keep the 21 Chromium failures separate from keyboard evidence; no caret fix.
+      - [x] Diagnose a demo-owned separation minimum for the command icon rows:
+        the shared group gap still fails super-compact spacing in both engines.
+        A temporary 24px minimum clears all 504 geometry conditions; all 35,784
+        compared non-utility target dimensions match, including 11,928 super-compact.
+        Initial failures and interrupted interaction snapshots remain retained.
+      - [x] Owner approved the demo-only 24px separation minimum on the three
+        affected row/grid containers, preserving canonical target sizes. See the
+        [gap diagnosis](../packages/cem-components/docs/command-property-gap-diagnosis.md).
+      - [x] Diagnose four changed-state preview-height mismatches against the
+        retained command-property baseline. All 12 calibrated settled comparisons
+        match, including six super-compact; immediate samples show prior projections.
+        Retain all four raw differences and both failed diagnostic calibrations.
+        Native-input timing/acceptance remains unchanged.
+      - [x] Apply the approved demo-only 24px minimum to the action icon row and
+        icon-button alignment/RTL grids, plus shared utility-link wrapping. All 504
+        geometry conditions pass with zero candidates and 35,784 unchanged target
+        dimensions, including 11,928 super-compact. Focused spacing passes 72/72
+        conditions with 5,400 exact restorations; pointer records 69 passes and
+        three retained Chromium restoration failures. All 1,170 returned pointer
+        changed states have clear spacing. Preserve the earlier 21 raw failures
+        and four pre-settlement height differences. See the
+        [gap repair](../packages/cem-components/docs/command-property-gap-repair.md).
+      - [ ] Add a separate runtime-settled preview geometry pass without changing
+        raw pointer-input timing, then rerun the complete all-theme command-property
+        interaction matrices. Keep immediate snapshots, native failures and keyboard
+        evidence separate; any acceptance timing change needs an explicit decision.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 113 of 122 page compositions;
-        nine remain unregistered. Repair the classified command-property demo gaps and links,
-        then add menu property/gallery and
+        nine remain unregistered. Finish separate settled geometry and full-theme
+        command-property interaction verification, then add menu property/gallery and
         LTR/RTL navigation pages. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice

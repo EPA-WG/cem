@@ -182,28 +182,25 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Repair the classified command-property demo gaps and utility links.** The
-   [command-property batch](command-properties-spacing-pointer-evaluation.md)
-   completes both 504-condition matrices. All text-spacing conditions pass with
-   37,800 exact restorations; pointer checks retain 483 passes and 21 Chromium
-   narrow coarse-input icon-button label-restoration failures. All 906 compared
-   target dimensions match, including 302 super-compact. The
-   [ownership review](command-property-spacing-ownership-review.md) classifies all
-   728 closed and 13,006 changed-state candidates into five demo compositions:
-   icon row/alignment grids and two utility-link rows. The offline audit finds no
-   unclassified or cross-owner pair. Apply demo gaps and wrapping, then verify
-   fresh geometry and paired interactions; no candidate is cleared by the review.
-   Registration reaches **113/122 pages (nine remain)**. Next add menu
-   property/gallery and LTR/RTL navigation pages, then source-editor, workspace
-   and index. Preserve canonical controls, supplemental tooltips and the
-   super-compact policy. Retain all earlier raw failures alongside independent
-   keyboard evidence. The [rapid-tap diagnosis](surface-editing-diagnosis.md)
-   does not authorize a shared caret workaround or changed acceptance timing.
-   The [complete choice/theme repair matrices](choice-theme-gap-complete-matrices.md)
-   remain passing; sentence links and popup/background geometry stay separately
-   classified. The [network diagnosis](localhost-network-diagnosis.md) retains
-   earlier mirrored-network failures and a clean post-reboot repeat; revisit
-   mitigation only on recurrence and stop before changing network settings.
+1. **Separate settled preview geometry and complete all-theme command-property
+   interaction verification.** The [approved gap repair](command-property-gap-repair.md)
+   passes all 504 geometry conditions, clearing the 728 baseline closed candidates
+   and preserving 35,784 target dimensions, including 11,928 super-compact. Focused
+   text spacing passes 72/72 conditions with 5,400 exact restorations; pointer
+   checks record 69 passes and three retained Chromium narrow coarse-input
+   restoration failures. All 1,170 returned changed states have clear spacing.
+   Four raw preview-height differences remain. Twelve calibrated original/repaired
+   settled comparisons match and immediate samples expose prior projections;
+   retain the raw differences and failed calibration attempts separately. Do not
+   change native-input timing or replace failures with keyboard evidence.
+   Registration remains **113/122 pages (nine remain)**. After complete family
+   verification, add menu property/gallery and LTR/RTL navigation pages, then
+   source-editor, workspace and index. Preserve tooltips and canonical super-compact
+   policy. The [rapid-tap diagnosis](surface-editing-diagnosis.md) does not authorize
+   a caret workaround. Earlier raw failures, sentence links and popup/background
+   geometry remain separately classified. The
+   [network diagnosis](localhost-network-diagnosis.md) retains earlier failures
+   and a clean post-reboot repeat; stop before changing network settings.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular

@@ -120,6 +120,12 @@ cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
     gap: var(--cem-gap-group);
 }
 
+/* Demo-owned separation for deliberately small native icon targets.
+   Keep canonical super-compact controls and hit dimensions unchanged. */
+.demo-target-spacing {
+    gap: max(var(--cem-gap-group), 24px);
+}
+
 .demo-control-group > h2 {
     flex-basis: 100%;
 }

@@ -124,8 +124,9 @@ pointer/keyboard interaction scope.
 ## Next
 
 The [ownership review](command-property-spacing-ownership-review.md) classifies
-all candidates into five demo-owned row/grid/link groups. Apply the recommended
-demo gaps and wrapping and verify fresh evidence next. Then add menu property/gallery and
+all candidates into five demo-owned groups. The [approved gap repair](command-property-gap-repair.md)
+clears the closed inventory with focused interaction evidence and separate raw
+failure/height-difference records. Next add separate settled preview geometry,
+complete all-theme interaction verification, then menu property/gallery and
 LTR/RTL navigation-page checks, followed by source-editor, workspace and index.
-Keep raw browser failures separate from keyboard acceptance and reconcile the
-remaining MW-10 ownership exceptions before closing the coverage ledger.
+Keep raw browser failures separate from keyboard acceptance before closing MW-10.

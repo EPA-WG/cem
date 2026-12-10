@@ -11,6 +11,7 @@ export async function verifyCommandPropertyPointerInteractions(page, fixture, ha
     const observe = async state => {
         const measured = await page.evaluate(measureTargetSpacing, { fixture, allContent: true });
         assert.ok(measured.pageWidth <= measured.viewport + 1, 'command property state document overflow');
+        assert.deepEqual(measured.targets.filter(target => target.spacingConflicts.length), [], 'command property demo targets need clear spacing in changed states');
         openStates.push({ ...measured, state });
     };
     const edit = async value => {

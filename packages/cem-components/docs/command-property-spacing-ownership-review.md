@@ -87,10 +87,10 @@ the explicit project super-compact policy remains authoritative.
 
 ## Next
 
-Apply the demo-owned row/grid gaps and utility-link wrapping above. Verify clear
-candidates and preserved native-control dimensions with fresh geometry and paired
-pointer/text-spacing evidence. Retain the 21 raw Chromium narrow coarse-input
-icon-button restoration failures and earlier failures, even if a later layout
-changes their reproduction. Do not substitute keyboard acceptance or a caret
-workaround. Then add menu property/gallery and LTR/RTL navigation-page checks;
-dedicated registration remains 113/122 pages, with nine remaining.
+The [approved gap repair](command-property-gap-repair.md) implements a demo-only
+24px minimum after the original group gap proved insufficient. All 504 geometry
+conditions pass, and focused pointer/text-spacing results retain native failures
+and separate keyboard evidence. Next add separate settled preview geometry and
+complete all-theme interaction verification, preserving the raw height mismatches
+and earlier native failures. Then add menu property/gallery and LTR/RTL navigation
+pages; registration remains 113/122 pages, with nine remaining.
