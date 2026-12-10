@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the command-property matrices are committed and pushed, clear
+- [ ] After the command-property ownership review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [command-property ownership review](../packages/cem-components/docs/command-property-spacing-ownership-review.md),
   [command-property verification](../packages/cem-components/docs/command-properties-spacing-pointer-evaluation.md),
   [complete repair matrices](../packages/cem-components/docs/choice-theme-gap-complete-matrices.md),
   [choice/theme demo-gap review](../packages/cem-components/docs/choice-theme-demo-gap-review.md),
@@ -550,13 +551,21 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         retain 483 passes and 21 Chromium/320px coarse-input icon-button restoration
         failures; earlier raw failures remain separate. See the
         [command-property verification](../packages/cem-components/docs/command-properties-spacing-pointer-evaluation.md).
-      - [ ] Review command-property demo gaps and utility links separately from
-        canonical targets and composed specimens: 728 closed and 13,006 changed-
-        state spacing candidates remain unfiltered. Preserve the 21 raw pointer
-        failures and independent keyboard evidence; do not add a caret workaround.
+      - [x] Review command-property demo gaps and utility links separately from
+        canonical targets and composed specimens. All 728 closed and 13,006 changed-
+        state candidates classify into five demo-owned groups: 392 closed icon-row/
+        grid observations and 336 utility-link observations. No unknown or cross-
+        owner pairs remain. The offline audit passes; this does not clear candidates
+        or claim a new browser run. See the
+        [ownership review](../packages/cem-components/docs/command-property-spacing-ownership-review.md).
+      - [ ] Apply demo-owned gaps to the action icon row and icon-button alignment/
+        RTL grids; apply shared utility-link wrapping to icon-button/menu-item headers.
+        Add regression assertions and verify fresh geometry plus paired pointer/text-
+        spacing evidence, preserving native-control dimensions and all raw failures.
+        Keep the 21 Chromium failures separate from keyboard evidence; no caret fix.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 113 of 122 page compositions;
-        nine remain unregistered. Review command-property demo gaps and utility links,
+        nine remain unregistered. Repair the classified command-property demo gaps and links,
         then add menu property/gallery and
         LTR/RTL navigation pages. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.

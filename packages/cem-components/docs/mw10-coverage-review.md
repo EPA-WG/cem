@@ -182,13 +182,17 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Review command-property demo gaps and utility links.** The
+1. **Repair the classified command-property demo gaps and utility links.** The
    [command-property batch](command-properties-spacing-pointer-evaluation.md)
    completes both 504-condition matrices. All text-spacing conditions pass with
    37,800 exact restorations; pointer checks retain 483 passes and 21 Chromium
    narrow coarse-input icon-button label-restoration failures. All 906 compared
-   target dimensions match, including 302 super-compact. Review the 728 closed
-   and 13,006 changed-state spacing candidates by ownership; keep links separate.
+   target dimensions match, including 302 super-compact. The
+   [ownership review](command-property-spacing-ownership-review.md) classifies all
+   728 closed and 13,006 changed-state candidates into five demo compositions:
+   icon row/alignment grids and two utility-link rows. The offline audit finds no
+   unclassified or cross-owner pair. Apply demo gaps and wrapping, then verify
+   fresh geometry and paired interactions; no candidate is cleared by the review.
    Registration reaches **113/122 pages (nine remain)**. Next add menu
    property/gallery and LTR/RTL navigation pages, then source-editor, workspace
    and index. Preserve canonical controls, supplemental tooltips and the

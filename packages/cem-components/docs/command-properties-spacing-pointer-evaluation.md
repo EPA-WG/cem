@@ -123,8 +123,9 @@ pointer/keyboard interaction scope.
 
 ## Next
 
-Review this family's demo-owned spacing and utility links separately from
-canonical controls and composed specimens. Then add menu property/gallery and
+The [ownership review](command-property-spacing-ownership-review.md) classifies
+all candidates into five demo-owned row/grid/link groups. Apply the recommended
+demo gaps and wrapping and verify fresh evidence next. Then add menu property/gallery and
 LTR/RTL navigation-page checks, followed by source-editor, workspace and index.
 Keep raw browser failures separate from keyboard acceptance and reconcile the
 remaining MW-10 ownership exceptions before closing the coverage ledger.
