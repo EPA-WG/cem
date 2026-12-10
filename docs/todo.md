@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After source-editor native-selection verification is committed and pushed, clear
+- [ ] After source-editor spacing ownership review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [source-editor spacing ownership review](../packages/cem-components/docs/editor-spacing-ownership-review.md),
   [source-editor native-selection verification](../packages/cem-components/docs/editor-native-selection-verification.md),
   [editor caret-traversal diagnosis](../packages/cem-components/docs/editor-caret-traversal-diagnosis.md),
   [shared editor initialization repair](../packages/cem-components/docs/editor-initialization-repair.md),
@@ -676,9 +677,19 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [ ] Diagnose Chromium coarse source-editor-gallery native editing failure
         separately. The new 336-condition pointer pass does not resolve the three
         retained pilot failures or identify their cause.
-      - [ ] Review source-editor demo spacing and utility links by owner: the
-        full pointer matrix retains 1,400 initial and 15,064 changed-state candidates.
-        Preserve canonical controls, supplemental tooltips and super-compact sizing.
+      - [x] Review all source-editor demo spacing and utility links by owner.
+        The offline audit checks 336 retained conditions and 5,712 changed states.
+        Demo controls/navigation own 1,232 initial and 12,208 changed candidate
+        targets; prose links account for the remaining 168 and 2,856. No source-
+        editor surface is a candidate. Unknown owners and prose/utility merges
+        fail negative calibration; no raw candidate is removed or marked repaired.
+        See the [ownership review](../packages/cem-components/docs/editor-spacing-ownership-review.md).
+      - [ ] Apply demo-owned source-editor spacing: property-fields-host on the
+        property declaration, a property-options wrapper for selection-direction,
+        and demo-link-group on both utility paragraphs. Preserve bindings, native
+        control dimensions/label hit areas, anchors, tooltips and super-compact
+        floors. Verify geometry and both interaction matrices; keep prose-link
+        observations and earlier coarse-input failures separate.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 119 of 122 page compositions;
         three remain unregistered: workspace property/gallery and playground index.

@@ -88,9 +88,10 @@ physical-device, assistive-technology or WebKit run. Dedicated page registration
 remains 119/122. Keep the remaining source-editor spacing inventory and earlier
 coarse-input diagnosis separate from keyboard acceptance.
 
-## Next
+## Follow-up
 
-Review the existing source-editor demo spacing and utility-link inventory by owner:
-1,400 initial and 15,064 changed-state pointer candidates. Preserve canonical
-controls and keep the earlier coarse-input diagnosis separate. Workspace
-property/gallery and playground-index checks follow; MW-10 remains open.
+The [spacing ownership review](editor-spacing-ownership-review.md) now classifies
+all 1,400 initial and 15,064 changed-state pointer candidates. Next apply the
+reviewed demo property/option/link wrappers and verify geometry and both matrices,
+keeping prose links, canonical controls and earlier coarse-input failures separate.
+Workspace property/gallery and playground-index checks follow; MW-10 remains open.

@@ -182,18 +182,20 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Review source-editor demo spacing and utility links by owner.** The
-   [native-selection verification](editor-native-selection-verification.md) passes
-   all 336 keyboard conditions, including 112 super-compact, with 10,416 control
-   restorations and 1,680 native round trips. The approved fixture distinguishes
-   editable versus non-editable focus boundaries; no shared caret-memory behavior
-   was introduced. Original failures remain unchanged, and all 124 previously
-   unrun configurations now have fresh passing evidence. The prior independent
-   pointer matrix passes 336 conditions but retains 1,400 initial and 15,064
-   changed-state spacing candidates for review. Keep its three earlier Chromium
-   coarse-input pilot failures open separately; fresh passes do not identify their
-   cause. Registration remains **119/122**; workspace property/gallery and index
-   follow. Preserve tooltips, super-compact sizing and popup/background evidence.
+1. **Apply the reviewed source-editor demo spacing repairs.** The
+   [ownership audit](editor-spacing-ownership-review.md) classifies all 1,400 initial
+   and 15,064 changed-state targets from the retained 336-condition pointer matrix.
+   Property controls and utility navigation own 1,232 initial and 12,208 changed
+   observations; the remaining 168 and 2,856 are prose links kept separately.
+   Add shared property-fields-host, selection-direction property-options and
+   utility demo-link-group classes/wrappers, preserving native control dimensions,
+   label hit areas and bindings. Then verify geometry and both interaction matrices.
+   The [approved keyboard fixture](editor-native-selection-verification.md) passes
+   336 conditions with 10,416 control restorations and 1,680 native round trips;
+   this remains prior evidence until the future markup repair is verified.
+   Preserve original failures and the separate coarse-input diagnosis.
+   Registration remains **119/122**; workspace property/gallery and index follow.
+   Keep tooltips, super-compact sizing and popup/background evidence unchanged.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular
