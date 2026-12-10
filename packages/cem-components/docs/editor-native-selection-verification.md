@@ -90,8 +90,8 @@ coarse-input diagnosis separate from keyboard acceptance.
 
 ## Follow-up
 
-The [spacing ownership review](editor-spacing-ownership-review.md) now classifies
-all 1,400 initial and 15,064 changed-state pointer candidates. Next apply the
-reviewed demo property/option/link wrappers and verify geometry and both matrices,
-keeping prose links, canonical controls and earlier coarse-input failures separate.
-Workspace property/gallery and playground-index checks follow; MW-10 remains open.
+The [demo spacing repair](editor-demo-spacing-repair.md) applies the reviewed
+property/option/link wrappers and records fresh pointer and independent keyboard
+evidence. This document retains the pre-repair selection acceptance baseline.
+The Chromium coarse-input diagnosis remains open separately; workspace
+property/gallery and playground-index checks follow. MW-10 remains open.

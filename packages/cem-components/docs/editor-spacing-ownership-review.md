@@ -103,12 +103,11 @@ configurations, named pairs and link destinations. The audit module passes its
 syntax check and `git diff --check` passes. Original reports, raw coarse-input
 failures and independent keyboard evidence are unchanged.
 
-## Next
+## Follow-up
 
-Apply the demo property/option/link wrappers, then verify geometry and both
-interaction matrices while preserving native dimensions and zero super-compact
-floors. Retain prose candidates separately. The approved keyboard fixture already
-passes [336 conditions](editor-native-selection-verification.md); that evidence
-is not a fresh pass after a future markup change. Keep the earlier coarse-input
-investigation open independently. Dedicated registration remains **119/122**;
-workspace property/gallery and playground-index checks follow the editor work.
+The [demo spacing repair](editor-demo-spacing-repair.md) applies the reviewed
+property/option/link wrappers and records fresh geometry and separate interaction
+evidence. This ownership inventory remains the unchanged pre-repair baseline.
+Keep the Chromium coarse-input investigation open independently. Dedicated
+registration remains **119/122**; workspace property/gallery and playground-index
+checks follow the editor work.

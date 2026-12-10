@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After source-editor spacing ownership review is committed and pushed, clear
+- [ ] After source-editor demo spacing repair is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [source-editor demo spacing repair](../packages/cem-components/docs/editor-demo-spacing-repair.md),
   [source-editor spacing ownership review](../packages/cem-components/docs/editor-spacing-ownership-review.md),
   [source-editor native-selection verification](../packages/cem-components/docs/editor-native-selection-verification.md),
   [editor caret-traversal diagnosis](../packages/cem-components/docs/editor-caret-traversal-diagnosis.md),
@@ -675,8 +676,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         selection between editors. Earlier failed runs remain unchanged evidence.
         See the [verification](../packages/cem-components/docs/editor-native-selection-verification.md).
       - [ ] Diagnose Chromium coarse source-editor-gallery native editing failure
-        separately. The new 336-condition pointer pass does not resolve the three
-        retained pilot failures or identify their cause.
+        separately. The demo-spacing rerun records 15 failures (six wide, nine narrow),
+        all coarse gallery Unsupported language edits. All reach `beforeinput`
+        without a subsequent `input`; preserve those failures and the earlier three
+        pilot failures. Diagnose native selection/editing after coarse focus.
       - [x] Review all source-editor demo spacing and utility links by owner.
         The offline audit checks 336 retained conditions and 5,712 changed states.
         Demo controls/navigation own 1,232 initial and 12,208 changed candidate
@@ -684,12 +687,18 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         editor surface is a candidate. Unknown owners and prose/utility merges
         fail negative calibration; no raw candidate is removed or marked repaired.
         See the [ownership review](../packages/cem-components/docs/editor-spacing-ownership-review.md).
-      - [ ] Apply demo-owned source-editor spacing: property-fields-host on the
+      - [x] Apply demo-owned source-editor spacing: property-fields-host on the
         property declaration, a property-options wrapper for selection-direction,
         and demo-link-group on both utility paragraphs. Preserve bindings, native
         control dimensions/label hit areas, anchors, tooltips and super-compact
-        floors. Verify geometry and both interaction matrices; keep prose-link
-        observations and earlier coarse-input failures separate.
+        floors. Paired audit covers 24,192 unchanged control/label dimensions; all
+        336 initial and 5,277 completed changed-state pointer observations have no
+        demo-control/utility candidates. Prose candidates remain 168/2,595.
+        Pointer: 321 passed, 15 raw failures, 435 changed states unavailable.
+        Separate keyboard: 336 passed, 10,416 restorations without differences,
+        6,888 changed states and 1,680 native round trips. Negative calibration,
+        syntax/diff checks and cached architecture gate pass. See the
+        [repair evidence](../packages/cem-components/docs/editor-demo-spacing-repair.md).
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 119 of 122 page compositions;
         three remain unregistered: workspace property/gallery and playground index.
