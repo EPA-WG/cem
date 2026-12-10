@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After source-editor pilot and initialization investigation are committed and pushed, clear
+- [ ] After the shared editor initialization repair is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [shared editor initialization repair](../packages/cem-components/docs/editor-initialization-repair.md),
   [source-editor pilot and investigation](../packages/cem-components/docs/editor-spacing-pointer-evaluation.md),
   [menu demo-spacing repair](../packages/cem-components/docs/menu-demo-gap-repair.md),
   [menu spacing ownership review](../packages/cem-components/docs/menu-spacing-ownership-review.md),
@@ -635,16 +636,32 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         but drops the initial placeholder BR, shrinking 132px to 128px with or
         without spacing overrides. A focus-free Range probe distinguishes the
         tested Chromium/Firefox terminal-LF behavior; isolated alternative
-        initialization clears the height difference. Production remains unchanged.
-      - [ ] Decide whether to adopt a document-cached, focus-free terminal-LF
-        probe in shared plaintext-editor initialization. Preserve Chromium whole-
-        source selection, native undo and edit-time DOM; verify newline/CRLF,
-        readonly/hidden initialization and supported-browser behavior before adoption.
+        initialization clears the height difference. That investigation changed
+        no production code.
+      - [x] Adopt the approved document-cached, focus-free terminal-LF probe in
+        shared plaintext-editor initialization. All 120 LF/CRLF cases pass,
+        including readonly/hidden initialization, exact source, native selection,
+        undo/redo, height restoration and probe caching. Twelve existing stories
+        pass. The legacy/current comparison preserves the original Firefox failure.
+        See the [repair verification](../packages/cem-components/docs/editor-initialization-repair.md).
+      - [x] Attempt both complete source-editor matrices after initialization.
+        Pointer passes 336 unique conditions, including 112 super-compact and
+        5,712 changed states. Keyboard passes 210 conditions with 6,594 exact
+        restorations; two wide gallery caret failures leave 124 conditions unrun.
+        Both complete narrow keyboard batches pass. Preserve all raw failures.
+      - [x] Compare the wide Chromium/Firefox caret-return failure against the
+        preceding initialization module. Both old and current variants return to
+        selection [0, 0] instead of end 382 in HTML with nested CSS. This remains
+        separate from the repaired initial-height difference.
+      - [ ] Diagnose native Tab/reverse-Tab caret restoration in the wide editor
+        gallery, retaining the assertion; stop before adding shared selection recovery.
+        Then finish the 124 unrun keyboard conditions.
       - [ ] Diagnose Chromium coarse source-editor-gallery native editing failure
-        separately; preserve the raw assertion and successful keyboard evidence.
-      - [ ] Finish both complete source-editor matrices after the initialization
-        decision; review the 136 initial and 1,484 returned changed-state pilot
-        spacing candidates by owner. Full-theme acceptance remains pending.
+        separately. The new 336-condition pointer pass does not resolve the three
+        retained pilot failures or identify their cause.
+      - [ ] Review source-editor demo spacing and utility links by owner: the
+        full pointer matrix retains 1,400 initial and 15,064 changed-state candidates.
+        Preserve canonical controls, supplemental tooltips and super-compact sizing.
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 119 of 122 page compositions;
         three remain unregistered: workspace property/gallery and playground index.

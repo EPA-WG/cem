@@ -22,7 +22,7 @@ try {
     for (const [engine, launcher] of Object.entries({ chromium, firefox })) {
         const browser = await launcher.launch();
         try {
-            for (const spacing of [false, true]) for (const initialization of ['current', 'range-probe']) {
+            for (const spacing of [false, true]) for (const initialization of ['legacy-placeholder', 'current']) {
                 const page = await browser.newPage({ viewport: { width: 320, height: 900 } });
                 await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort());
                 await page.goto(`http://127.0.0.1:${server.address().port}/packages/cem-components/playgrounds/cem-source-editor-gallery.html`);
@@ -57,12 +57,10 @@ try {
                     } finally { pre.remove(); }
                 });
                 assert.ok(probe.focusUnchanged && probe.selectionUnchanged);
-                if (initialization === 'range-probe' && !probe.needsPlaceholder) await control.evaluate(node => {
-                    assertPlaceholder(node);
-                    function assertPlaceholder(node) {
-                        if (node.lastChild?.nodeName !== 'BR') throw new Error('Expected initial terminal placeholder');
-                        node.lastChild.remove();
-                    }
+                // Reproduce the prior initialization without changing runtime code
+                // or rewriting native edit DOM. Historical reports remain separate.
+                if (initialization === 'legacy-placeholder') await control.evaluate(node => {
+                    if (node.textContent.endsWith('\n') && node.lastChild?.nodeName !== 'BR') node.append(document.createElement('br'));
                 });
                 const before = await snapshot(), original = await host.evaluate(node => node.value);
                 if (spacing) await page.evaluate(installTextSpacing);

@@ -182,20 +182,19 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Resolve source-editor initialization and finish its matrices.** The
-   [source-editor pilot](editor-spacing-pointer-evaluation.md) adds two page
-   registrations, reaching **119/122 (three remain)**. Pointer records 21/24
-   passes and three Chromium coarse gallery editing failures. Keyboard records
-   18 passes, two Firefox geometry-restoration failures and four unrun conditions.
-   A separate diagnostic identifies the shared terminal-newline placeholder;
-   isolated Range-based initialization clears the Firefox height change without
-   changing production. Decide on the shared initialization approach before full
-   matrices, retaining Chromium input failures separately. Review demo spacing
-   candidates next, then add workspace property/gallery and playground index.
+1. **Diagnose wide source-editor caret restoration and finish keyboard coverage.**
+   The [shared initialization repair](editor-initialization-repair.md) passes 120
+   LF/CRLF regression cases and 12 existing stories. Full pointer coverage passes
+   336 conditions; keyboard records 210 passes, two wide caret-return failures
+   and 124 unrun conditions. Both narrow all-theme keyboard batches pass.
+   Historical/current-module comparisons reproduce the wide caret issue in both
+   engines, separately from the repaired Firefox height difference. Preserve the
+   earlier three coarse-input failures despite the fresh pointer pass. Review
+   1,400 initial and 15,064 changed-state spacing candidates by owner afterward.
+   Registration remains **119/122 (three remain)**; workspace property/gallery
+   and playground index follow. Keep tooltips and super-compact sizing unchanged.
    The [menu demo repair](menu-demo-gap-repair.md) remains verified in both
    672-condition matrices. Its 840 popup/background observations remain separate.
-   Preserve earlier native failures, tooltips and super-compact sizing; these
-   new registrations do not close existing acceptance failures.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular

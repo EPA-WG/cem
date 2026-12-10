@@ -110,3 +110,13 @@ Omit `--themes=light` / `--representative` for all themes and run each engine at
 will contain 336 conditions, including 112 super-compact. Existing canonical
 floor checks still require zero super-compact zone/guard floors. Supplemental
 tooltips, component styles and all earlier raw failures remain unchanged.
+
+## Initialization follow-up
+
+The approved [shared initialization repair](editor-initialization-repair.md) now
+passes 120 LF/CRLF cases and both complete narrow keyboard batches. The fresh
+pointer matrix passes 336 conditions; the earlier coarse-input failures above
+remain preserved. Wide keyboard runs uncover a separately reproduced caret-return
+failure, so keyboard acceptance remains incomplete. The earlier prototype
+reports retain their original current/range-probe labels; the diagnostic now
+compares explicit legacy-placeholder/current initialization on the repaired runtime.

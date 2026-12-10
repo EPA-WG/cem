@@ -20,6 +20,7 @@ interface EditorState {
     paint?: { registry: HighlightRegistry; name: string; highlight: Highlight; range: Range }[];
     nativeInput?: { value?: string; expiry?: ReturnType<typeof setTimeout> };
 }
+const terminalPlaceholderByDocument = new WeakMap<Document, boolean>();
 const states = new WeakMap<HTMLElement, EditorState>();
 const controls = new WeakMap<EventTarget, EditorState>();
 const nativeInputs = new WeakMap<Event, boolean>();
@@ -211,6 +212,32 @@ function replaceValue(state: EditorState, value: string): void {
     writeControl(state);
     schedulePaint(state.host, state);
 }
+/** Probe a disposable surface, never the editor's selection or undo owner. */
+function needsTerminalPlaceholder(document: Document): boolean {
+    const cached = terminalPlaceholderByDocument.get(document);
+    if (cached !== undefined) return cached;
+    // Retain the existing placeholder fallback without caching an unmeasurable
+    // document (for example, one awaiting attachment to a browsing context).
+    if (!document.defaultView || !document.documentElement) return true;
+    const probe = document.createElement('pre');
+    probe.contentEditable = 'plaintext-only';
+    probe.tabIndex = -1;
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'all:initial!important;display:block!important;position:fixed!important;left:-10000px!important;top:0!important;width:64px!important;height:40px!important;visibility:hidden!important;white-space:pre!important;font:16px/20px monospace!important;overflow:hidden!important';
+    const text = document.createTextNode('one\n\n'); probe.append(text);
+    document.documentElement.append(probe);
+    try {
+        const range = document.createRange(); range.setStart(text, text.length); range.collapse(true);
+        if (!probe.getBoundingClientRect().height || typeof range.getClientRects !== 'function') return true;
+        // Chromium's terminal LF has no caret rectangle and needs its native
+        // placeholder for whole-source selection. Firefox exposes the terminal
+        // caret without a BR; adding one creates an extra initial line.
+        const needed = range.getClientRects().length === 0;
+        terminalPlaceholderByDocument.set(document, needed);
+        return needed;
+    } finally { probe.remove(); }
+}
+
 function writeControl(state: EditorState): void {
     const control = state.control;
     if (control && readControl(control) !== state.value) {
@@ -219,7 +246,8 @@ function writeControl(state: EditorState): void {
         // Chromium otherwise treats a terminal LF as an invisible final line:
         // native Select All and paste leave that source character behind.
         // Match its native caret placeholder without adding a source newline.
-        if (state.value.endsWith('\n')) control.append(control.ownerDocument.createElement('br'));
+        if (state.value.endsWith('\n') && needsTerminalPlaceholder(control.ownerDocument))
+            control.append(control.ownerDocument.createElement('br'));
         state.selection = [0, 0, 'none'];
     }
 }
