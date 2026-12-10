@@ -182,21 +182,23 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Add action, icon-button and menu-item property-page checks.**
+1. **Review command-property demo gaps and utility links.** The
+   [command-property batch](command-properties-spacing-pointer-evaluation.md)
+   completes both 504-condition matrices. All text-spacing conditions pass with
+   37,800 exact restorations; pointer checks retain 483 passes and 21 Chromium
+   narrow coarse-input icon-button label-restoration failures. All 906 compared
+   target dimensions match, including 302 super-compact. Review the 728 closed
+   and 13,006 changed-state spacing candidates by ownership; keep links separate.
+   Registration reaches **113/122 pages (nine remain)**. Next add menu
+   property/gallery and LTR/RTL navigation pages, then source-editor, workspace
+   and index. Preserve canonical controls, supplemental tooltips and the
+   super-compact policy. Retain all earlier raw failures alongside independent
+   keyboard evidence. The [rapid-tap diagnosis](surface-editing-diagnosis.md)
+   does not authorize a shared caret workaround or changed acceptance timing.
    The [complete choice/theme repair matrices](choice-theme-gap-complete-matrices.md)
-   pass all 1,008 pointer and 1,008 text-spacing conditions with 16,632 exact
-   restorations. All 280 field and 1,260 utility-link closed candidates clear;
-   504 sentence-link observations and raw popup/background geometry remain
-   separately classified. All 4,144 closed and 86,800 changed-state super-compact
-   dimensions match. Registration remains 110/122 pages (12 remain). Preserve
-   canonical controls, supplemental tooltips and the super-compact policy.
-   Keep the initial Playwright disabled-header actionability timeout separate
-   from the corrected native-coordinate negative check, and retain earlier raw
-   browser failures alongside independent keyboard evidence. The
-   [rapid-tap diagnosis](surface-editing-diagnosis.md) still does not authorize a
-   shared caret workaround or a silent change to acceptance timing.
-   The [network diagnosis](localhost-network-diagnosis.md) retains earlier
-   mirrored-network failures and a clean post-reboot repeat; revisit host
+   remain passing; sentence links and popup/background geometry stay separately
+   classified. The [network diagnosis](localhost-network-diagnosis.md) retains
+   earlier mirrored-network failures and a clean post-reboot repeat; revisit
    mitigation only on recurrence and stop before changing network settings.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported

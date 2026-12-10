@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { expect } from 'playwright/test';
+import { verifyEnlargedInteractions } from './enlarged-interaction-probes.mjs';
 import { verifyFamilyInteractions } from './enlarged-family-probes.mjs';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
+
+export const commandPropertySpacingFixtures = ['cem-action', 'cem-icon-button', 'cem-menu-item'];
 
 export const spacingFixtures = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete']
     .flatMap(name => [`cem-${name}`, `cem-${name}-gallery`]);
@@ -111,14 +115,34 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
     try {
         await page.evaluate(installTextSpacing); await settle();
         const samples = await page.evaluate(spacingSamples); assertSpacing(samples); sampleCount = samples.length;
-        interactions = await verifyFamilyInteractions(page, fixture, undefined, async () => {
+        const observeState = async () => {
             assertSpacing(await page.evaluate(spacingSamples));
             const state = await page.evaluate(measureTextReflow, { mode: 'spacing-open', fixture });
             assert.ok(state.pageWidth <= state.viewport + 1, `open state document overflow: ${state.pageWidth}/${state.viewport}; owners: ${JSON.stringify(state.edgeOwners.filter(row => row.category !== 'source/code'))}`);
             assert.equal(state.clippedTextByCategory.documentation + state.clippedTextByCategory.example, 0, JSON.stringify(state.clippedText));
             assert.equal(state.textEdgesByCategory.documentation + state.textEdgesByCategory.example, 0, JSON.stringify(state.textEdges));
             openStates.push(state);
-        }, { fontMode: 'fallback' });
+        };
+        const specimenScrollChecks = [];
+        if (fixture === 'cem-icon-button') {
+            const regions = page.locator('cem-demo-focus-region .demo-scroll-region');
+            assert.equal(await regions.count(), 3);
+            for (const region of await regions.all()) {
+                const before = await region.evaluate(node => ({ name: node.getAttribute('aria-label'), role: node.getAttribute('role'),
+                    tabIndex: node.tabIndex, left: node.scrollLeft, width: node.clientWidth, extent: node.scrollWidth }));
+                assert.ok(before.name && before.role === 'region' && before.tabIndex === 0);
+                if (before.extent > before.width + 1) {
+                    await region.focus(); await page.keyboard.press('ArrowRight');
+                    await expect.poll(() => region.evaluate(node => node.scrollLeft)).toBeGreaterThan(before.left);
+                    await region.evaluate((node, left) => { node.scrollLeft = left; }, before.left);
+                }
+                specimenScrollChecks.push(before);
+            }
+        }
+        interactions = commandPropertySpacingFixtures.includes(fixture)
+            ? await verifyEnlargedInteractions(page, fixture, undefined, undefined, observeState)
+            : await verifyFamilyInteractions(page, fixture, undefined, observeState, { fontMode: 'fallback' });
+        if (specimenScrollChecks.length) interactions.push({ specimenScrollChecks });
         assertSpacing(await page.evaluate(spacingSamples));
         observed = await page.evaluate(measureTextReflow, { mode: 'spacing-interactions', fixture });
         assert.ok(observed.pageWidth <= observed.viewport + 1, `document overflow: ${observed.pageWidth}/${observed.viewport}; owners: ${JSON.stringify(observed.edgeOwners.filter(row => row.category !== 'source/code'))}`);

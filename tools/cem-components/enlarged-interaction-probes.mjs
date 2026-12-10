@@ -6,7 +6,7 @@ import { menuFixtures, verifyMenuInteractions } from './enlarged-menu-probes.mjs
 import { familyFixtures, verifyFamilyInteractions } from './enlarged-family-probes.mjs';
 
 // Test-only observations; no synthetic DOM events or component behavior patches.
-export async function verifyEnlargedInteractions(page, fixture, nativePointer, nativeOpenLink) {
+export async function verifyEnlargedInteractions(page, fixture, nativePointer, nativeOpenLink, observeState = async () => {}) {
     if (indexFixtures.includes(fixture)) return verifyIndexInteractions(page, nativeOpenLink);
     if (workspaceFixtures.includes(fixture)) return verifyWorkspaceInteractions(page, fixture);
     if (editorFixtures.includes(fixture)) return verifyEditorInteractions(page, fixture);
@@ -61,6 +61,7 @@ export async function verifyEnlargedInteractions(page, fixture, nativePointer, n
         await page.keyboard.press('Tab'); await settled();
         assert.equal(await label.inputValue(), 'Enlarged command');
         assert.equal(await preview.getAttribute('label'), 'Enlarged command');
+        await observeState();
         await page.keyboard.press('Shift+Tab'); await focused(label);
         await activate(control, 'Enter');
         await activate(control, 'Space');
@@ -78,9 +79,11 @@ export async function verifyEnlargedInteractions(page, fixture, nativePointer, n
             const legend = (await group.locator('legend').innerText()).toLowerCase();
             if (legend === 'disabled') assert.equal(await control.isDisabled(), true);
             if (legend === 'hidden') assert.equal(await preview.isVisible(), false);
+            await observeState();
             await page.keyboard.press(initial === 0 ? 'ArrowUp' : 'ArrowDown');
             await focused(radios.nth(initial));
             assert.equal(await radios.nth(initial).isChecked(), true);
+            await observeState();
             checks.push({ property: legend, restored: true });
         }
         assert.equal(await control.isEnabled(), true);
@@ -90,6 +93,7 @@ export async function verifyEnlargedInteractions(page, fixture, nativePointer, n
         await page.keyboard.press('Tab'); await settled();
         assert.equal(await label.inputValue(), original);
         assert.equal(await preview.getAttribute('label'), original);
+        await observeState();
         checks.push('label editing, blur persistence, preview projection and restore');
     } else if (fixture === 'cem-bundle') {
         for (const label of ['Bundled field', 'Bundled notes', 'Bundled text field']) {

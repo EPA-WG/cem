@@ -41,6 +41,16 @@
     </style>
 </head>
 <body>
+<!-- Demo-owned focus reveal preserves canonical glyph and control dimensions. -->
+<cem-element tag="cem-demo-focus-region" capability="focus-reveal">
+    <template type="text/cem-ml">
+        {style @type="text/css" | ```
+            :scope { display: block; min-inline-size: 0; }
+        ```}
+        {slot}
+    </template>
+</cem-element>
+
 <cem-element hidden><template type="text/cem-ml">
 {cem-element @tag=cem-menu @capability=composite-menu @src="@epa-wg/cem-components/components/cem-menu/cem-menu.xhtml#cem-menu"}
 {cem-element @tag=cem-option @src="@epa-wg/cem-components/components/cem-option/cem-option.xhtml#cem-option"}
@@ -344,6 +354,7 @@ Set <code>aria-labelledby</code> to <code>icon-button-name-reference</code> to u
 }
 </template></cem-demo-element>
 <cem-demo-element legend="Icon links" data-covers="href image variant direction"><template slot="source">
+<cem-demo-focus-region><div class="demo-scroll-region" role="region" aria-label="Icon links specimens" tabindex="0"><div class="demo-control-group" style="justify-content:center">
 <cem-icon-button image="recycling" href="#icon-link-target">Recycle</cem-icon-button>
 <cem-icon-button image="fas fa-cloud-upload-alt" href="#icon-link-target">Upload</cem-icon-button>
 <cem-icon-button image="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Cpath%20fill=%22%23007880%22%20d=%22M12%202%2022%2012%2012%2022%202%2012Z%22/%3E%3C/svg%3E" href="#icon-link-target" direction="column">Image link</cem-icon-button>
@@ -351,6 +362,7 @@ Set <code>aria-labelledby</code> to <code>icon-button-name-reference</code> to u
 <cem-icon-button image="" href="#icon-link-target">Text-only link</cem-icon-button>
 <cem-icon-button image="shopping_cart" href="#icon-link-target" label="Open cart"></cem-icon-button>
 <div id="icon-link-target">Link destination</div>
+</div></div></cem-demo-focus-region>
 </template></cem-demo-element>
 <cem-demo-element legend="Command buttons" description="Without href, the control is a native button. Type defaults to button, which does not submit a surrounding form. The default glyph is circle. Supply aria-label, aria-labelledby, label or visible content; unnamed controls emit cem.component.accessible_name_missing as a warning."><template slot="source">
 <cem-icon-button aria-label="Open options"></cem-icon-button>
@@ -366,10 +378,12 @@ Set <code>aria-labelledby</code> to <code>icon-button-name-reference</code> to u
 </template></cem-element>
 </template></cem-demo-element>
 <cem-demo-element legend="Navigation links" description="Present href selects a native link. Click or Enter follows its URL. Fragments target this page, relative URLs use the document base, absolute URLs navigate to another site, and an empty href navigates to the current document. Text supplies the accessible name when label and aria-label are absent." data-covers="href aria-current"><template slot="source">
+<cem-demo-focus-region><div class="demo-scroll-region" role="region" aria-label="Navigation links specimens" tabindex="0"><div class="demo-control-group" style="justify-content:center">
 <cem-icon-button href="#icon-link-target" image="arrow_downward">Jump to destination</cem-icon-button>
 <cem-icon-button href="./cem-icon.html" image="open_in_new">Icon playground</cem-icon-button>
 <cem-icon-button href="https://github.com/EPA-WG/cem" image="open_in_new">CEM repository</cem-icon-button>
 <cem-icon-button href="" aria-current="page">Current document</cem-icon-button>
+</div></div></cem-demo-focus-region>
 </template></cem-demo-element>
 <cem-demo-element legend="Disabled buttons" description="Disabled uses attribute presence: disabled, disabled=false and disabled=true all prevent activation and remove the native button from the tab sequence. Remove the attribute to enable the command." data-covers="disabled"><template slot="source">
 <cem-icon-button image="check" label="Enabled command"></cem-icon-button>
@@ -378,10 +392,12 @@ Set <code>aria-labelledby</code> to <code>icon-button-name-reference</code> to u
 <cem-icon-button image="check" label="Disabled with true" disabled="true"></cem-icon-button>
 </template></cem-demo-element>
 <cem-demo-element legend="Disabled links" description="A disabled link retains its link role and aria-disabled=true, omits its native href and activation binding, and leaves the tab sequence. All three disabled values below have the same effect. Removing disabled restores the authored destination." data-covers="href disabled"><template slot="source">
+<cem-demo-focus-region><div class="demo-scroll-region" role="region" aria-label="Disabled links specimens" tabindex="0"><div class="demo-control-group" style="justify-content:center">
 <cem-icon-button href="#icon-link-target" image="shopping_cart">Enabled link</cem-icon-button>
 <cem-icon-button href="#icon-link-target" image="shopping_cart" disabled>Disabled link</cem-icon-button>
 <cem-icon-button href="#icon-link-target" image="shopping_cart" disabled="false">Disabled with false</cem-icon-button>
 <cem-icon-button href="#icon-link-target" image="shopping_cart" disabled="true">Disabled with true</cem-icon-button>
+</div></div></cem-demo-focus-region>
 </template></cem-demo-element>
 <cem-demo-element legend="Selection" description="Selected is controlled by the containing application and uses presence: selected=false is still selected. Buttons expose aria-pressed=true; selectable buttons without selected expose aria-pressed=false. Selected links retain navigation semantics and expose aria-current=true. The selection stripe stays visible during hover, press, focus, disabled and pending states; clicks do not toggle selected." data-covers="selected selectable"><template slot="source">
 <cem-icon-button image="star" label="Ordinary command"></cem-icon-button>

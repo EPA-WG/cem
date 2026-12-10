@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the complete choice/theme repair matrices are committed and pushed, clear
+- [ ] After the command-property matrices are committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [command-property verification](../packages/cem-components/docs/command-properties-spacing-pointer-evaluation.md),
   [complete repair matrices](../packages/cem-components/docs/choice-theme-gap-complete-matrices.md),
   [choice/theme demo-gap review](../packages/cem-components/docs/choice-theme-demo-gap-review.md),
   [complete choice/theme matrices](../packages/cem-components/docs/choice-theme-complete-matrices.md),
@@ -537,11 +538,27 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         earlier failures and independent keyboard evidence are retained. All eight
         batches exit 0 and cardinality checks confirm complete unique coverage.
         See the [complete repair matrices](../packages/cem-components/docs/choice-theme-gap-complete-matrices.md).
+      - [x] Apply the existing demo-owned scrolling/focus-reveal policy to clipped
+        icon-button link specimens; verify keyboard scrolling and preserved sizes.
+        All 906 compared target dimensions match, including 302 super-compact;
+        all 504 text-spacing conditions pass after the repair.
+      - [x] Add action, icon-button and menu-item property-page text-spacing and
+        pointer fixtures; verify editing, trusted activation, property changes,
+        disabled rejection and restoration with separate keyboard evidence.
+        Both matrices complete 504 unique conditions, including 168 super-compact
+        each. Text spacing passes with 37,800 exact restorations. Pointer checks
+        retain 483 passes and 21 Chromium/320px coarse-input icon-button restoration
+        failures; earlier raw failures remain separate. See the
+        [command-property verification](../packages/cem-components/docs/command-properties-spacing-pointer-evaluation.md).
+      - [ ] Review command-property demo gaps and utility links separately from
+        canonical targets and composed specimens: 728 closed and 13,006 changed-
+        state spacing candidates remain unfiltered. Preserve the 21 raw pointer
+        failures and independent keyboard evidence; do not add a caret workaround.
       - [ ] Continue spacing interaction checks across the remaining families.
-        Dedicated spacing/target fixtures now register 110 of 122 page compositions;
-        12 remain unregistered. Both complete choice/theme repair matrices pass.
-        Next add action, icon-button and
-        menu-item property pages. Earlier native-input acceptance stays open.
+        Dedicated spacing/target fixtures now register 113 of 122 page compositions;
+        nine remain unregistered. Review command-property demo gaps and utility links,
+        then add menu property/gallery and
+        LTR/RTL navigation pages. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.

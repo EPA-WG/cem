@@ -1,3 +1,4 @@
+import { verifyCommandPropertyPointerInteractions } from './command-property-pointer-interactions.mjs';
 import { verifyThemeSwitchPointerInteractions } from './theme-switch-pointer-interactions.mjs';
 import { verifyPayloadPointerInteractions } from './payload-pointer-interactions.mjs';
 import { verifyPreviewPointerInteractions } from './preview-pointer-interactions.mjs';
@@ -41,6 +42,8 @@ export async function verifyPointerInteractions(page, fixture, hasTouch) {
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
     const gallery = fixture.endsWith('-gallery');
     const name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
+    if (!gallery && ['action', 'icon-button', 'menu-item'].includes(name))
+        return verifyCommandPropertyPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (name === 'theme-switch')
         return verifyThemeSwitchPointerInteractions(page, fixture, hasTouch, { checks, scrolls });
     if (['tab', 'step', 'tree-item', 'option', 'option-group'].includes(name))
