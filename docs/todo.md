@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the shared editor initialization repair is committed and pushed, clear
+- [ ] After the editor caret-traversal diagnosis is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [editor caret-traversal diagnosis](../packages/cem-components/docs/editor-caret-traversal-diagnosis.md),
   [shared editor initialization repair](../packages/cem-components/docs/editor-initialization-repair.md),
   [source-editor pilot and investigation](../packages/cem-components/docs/editor-spacing-pointer-evaluation.md),
   [menu demo-spacing repair](../packages/cem-components/docs/menu-demo-gap-repair.md),
@@ -653,9 +654,19 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         preceding initialization module. Both old and current variants return to
         selection [0, 0] instead of end 382 in HTML with nested CSS. This remains
         separate from the repaired initial-height difference.
-      - [ ] Diagnose native Tab/reverse-Tab caret restoration in the wide editor
-        gallery, retaining the assertion; stop before adding shared selection recovery.
-        Then finish the 124 unrun keyboard conditions.
+      - [x] Diagnose native Tab/reverse-Tab caret restoration in the wide editor
+        gallery. Four read-only traces show Tab enters another editor at 1280px
+        and a non-editable preview at 320px, with no text-DOM mutations during
+        either round trip. Eight no-runtime comparisons reproduce reset versus
+        retention according to neighbor type. Preserve the failing assertion and
+        all raw evidence. See the [diagnosis](../packages/cem-components/docs/editor-caret-traversal-diagnosis.md).
+      - [ ] Decide the editor-to-editor caret expectation. Recommended: retain
+        native selection semantics and distinguish editable versus non-editable
+        focus boundaries in the fixture. The alternative is an explicit shared
+        caret-memory policy; do not introduce it or change assertions silently.
+      - [ ] After that decision, finish source-editor keyboard acceptance,
+        including the 124 unrun conditions. Earlier failed runs remain evidence;
+        diagnostic success does not mark them passed.
       - [ ] Diagnose Chromium coarse source-editor-gallery native editing failure
         separately. The new 336-condition pointer pass does not resolve the three
         retained pilot failures or identify their cause.

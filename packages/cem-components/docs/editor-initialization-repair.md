@@ -114,9 +114,12 @@ from physical-device, assistive-technology and supported-host WebKit acceptance.
 Keep all prior raw failures and independent keyboard evidence; the initialization
 repair does not establish a Chromium coarse-input fix or close MW-10.
 
-## Next
+## Follow-up
 
-Diagnose native caret restoration across Tab/reverse-Tab at 1280px without
-introducing selection recovery silently. Then resume the unrun keyboard conditions
-and review spacing owners. Keep the earlier Chromium coarse-input diagnosis open.
-Workspace property/gallery and playground-index coverage follow these editor checks.
+The [caret-traversal diagnosis](editor-caret-traversal-diagnosis.md) now reproduces
+reset/retention according to the next focus target's editability, including plain
+native controls without CEM. Decide whether to retain native semantics and split
+fixture expectations (recommended), or introduce shared per-editor caret memory.
+The failed acceptance reports and 124 unrun conditions remain open pending that
+decision. Review spacing owners afterward; keep the earlier coarse-input issue
+separate. Workspace property/gallery and index coverage follow these editor checks.

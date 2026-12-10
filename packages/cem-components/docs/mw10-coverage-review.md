@@ -182,19 +182,20 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Diagnose wide source-editor caret restoration and finish keyboard coverage.**
-   The [shared initialization repair](editor-initialization-repair.md) passes 120
-   LF/CRLF regression cases and 12 existing stories. Full pointer coverage passes
-   336 conditions; keyboard records 210 passes, two wide caret-return failures
-   and 124 unrun conditions. Both narrow all-theme keyboard batches pass.
-   Historical/current-module comparisons reproduce the wide caret issue in both
-   engines, separately from the repaired Firefox height difference. Preserve the
-   earlier three coarse-input failures despite the fresh pointer pass. Review
-   1,400 initial and 15,064 changed-state spacing candidates by owner afterward.
-   Registration remains **119/122 (three remain)**; workspace property/gallery
-   and playground index follow. Keep tooltips and super-compact sizing unchanged.
-   The [menu demo repair](menu-demo-gap-repair.md) remains verified in both
-   672-condition matrices. Its 840 popup/background observations remain separate.
+1. **Decide source-editor caret expectations, then finish keyboard coverage.**
+   The [caret-traversal diagnosis](editor-caret-traversal-diagnosis.md) records four
+   gallery traces and eight native comparisons. Wide Tab enters a second editable
+   surface and transfers the document selection; narrow Tab enters a non-editable
+   preview and retains it. No editor text-DOM mutation occurs during the observed
+   round trips. Recommended: preserve native semantics and split fixture checks
+   by selection ownership, with an explicit decision before changing assertions.
+   The shared initialization repair remains verified in 120 LF/CRLF cases and
+   12 stories. Its pointer matrix passes 336 conditions; keyboard retains 210
+   passes, two wide failures and 124 unrun conditions. This diagnosis does not
+   close them. Preserve the earlier three coarse-input failures separately.
+   Review 1,400 initial and 15,064 changed-state spacing candidates afterward.
+   Registration remains **119/122**; workspace property/gallery and index follow.
+   Keep tooltips, super-compact sizing and earlier popup/background evidence.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular
