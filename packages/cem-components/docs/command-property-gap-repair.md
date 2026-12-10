@@ -118,9 +118,10 @@ without the `final` prefix. Temporary 24px diagnostic geometry stays separate
 from final implementation acceptance. Independent keyboard evidence does not
 replace pointer acceptance; no caret workaround or retry is introduced.
 
-Record settled preview geometry separately from immediate observations before
-rerunning the complete all-theme interaction matrices. Preserve raw native-input
-assertions and failures; any acceptance timing change needs an explicit decision.
-Then add menu property/gallery and LTR/RTL navigation-page checks. Dedicated registration remains 113/122 pages;
-source-editor, workspace and index follow. Physical-device and AT acceptance
-remain separate.
+The [separate settled/full-matrix follow-up](command-property-settled-verification.md)
+now completes all 504 conditions in each matrix. Settled geometry and text spacing
+pass; native pointer records 484 passes and 20 retained failures. Earlier failures,
+raw geometry differences and keyboard evidence remain separate. Native input timing
+is unchanged. Next add menu property/gallery and LTR/RTL navigation-page checks.
+Dedicated registration remains 113/122 pages; source-editor, workspace and index
+follow. Physical-device and AT acceptance remain separate.

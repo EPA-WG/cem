@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the command-property demo-gap repair is committed and pushed, clear
+- [ ] After command-property settled/full-matrix verification is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [settled/full-matrix verification](../packages/cem-components/docs/command-property-settled-verification.md),
   [command-property gap repair](../packages/cem-components/docs/command-property-gap-repair.md),
   [command-property gap diagnosis](../packages/cem-components/docs/command-property-gap-diagnosis.md),
   [command-property ownership review](../packages/cem-components/docs/command-property-spacing-ownership-review.md),
@@ -582,15 +583,23 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         changed states have clear spacing. Preserve the earlier 21 raw failures
         and four pre-settlement height differences. See the
         [gap repair](../packages/cem-components/docs/command-property-gap-repair.md).
-      - [ ] Add a separate runtime-settled preview geometry pass without changing
-        raw pointer-input timing, then rerun the complete all-theme command-property
-        interaction matrices. Keep immediate snapshots, native failures and keyboard
-        evidence separate; any acceptance timing change needs an explicit decision.
+      - [x] Add separate runtime-settled command-property geometry and rerun both
+        complete all-theme interaction matrices without changing native input timing.
+        Each matrix covers 504 unique conditions, including 168 super-compact.
+        All 9,240 settled snapshots have clear spacing and pass restoration checks;
+        8,489 immediate/settled differences remain separate. Text spacing passes
+        with 37,800 exact restorations. Pointer records 484 passes and 20 retained
+        Chromium narrow coarse-input label-restoration failures; all 8,216 returned
+        changed states have clear spacing. Preserve 20 raw changed-state dimension
+        differences, the earlier 21 failures and separate keyboard evidence.
+        Repair the report string-limit failure with streaming array read/write;
+        resumed runs retain saved conditions and the failed/interrupted evidence.
+        See the [complete verification](../packages/cem-components/docs/command-property-settled-verification.md).
       - [ ] Continue spacing interaction checks across the remaining families.
         Dedicated spacing/target fixtures now register 113 of 122 page compositions;
-        nine remain unregistered. Finish separate settled geometry and full-theme
-        command-property interaction verification, then add menu property/gallery and
-        LTR/RTL navigation pages. Earlier native-input acceptance stays open.
+        nine remain unregistered. Next add menu property/gallery and LTR/RTL
+        navigation pages, then source-editor, workspace and playground index. Earlier
+        native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
         Pointer/open-state acceptance remains separate; the field/choice
         native-editing failure stays open.

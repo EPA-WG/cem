@@ -182,23 +182,22 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Separate settled preview geometry and complete all-theme command-property
-   interaction verification.** The [approved gap repair](command-property-gap-repair.md)
-   passes all 504 geometry conditions, clearing the 728 baseline closed candidates
-   and preserving 35,784 target dimensions, including 11,928 super-compact. Focused
-   text spacing passes 72/72 conditions with 5,400 exact restorations; pointer
-   checks record 69 passes and three retained Chromium narrow coarse-input
-   restoration failures. All 1,170 returned changed states have clear spacing.
-   Four raw preview-height differences remain. Twelve calibrated original/repaired
-   settled comparisons match and immediate samples expose prior projections;
-   retain the raw differences and failed calibration attempts separately. Do not
-   change native-input timing or replace failures with keyboard evidence.
-   Registration remains **113/122 pages (nine remain)**. After complete family
-   verification, add menu property/gallery and LTR/RTL navigation pages, then
-   source-editor, workspace and index. Preserve tooltips and canonical super-compact
-   policy. The [rapid-tap diagnosis](surface-editing-diagnosis.md) does not authorize
-   a caret workaround. Earlier raw failures, sentence links and popup/background
-   geometry remain separately classified. The
+1. **Add menu property/gallery and LTR/RTL navigation interaction checks.**
+   [Command-property settled/full-matrix verification](command-property-settled-verification.md)
+   completes 504 unique conditions in each matrix. Settled geometry passes with
+   9,240 snapshots and zero spacing conflicts; text spacing passes with 37,800
+   exact restorations. Pointer records 484 passes and 20 retained Chromium narrow
+   coarse-input restoration failures; 8,216 returned changed states have clear
+   spacing. Initial target dimensions match the baseline; 20 raw changed-state
+   differences remain separate from 8,489 immediate/settled snapshot differences.
+   Preserve the earlier 21 native failures and separate keyboard evidence.
+   The report string-limit failure and interrupted geometry evidence remain
+   retained; streaming report serialization and resumed matrices complete the run.
+   Registration remains **113/122 pages (nine remain)**. Source-editor, workspace
+   and index follow menu/navigation. Preserve supplemental tooltips and canonical
+   super-compact sizing. The [rapid-tap diagnosis](surface-editing-diagnosis.md)
+   does not authorize a caret workaround. Earlier raw failures, sentence links
+   and popup/background geometry remain separately classified. The
    [network diagnosis](localhost-network-diagnosis.md) retains earlier failures
    and a clean post-reboot repeat; stop before changing network settings.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional

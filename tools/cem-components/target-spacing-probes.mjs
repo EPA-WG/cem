@@ -1,4 +1,4 @@
-import { writeProbeReport } from './write-probe-report.mjs';
+import { writeProbeReport, writeProbeReportArray, readProbeReportArray } from './write-probe-report.mjs';
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -8,6 +8,7 @@ import { chromium, firefox } from 'playwright';
 import { expect } from 'playwright/test';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
 import { commandPropertySpacingFixtures, choiceThemeSpacingFixtures, payloadSpacingFixtures, previewSpacingFixtures, identitySpacingFixtures, layoutSpacingFixtures, feedbackSpacingFixtures, progressSpacingFixtures, contentSpacingFixtures, compositionSpacingFixtures, tableSpacingFixtures, disclosureSpacingFixtures, navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures } from './text-spacing-interactions.mjs';
+import { measureCommandPropertySettledGeometry } from './command-property-settled-geometry.mjs';
 import { verifyPointerInteractions } from './target-pointer-interactions.mjs';
 import { diagnoseNativeTouchEditing } from './native-touch-editing-diagnostic.mjs';
 import { verifyTargetFloors } from './target-floor-checks.mjs';
@@ -35,6 +36,8 @@ const collections = process.argv.includes('--collections');
 assert.ok([commandProperties, choiceThemes, payloads, previews, identities, layouts, feedback, progress, content, compositions, tables, disclosures, navigation, pickers, surfaces, collections, process.argv.includes('--fields')].filter(Boolean).length <= 1, 'Choose one family');
 const family = process.argv.includes('--fields') || surfaces || collections || pickers || navigation || disclosures || tables || compositions || content || progress || feedback || layouts || identities || previews || payloads || choiceThemes || commandProperties;
 const geometryOnly = process.argv.includes('--geometry-only');
+const settledCommandGeometry = process.argv.includes('--settled-command-geometry');
+assert.ok(!settledCommandGeometry || commandProperties && geometryOnly, 'settled-command-geometry requires command-properties geometry-only mode');
 const collectFailures = process.argv.includes('--collect-failures');
 assert.ok(!collectFailures || family && !geometryOnly, 'collect-failures requires family interaction mode');
 assert.ok(!geometryOnly || family, 'geometry-only is a field/choice family mode');
@@ -66,10 +69,19 @@ const server = createServer(async (request, response) => {
     try { response.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }).end(fixtureBody && file === resolve(root, 'packages/cem-components/playgrounds/cem-theme-switch-gallery.html') ? fixtureBody : await readFile(file)); }
     catch { response.writeHead(404).end(); }
 });
-const reports = [];
+const resumeGeometry = option('resume-settled-geometry');
+assert.ok(!resumeGeometry || settledCommandGeometry, 'resume-settled-geometry requires settled geometry mode');
+const reports = resumeGeometry ? await readProbeReportArray(resolve(resumeGeometry)) : [];
+const conditionKey = row => JSON.stringify([row.browser, row.fixture, row.width, row.hasTouch, row.theme, row.colorScheme, row.density]);
+const resumed = new Set(reports.map(conditionKey));
+assert.equal(resumed.size, reports.length, 'resumed conditions must be unique');
+assert.ok(reports.every(row => row.geometryOnly && row.settledGeometry?.states.length && row.outcome === 'passed'), 'resume only completed settled geometry conditions');
+const saveObservations = () => settledCommandGeometry
+    ? writeProbeReportArray(resolve(output, 'observations.json'), reports)
+    : writeProbeReport(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
 await mkdir(output, { recursive: true });
 await Promise.all(['summary.json', 'failure.json', 'failures.json', 'native-editing-diagnostic.json', 'startup-failure.json'].map(name => rm(resolve(output, name), { force: true })));
-await writeProbeReport(resolve(output, 'observations.json'), '[]\n');
+await saveObservations();
 try {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
     const origin = `http://127.0.0.1:${server.address().port}`;
@@ -122,6 +134,7 @@ try {
                     for (const theme of themes) for (const colorScheme of theme === 'native' ? ['light', 'dark'] : [theme.includes('dark') ? 'dark' : 'light']) {
                         await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
                         for (const density of ['normal', 'compact', 'super-compact']) {
+                            if (settledCommandGeometry && resumed.has(conditionKey({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density }))) continue;
                             const reloadedAfterFailure = needsReload;
                             if (needsReload) { await loadFixture(); needsReload = false; }
                             await page.locator('cem-gallery-page > [part=content]').evaluate((node, { theme, density, demoGap }) => {
@@ -185,6 +198,8 @@ try {
                             if (process.argv.includes('--diagnose-native-editing') && engineName === 'chromium' && hasTouch && fixture === 'cem-textarea' && width === 320 && density === 'compact') {
                                 await writeProbeReport(resolve(output, 'native-editing-diagnostic.json'), JSON.stringify(await diagnoseNativeTouchEditing(page), null, 2) + '\n');
                             }
+                            const settledGeometry = settledCommandGeometry ? await measureCommandPropertySettledGeometry(page, fixture, density, states =>
+                                writeProbeReport(resolve(output, 'settled-current.json'), JSON.stringify({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density, states }, null, 2) + '\n')) : undefined;
                             let interactions, failure;
                             if (family && !geometryOnly) await page.evaluate(() => {
                                 window.targetProbeEvents = [];
@@ -202,7 +217,7 @@ try {
                             try { interactions = family && !geometryOnly ? await verifyPointerInteractions(page, fixture, hasTouch) : undefined; }
                             catch (error) {
                                 await mkdir(output, { recursive: true });
-                                await writeProbeReport(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
+                                await saveObservations();
                                 failure = { error: error.stack, events: await page.evaluate(() => window.targetProbeEvents) };
                                 await writeProbeReport(resolve(output, 'failure.json'), JSON.stringify({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density, ...failure, observation }, null, 2));
                                 if (!collectFailures) throw error;
@@ -214,7 +229,7 @@ try {
                                     delete window.targetProbeListener; delete window.targetProbeEvents;
                                 });
                             }
-                            reports.push({ fixtureSource: fixtureHtml, diagnosticCommandGap: commandDemoGap || undefined, width, geometryOnly, reloadedAfterFailure, outcome: failure ? 'failed' : 'passed', failure, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
+                            reports.push({ fixtureSource: fixtureHtml, diagnosticCommandGap: commandDemoGap || undefined, width, geometryOnly, settledGeometry, reloadedAfterFailure, outcome: failure ? 'failed' : 'passed', failure, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
                         }
                     }
                     if (fixture === 'cem-bundle') {
@@ -227,7 +242,7 @@ try {
                         await expect(button).toBeFocused();
                     }
                     await mkdir(output, { recursive: true });
-                    await writeProbeReport(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
+                    await saveObservations();
                     assert.deepEqual(errors, [], `${fixture} page errors`);
                     page.off('pageerror', onError);
                     console.error(`${engineName} ${hasTouch ? 'coarse' : 'fine'} ${fixture} ${width}px: measured`);
@@ -237,8 +252,8 @@ try {
         } finally { await browser.close(); }
     }
     await mkdir(output, { recursive: true });
-    await writeProbeReport(resolve(output, 'observations.json'), JSON.stringify(reports, null, 2) + '\n');
-    const summary = reports.map(({ targets, interactions, ...entry }) => ({ ...entry, targets: targets.length,
+    await saveObservations();
+    const summary = reports.map(({ targets, interactions, settledGeometry, ...entry }) => ({ ...entry, settledGeometry: settledGeometry && { evidence: settledGeometry.evidence, states: settledGeometry.states.length }, targets: targets.length,
         interactions: interactions && { input: interactions.input, checks: interactions.checks, tooltip: interactions.tooltip, activations: interactions.scrolls.length,
             openObservations: interactions.openStates?.length ?? (interactions.open ? 1 : 0),
             openTargets: interactions.openStates?.reduce((sum, state) => sum + state.targets.length, 0) ?? interactions.open?.targets.length ?? 0,
