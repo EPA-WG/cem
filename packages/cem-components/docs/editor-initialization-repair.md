@@ -116,10 +116,11 @@ repair does not establish a Chromium coarse-input fix or close MW-10.
 
 ## Follow-up
 
-The [caret-traversal diagnosis](editor-caret-traversal-diagnosis.md) now reproduces
+The [caret-traversal diagnosis](editor-caret-traversal-diagnosis.md) reproduces
 reset/retention according to the next focus target's editability, including plain
-native controls without CEM. Decide whether to retain native semantics and split
-fixture expectations (recommended), or introduce shared per-editor caret memory.
-The failed acceptance reports and 124 unrun conditions remain open pending that
-decision. Review spacing owners afterward; keep the earlier coarse-input issue
-separate. Workspace property/gallery and index coverage follow these editor checks.
+native controls without CEM. The user approved retaining native semantics.
+The [updated fixture](editor-native-selection-verification.md) now passes all
+336 keyboard conditions with 10,416 control restorations, including the formerly
+unrun 124. Historical failed runs remain intact. Review spacing owners next and
+keep the earlier coarse-input issue separate. Workspace property/gallery and
+index coverage follow these editor checks.

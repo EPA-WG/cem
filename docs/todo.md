@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the editor caret-traversal diagnosis is committed and pushed, clear
+- [ ] After source-editor native-selection verification is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [source-editor native-selection verification](../packages/cem-components/docs/editor-native-selection-verification.md),
   [editor caret-traversal diagnosis](../packages/cem-components/docs/editor-caret-traversal-diagnosis.md),
   [shared editor initialization repair](../packages/cem-components/docs/editor-initialization-repair.md),
   [source-editor pilot and investigation](../packages/cem-components/docs/editor-spacing-pointer-evaluation.md),
@@ -660,13 +661,18 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         either round trip. Eight no-runtime comparisons reproduce reset versus
         retention according to neighbor type. Preserve the failing assertion and
         all raw evidence. See the [diagnosis](../packages/cem-components/docs/editor-caret-traversal-diagnosis.md).
-      - [ ] Decide the editor-to-editor caret expectation. Recommended: retain
-        native selection semantics and distinguish editable versus non-editable
-        focus boundaries in the fixture. The alternative is an explicit shared
-        caret-memory policy; do not introduce it or change assertions silently.
-      - [ ] After that decision, finish source-editor keyboard acceptance,
-        including the 124 unrun conditions. Earlier failed runs remain evidence;
-        diagnostic success does not mark them passed.
+      - [x] Retain native selection semantics (approved): distinguish editable
+        versus non-editable focus boundaries in the fixture; no shared caret memory.
+      - [x] Add destination-aware selection ownership, unchanged DOM/value and
+        native editing-after-return checks; retain exact caret preservation across
+        non-editable boundaries and record editor-to-editor return positions.
+      - [x] Finish source-editor keyboard acceptance under the approved native
+        selection policy. All 336 conditions pass, including 112 super-compact and
+        the 124 previously unrun conditions; 10,416 control restorations show zero
+        differences. All 1,680 native round trips support editing after return:
+        1,596 preserve the exact caret across non-editable boundaries; 84 transfer
+        selection between editors. Earlier failed runs remain unchanged evidence.
+        See the [verification](../packages/cem-components/docs/editor-native-selection-verification.md).
       - [ ] Diagnose Chromium coarse source-editor-gallery native editing failure
         separately. The new 336-condition pointer pass does not resolve the three
         retained pilot failures or identify their cause.

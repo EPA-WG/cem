@@ -61,10 +61,44 @@ export async function verifyEditorInteractions(page, fixture, observeState) {
         if (mirror) assert.equal(await mirror.inputValue(), edited);
         await page.keyboard.press('Control+z'); await settle(); assert.notEqual(await value(host), edited);
         await page.keyboard.press('Control+y'); await settle(); assert.equal(await value(host), edited);
+        const markup = await control.innerHTML();
         const [away, back] = await traversal(control);
         await page.keyboard.press(away); await settle(); assert.equal(await value(host), edited);
+        const boundary = await control.evaluate(node => {
+            const active = document.activeElement, selection = document.getSelection();
+            return { leftOriginal: active !== node, editable: active.isContentEditable,
+                destination: { tag: active.localName, label: active.getAttribute('aria-label'),
+                    legend: active.closest('cem-demo-element')?.getAttribute('legend') },
+                originalOwnsSelection: node.contains(selection.anchorNode) && node.contains(selection.focusNode),
+                destinationOwnsSelection: active.contains(selection.anchorNode) && active.contains(selection.focusNode) };
+        });
+        assert.ok(boundary.leftOriginal, 'Tab must leave the original editor');
+        if (boundary.editable) {
+            assert.ok(boundary.destinationOwnsSelection && !boundary.originalOwnsSelection, 'another editable surface takes the document selection');
+        } else assert.ok(boundary.originalOwnsSelection, 'a non-editable boundary must preserve original selection ownership');
         await page.keyboard.press(back); await focus(control);
-        assert.equal(await control.evaluate(node => node.selectionEnd), edited.length);
+        const returned = await control.evaluate(node => {
+            const selection = document.getSelection();
+            return { start: node.selectionStart, end: node.selectionEnd,
+                ownsSelection: node.contains(selection.anchorNode) && node.contains(selection.focusNode) };
+        });
+        assert.ok(returned.ownsSelection, 'return focus restores selection ownership to the original editor');
+        assert.equal(await control.innerHTML(), markup, 'focus traversal preserves native editing DOM');
+        assert.equal(await control.evaluate((node, old) => node === old, identity), true);
+        assert.equal(await value(host), edited);
+        if (!boundary.editable) assert.deepEqual([returned.start, returned.end], [edited.length, edited.length], 'non-editable boundary preserves exact caret');
+        else {
+            assert.ok(Number.isInteger(returned.start) && returned.start >= 0 && returned.start <= edited.length);
+            assert.equal(returned.end, returned.start, 'native return provides a collapsed caret');
+        }
+        // Type at the browser's returned caret without setting or repairing it.
+        await page.keyboard.type('X'); await settle();
+        const inserted = edited.slice(0, returned.start) + 'X' + edited.slice(returned.end);
+        assert.equal(await value(host), inserted);
+        if (mirror) assert.equal(await mirror.inputValue(), inserted);
+        await page.keyboard.press('Backspace'); await settle(); assert.equal(await value(host), edited);
+        if (mirror) assert.equal(await mirror.inputValue(), edited);
+        checks.push({ traversal: { away, back, boundary, returned, sourceLength: edited.length, nativeEditAfterReturn: true } });
         await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await settle();
         assert.equal(await value(host), original);
         await page.keyboard.press('Control+Home');

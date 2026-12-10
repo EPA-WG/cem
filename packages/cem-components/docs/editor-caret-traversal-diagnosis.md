@@ -9,12 +9,13 @@ selection remains in the original editor and its caret is retained.
 
 No production code, demo markup, tooltips, density tokens or acceptance assertions
 change in this diagnosis. The [initialization repair](editor-initialization-repair.md)
-and all earlier raw failures remain intact. The 124 unrun keyboard conditions
-remain unrun; diagnostic success does not close acceptance.
+and all earlier raw failures remain intact. At diagnosis time, 124 keyboard
+conditions remained unrun; the approved acceptance follow-up is recorded below.
 
 ## Evidence
 
-A read-only trace runs the unchanged text-spacing interaction sequence in Light,
+The retained traces use the fixture at `cc830711`, before the approved acceptance
+update. A read-only trace runs that text-spacing interaction sequence in Light,
 normal density, fine-pointer Chromium/Firefox at 1280px and 320px. It records
 trusted keyboard/focus/selection events and text-DOM mutations. Each wide run
 retains the `0 !== 382` assertion failure; both narrow runs pass.
@@ -46,9 +47,9 @@ a non-editable preview retains it in all four. The first surface's markup remain
 identical in every case. Holding neighbor type fixed while changing width shows
 that the focus destination, rather than viewport width alone, explains the result.
 
-## Decision required
+## Decision and follow-up
 
-**Recommended: retain native selection semantics and split the fixture checks.**
+**Approved: retain native selection semantics and split the fixture checks.**
 Keep exact caret retention when focus visits a non-editable boundary and the
 selection remains owned by the original editor. Add an explicit editor-to-editor
 transition check for native focus, value/DOM retention and keyboard editing after
@@ -61,10 +62,11 @@ focus transitions. That changes application behavior and requires a separate
 contract for keyboard versus pointer focus, requested selections, composition,
 external updates and native undo. This diagnosis does not implement that policy.
 
-Both alternatives need an explicit decision before changing acceptance assertions
-or runtime behavior. Afterward, finish the pending keyboard configurations and
-review the existing source-editor spacing inventory. The earlier Chromium
-coarse-input failure remains a separate investigation.
+The user approved native semantics. The [updated fixture verification](editor-native-selection-verification.md)
+now passes all 336 keyboard conditions, including the previously unrun 124.
+The original reports above retain their former assertion and failed outcomes.
+Runtime behavior is unchanged. Review source-editor spacing next; the earlier
+Chromium coarse-input failure remains a separate investigation.
 
 ## Reproduction and retained artifacts
 
@@ -75,6 +77,10 @@ node tools/cem-components/editor-caret-trace-diagnostic.mjs \
   dist/reports/editor-caret-dom-trace-firefox --browser=firefox
 node tools/cem-components/editor-native-caret-diagnostic.mjs
 ```
+
+These commands use the interaction fixture in the current checkout. After the
+approved policy update, fresh traces use the revised expectations; use fresh output
+directories to preserve the original failed reports.
 
 Each trace writes `observations.json` with per-width outcome, native assertion
 error, active control and event stream. A diagnostic exits successfully after
