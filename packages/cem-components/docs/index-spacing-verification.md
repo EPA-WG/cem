@@ -151,10 +151,11 @@ Earlier source-editor/workspace rapid-tap
 failures, passing deliberate-touch profiles and keyboard evidence remain
 independent and unchanged.
 
-## Remaining work
+## Follow-up review
 
-Review index prose-link spacing candidates using actual line fragments and hit
-areas, separately from utility/control targets. Keep the early navigation misses
-and loading failures as independent follow-ups, then reconcile MW-10 exceptions. Native
-rapid-tap and browser/physical-device follow-ups stay open. MW-11 retains
-supported-host WebKit and physical-device/assistive-technology acceptance.
+The [fragment and navigation review](index-link-spacing-review.md) preserves the
+168 circle candidates as contextual inline-text cases, verifies fragment hit
+ownership, and captures a separate Firefox miss caused by header growth during
+pointer input. A demo-layout versus shared-readiness decision is pending. Earlier
+misses and infrastructure failures remain separate; MW-10/MW-11 acceptance stays
+open as recorded in the coverage ledger.

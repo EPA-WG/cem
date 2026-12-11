@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After index spacing/pointer coverage is audited, committed and pushed, clear
+- [ ] After the index link/navigation review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [index link/navigation review](../packages/cem-components/docs/index-link-spacing-review.md),
   [playground-index verification](../packages/cem-components/docs/index-spacing-verification.md),
   [workspace native-touch diagnosis](../packages/cem-components/docs/workspace-coarse-touch-diagnosis.md),
   [workspace deliberate-touch coverage](../packages/cem-components/docs/workspace-deliberate-touch-verification.md),
@@ -805,11 +806,22 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         helper conditions, three mode guards and duplicate/hash negative checks.
         Native selection, tooltips, sizing and default input timing are unchanged.
         See the [index verification](../packages/cem-components/docs/index-spacing-verification.md).
-      - [ ] Review the index's 168 narrow-link candidate observations around the
-        wrapped documentation link using actual line fragments and hit areas.
-        Keep the two early navigation misses and later loading/infrastructure
-        failures separate from passing final matrices; readiness passes do not
-        establish their precise cause. Earlier native-input acceptance stays open.
+      - [x] Add index fragment/hit-test and bounded navigation diagnostics.
+        All 168 matched configurations pass fragment review: 336 states, 11,340
+        hit samples, no actual fragment overlap, 20,160 unchanged baseline targets
+        and 125 retained evidence files. Keep the 168 real circle intersections
+        as contextual inline-text cases; do not rewrite their raw flags. Wrong-hit,
+        altered-header and overwrite calibrations are rejected. See the
+        [review](../packages/cem-components/docs/index-link-spacing-review.md).
+      - [x] Review navigation misses with native event and geometry capture.
+        Of 26 diagnostic cases, 24 navigate and two Firefox visible-only cases
+        miss. One detailed trace proves the header grows 0→147px between down/up,
+        moving the same connected link 95→242px; click targets their common
+        ancestor, uncancelled. Preserve all old misses and load failures separately.
+      - [ ] Decide the repair owner for the captured gallery startup shift:
+        recommend demo-owned header stability; shared runtime readiness has wider
+        application effects. Stop before changing layout/readiness policy. Keep
+        native input, supplemental tooltips and super-compact sizing unchanged.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
         coverage ledger before closing MW-10. Keep hybrid/unknown-device and
         physical-touch/AT limits explicit; rectangular geometry is not conformance.
