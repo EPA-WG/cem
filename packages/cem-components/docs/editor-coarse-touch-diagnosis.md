@@ -102,14 +102,14 @@ failures; their exit status is not an acceptance result. Earlier failed reports
 and the independent keyboard evidence are retained unchanged. Syntax and diff
 checks pass. No new all-theme acceptance matrix is claimed.
 
-## Follow-up decision
+## Approved follow-up
 
 The separate full-gallery 600ms-before-tap comparison passes six fresh-page
 trials. This is Light/normal diagnostic evidence, not a new all-theme acceptance
 result or a repair of the raw failures.
 
-Recommended: retain the rapid-tap failures as an open browser-interaction issue
-and add separately labelled deliberate-touch coverage. Keep those outcomes
+The approved follow-up retains rapid-tap failures as an open browser-interaction
+issue and adds [separately labelled deliberate-touch coverage](editor-deliberate-touch-verification.md). Keep those outcomes
 separate from raw rapid-tap and keyboard acceptance. An application workaround
 would need a distinct decision to change shared native selection behavior,
 followed by selection, undo, IME and physical-touch verification. No such behavior

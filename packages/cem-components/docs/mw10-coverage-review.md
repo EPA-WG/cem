@@ -182,19 +182,18 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Choose the follow-up for Chromium rapid-touch selection failures.** The
-   [coarse-touch diagnosis](editor-coarse-touch-diagnosis.md) reproduces the gallery
-   failure without the CEM runtime. A small native scrolled-editor case exposes
-   focus/selection divergence and failed select-all replacement. Scripted reveal
-   is not required; waiting after the tap does not recover selection. Recommended:
-   retain raw rapid-tap failures and add separately labelled deliberate-touch
-   coverage. Shared caret recovery would need an explicit native-selection policy
-   decision. The acceptance baseline remains **321 pointer passes / 15 failures**
-   and independently **336 keyboard passes**, with 10,416 restorations and zero
-   differences. Do not change input timing in the existing acceptance fixture.
-   Registration remains **119/122**; workspace property/gallery and playground-index
-   text-spacing/pointer coverage follow. Keep tooltips, super-compact sizing,
-   prose observations and earlier raw evidence unchanged.
+1. **Extend text-spacing and pointer checks to workspace property/gallery pages.**
+   The approved [source-editor deliberate-touch profile](editor-deliberate-touch-verification.md)
+   passes all **168 coarse-input conditions**, including 56 super-compact, with
+   2,856 changed-state observations and 2,268 native taps. It has distinct labels,
+   guarded output paths and unchanged editing assertions. All 26 retained raw
+   pointer/keyboard evidence files pass hash verification. Keep the Chromium
+   rapid-tap issue open: the prior **321 pointer passes / 15 failures** remain
+   separate from these results and the prior **336 keyboard passes**. No shared
+   caret recovery or default input delay was added. Registration remains
+   **119/122**; workspace property/gallery and then the playground index are the
+   remaining compositions. Preserve tooltips, super-compact sizing, prose-link
+   classifications and all earlier raw evidence.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular

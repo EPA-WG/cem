@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After source-editor coarse-touch diagnosis is committed and pushed, clear
+- [ ] After source-editor deliberate-touch coverage is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [source-editor deliberate-touch coverage](../packages/cem-components/docs/editor-deliberate-touch-verification.md),
   [source-editor coarse-touch diagnosis](../packages/cem-components/docs/editor-coarse-touch-diagnosis.md),
   [source-editor demo spacing repair](../packages/cem-components/docs/editor-demo-spacing-repair.md),
   [source-editor spacing ownership review](../packages/cem-components/docs/editor-spacing-ownership-review.md),
@@ -685,11 +686,21 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         72/72. Separate deliberate-tap full-gallery comparison passes 6/6; it does
         not replace acceptance. Preserve all 15 raw failures and earlier pilots.
         See the [diagnosis](../packages/cem-components/docs/editor-coarse-touch-diagnosis.md).
-      - [ ] Decide the coarse-touch follow-up: recommended, keep rapid-tap browser
-        failures open and add separately labelled deliberate-touch coverage. A
-        shared caret-recovery workaround needs an explicit native-selection policy
-        decision. Do not add delays to existing acceptance tests or relabel failed
-        runs as passes. Preserve tooltips, super-compact sizing and keyboard evidence.
+      - [x] Choose the coarse-touch follow-up: retain rapid-tap failures and add
+        separately labelled deliberate-touch coverage; preserve native selection.
+      - [x] Add an opt-in source-editor deliberate-touch fixture using 600ms before
+        each tap, separately labelled reports and guarded output paths. Run all
+        168 coarse-input conditions across both engines, widths, pages, themes and
+        densities: 168 passed, including 56 super-compact; 2,856 changed states and
+        2,268 taps. All 2,016 initial control/label dimension comparisons match;
+        26 retained evidence files pass hash verification. Three raw control cases,
+        mode/profile negative calibration and syntax/diff checks pass. Default
+        acceptance timing, production behavior and native selection are unchanged.
+        See [verification](../packages/cem-components/docs/editor-deliberate-touch-verification.md).
+      - [ ] Keep Chromium rapid-tap selection failures open: 15 retained pointer
+        failures and earlier pilot failures remain unresolved. Deliberate-touch
+        coverage and independent keyboard passes do not close this browser issue;
+        retain native selection pending browser/physical-touch follow-up.
       - [x] Review all source-editor demo spacing and utility links by owner.
         The offline audit checks 336 retained conditions and 5,712 changed states.
         Demo controls/navigation own 1,232 initial and 12,208 changed candidate

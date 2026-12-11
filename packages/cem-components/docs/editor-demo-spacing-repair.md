@@ -101,7 +101,8 @@ pass; the Nx declarative architecture gate passes from cache.
 ## Next
 
 The [coarse-touch diagnosis](editor-coarse-touch-diagnosis.md) now reproduces the
-selection failure without the CEM runtime. Choose its documented follow-up while
+selection failure without the CEM runtime. The approved follow-up adds
+[separate deliberate-touch coverage](editor-deliberate-touch-verification.md),
 keeping raw failures and the separate keyboard evidence. Workspace property/gallery and
 playground-index text-spacing/pointer coverage follow; dedicated registration is
 still 119/122, and MW-10 remains open.

@@ -3,13 +3,14 @@ import { withLoadDiagnostics } from './load-diagnostics.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, rm } from 'node:fs/promises';
-import { resolve, extname } from 'node:path';
+import { resolve, extname, basename } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { expect } from 'playwright/test';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
 import { editorSpacingFixtures, menuSpacingFixtures, commandPropertySpacingFixtures, choiceThemeSpacingFixtures, payloadSpacingFixtures, previewSpacingFixtures, identitySpacingFixtures, layoutSpacingFixtures, feedbackSpacingFixtures, progressSpacingFixtures, contentSpacingFixtures, compositionSpacingFixtures, tableSpacingFixtures, disclosureSpacingFixtures, navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures } from './text-spacing-interactions.mjs';
 import { measureCommandPropertySettledGeometry } from './command-property-settled-geometry.mjs';
 import { verifyPointerInteractions } from './target-pointer-interactions.mjs';
+import { deliberateTouchProfile, verifyDeliberateEditorPointerInteractions } from './deliberate-editor-pointer-interactions.mjs';
 import { diagnoseNativeTouchEditing } from './native-touch-editing-diagnostic.mjs';
 import { verifyTargetFloors } from './target-floor-checks.mjs';
 
@@ -38,6 +39,7 @@ const collections = process.argv.includes('--collections');
 assert.ok([editors, menus, commandProperties, choiceThemes, payloads, previews, identities, layouts, feedback, progress, content, compositions, tables, disclosures, navigation, pickers, surfaces, collections, process.argv.includes('--fields')].filter(Boolean).length <= 1, 'Choose one family');
 const family = editors || menus || process.argv.includes('--fields') || surfaces || collections || pickers || navigation || disclosures || tables || compositions || content || progress || feedback || layouts || identities || previews || payloads || choiceThemes || commandProperties;
 const geometryOnly = process.argv.includes('--geometry-only');
+const deliberateTouch = process.argv.includes('--deliberate-touch');
 const settledCommandGeometry = process.argv.includes('--settled-command-geometry');
 assert.ok(!settledCommandGeometry || commandProperties && geometryOnly, 'settled-command-geometry requires command-properties geometry-only mode');
 const collectFailures = process.argv.includes('--collect-failures');
@@ -61,6 +63,8 @@ const themes = option('themes')?.split(',') ?? availableThemes;
 assert.ok(themes.every(theme => availableThemes.includes(theme)), 'Unknown theme');
 assert.ok(!option('browser') || ['chromium', 'firefox'].includes(option('browser')), 'Unknown browser');
 assert.ok(!option('pointer') || ['fine', 'coarse'].includes(option('pointer')), 'Unknown pointer');
+assert.ok(!deliberateTouch || editors && !geometryOnly && option('pointer') === 'coarse', 'deliberate-touch requires editor interactions and explicit coarse pointer');
+assert.equal(basename(output).includes('deliberate-touch'), deliberateTouch, 'deliberate-touch evidence requires a distinct deliberate-touch output directory');
 const fixtureHtml = option('fixture-html');
 assert.ok(!fixtureHtml || process.argv.includes('--theme-selection-diagnostics') && pages.length === 1 && pages[0] === 'cem-theme-switch-gallery', 'fixture-html is only a theme-selection diagnostic baseline');
 const fixtureBody = fixtureHtml ? await readFile(resolve(fixtureHtml)) : null;
@@ -103,7 +107,7 @@ try {
                     const errors = [];
                     const onError = error => errors.push(error.message);
                     page.on('pageerror', onError);
-                    const loadFixture = () => withLoadDiagnostics(page, output, { browser: engineName, fixture, hasTouch, width }, async () => {
+                    const loadFixture = () => withLoadDiagnostics(page, output, { touchCadence: deliberateTouch ? deliberateTouchProfile : undefined, browser: engineName, fixture, hasTouch, width }, async () => {
                         await page.goto(`${origin}/packages/cem-components/playgrounds/${fixture.replace(/-open$/, '')}.html`);
                         await page.locator(`${fixtureRoot} :is(button,select,a[href])`).first().waitFor();
                         if (fixture === 'cem-menu-keynav-rtl') await page.waitForURL('**/cem-menu-keynav.html#rtl');
@@ -226,11 +230,11 @@ try {
                                 };
                                 for (const type of ['focusin', 'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionend']) document.addEventListener(type, window.targetProbeListener, true);
                             });
-                            try { interactions = family && !geometryOnly ? await verifyPointerInteractions(page, fixture, hasTouch) : undefined; }
+                            try { interactions = family && !geometryOnly ? await (deliberateTouch ? verifyDeliberateEditorPointerInteractions : verifyPointerInteractions)(page, fixture, hasTouch) : undefined; }
                             catch (error) {
                                 await mkdir(output, { recursive: true });
                                 await saveObservations();
-                                failure = { error: error.stack, events: await page.evaluate(() => window.targetProbeEvents) };
+                                failure = { touchCadence: deliberateTouch ? deliberateTouchProfile : undefined, error: error.stack, events: await page.evaluate(() => window.targetProbeEvents) };
                                 await writeProbeReport(resolve(output, 'failure.json'), JSON.stringify({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density, ...failure, observation }, null, 2));
                                 if (!collectFailures) throw error;
                                 needsReload = true;
@@ -241,7 +245,7 @@ try {
                                     delete window.targetProbeListener; delete window.targetProbeEvents;
                                 });
                             }
-                            reports.push({ fixtureSource: fixtureHtml, diagnosticCommandGap: commandDemoGap || undefined, width, geometryOnly, settledGeometry, reloadedAfterFailure, outcome: failure ? 'failed' : 'passed', failure, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
+                            reports.push({ touchCadence: deliberateTouch ? deliberateTouchProfile : undefined, fixtureSource: fixtureHtml, diagnosticCommandGap: commandDemoGap || undefined, width, geometryOnly, settledGeometry, reloadedAfterFailure, outcome: failure ? 'failed' : 'passed', failure, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
                         }
                     }
                     if (fixture === 'cem-bundle') {
