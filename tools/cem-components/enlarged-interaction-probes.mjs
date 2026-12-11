@@ -8,7 +8,7 @@ import { familyFixtures, verifyFamilyInteractions } from './enlarged-family-prob
 // Test-only observations; no synthetic DOM events or component behavior patches.
 export async function verifyEnlargedInteractions(page, fixture, nativePointer, nativeOpenLink, observeState = async () => {}) {
     if (indexFixtures.includes(fixture)) return verifyIndexInteractions(page, nativeOpenLink);
-    if (workspaceFixtures.includes(fixture)) return verifyWorkspaceInteractions(page, fixture);
+    if (workspaceFixtures.includes(fixture)) return verifyWorkspaceInteractions(page, fixture, observeState);
     if (editorFixtures.includes(fixture)) return verifyEditorInteractions(page, fixture, observeState);
     if (menuFixtures.includes(fixture)) return verifyMenuInteractions(page, fixture, observeState);
     if (familyFixtures.includes(fixture)) return verifyFamilyInteractions(page, fixture, nativePointer);

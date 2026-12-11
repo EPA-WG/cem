@@ -182,19 +182,25 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Extend text-spacing and pointer checks to workspace property/gallery pages.**
-   The approved [source-editor deliberate-touch profile](editor-deliberate-touch-verification.md)
-   passes all **168 coarse-input conditions**, including 56 super-compact, with
-   2,856 changed-state observations and 2,268 native taps. It has distinct labels,
-   guarded output paths and unchanged editing assertions. All 26 retained raw
-   pointer/keyboard evidence files pass hash verification. Keep the Chromium
-   rapid-tap issue open: the prior **321 pointer passes / 15 failures** remain
-   separate from these results and the prior **336 keyboard passes**. No shared
-   caret recovery or default input delay was added. Registration remains
-   **119/122**; workspace property/gallery and then the playground index are the
-   remaining compositions. Preserve tooltips, super-compact sizing, prose-link
-   classifications and all earlier raw evidence.
-2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
+1. **Review workspace demo spacing and utility links by owner.** The
+   [workspace spacing/pointer batch](workspace-spacing-pointer-evaluation.md)
+   registers both pages, bringing registration to **121/122**. Its raw pointer
+   matrix completes 336 conditions with **257 passes / 79 Chromium coarse-input
+   failures**; Firefox passes all 168. Independent keyboard/text-spacing checks
+   pass **336/336**, with 10,080 changed states and 5,712 control restorations
+   without differences. The audit verifies both full configuration sets and 12
+   unchanged prior editor reports. Keep 1,302 initial and 36,116 completed
+   changed-state spacing candidates for ownership review, with links classified
+   separately. The 2,567 states unreturned after failures are not completed checks.
+   Diagnose workspace property-field/textarea replacement failures separately;
+   preserve native selection, raw event evidence, tooltips and super-compact sizing.
+   Earlier source-editor results remain distinct: **321 raw pointer passes / 15
+   failures**, **336 keyboard passes**, and the separately labelled **168
+   deliberate-touch passes**. No shared caret recovery or default delay was added.
+2. **Extend explicit text-spacing and pointer checks to the playground index.**
+   It is the only remaining unregistered HTML composition. Registration is not
+   acceptance; preserve earlier native-input failures and independent evidence.
+3. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular
    conflict count into a conformance claim. Reconcile current evidence before

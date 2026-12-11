@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After source-editor deliberate-touch coverage is committed and pushed, clear
+- [ ] After workspace spacing/pointer coverage is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [workspace spacing/pointer evaluation](../packages/cem-components/docs/workspace-spacing-pointer-evaluation.md),
   [source-editor deliberate-touch coverage](../packages/cem-components/docs/editor-deliberate-touch-verification.md),
   [source-editor coarse-touch diagnosis](../packages/cem-components/docs/editor-coarse-touch-diagnosis.md),
   [source-editor demo spacing repair](../packages/cem-components/docs/editor-demo-spacing-repair.md),
@@ -720,9 +721,28 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         6,888 changed states and 1,680 native round trips. Negative calibration,
         syntax/diff checks and cached architecture gate pass. See the
         [repair evidence](../packages/cem-components/docs/editor-demo-spacing-repair.md).
-      - [ ] Continue spacing interaction checks across the remaining families.
-        Dedicated spacing/target fixtures now register 119 of 122 page compositions;
-        three remain unregistered: workspace property/gallery and playground index.
+      - [x] Add workspace property/gallery text-spacing and pointer fixtures:
+        layout regions, projected native textarea editing/restoration, choices,
+        labels, hidden state and preview action. Both 336-condition matrices finish
+        (112 super-compact each). Keyboard: 336 passed, 10,080 changed states,
+        5,712 control restorations without differences. Raw pointer: 257 passed,
+        79 Chromium coarse-input failures; 8,521 changed states returned and 2,567
+        unreturned after failures. Evidence audit, two negative calibrations,
+        syntax/diff checks pass; 12 earlier editor reports remain hash-identical.
+        Native selection, tooltips, demo markup and sizing are unchanged. See the
+        [workspace evaluation](../packages/cem-components/docs/workspace-spacing-pointer-evaluation.md).
+      - [ ] Review workspace demo spacing and utility links by owner. The pointer
+        matrix retains 1,302 initial candidate targets (1,008 links, 294 non-links)
+        and 36,116 candidates across completed changed states (25,686 links,
+        10,430 non-links). Keep projected controls and prose links distinct;
+        stop for an ownership/layout decision before changing application defaults.
+      - [ ] Diagnose workspace Chromium coarse-input replacement/restoration
+        failures separately: 37 property-field and 42 gallery textarea failures.
+        Preserve all raw failures and native selection; independent keyboard
+        evidence or source-editor deliberate-touch passes cannot close them.
+      - [ ] Continue spacing interaction checks on the playground index.
+        Dedicated spacing/target fixtures now register 121 of 122 page compositions;
+        only the playground index remains unregistered.
         Registration is not acceptance. Earlier native-input acceptance stays open.
         Supplemental tooltips and canonical super-compact sizing remain unchanged.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full

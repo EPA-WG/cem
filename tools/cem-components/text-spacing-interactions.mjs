@@ -1,3 +1,5 @@
+import { workspaceFixtures as workspaceSpacingFixtures } from './enlarged-workspace-probes.mjs';
+export { workspaceSpacingFixtures };
 import { editorFixtures as editorSpacingFixtures } from './enlarged-editor-probes.mjs';
 export { editorSpacingFixtures };
 import { menuFixtures as menuSpacingFixtures } from './enlarged-menu-probes.mjs';
@@ -143,7 +145,7 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
                 specimenScrollChecks.push(before);
             }
         }
-        interactions = editorSpacingFixtures.includes(fixture) || menuSpacingFixtures.includes(fixture) || commandPropertySpacingFixtures.includes(fixture)
+        interactions = workspaceSpacingFixtures.includes(fixture) || editorSpacingFixtures.includes(fixture) || menuSpacingFixtures.includes(fixture) || commandPropertySpacingFixtures.includes(fixture)
             ? await verifyEnlargedInteractions(page, fixture, undefined, undefined, observeState)
             : await verifyFamilyInteractions(page, fixture, undefined, observeState, { fontMode: 'fallback' });
         if (specimenScrollChecks.length) interactions.push({ specimenScrollChecks });

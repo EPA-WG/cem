@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
 
 export const workspaceFixtures = ['cem-workspace', 'cem-workspace-gallery'];
-export async function verifyWorkspaceInteractions(page, fixture) {
+export async function verifyWorkspaceInteractions(page, fixture, observeState = async () => {}) {
     const checks = [];
     const settle = async () => page.evaluate(async () => {
         for (let round = 0; round < 2; round++) {
@@ -32,7 +32,7 @@ export async function verifyWorkspaceInteractions(page, fixture) {
         const identity = await control.elementHandle();
         await enter(control); await page.keyboard.press('Control+a');
         await page.keyboard.insertText('Workspace draft\nSecond line'); await settle();
-        assert.equal(await control.inputValue(), 'Workspace draft\nSecond line');
+        assert.equal(await control.inputValue(), 'Workspace draft\nSecond line'); await observeState();
         await page.keyboard.press('Control+End'); await page.keyboard.press('Backspace'); await page.keyboard.type('!');
         const edited = 'Workspace draft\nSecond lin!';
         assert.equal(await control.inputValue(), edited);
@@ -44,6 +44,7 @@ export async function verifyWorkspaceInteractions(page, fixture) {
         await page.keyboard.press('Control+a'); await page.keyboard.insertText(original); await settle();
         assert.equal(await control.inputValue(), original); await identity.dispose();
         checks.push('native multiline editing, deletion, undo/redo, blur persistence and restore');
+        await observeState();
     };
     const regions = async (host, layout) => {
         for (const part of ['navigation', 'editor', 'preview', 'tools']) {
@@ -57,6 +58,7 @@ export async function verifyWorkspaceInteractions(page, fixture) {
         });
         assert.ok(geometry.width > 0 && geometry.width >= geometry.wrapperWidth - 1 && geometry.contained, `workspace layout unavailable: ${JSON.stringify(geometry)}`);
         checks.push({ layout, regions: true, geometry });
+        await observeState();
     };
     if (fixture === 'cem-workspace') {
         const properties = page.locator('main .properties'), host = properties.locator('cem-workspace');
@@ -65,13 +67,14 @@ export async function verifyWorkspaceInteractions(page, fixture) {
             const control = properties.getByRole('combobox', { name, exact: true });
             await enter(control); await page.keyboard.press('Enter'); await settle();
             assert.equal(await control.getAttribute('aria-expanded'), 'true');
+            await observeState();
             await page.keyboard.press('Home'); await settle();
             const options = { layout: ['workbench', 'browser', 'project'], appearance: ['surface', 'flush'], dir: ['ltr', 'rtl'], fit: ['content', 'fill'] }[name];
             const index = options.indexOf(value); assert.ok(index >= 0);
             for (let i = 0; i < index; i++) { await page.keyboard.press('ArrowDown'); await settle(); }
             await page.keyboard.press('Enter'); await settle();
             assert.equal(await control.getAttribute('value'), value);
-            assert.equal(await control.getAttribute('aria-expanded'), 'false'); await focus(control);
+            assert.equal(await control.getAttribute('aria-expanded'), 'false'); await focus(control); await observeState();
         };
         for (const layout of ['browser', 'project', 'workbench']) {
             await select('layout', layout); await regions(host, layout);
@@ -84,18 +87,19 @@ export async function verifyWorkspaceInteractions(page, fixture) {
                 await enter(editor);
             }
         }
-        for (const name of ['navigation-label', 'editor-label', 'preview-label', 'tools-label', 'aria-label']) {
+        for (const name of ['label', 'navigation-label', 'editor-label', 'preview-label', 'tools-label', 'aria-label']) {
             const control = properties.getByRole('textbox', { name, exact: true });
             const original = await control.inputValue(); await enter(control);
             await page.keyboard.press('Control+a'); await page.keyboard.insertText('Updated workspace label');
             await page.keyboard.press('Tab'); await settle();
             assert.equal(await host.getAttribute(name), 'Updated workspace label');
+            await observeState();
             await enter(control); await page.keyboard.press('Control+a'); await page.keyboard.insertText(original);
             await page.keyboard.press('Tab'); await settle(); assert.equal(await host.getAttribute(name), original);
         }
         const hidden = properties.getByRole('checkbox', { name: 'hidden', exact: true });
-        await enter(hidden); await page.keyboard.press('Space'); await settle(); assert.equal(await host.isVisible(), false);
-        await page.keyboard.press('Space'); await settle(); assert.equal(await host.isVisible(), true);
+        await enter(hidden); await page.keyboard.press('Space'); await settle(); assert.equal(await host.isVisible(), false); await observeState();
+        await page.keyboard.press('Space'); await settle(); assert.equal(await host.isVisible(), true); await observeState();
         assert.equal(await editor.evaluate((node, old) => node === old, identity), true); await identity.dispose();
         await enter(editor);
     } else {
@@ -106,9 +110,10 @@ export async function verifyWorkspaceInteractions(page, fixture) {
         for (const [legend, layout] of [['Bounded desktop workspace', 'workbench'], ['Independent project preview', 'project']]) {
             const host = demo(legend); await regions(host, layout); await edit(host.locator('textarea'));
         }
+        await regions(demo('Accessible headings'), 'workbench');
         await regions(demo('Folder browser'), 'browser'); await regions(demo('Flush compact workspace'), 'project');
         const action = demo('light workspace').locator('button[title="Open in separate window"]');
-        await enter(action); await page.keyboard.press('Enter'); await focus(action);
+        await enter(action); await page.keyboard.press('Enter'); await focus(action); await observeState();
         checks.push('projected preview action accepts native keyboard activation; no application command is authored');
     }
     const measured = await page.evaluate(measureTextReflow, { mode: 'workspace-interactions', fixture });
