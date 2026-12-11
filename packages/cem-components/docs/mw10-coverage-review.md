@@ -182,22 +182,19 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Diagnose the retained Chromium coarse-input source-editor typing failure.**
-   The [demo spacing repair](editor-demo-spacing-repair.md) removes property-control
-   and utility-navigation spacing candidates from all fresh initial and completed
-   changed-state observations,
-   preserving native dimensions, label hit areas, tooltips and super-compact floors.
-   The complete pointer rerun records **321 passes and 15 failures**: six wide and
-   nine narrow Chromium coarse gallery conditions. All 15 reach focus, Ctrl+A and
-   `beforeinput` without a subsequent `input` event on the Unsupported language
-   editor. The independent keyboard matrix passes **336 conditions**, with
-   **10,416 restorations**, zero differences and **1,680 native round trips**.
-   Preserve these raw failures and the separate keyboard evidence; do not
-   change input timing or acceptance assertions to conceal them. Diagnose native
-   selection/editing after coarse focus before choosing a runtime repair.
+1. **Choose the follow-up for Chromium rapid-touch selection failures.** The
+   [coarse-touch diagnosis](editor-coarse-touch-diagnosis.md) reproduces the gallery
+   failure without the CEM runtime. A small native scrolled-editor case exposes
+   focus/selection divergence and failed select-all replacement. Scripted reveal
+   is not required; waiting after the tap does not recover selection. Recommended:
+   retain raw rapid-tap failures and add separately labelled deliberate-touch
+   coverage. Shared caret recovery would need an explicit native-selection policy
+   decision. The acceptance baseline remains **321 pointer passes / 15 failures**
+   and independently **336 keyboard passes**, with 10,416 restorations and zero
+   differences. Do not change input timing in the existing acceptance fixture.
    Registration remains **119/122**; workspace property/gallery and playground-index
-   text-spacing/pointer coverage follow. Keep prose observations, popup/background
-   evidence and earlier failure reports separate.
+   text-spacing/pointer coverage follow. Keep tooltips, super-compact sizing,
+   prose observations and earlier raw evidence unchanged.
 2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
    scroll regions, inline/projected controls and actual hit areas. Record supported
    checks and explicit remaining device limitations; do not turn a zero rectangular

@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After source-editor demo spacing repair is committed and pushed, clear
+- [ ] After source-editor coarse-touch diagnosis is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [source-editor coarse-touch diagnosis](../packages/cem-components/docs/editor-coarse-touch-diagnosis.md),
   [source-editor demo spacing repair](../packages/cem-components/docs/editor-demo-spacing-repair.md),
   [source-editor spacing ownership review](../packages/cem-components/docs/editor-spacing-ownership-review.md),
   [source-editor native-selection verification](../packages/cem-components/docs/editor-native-selection-verification.md),
@@ -675,11 +676,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         1,596 preserve the exact caret across non-editable boundaries; 84 transfer
         selection between editors. Earlier failed runs remain unchanged evidence.
         See the [verification](../packages/cem-components/docs/editor-native-selection-verification.md).
-      - [ ] Diagnose Chromium coarse source-editor-gallery native editing failure
-        separately. The demo-spacing rerun records 15 failures (six wide, nine narrow),
-        all coarse gallery Unsupported language edits. All reach `beforeinput`
-        without a subsequent `input`; preserve those failures and the earlier three
-        pilot failures. Diagnose native selection/editing after coarse focus.
+      - [x] Diagnose Chromium coarse source-editor-gallery native editing failure
+        separately. Full-sequence live and script-free gallery traces reproduce
+        focus moving while selection remains behind. Suppressing scripted reveal
+        does not help. A small native scrolled two-editor reproduction fails exact
+        replacement in 12 Chromium rapid-center/post-delay cases; 48 controls pass.
+        Unscrolled simple/history cases pass 40/40; short gallery transitions pass
+        72/72. Separate deliberate-tap full-gallery comparison passes 6/6; it does
+        not replace acceptance. Preserve all 15 raw failures and earlier pilots.
+        See the [diagnosis](../packages/cem-components/docs/editor-coarse-touch-diagnosis.md).
+      - [ ] Decide the coarse-touch follow-up: recommended, keep rapid-tap browser
+        failures open and add separately labelled deliberate-touch coverage. A
+        shared caret-recovery workaround needs an explicit native-selection policy
+        decision. Do not add delays to existing acceptance tests or relabel failed
+        runs as passes. Preserve tooltips, super-compact sizing and keyboard evidence.
       - [x] Review all source-editor demo spacing and utility links by owner.
         The offline audit checks 336 retained conditions and 5,712 changed states.
         Demo controls/navigation own 1,232 initial and 12,208 changed candidate
