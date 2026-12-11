@@ -182,7 +182,12 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Review workspace demo spacing and utility links by owner.** The
+1. **Apply demo-owned workspace spacing and verify popup geometry separately.**
+   The [ownership review](workspace-spacing-ownership-review.md) classifies every
+   retained candidate. Use the existing property-fields-host and demo-link-group
+   wrappers; preserve prose links. Keep 516 canonical popup-row pairs and 1,078
+   popup/background pairs distinct; verify hit-testing before proposing canonical
+   changes. The
    [workspace spacing/pointer batch](workspace-spacing-pointer-evaluation.md)
    registers both pages, bringing registration to **121/122**. Its raw pointer
    matrix completes 336 conditions with **257 passes / 79 Chromium coarse-input
