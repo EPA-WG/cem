@@ -182,9 +182,15 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Extend explicit text-spacing and pointer checks to the playground index.**
-   It is the only unregistered HTML composition (121/122 registered). The
-   [workspace diagnosis](workspace-coarse-touch-diagnosis.md) reproduces collapsed
+1. **Review index link candidates and retain independent failure follow-ups.**
+   The [index matrices](index-spacing-verification.md) pass **168/168 text-spacing
+   and 168/168 pointer conditions**, including 56 super-compact conditions each.
+   Registration now covers **122/122 pages**. The audit verifies 40,152 focus
+   checks, 504 navigations per matrix, 20,160 restored control measurements and
+   55 retained evidence files. Review the 168 narrow-link candidate observations
+   using actual line fragments; passing reruns do not establish the cause of
+   earlier navigation/loading failures or close their retained evidence.
+   The [workspace diagnosis](workspace-coarse-touch-diagnosis.md) reproduces collapsed
    Ctrl+A selection and concatenation without CEM: live/snapshot Chromium gallery
    each fails 6/6; the primary native matrix records 24 Chromium failures and 156
    exact replacements, including all 90 Firefox controls. All 180 initial native

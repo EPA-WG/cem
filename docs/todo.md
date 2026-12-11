@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After workspace diagnosis and deliberate-touch coverage are committed and pushed, clear
+- [ ] After index spacing/pointer coverage is audited, committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [playground-index verification](../packages/cem-components/docs/index-spacing-verification.md),
   [workspace native-touch diagnosis](../packages/cem-components/docs/workspace-coarse-touch-diagnosis.md),
   [workspace deliberate-touch coverage](../packages/cem-components/docs/workspace-deliberate-touch-verification.md),
   [workspace popup hit-testing](../packages/cem-components/docs/workspace-popup-hit-verification.md),
@@ -794,12 +795,21 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         failures plus 17 post-gap coarse-gallery failures. The native reproduction
         identifies no precise internal Chromium mechanism. Preserve native
         selection; keyboard, popup and deliberate-touch passes do not close this
-        issue. The next automated batch is playground-index coverage. No shared caret-reset or default delay is authorized.
-      - [ ] Continue spacing interaction checks on the playground index.
-        Dedicated spacing/target fixtures now register 121 of 122 page compositions;
-        only the playground index remains unregistered.
-        Registration is not acceptance. Earlier native-input acceptance stays open.
-        Supplemental tooltips and canonical super-compact sizing remain unchanged.
+        issue. No shared caret-reset or default delay is authorized.
+      - [x] Add playground-index text-spacing and pointer fixtures. Both complete
+        matrices pass 168/168 conditions (56 super-compact each): 40,152 keyboard
+        focus checks, 504 native navigations per matrix, and 20,160 restored
+        control measurements. All 122 page compositions are registered. Repair
+        the fixture server's premature success header and verify missing-resource
+        404 handling. Audit passes with 55 retained evidence files, three final-
+        helper conditions, three mode guards and duplicate/hash negative checks.
+        Native selection, tooltips, sizing and default input timing are unchanged.
+        See the [index verification](../packages/cem-components/docs/index-spacing-verification.md).
+      - [ ] Review the index's 168 narrow-link candidate observations around the
+        wrapped documentation link using actual line fragments and hit areas.
+        Keep the two early navigation misses and later loading/infrastructure
+        failures separate from passing final matrices; readiness passes do not
+        establish their precise cause. Earlier native-input acceptance stays open.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
         coverage ledger before closing MW-10. Keep hybrid/unknown-device and
         physical-touch/AT limits explicit; rectangular geometry is not conformance.

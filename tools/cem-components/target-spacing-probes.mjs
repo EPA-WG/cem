@@ -26,6 +26,7 @@ const navigation = process.argv.includes('--navigation');
 const tables = process.argv.includes('--tables');
 const compositions = process.argv.includes('--compositions');
 const editors = process.argv.includes('--editors');
+const index = process.argv.includes('--index');
 const workspaces = process.argv.includes('--workspaces');
 const workspacePopupHits = process.argv.includes('--workspace-popup-hits');
 const menus = process.argv.includes('--menus');
@@ -40,8 +41,8 @@ const progress = process.argv.includes('--progress');
 const content = process.argv.includes('--content');
 const disclosures = process.argv.includes('--disclosures');
 const collections = process.argv.includes('--collections');
-assert.ok([workspaces, editors, menus, commandProperties, choiceThemes, payloads, previews, identities, layouts, feedback, progress, content, compositions, tables, disclosures, navigation, pickers, surfaces, collections, process.argv.includes('--fields')].filter(Boolean).length <= 1, 'Choose one family');
-const family = workspaces || editors || menus || process.argv.includes('--fields') || surfaces || collections || pickers || navigation || disclosures || tables || compositions || content || progress || feedback || layouts || identities || previews || payloads || choiceThemes || commandProperties;
+assert.ok([index, workspaces, editors, menus, commandProperties, choiceThemes, payloads, previews, identities, layouts, feedback, progress, content, compositions, tables, disclosures, navigation, pickers, surfaces, collections, process.argv.includes('--fields')].filter(Boolean).length <= 1, 'Choose one family');
+const family = index || workspaces || editors || menus || process.argv.includes('--fields') || surfaces || collections || pickers || navigation || disclosures || tables || compositions || content || progress || feedback || layouts || identities || previews || payloads || choiceThemes || commandProperties;
 const geometryOnly = process.argv.includes('--geometry-only');
 const deliberateTouch = process.argv.includes('--deliberate-touch');
 const settledCommandGeometry = process.argv.includes('--settled-command-geometry');
@@ -56,7 +57,7 @@ const commandDemoGapOption = option('command-demo-gap');
 const commandDemoGap = Number(commandDemoGapOption ?? 0);
 assert.ok(commandDemoGapOption === undefined || commandProperties && geometryOnly && [16, 24].includes(commandDemoGap), 'command-demo-gap is a geometry-only 16px/24px diagnostic');
 assert.ok(!demoGap || surfaces && Number(demoGap) > 0 && Number(demoGap) <= 100, 'demo-gap is a bounded surface-demo override');
-const availablePages = workspaces ? workspaceSpacingFixtures : editors ? editorSpacingFixtures : menus ? menuSpacingFixtures : commandProperties ? commandPropertySpacingFixtures : choiceThemes ? choiceThemeSpacingFixtures : payloads ? payloadSpacingFixtures : previews ? previewSpacingFixtures : identities ? identitySpacingFixtures : layouts ? layoutSpacingFixtures : feedback ? feedbackSpacingFixtures : progress ? progressSpacingFixtures : content ? contentSpacingFixtures : compositions ? compositionSpacingFixtures : tables ? tableSpacingFixtures : disclosures ? disclosureSpacingFixtures : navigation ? navigationSpacingFixtures : pickers ? pickerSpacingFixtures : collections ? collectionSpacingFixtures : surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
+const availablePages = index ? ['index'] : workspaces ? workspaceSpacingFixtures : editors ? editorSpacingFixtures : menus ? menuSpacingFixtures : commandProperties ? commandPropertySpacingFixtures : choiceThemes ? choiceThemeSpacingFixtures : payloads ? payloadSpacingFixtures : previews ? previewSpacingFixtures : identities ? identitySpacingFixtures : layouts ? layoutSpacingFixtures : feedback ? feedbackSpacingFixtures : progress ? progressSpacingFixtures : content ? contentSpacingFixtures : compositions ? compositionSpacingFixtures : tables ? tableSpacingFixtures : disclosures ? disclosureSpacingFixtures : navigation ? navigationSpacingFixtures : pickers ? pickerSpacingFixtures : collections ? collectionSpacingFixtures : surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
 const positionalPages = process.argv[3]?.startsWith('--') ? undefined : process.argv[3];
 const pages = option('pages')?.split(',') ?? (family ? availablePages : positionalPages?.split(',') ?? availablePages);
 const widths = option('widths')?.split(',').map(Number) ?? (family ? [1280, 320] : [1280]);
@@ -79,7 +80,10 @@ const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': '
 const server = createServer(async (request, response) => {
     const file = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
     if (!file.startsWith(root + '/')) { response.writeHead(403).end(); return; }
-    try { response.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }).end(fixtureBody && file === resolve(root, 'packages/cem-components/playgrounds/cem-theme-switch-gallery.html') ? fixtureBody : await readFile(file)); }
+    try {
+        const body = fixtureBody && file === resolve(root, 'packages/cem-components/playgrounds/cem-theme-switch-gallery.html') ? fixtureBody : await readFile(file);
+        response.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }).end(body);
+    }
     catch { response.writeHead(404).end(); }
 });
 const resumeGeometry = option('resume-settled-geometry');
@@ -98,6 +102,11 @@ await saveObservations();
 try {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
     const origin = `http://127.0.0.1:${server.address().port}`;
+    if (index) {
+        const missing = await fetch(`${origin}/__cem_index_missing_resource__.html`);
+        assert.equal(missing.status, 404, 'missing resources must return 404 without terminating the fixture server');
+        await missing.arrayBuffer();
+    }
     for (const [engineName, engine] of Object.entries({ chromium, firefox })) {
         if (option('browser') && option('browser') !== engineName) continue;
         const browser = await engine.launch();
