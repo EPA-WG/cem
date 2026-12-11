@@ -101,5 +101,7 @@ Physical touch and assistive-technology acceptance remain MW-11 work.
 
 The 79 original workspace editing failures and 17 post-gap coarse-gallery
 failures remain unresolved. This diagnostic does not type into the editor or
-attempt caret recovery. Diagnose those failures separately, then add explicit
-spacing/pointer checks for the playground index and reconcile the MW-10 ledger.
+attempt caret recovery. The [native diagnosis](workspace-coarse-touch-diagnosis.md) reproduces them without
+CEM; the approved [deliberate-touch profile](workspace-deliberate-touch-verification.md)
+remains separate. Next, add explicit spacing/pointer checks for the playground
+index and reconcile the MW-10 ledger.

@@ -182,30 +182,28 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Diagnose workspace native coarse-input editing while preserving raw evidence.**
-   The [popup hit-testing diagnostic](workspace-popup-hit-verification.md) passes
-   all **168 conditions**: 1,512 popup states reproduce every post-gap pair set,
-   9,270 overlap samples hit the popup, and 364 overlap-point plus 1,148 center
-   selections succeed. Escape/outside dismissal and editor identity/value checks
-   pass. All 101 retained evidence files remain unchanged. No hit-routing repair
-   is indicated; the 672 canonical row-spacing candidates remain proximity-only
-   policy exceptions, not conformance passes.
-   The [demo repair](workspace-demo-spacing-repair.md) retains **319 pointer
-   passes / 17 coarse-gallery failures** and **336 keyboard passes**. Preserve the
-   earlier **257 workspace pointer passes / 79 failures** as well; new property
-   passes do not close native selection issues. Source-editor evidence remains
-   independent: **321 raw pointer passes / 15 failures**, **336 keyboard passes**,
-   and **168 deliberate-touch passes**. No native selection, default input delay,
-   tooltip or super-compact sizing change was made.
-2. **Extend explicit text-spacing and pointer checks to the playground index.**
-   It is the only remaining unregistered HTML composition. Registration is not
-   acceptance; preserve earlier native-input failures and independent evidence.
-3. **Classify exceptions and close the coverage ledger.** Distinguish intentional
-   scroll regions, inline/projected controls and actual hit areas. Record supported
-   checks and explicit remaining device limitations; do not turn a zero rectangular
-   conflict count into a conformance claim. Reconcile current evidence before
-   closing MW-10, then continue MW-11 supported-host WebKit and physical-device/AT
-   acceptance.
+1. **Extend explicit text-spacing and pointer checks to the playground index.**
+   It is the only unregistered HTML composition (121/122 registered). The
+   [workspace diagnosis](workspace-coarse-touch-diagnosis.md) reproduces collapsed
+   Ctrl+A selection and concatenation without CEM: live/snapshot Chromium gallery
+   each fails 6/6; the primary native matrix records 24 Chromium failures and 156
+   exact replacements, including all 90 Firefox controls. All 180 initial native
+   outcomes repeat with post-dispatch capture. No precise engine mechanism or
+   physical-touch conclusion is claimed.
+   The approved [workspace deliberate-touch profile](workspace-deliberate-touch-verification.md)
+   passes **168/168 conditions**, with 5,544 changed states, 3,612 taps and 1,764
+   unchanged initial control/label comparisons. It has separate labels/paths;
+   136 retained files remain unchanged. Preserve the original **79 workspace
+   failures**, **17 post-gap coarse-gallery failures**, and separate keyboard/
+   popup passes. Native selection, default timing, tooltips and super-compact
+   sizing remain unchanged. Browser/physical-device follow-up stays open.
+2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
+   scroll regions, inline/projected controls and actual hit areas. Workspace
+   hit-testing passes all 168 conditions, but its 672 canonical proximity-only
+   row pairs remain spacing-policy exceptions, not conformance passes. Record
+   supported checks and explicit remaining device limitations. Reconcile current
+   evidence before closing MW-10, then continue MW-11 supported-host WebKit and
+   physical-device/AT acceptance.
 
 The choice-select geometry decision is resolved and its changed-page matrices pass. Preserve
 [canonical coupling ownership](../../cem-theme/src/lib/tokens/cem-coupling.md#60-explicit-desktop-density-policy):

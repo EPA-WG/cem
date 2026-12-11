@@ -92,9 +92,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After workspace popup hit-testing is committed and pushed, clear
+- [ ] After workspace diagnosis and deliberate-touch coverage are committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [workspace native-touch diagnosis](../packages/cem-components/docs/workspace-coarse-touch-diagnosis.md),
+  [workspace deliberate-touch coverage](../packages/cem-components/docs/workspace-deliberate-touch-verification.md),
   [workspace popup hit-testing](../packages/cem-components/docs/workspace-popup-hit-verification.md),
   [workspace demo spacing repair](../packages/cem-components/docs/workspace-demo-spacing-repair.md),
   [workspace spacing ownership review](../packages/cem-components/docs/workspace-spacing-ownership-review.md),
@@ -767,12 +769,32 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         repair is indicated by this diagnostic. Keep row-spacing policy exceptions
         and native editing failures open. See the
         [hit-testing evidence](../packages/cem-components/docs/workspace-popup-hit-verification.md).
-      - [ ] Diagnose workspace Chromium coarse-input replacement/restoration
-        failures separately: preserve the 37 property-field and 42 gallery
-        textarea baseline failures alongside 17 fresh coarse-gallery failures.
-        New property passes do not prove native selection is repaired.
-        Preserve all raw failures and native selection; independent keyboard
-        evidence or source-editor deliberate-touch passes cannot close them.
+      - [x] Add separate workspace editing diagnostics. Live and script-free
+        Chromium gallery sequences each fail 6/6 at the dark textarea; mouse,
+        bounded before/after-every-tap and Firefox controls each pass 6/6. In 180
+        primary native cases, Chromium scrolled-textarea and same-input return
+        center/after-target-delay variants fail 24 cases; 156 pass, including all
+        90 Firefox cases. Ctrl+A leaves collapsed reported selection and uncancelled
+        insertion concatenates text. Post-dispatch capture repeats all 180 initial
+        outcomes; initial traces remain intact. Audit verifies 122 prior reports.
+        See the [diagnosis](../packages/cem-components/docs/workspace-coarse-touch-diagnosis.md).
+      - [x] Choose workspace follow-up: preserve native selection and rapid-tap
+        failures; add separately labelled deliberate-touch workspace coverage.
+      - [x] Add the approved 600ms-before-tap workspace profile with guarded
+        report paths and unchanged editing assertions. All 168 coarse conditions
+        pass (56 super-compact), with 5,544 changed states and 3,612 native taps.
+        Audit verifies 1,764 unchanged initial control/label dimension comparisons
+        and 136 retained evidence files. Three raw controls, three output/mode
+        guards, zero-delay negative calibration and syntax/diff checks pass.
+        Keep all rapid-tap failures separate; no default delay or native-selection
+        workaround was added. See the
+        [deliberate-touch evidence](../packages/cem-components/docs/workspace-deliberate-touch-verification.md).
+      - [ ] Keep workspace native rapid-tap failures open for browser/physical-
+        device follow-up: retain the 37 property-field and 42 gallery baseline
+        failures plus 17 post-gap coarse-gallery failures. The native reproduction
+        identifies no precise internal Chromium mechanism. Preserve native
+        selection; keyboard, popup and deliberate-touch passes do not close this
+        issue. The next automated batch is playground-index coverage. No shared caret-reset or default delay is authorized.
       - [ ] Continue spacing interaction checks on the playground index.
         Dedicated spacing/target fixtures now register 121 of 122 page compositions;
         only the playground index remains unregistered.

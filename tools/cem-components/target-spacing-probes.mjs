@@ -1,3 +1,4 @@
+import { verifyDeliberateWorkspacePointerInteractions } from './deliberate-workspace-pointer-interactions.mjs';
 import { verifyWorkspacePopupHitTesting } from './workspace-popup-hit-testing.mjs';
 import { writeProbeReport, writeProbeReportArray, readProbeReportArray } from './write-probe-report.mjs';
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
@@ -68,7 +69,8 @@ const themes = option('themes')?.split(',') ?? availableThemes;
 assert.ok(themes.every(theme => availableThemes.includes(theme)), 'Unknown theme');
 assert.ok(!option('browser') || ['chromium', 'firefox'].includes(option('browser')), 'Unknown browser');
 assert.ok(!option('pointer') || ['fine', 'coarse'].includes(option('pointer')), 'Unknown pointer');
-assert.ok(!deliberateTouch || editors && !geometryOnly && option('pointer') === 'coarse', 'deliberate-touch requires editor interactions and explicit coarse pointer');
+assert.ok(!deliberateTouch || (editors || workspaces) && !geometryOnly && !workspacePopupHits && option('pointer') === 'coarse', 'deliberate-touch requires editor/workspace interactions and explicit coarse pointer');
+assert.equal(basename(output).startsWith('workspace-deliberate-touch-'), deliberateTouch && workspaces, 'workspace deliberate evidence needs its own workspace-deliberate-touch path');
 assert.equal(basename(output).includes('deliberate-touch'), deliberateTouch, 'deliberate-touch evidence requires a distinct deliberate-touch output directory');
 const fixtureHtml = option('fixture-html');
 assert.ok(!fixtureHtml || process.argv.includes('--theme-selection-diagnostics') && pages.length === 1 && pages[0] === 'cem-theme-switch-gallery', 'fixture-html is only a theme-selection diagnostic baseline');
@@ -235,7 +237,7 @@ try {
                                 };
                                 for (const type of ['focusin', 'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionend']) document.addEventListener(type, window.targetProbeListener, true);
                             });
-                            try { interactions = family && !geometryOnly ? await (workspacePopupHits ? verifyWorkspacePopupHitTesting : deliberateTouch ? verifyDeliberateEditorPointerInteractions : verifyPointerInteractions)(page, fixture, hasTouch) : undefined; }
+                            try { interactions = family && !geometryOnly ? await (workspacePopupHits ? verifyWorkspacePopupHitTesting : deliberateTouch ? (workspaces ? verifyDeliberateWorkspacePointerInteractions : verifyDeliberateEditorPointerInteractions) : verifyPointerInteractions)(page, fixture, hasTouch) : undefined; }
                             catch (error) {
                                 await mkdir(output, { recursive: true });
                                 await saveObservations();
