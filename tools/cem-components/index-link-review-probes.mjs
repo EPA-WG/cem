@@ -8,6 +8,8 @@ import { installTextSpacing } from './text-spacing-interactions.mjs';
 import { writeProbeReport } from './write-probe-report.mjs';
 
 const output = resolve(process.argv[2]);
+const headerGateCandidate = process.argv.includes('--header-gate-candidate');
+const headerThemes = process.argv.includes('--header-themes');
 const mode = process.argv.find(arg => arg.startsWith('--mode='))?.split('=')[1];
 const trials = Number(process.argv.find(arg => arg.startsWith('--trials='))?.split('=')[1] ?? 3);
 const readinessOnly = process.argv.find(arg => arg.startsWith('--readiness='))?.split('=')[1];
@@ -22,7 +24,10 @@ const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': '
 const server = createServer(async (request, response) => {
     const path = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
     if (!path.startsWith(root + '/')) { response.writeHead(403).end(); return; }
-    try { const body = await readFile(path); response.writeHead(200, { 'content-type': mime[extname(path)] ?? 'application/octet-stream' }).end(body); }
+    try { let body = await readFile(path);
+        if (headerGateCandidate && path === resolve(root, 'packages/cem-components/demo.css'))
+            body = Buffer.concat([body, await readFile(resolve(import.meta.dirname, 'index-header-stability-candidate.css'))]);
+        response.writeHead(200, { 'content-type': mime[extname(path)] ?? 'application/octet-stream' }).end(body); }
     catch { response.writeHead(404).end(); }
 });
 const settle = page => page.evaluate(async () => {
@@ -57,6 +62,14 @@ try {
                         await page.locator('cem-gallery-page > [part=content]').evaluate((node, { theme, density }) => {
                             node.dataset.theme = `cem-theme-${theme}`; node.dataset.cemDensity = density;
                         }, { theme, density });
+                        if (headerThemes) {
+                            await page.evaluate(({ theme, density }) => {
+                                localStorage.setItem('cem-playground-theme', `cem-theme-${theme}`);
+                                document.querySelector('cem-gallery-page').setAttribute('data-cem-density', density);
+                            }, { theme, density });
+                            await settle(page);
+                            assert.equal(await page.locator('cem-gallery-page').getAttribute('data-theme'), `cem-theme-${theme}`);
+                        }
                         const states = [];
                         for (const spacing of [false, true]) {
                             if (spacing) await page.evaluate(installTextSpacing);
@@ -99,7 +112,20 @@ try {
                                 }
                                 return hits;
                             }, measured);
-                            states.push({ spacing, measured, fragments, circleHits });
+                            let chrome;
+                            if (headerThemes) {
+                                await page.evaluate(() => scrollTo(0, 0));
+                                chrome = await page.locator('cem-gallery-page > [part=navigation]').evaluate(nav => {
+                                    const rect = node => node.getBoundingClientRect().toJSON();
+                                    return { header: rect(nav), controls: [...nav.querySelectorAll('nav > [part=index] > a, nav > [part=theme] > [part=trigger] > button')].map(node => {
+                                        const box = rect(node);
+                                        return { box, hit: node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) };
+                                    }), visibility: getComputedStyle(document.querySelector('main a')).visibility };
+                                });
+                                assert.equal(chrome.visibility, 'visible'); assert.equal(chrome.controls.length, 2);
+                                assert.ok(chrome.controls.every(c => c.hit && c.box.x >= 0 && c.box.right <= width + .1), 'header controls fit and own their centers');
+                            }
+                            states.push({ spacing, measured, fragments, circleHits, ...(chrome ? { chrome } : {}) });
                             if (spacing) await page.evaluate(() => { window.reflowProbeRestore(); delete window.reflowProbeRestore; });
                         }
                         await frames(page);

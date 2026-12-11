@@ -1,0 +1,7 @@
+/* Experimental only: rejected after retained Firefox live-visibility failures; never import into shipped demos. */
+/* Do not expose links before asynchronously loaded chrome has its native controls.
+   Visibility retains natural layout and excludes pending content from focus/hit testing. */
+cem-gallery-page > [part~='content'] { visibility: hidden; }
+cem-gallery-page:has(> [part~='navigation'] [part~='title']):has(> [part~='navigation'] [part~='index'] [part~='glyph']):has(> [part~='navigation'] [part~='theme'] [part~='trigger'] [part~='glyph']):has(> [part~='navigation'] [part~='theme'] [part~='menu'] > [part~='popup']) > [part~='content'] {
+    visibility: visible;
+}

@@ -116,12 +116,12 @@ modified by those calibrations. Syntax and diff checks pass.
 
 ## Decision and next work
 
-Choose the next repair scope. The recommendation is **demo-owned gallery-header
-stability**, preserving shared runtime and native input behavior. An alternative
-is a shared render-readiness investigation, which has application-wide effects;
-a third option is to retain this as an open diagnostic while reconciling MW-10.
-Do not add an arbitrary fixed header height or a native event/selection workaround
-without verifying the chosen approach across widths, themes and densities.
+The owner approved demo-owned stability. The subsequent
+[header investigation](index-header-stability-investigation.md) rejected a CSS
+visibility gate because Firefox can retain hidden content after the header is
+complete. The original layout repair remains open. The next decision is whether
+to render header structure together with the page, changing the demo composition
+contract; shared readiness is the broader alternative.
 
 After that decision, reconcile remaining MW-10 target/spacing exceptions. Keep
 source-editor/workspace rapid-tap failures and MW-11 physical-device/AT acceptance

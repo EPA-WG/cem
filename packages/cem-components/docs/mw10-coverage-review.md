@@ -182,17 +182,15 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Decide how to stabilize the gallery header during startup.**
-   The [index link/navigation review](index-link-spacing-review.md) verifies all
-   168 fragment configurations, 11,340 hit samples, no actual link overlap and
-   20,160 unchanged baseline targets. Its 168 real circle intersections are
-   contextual inline-text cases, with raw measurements retained. A bounded
-   Firefox reproduction captures header growth from 0px to 147px between down
-   and up, moving a still-connected link away from the release point. Recommend
-   demo-owned header stability; do not change shared runtime or layout policy
-   without the user's decision. Of 26 diagnostics, 24 navigate and two miss;
-   these do not replace the passing 168-condition spacing/pointer matrices.
-   All 122 pages remain registered, and 125 source evidence files remain intact.
+1. **Decide the demo header composition change, then repair it.**
+   Demo ownership is approved. The [header investigation](index-header-stability-investigation.md)
+   rejects the CSS gate: Firefox can retain hidden content after the selector no
+   longer matches. Chromium-only passes do not accept it. Recommend rendering
+   header structure together with the page, subject to the explicit composition
+   decision. The previous index matrices and wrapped-link review are complete;
+   do not restart them without an implementation change or newly attributed failure.
+   Keep earlier unattributed startup misses as conditional capture-on-recurrence
+   diagnostics, not automatic next-batch reruns.
    The [workspace diagnosis](workspace-coarse-touch-diagnosis.md) reproduces collapsed
    Ctrl+A selection and concatenation without CEM: live/snapshot Chromium gallery
    each fails 6/6; the primary native matrix records 24 Chromium failures and 156

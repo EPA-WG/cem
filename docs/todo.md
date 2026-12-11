@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the index link/navigation review is committed and pushed, clear
+- [ ] After the header-stability investigation is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [header-stability investigation](../packages/cem-components/docs/index-header-stability-investigation.md),
   [index link/navigation review](../packages/cem-components/docs/index-link-spacing-review.md),
   [playground-index verification](../packages/cem-components/docs/index-spacing-verification.md),
   [workspace native-touch diagnosis](../packages/cem-components/docs/workspace-coarse-touch-diagnosis.md),
@@ -818,10 +819,23 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         miss. One detailed trace proves the header grows 0→147px between down/up,
         moving the same connected link 95→242px; click targets their common
         ancestor, uncancelled. Preserve all old misses and load failures separately.
-      - [ ] Decide the repair owner for the captured gallery startup shift:
-        recommend demo-owned header stability; shared runtime readiness has wider
-        application effects. Stop before changing layout/readiness policy. Keep
-        native input, supplemental tooltips and super-compact sizing unchanged.
+      - [x] Choose demo-owned gallery-header stability (owner approval 2026-12-11).
+        Shared runtime readiness and native input behavior remain unchanged.
+      - [x] Investigate demo-owned startup visibility with delayed-header/control
+        regressions. Reject the candidate: Chromium passes 16 delayed cases,
+        84 geometry configurations and 12 navigation trials, but Firefox retains
+        hidden content despite zero matches for the hiding selector. Positive
+        reveal also fails. Audit preserves 161 evidence files; shipped CSS is
+        unchanged. See the [investigation](../packages/cem-components/docs/index-header-stability-investigation.md).
+      - [ ] Decide whether to render demo header structure together with the page
+        (recommended), changing the separate navigation composition contract.
+        Then implement and verify that repair. Shared runtime/readiness is a
+        broader alternative. Do not ship the rejected visibility gate or repeat
+        complete matrices before this decision and an implementation change.
+      - Retained index startup misses are conditional diagnostic follow-ups:
+        capture event/geometry evidence on recurrence; do not treat them as a
+        request to rerun already-passing matrices. Native-input failures retain
+        their separate physical-device/browser acceptance requirements.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
         coverage ledger before closing MW-10. Keep hybrid/unknown-device and
         physical-touch/AT limits explicit; rectangular geometry is not conformance.
