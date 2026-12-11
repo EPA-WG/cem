@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After workspace spacing ownership review is committed and pushed, clear
+- [ ] After workspace demo spacing repair is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [workspace demo spacing repair](../packages/cem-components/docs/workspace-demo-spacing-repair.md),
   [workspace spacing ownership review](../packages/cem-components/docs/workspace-spacing-ownership-review.md),
   [workspace spacing/pointer evaluation](../packages/cem-components/docs/workspace-spacing-pointer-evaluation.md),
   [source-editor deliberate-touch coverage](../packages/cem-components/docs/editor-deliberate-touch-verification.md),
@@ -740,17 +741,26 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         2,567 unreturned states remain unavailable. Hash, full matrix audit,
         three negative calibrations and syntax/diff checks pass. See the
         [ownership review](../packages/cem-components/docs/workspace-spacing-ownership-review.md).
-      - [ ] Apply demo-owned workspace spacing: property-fields-host on the
-        property declaration and demo-link-group on both utility paragraphs,
-        removing only dot separators. Preserve prose links, bindings, native
-        dimensions, selection, tooltips and super-compact floors. Rerun both
-        matrices separately, retaining all raw failures and dimension comparisons.
-      - [ ] Review workspace open-popup geometry after demo gaps: retain canonical
-        row pairs separately and hit-test the 1,078 popup/background pair baseline,
-        including 88 option-to-projected-textarea pairs. Do not infer occlusion or
+      - [x] Apply demo-owned workspace spacing: property-fields-host on the
+        property declaration and demo-link-group on both utility paragraphs;
+        remove only dot separators. Both 336-condition matrices complete, with
+        112 super-compact each. Pointer: 319 passed / 17 raw coarse-gallery
+        failures; 10,663 changed states, 425 unreturned. Keyboard: 336 passed,
+        10,080 changed states and 5,712 exact control restorations. Paired audit
+        verifies 101,171 unchanged control/label dimension comparisons, no demo
+        field-sibling or utility-link conflicts, and 53 unchanged evidence files.
+        Prose/popup candidates and all 79 earlier failures remain recorded.
+        Three negative calibrations, syntax/diff and cached architecture gate pass.
+        See the [repair](../packages/cem-components/docs/workspace-demo-spacing-repair.md).
+      - [ ] Review workspace open-popup geometry after demo gaps: hit-test the
+        remaining 1,120 popup/background pairs and retain 672 canonical row pairs
+        separately. Compare matched states with the 1,078/516 pre-gap pair baseline;
+        the runs have different returned-state counts. Do not infer occlusion or
         conformance from rectangles; stop before any canonical policy change.
       - [ ] Diagnose workspace Chromium coarse-input replacement/restoration
-        failures separately: 37 property-field and 42 gallery textarea failures.
+        failures separately: preserve the 37 property-field and 42 gallery
+        textarea baseline failures alongside 17 fresh coarse-gallery failures.
+        New property passes do not prove native selection is repaired.
         Preserve all raw failures and native selection; independent keyboard
         evidence or source-editor deliberate-touch passes cannot close them.
       - [ ] Continue spacing interaction checks on the playground index.

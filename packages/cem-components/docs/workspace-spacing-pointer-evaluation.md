@@ -130,8 +130,8 @@ node tools/cem-components/verify-workspace-spacing.mjs
 
 The [ownership review](workspace-spacing-ownership-review.md) classifies workspace
 demo spacing and utility links, keeping canonical rows and projected native
-targets distinct. Apply the recommended demo wrappers and verify popup hit-testing
-separately. Investigate workspace coarse-input failures
+targets distinct. The [demo spacing repair](workspace-demo-spacing-repair.md)
+applies the recommended wrappers. Verify popup hit-testing separately. Investigate workspace coarse-input failures
 separately while retaining all raw outcomes and independent keyboard evidence.
 Then extend explicit text-spacing/pointer checks to the playground index and
 reconcile the MW-10 coverage ledger. MW-10 remains open.

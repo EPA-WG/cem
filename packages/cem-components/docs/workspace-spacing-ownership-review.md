@@ -104,7 +104,8 @@ links, and an unknown popup neighbor. Syntax and diff checks pass.
 configuration counts, named pairs and raw report hashes. None of this proves
 physical-touch, assistive-technology or hit-area conformance.
 
-Next, apply and verify the demo-only wrappers, retaining raw pointer failures
-and independent keyboard evidence. Diagnose workspace coarse-input editing
+The [demo spacing repair](workspace-demo-spacing-repair.md) applies and verifies
+the demo-only wrappers, retaining raw failures and independent keyboard evidence.
+This inventory remains the pre-repair baseline. Next, verify popup hit-testing. Diagnose workspace coarse-input editing
 separately. The playground index remains the only unregistered page composition;
 registration stays **121/122**, and MW-10 remains open.
