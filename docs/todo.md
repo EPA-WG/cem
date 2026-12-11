@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the header-stability investigation is committed and pushed, clear
+- [ ] After the header composition change is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [header composition verification](../packages/cem-components/docs/index-header-composition-verification.md),
   [header-stability investigation](../packages/cem-components/docs/index-header-stability-investigation.md),
   [index link/navigation review](../packages/cem-components/docs/index-link-spacing-review.md),
   [playground-index verification](../packages/cem-components/docs/index-spacing-verification.md),
@@ -827,11 +828,25 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         hidden content despite zero matches for the hiding selector. Positive
         reveal also fails. Audit preserves 161 evidence files; shipped CSS is
         unchanged. See the [investigation](../packages/cem-components/docs/index-header-stability-investigation.md).
-      - [ ] Decide whether to render demo header structure together with the page
-        (recommended), changing the separate navigation composition contract.
-        Then implement and verify that repair. Shared runtime/readiness is a
-        broader alternative. Do not ship the rejected visibility gate or repeat
-        complete matrices before this decision and an implementation change.
+      - [x] Approve rendering demo header structure with the page (2026-12-11).
+      - [x] Render header structure with the page. Settled checks pass 168
+        configurations, 20,160 unchanged content-target sizes and 336 unchanged
+        Chromium header-control sizes; 24 native navigation trials, eight stories
+        and six source/package previews pass. Preserve raw failures and the
+        separate native-menu versus external-storage evidence. See the
+        [composition verification](../packages/cem-components/docs/index-header-composition-verification.md).
+      - [ ] Decide whether to investigate inert initial popup payloads in the
+        canonical theme switch (recommended next). With dropdown loading blocked,
+        an open=false host exposes menu content before a popup surface exists;
+        the captured 186px host causes 190px link movement. This affects application
+        instances; stop for that scope decision. Earlier 53px evidence stays intact.
+      - [ ] Choose demo-owned narrow-toolbar layout for non-default chrome:
+        normal density at 320px shifts 64px when loaded controls wrap. Preserve
+        super-compact control dimensions; settled passes do not close startup.
+      - [ ] Isolate Firefox external-storage publication: storage becomes dark
+        while page/switch remain light. Native-menu input passes separately;
+        compare prior composition before attributing a regression or changing
+        shared storage/runtime behavior.
       - Retained index startup misses are conditional diagnostic follow-ups:
         capture event/geometry evidence on recurrence; do not treat them as a
         request to rerun already-passing matrices. Native-input failures retain

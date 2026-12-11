@@ -116,12 +116,12 @@ modified by those calibrations. Syntax and diff checks pass.
 
 ## Decision and next work
 
-The owner approved demo-owned stability. The subsequent
-[header investigation](index-header-stability-investigation.md) rejected a CSS
-visibility gate because Firefox can retain hidden content after the header is
-complete. The original layout repair remains open. The next decision is whether
-to render header structure together with the page, changing the demo composition
-contract; shared readiness is the broader alternative.
+The owner approved demo-owned stability and then page-owned header composition.
+The [composition verification](index-header-composition-verification.md) records
+that implementation, unchanged target sizes and remaining closed-popup startup,
+narrow-toolbar and external-storage failures. The rejected CSS gate remains
+historical evidence. The next scope decision concerns canonical theme-switch
+startup; do not restart this completed wrapped-link review.
 
 After that decision, reconcile remaining MW-10 target/spacing exceptions. Keep
 source-editor/workspace rapid-tap failures and MW-11 physical-device/AT acceptance

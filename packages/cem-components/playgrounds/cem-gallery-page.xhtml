@@ -1,7 +1,8 @@
 <cem-element xmlns="http://www.w3.org/1999/xhtml" tag="cem-gallery-page">
   <!-- Documentation page chrome; example themes and storage remain independent. -->
   <template id="cem-gallery-page" type="text/cem-ml">
-    {cem-element @tag=cem-gallery-nav @src="./cem-gallery-nav.xhtml#cem-gallery-nav"}
+    {cem-element @tag=cem-icon-button @src="../src/components/cem-icon-button/cem-icon-button.xhtml#cem-icon-button"}
+    {cem-element @tag=cem-theme-switch @src="../src/components/cem-theme-switch/cem-theme-switch.xhtml#cem-theme-switch"}
     {attribute @name=heading | Components}
     {attribute @name=index-href | ./index.html}
     {attribute @name=storage-key | cem-playground-theme}
@@ -12,8 +13,43 @@
     {style @type="text/css" |```
       :scope { display: block; box-sizing: border-box; min-block-size: 100vh; padding: var(--cem-dim-large); background-color: var(--cem-palette-comfort); color: var(--cem-palette-comfort-text); }
       :scope[hidden]:where(:not([hidden="until-found" i])) { display: none; }
+
+      [part~='navigation'] { display: block; margin-block-end: var(--cem-dim-large); }
+      [part~='navigation-row'] {
+        display: flex;
+        align-items: center;
+        gap: var(--cem-gap-related);
+        padding-block: var(--cem-control-padding-y);
+        border-block-end: var(--cem-stroke-boundary) solid currentColor;
+      }
+      /* Reserve the existing control row from canonical metrics while children load.
+         This sizes the noninteractive label, not the controls or their hit targets. */
+      [part~='theme-label'] {
+        margin-inline-start: auto; white-space: nowrap; display: flex; align-items: center;
+        min-block-size: max(var(--cem-coupling-zone-min), var(--cem-shape-height, var(--cem-control-height)), calc(max(1lh, var(--cem-icon-size)) + 2 * var(--cem-control-padding-y) + max(0px, calc(var(--cem-coupling-zone-min) - var(--cem-shape-height, var(--cem-control-height))))));
+      }
+      [part~='title'] {
+        flex: 1;
+        min-inline-size: 0;
+        margin: 0;
+        overflow-wrap: anywhere;
+        font-family: var(--cem-typography-ui-font-family);
+        font-size: var(--cem-typography-size-xl);
+        font-weight: var(--cem-typography-heading-font-weight);
+      }
+      @media (max-width: 40rem) {
+        [part~='navigation-row'] { flex-wrap: wrap; }
+        [part~='title'] { flex-basis: 100%; order: -1; }
+      }
     ```}
-    {cem-gallery-nav @part=navigation @heading="{$heading}" @index-href="{$index-href}" @theme-storage-key="{$storage-key}" @theme-value="{$data-theme}"}
+    {header @part=navigation |
+      {nav @part=navigation-row @aria-label="Gallery navigation" |
+        {cem-icon-button @part=index @href="{$index-href}" @image="⌂" @variant=contextual @aria-label="Component playground" | Playground}
+        {h1 @part=title | {$heading}}
+        {span @part=theme-label @aria-hidden=true | Theme}
+        {cem-theme-switch @part=theme @style="display: flex; align-items: center" @storage-key="{$storage-key}" @value="{$data-theme}"}
+      }
+    }
     {div @part=content @data-cem-density=normal @data-cem-spacing=normal | {slot}}
   </template>
 </cem-element>

@@ -558,7 +558,7 @@ async function verifySelect(url) {
 }
 
 async function choosePageTheme(page, theme) {
-    const control = page.locator('cem-gallery-page > cem-gallery-nav[part=navigation] cem-theme-switch[part=theme]');
+    const control = page.locator('cem-gallery-page > header[part=navigation] cem-theme-switch[part=theme]');
     await control.locator('[part=trigger] button').waitFor();
     await page.waitForFunction(host => {
         const trigger = host.querySelector('[part=trigger] button');
@@ -987,7 +987,7 @@ async function verifyBundle(url) {
             assert.equal(check.count, 1);
             assert.equal(check.base, check.sourceUrl);
         }
-        assert.equal(result.navigationStyleCount, 1);
+        assert.equal(result.navigationStyleCount, 0);
         assert.equal(result.pageStyleCount, 1);
         assert.equal(result.styleCount, result.checks.length + result.navigationStyleCount + result.pageStyleCount);
         assert.equal(result.stylesAfter, result.styleCount);
@@ -1706,7 +1706,7 @@ async function verifyNativePopupMenus(baseUrl) {
         const retained = await launcher.elementHandle();
         for (const theme of ['light', 'dark', 'contrast-light', 'contrast-dark', 'native', 'projector']) {
             await choosePageTheme(page, theme).catch(async error => {
-                console.error('Native theme route', await page.locator('cem-gallery-nav cem-theme-switch').evaluate(host => ({
+                console.error('Native theme route', await page.locator('header[part=navigation] cem-theme-switch').evaluate(host => ({
                     buttons: [...host.querySelectorAll('[part=trigger] button')].map(node => ({ id: node.id, route: node.getAttribute('popovertarget'), expanded: node.getAttribute('aria-expanded') })),
                 })));
                 throw error;

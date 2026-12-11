@@ -157,6 +157,7 @@ The [fragment and navigation review](index-link-spacing-review.md) preserves the
 168 circle candidates as contextual inline-text cases, verifies fragment hit
 ownership, and captures a separate Firefox miss caused by header growth during
 pointer input. Demo ownership is approved; the [CSS candidate investigation](index-header-stability-investigation.md)
-rejects visibility gating and records the pending header-composition decision. Earlier
+rejects visibility gating. The approved [header composition](index-header-composition-verification.md)
+is implemented, with separate popup-startup, narrow-toolbar and storage follow-ups. Earlier
 misses and infrastructure failures remain separate; MW-10/MW-11 acceptance stays
 open as recorded in the coverage ledger.

@@ -23,8 +23,10 @@ stylesheet links in the document head, before UI initialization; source and
 packaged pages share the same package-relative CSS paths. Place all visible page
 content, including the variation matrix, inside one direct inert `<template>`
 payload. This lets nested anonymous declarations and source viewers initialize
-after page ownership is established. The page composes one
-`cem-gallery-nav`; do not add another navigation or theme-switch wrapper.
+after page ownership is established. The page renders one native `header[part="navigation"]` together with its
+content wrapper; do not add another navigation or theme-switch wrapper. The
+heading no longer waits for a separate `cem-gallery-nav` declaration. Its
+canonical icon-button and theme-switch children still load independently.
 
 | Attribute | Meaning | Default |
 | --- | --- | --- |
@@ -82,14 +84,21 @@ The variation matrix keeps all five fixed operational themes while the
 surrounding page changes. The shared theme generator resolves palettes and
 state stripes at each explicit theme boundary, including native/system scopes.
 
+The page sets its theme-switch host to flex layout to avoid an inline baseline
+gap below the trigger, without changing the native control dimensions. The
+noninteractive Theme label reserves the existing canonical control row metrics
+while child declarations load. This does not guarantee stable wrapping in
+non-default narrow chrome; the composition verification records that separately.
+
 Every gallery heading names its component and page purpose. The shared header
 shows a visible Theme label beside the accessible Change theme button, including
 at narrow viewport widths. At widths up to 40rem the heading takes its own row,
 keeping long component names readable and both navigation controls visible.
 
-`cem-gallery-nav` accepts `theme-storage-key` and `theme-value` from the page
-owner. Used independently, it retains the theme switch's `cem-theme` storage
-default and uncontrolled selection behavior. The theme menu uses the shared
+The page supplies `storage-key` and the controlled `value` directly to its
+theme switch. The standalone `cem-gallery-nav` declaration remains available
+with its `theme-storage-key`/`theme-value` inputs and independent `cem-theme`
+storage default; the page no longer loads it. The theme menu uses the shared
 viewport boundary so navigation choices remain onscreen near window edges.
 
 Verification lives in the gallery-page browser stories and the whole-inventory

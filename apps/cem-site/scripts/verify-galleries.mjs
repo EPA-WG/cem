@@ -18,7 +18,7 @@ export async function verifyComponentGalleries(origin, manifest) {
         const link = page.locator('nav[aria-label=Primary]').getByRole('link', { name: 'CEM Components', exact: true });
         assert.equal(await link.getAttribute('href'), '/packages/cem-components/');
         await link.click();
-        await page.locator('cem-gallery-nav h1').waitFor({ timeout: 60_000 });
+        await page.locator('header[part=navigation] h1').waitFor({ timeout: 60_000 });
         assert.equal(new URL(page.url()).origin, origin);
         assert.equal(new URL(page.url()).pathname, '/packages/cem-components/');
         const routes = await page.locator('nav[aria-label=Components] a[href]').evaluateAll(nodes => nodes
@@ -42,12 +42,12 @@ export async function verifyComponentGalleries(origin, manifest) {
             const route = `/packages/cem-components/playgrounds/${tag}-gallery`;
             await page.goto(origin + route, { waitUntil: 'domcontentloaded' });
             const owner = page.locator('cem-gallery-page');
-            const control = page.locator('cem-gallery-nav cem-theme-switch');
+            const control = page.locator('header[part=navigation] cem-theme-switch');
             await control.locator('cem-menu button').last().waitFor({ state: 'attached', timeout: 60_000 });
-            const heading = page.locator('cem-gallery-nav h1');
+            const heading = page.locator('header[part=navigation] h1');
             assert.equal(await heading.textContent(), `${tag}: Full examples and variation matrix`);
             assert.ok(await heading.isVisible());
-            assert.ok(await page.locator('cem-gallery-nav [part=theme-label]').isVisible());
+            assert.ok(await page.locator('header[part=navigation] [part=theme-label]').isVisible());
             const fixed = await owner.locator('[data-gallery-theme]').evaluateAll(nodes => nodes.map(node => [node.className, getComputedStyle(node).backgroundColor]));
             await control.locator('[part=trigger] button').click();
             await control.getByRole('menuitemradio', { name: 'Presentation', exact: true }).click();
@@ -71,7 +71,7 @@ async function presentationReady(page) {
     await page.waitForFunction(() => {
         const owner = document.querySelector('cem-gallery-page');
         return owner?.getAttribute('data-theme') === 'cem-theme-projector'
-            && document.querySelector('cem-gallery-nav cem-theme-switch')?.getAttribute('value') === 'cem-theme-projector'
+            && document.querySelector('header[part=navigation] cem-theme-switch')?.getAttribute('value') === 'cem-theme-projector'
             && localStorage.getItem('cem-playground-theme') === 'cem-theme-projector'
             && getComputedStyle(owner).backgroundColor === 'rgb(255, 255, 255)';
     });

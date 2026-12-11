@@ -15,6 +15,11 @@ and needs an explicit decision. Keep natural heading wrapping and existing
 control sizes. A shared runtime/readiness investigation is a broader alternative.
 Do not ship the CSS candidate or add JavaScript refresh loops or longer deadlines.
 
+The owner subsequently approved the composition change. The
+[implemented composition and remaining failures](index-header-composition-verification.md)
+supersede the next-step recommendation above; this rejected-candidate record
+remains unchanged as historical evidence.
+
 ## Evidence
 
 The candidate used the already-loaded shared demo stylesheet to hide pending

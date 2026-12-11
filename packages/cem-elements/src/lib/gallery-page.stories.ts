@@ -2,7 +2,7 @@ import { expect, userEvent, waitFor } from 'storybook/test';
 import preview, { loadCemDeclaration, whenCemRendered, whenCemSourceRendered, createCemStoryRuntime, storybookCemRuntime } from '../../.storybook/preview.js';
 
 const pageUrl = new URL('../../../cem-components/playgrounds/cem-gallery-page.xhtml?no-inline', import.meta.url).href;
-const navigationUrl = new URL('../../../cem-components/playgrounds/cem-gallery-nav.xhtml?no-inline', import.meta.url).href;
+const componentBaseUrl = new URL('../src/components/', pageUrl).href;
 let source = '';
 const meta = preview.meta({
     title: 'CEM Elements/Gallery Page',
@@ -11,7 +11,7 @@ const meta = preview.meta({
     loaders: [async () => {
         const response = await fetch(pageUrl);
         if (!response.ok) throw new Error('Gallery page source could not be loaded');
-        source = (await response.text()).replace('./cem-gallery-nav.xhtml#cem-gallery-nav', `${navigationUrl}#cem-gallery-nav`);
+        source = (await response.text()).replaceAll('../src/components/', componentBaseUrl);
         await loadCemDeclaration('cem-gallery-page', source); return {};
     }],
 });
@@ -244,24 +244,26 @@ export const InertNestedDeclarations = meta.story({
 });
 
 function pageSwitch(page: HTMLElement): HTMLElement {
-    return required(page, ':scope > cem-gallery-nav[part=navigation] cem-theme-switch[part=theme]');
+    return required(page, ':scope > header[part=navigation] cem-theme-switch[part=theme]');
 }
 async function ready(page: HTMLElement): Promise<void> {
     await whenCemRendered(page);
     await whenCemSourceRendered(page);
     await waitFor(() => {
-        if (page.querySelectorAll(':scope > cem-gallery-nav[part=navigation] cem-menu button').length !== 6) {
+        if (page.querySelectorAll(':scope > header[part=navigation] cem-menu button').length !== 6) {
             throw new Error(`Gallery navigation is not ready: ${page.outerHTML.slice(0, 1800)} ${JSON.stringify(storybookCemRuntime().diagnosticsFor(page))}`);
         }
     }, { timeout: 5000 });
-    await expect(required(page, ':scope > cem-gallery-nav [part=theme-label]')).toHaveTextContent('Theme');
-    await Promise.all([...page.querySelectorAll<HTMLElement>('cem-gallery-nav, cem-theme-switch, cem-icon-button, cem-icon, cem-dropdown, cem-menu')].map(whenCemRendered));
+    await expect(required(page, ':scope > header[part=navigation] [part=theme-label]')).toHaveTextContent('Theme');
+    await Promise.all([...page.querySelectorAll<HTMLElement>('cem-theme-switch, cem-icon-button, cem-icon, cem-dropdown, cem-menu')].map(whenCemRendered));
 }
 async function choose(control: HTMLElement, theme: string): Promise<void> {
     await whenCemRendered(control);
     await waitFor(() => expect(control.querySelectorAll('cem-menu button')).toHaveLength(6));
     await userEvent.click(required(control, '[part=trigger] button'));
-    await userEvent.click(required(control, `cem-menu cem-icon-button[value="cem-theme-${theme}"] [part=glyph]`));
+    const choice = `cem-menu cem-icon-button[value="cem-theme-${theme}"] [part=glyph]`;
+    await waitFor(() => expect(control.querySelector(choice)).not.toBeNull());
+    await userEvent.click(required(control, choice));
     await whenCemRendered(control);
 }
 function required<T extends HTMLElement>(root: ParentNode, selector: string): T {

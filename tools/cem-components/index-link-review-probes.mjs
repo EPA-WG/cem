@@ -10,6 +10,8 @@ import { writeProbeReport } from './write-probe-report.mjs';
 const output = resolve(process.argv[2]);
 const headerGateCandidate = process.argv.includes('--header-gate-candidate');
 const headerThemes = process.argv.includes('--header-themes');
+const nativeHeaderTheme = process.argv.includes('--native-header-theme');
+assert.ok(!nativeHeaderTheme || headerThemes);
 const mode = process.argv.find(arg => arg.startsWith('--mode='))?.split('=')[1];
 const trials = Number(process.argv.find(arg => arg.startsWith('--trials='))?.split('=')[1] ?? 3);
 const readinessOnly = process.argv.find(arg => arg.startsWith('--readiness='))?.split('=')[1];
@@ -63,10 +65,21 @@ try {
                             node.dataset.theme = `cem-theme-${theme}`; node.dataset.cemDensity = density;
                         }, { theme, density });
                         if (headerThemes) {
-                            await page.evaluate(({ theme, density }) => {
-                                localStorage.setItem('cem-playground-theme', `cem-theme-${theme}`);
-                                document.querySelector('cem-gallery-page').setAttribute('data-cem-density', density);
-                            }, { theme, density });
+                            if (nativeHeaderTheme) {
+                                await page.locator('cem-gallery-page').evaluate((node, density) => node.setAttribute('data-cem-density', density), density);
+                                await settle(page);
+                                const trigger = page.locator('header[part=navigation] [part=trigger] > button');
+                                await trigger[hasTouch ? 'tap' : 'click']();
+                                const choice = page.locator(`header[part=navigation] [value="cem-theme-${theme}"] > button`);
+                                await choice[hasTouch ? 'tap' : 'click']();
+                                await page.getByRole('menu', { name: 'Theme', exact: true }).waitFor({ state: 'hidden' });
+                            } else {
+                                await page.evaluate(({ theme, density }) => {
+                                    localStorage.setItem('cem-playground-theme', `cem-theme-${theme}`);
+                                    document.querySelector('cem-gallery-page').setAttribute('data-cem-density', density);
+                                }, { theme, density });
+                            }
+                            await page.waitForFunction(theme => document.querySelector('cem-gallery-page')?.getAttribute('data-theme') === `cem-theme-${theme}`, theme);
                             await settle(page);
                             assert.equal(await page.locator('cem-gallery-page').getAttribute('data-theme'), `cem-theme-${theme}`);
                         }
@@ -132,7 +145,7 @@ try {
                         const restored = await page.evaluate(measureTargetSpacing, { fixture: 'index', allContent: true });
                         const dimensions = report => report.targets.map(t => [t.name, t.box.width, t.box.height, t.areas.map(r => [r.width, r.height])]);
                         assert.deepEqual(dimensions(restored), dimensions(states[0].measured), 'restored link dimensions');
-                        rows.push({ engine, version: browser.version(), width, hasTouch, theme, colorScheme, density, states });
+                        rows.push({ engine, version: browser.version(), width, hasTouch, theme, colorScheme, density, ...(headerThemes ? { headerThemeInput: nativeHeaderTheme ? 'native-pointer' : 'external-storage' } : {}), states });
                         await save();
                     }
                 }
@@ -201,5 +214,15 @@ try {
             rows.push(row); await save(); console.log(`${engine} ${readiness} trial ${trial}: ${row.outcome}`);
         }
     }
+} catch (error) {
+    const page = browser.contexts().at(-1)?.pages().at(-1);
+    const state = await page?.evaluate(() => ({ url:location.href,
+        pageTheme:document.querySelector('cem-gallery-page')?.getAttribute('data-theme'),
+        density:document.querySelector('cem-gallery-page')?.getAttribute('data-cem-density'),
+        storedTheme:localStorage.getItem('cem-playground-theme'),
+        switchValue:document.querySelector('header[part=navigation] [part=theme]')?.getAttribute('value')
+    })).catch(() => null);
+    await writeProbeReport(resolve(output, 'failure.json'), JSON.stringify({ engine, mode, headerThemes, nativeHeaderTheme, error:String(error), state }, null, 2) + '\n');
+    throw error;
 } finally { await browser.close(); await new Promise(done => server.close(done)); }
 console.log(`Recorded ${rows.length} ${mode} conditions in ${output}`);

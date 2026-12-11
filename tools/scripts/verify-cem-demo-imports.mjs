@@ -134,9 +134,9 @@ try {
                         missing: tags.filter(tag => !customElements.get(tag)),
                         diagnostics: [...document.querySelectorAll('cem-element')].flatMap(node => window.cemPlaygroundRuntime?.diagnosticsFor(node) ?? []).filter(value => value.code !== 'cem-element.registry_same_scope_duplicate'),
                         pageTheme: document.querySelector('cem-gallery-page')?.getAttribute('data-theme'),
-                        pageSwitch: [...(document.querySelector('cem-gallery-nav cem-theme-switch')?.attributes ?? [])].map(attribute => [attribute.name, attribute.value]),
+                        pageSwitch: [...(document.querySelector('header[part=navigation] cem-theme-switch')?.attributes ?? [])].map(attribute => [attribute.name, attribute.value]),
                         palette: getComputedStyle(document.querySelector('cem-gallery-page') ?? document.body).getPropertyValue('--cem-palette-comfort'),
-                        themeDiagnostics: [...document.querySelectorAll('cem-gallery-page > cem-gallery-nav cem-theme-switch')]
+                        themeDiagnostics: [...document.querySelectorAll('cem-gallery-page > header[part=navigation] cem-theme-switch')]
                             .flatMap(node => window.cemPlaygroundRuntime?.diagnosticsFor(node) ?? []),
                         links: [...document.querySelectorAll('link[rel=stylesheet]')].map(node => ({ href: node.href, loaded: Boolean(node.sheet) })),
                         bootstrap: [...document.querySelectorAll('body > cem-element [data-cem-anonymous-instance]')].map(node => window.cemPlaygroundRuntime?.snapshotInstance(node).slices),
@@ -156,14 +156,14 @@ try {
 
 async function verifyPageTheme(page) {
     const owner = page.locator('cem-gallery-page').first();
-    const control = owner.locator(':scope > cem-gallery-nav[part=navigation] cem-theme-switch[part=theme]');
+    const control = owner.locator(':scope > header[part=navigation] cem-theme-switch[part=theme]');
     await control.locator('cem-menu button').last().waitFor({ state: 'attached' });
     await page.evaluate(async () => {
         const runtime = window.cemPlaygroundRuntime;
         if (!runtime) return;
         const owner = document.querySelector('cem-gallery-page');
         for (let pass = 0; pass < 2; pass++) {
-            await Promise.all([owner, ...owner.querySelectorAll('cem-gallery-nav,cem-theme-switch,cem-dropdown,cem-menu,cem-icon-button')]
+            await Promise.all([owner, ...owner.querySelectorAll('cem-theme-switch,cem-dropdown,cem-menu,cem-icon-button')]
                 .map(node => runtime.whenRenderSettled(node)));
         }
     });
@@ -176,15 +176,15 @@ async function verifyPageTheme(page) {
     });
     await page.waitForFunction(expected => {
         const owner = document.querySelector('cem-gallery-page');
-        const control = owner?.querySelector(':scope > cem-gallery-nav[part=navigation] cem-theme-switch[part=theme]');
+        const control = owner?.querySelector(':scope > header[part=navigation] cem-theme-switch[part=theme]');
         return owner?.getAttribute('data-theme') === expected && control?.getAttribute('value') === expected;
     }, state.expected).catch(async error => { throw new Error(`Initial page theme did not settle: ${await owner.evaluate(node => node.outerHTML.slice(0, 900))}; expected=${state.expected}`, { cause: error }); });
     assert.equal(await owner.getAttribute('storage-key'), 'cem-playground-theme');
     assert.equal(await control.getAttribute('storage-key'), 'cem-playground-theme');
-    assert.equal(await owner.locator(':scope > cem-gallery-nav h1').textContent(), await owner.getAttribute('heading'));
-    assert.equal(await owner.locator(':scope > cem-gallery-nav h1').isVisible(), true, `${page.url()}: gallery heading must be visible`);
+    assert.equal(await owner.locator(':scope > header[part=navigation] h1').textContent(), await owner.getAttribute('heading'));
+    assert.equal(await owner.locator(':scope > header[part=navigation] h1').isVisible(), true, `${page.url()}: gallery heading must be visible`);
     assert.equal(await control.locator('[part=trigger] button').isVisible(), true, `${page.url()}: theme switch must be visible`);
-    assert.equal(await owner.locator(':scope > cem-gallery-nav [part=theme-label]').isVisible(), true, `${page.url()}: theme label must be visible`);
+    assert.equal(await owner.locator(':scope > header[part=navigation] [part=theme-label]').isVisible(), true, `${page.url()}: theme label must be visible`);
     const gallery = new URL(page.url()).pathname.match(/\/(cem-[\w-]+)-gallery\.html$/u)?.[1];
     if (gallery) assert.equal(await owner.getAttribute('heading'), `${gallery}: Full examples and variation matrix`);
     await page.waitForFunction(() => getComputedStyle(document.querySelector('cem-gallery-page')).getPropertyValue('--cem-palette-comfort').trim() !== '');
@@ -193,12 +193,12 @@ async function verifyPageTheme(page) {
     await control.locator(`cem-menu cem-icon-button[value="cem-theme-${next}"] button`).click();
     await page.waitForFunction(expected => {
         const owner = document.querySelector('cem-gallery-page');
-        const control = owner?.querySelector(':scope > cem-gallery-nav[part=navigation] cem-theme-switch[part=theme]');
+        const control = owner?.querySelector(':scope > header[part=navigation] cem-theme-switch[part=theme]');
         return owner?.getAttribute('data-theme') === expected && control?.getAttribute('value') === expected
             && localStorage.getItem('cem-playground-theme') === expected;
     }, `cem-theme-${next}`).catch(async error => {
         const state = await owner.evaluate(node => ({ theme: node.getAttribute('data-theme'),
-            value: node.querySelector('cem-gallery-nav cem-theme-switch')?.getAttribute('value'), stored: localStorage.getItem('cem-playground-theme') }));
+            value: node.querySelector('header[part=navigation] cem-theme-switch')?.getAttribute('value'), stored: localStorage.getItem('cem-playground-theme') }));
         throw new Error(`Selected page theme did not settle: ${JSON.stringify(state)}; expected=cem-theme-${next}`, { cause: error });
     });
     const paint = await owner.evaluate((node, theme) => {
@@ -218,7 +218,7 @@ async function verifyPageTheme(page) {
     await control.locator('[part=trigger] button').click();
     await control.getByRole('menuitemradio', { name: 'Presentation', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('cem-gallery-page')?.getAttribute('data-theme') === 'cem-theme-projector'
-        && document.querySelector('cem-gallery-nav cem-theme-switch')?.getAttribute('value') === 'cem-theme-projector'
+        && document.querySelector('header[part=navigation] cem-theme-switch')?.getAttribute('value') === 'cem-theme-projector'
         && localStorage.getItem('cem-playground-theme') === 'cem-theme-projector').catch(error => { throw new Error(`Presentation selection: ${error.message}`, { cause: error }); });
     await page.waitForFunction(() => getComputedStyle(document.querySelector('cem-gallery-page')).backgroundColor === 'rgb(255, 255, 255)');
     assert.equal(await owner.evaluate(node => getComputedStyle(node).colorScheme), 'light');
@@ -226,11 +226,11 @@ async function verifyPageTheme(page) {
     assert.equal(await page.evaluate(() => localStorage.getItem('cem-playground-theme')), 'cem-theme-projector');
     await page.reload();
     await page.waitForFunction(() => document.querySelector('cem-gallery-page')?.getAttribute('data-theme') === 'cem-theme-projector'
-        && document.querySelector('cem-gallery-nav cem-theme-switch')?.getAttribute('value') === 'cem-theme-projector'
+        && document.querySelector('header[part=navigation] cem-theme-switch')?.getAttribute('value') === 'cem-theme-projector'
         && localStorage.getItem('cem-playground-theme') === 'cem-theme-projector').catch(error => { throw new Error(`Presentation reload: ${error.message}`, { cause: error }); });
     await control.locator('[part=trigger] button').waitFor();
     await page.waitForFunction(() => getComputedStyle(document.querySelector('cem-gallery-page')).backgroundColor === 'rgb(255, 255, 255)');
-    assert.equal(await owner.locator(':scope > cem-gallery-nav h1').isVisible(), true);
+    assert.equal(await owner.locator(':scope > header[part=navigation] h1').isVisible(), true);
     const restored = await owner.evaluate(element => ({
         fixed: [...element.querySelectorAll('[data-gallery-theme]')].map(node => [node.getAttribute('data-gallery-theme'), node.className]),
         otherKeys: Object.entries(localStorage).filter(([key]) => key !== 'cem-playground-theme').sort(),

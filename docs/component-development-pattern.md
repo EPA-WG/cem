@@ -185,15 +185,16 @@ All 54 canonical components now provide linked galleries. The playground
 verification gate discovers canonical component folders and checks each gallery
 in source and isolated-package previews.
 
-Gallery and property pages share the documentation-owned declaration
-`packages/cem-components/playgrounds/cem-gallery-nav.xhtml#cem-gallery-nav`.
-Register it through the playground import-map entry and use
-`<cem-gallery-nav heading="cem-select: Full examples and variation matrix"></cem-gallery-nav>` inside the page's
-theme container. `heading` supplies the page H1 with the component name and page goal; `index-href`
-defaults to `./index.html` and can target another gallery index. The shared bar
-composes production `cem-icon-button` controls with Unicode glyphs so it needs
-no icon font. Its theme button is a disabled placeholder until theme switching
-is implemented. The navigation and index ship in `dist/` alongside the pages.
+Gallery and property pages use the documentation-owned declaration
+`packages/cem-components/playgrounds/cem-gallery-page.xhtml#cem-gallery-page`.
+Register it through the playground import map and put the example content in an
+inert direct template. The page renders its native `header[part=navigation]`,
+heading and content wrapper together. `heading` supplies the H1; `index-href`
+defaults to `./index.html`. Canonical icon-button and theme-switch children keep
+Unicode glyphs, independent example themes and live stored page preferences.
+The standalone `cem-gallery-nav` declaration remains available, but pages do not
+load it as another asynchronous header. Source and packaged demos share this
+composition.
 Playground hosts use a processing queue of 512 for nested declarative controls.
 
 
