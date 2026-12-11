@@ -182,22 +182,21 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Verify workspace popup geometry with hit-testing; keep native editing open.**
-   The [demo spacing repair](workspace-demo-spacing-repair.md) applies the reviewed
-   property-fields-host and utility-link wrappers. Both 336-condition matrices
-   finish: **319 raw pointer passes / 17 coarse-gallery failures**, and **336
-   keyboard passes** with 10,080 changed states and 5,712 exact restorations.
-   The paired audit verifies 101,171 unchanged control/label dimension comparisons
-   and 53 retained evidence files. No demo field-sibling or utility-link conflict
-   remains. Keep prose findings, 672 canonical popup-row pairs and 1,120
-   popup/background pairs separate. Hit-test before proposing canonical changes;
-   these rectangular findings are not conformance results. More returned states
-   than the baseline prevent a direct raw-total comparison.
-   Keep the original **257 workspace pointer passes / 79 failures** intact;
-   fresh property passes do not close native selection issues. Earlier source-editor
-   evidence also remains independent: **321 raw pointer passes / 15 failures**,
-   **336 keyboard passes**, and **168 deliberate-touch passes**. No default input
-   delay, caret recovery, tooltip or super-compact sizing change was made.
+1. **Diagnose workspace native coarse-input editing while preserving raw evidence.**
+   The [popup hit-testing diagnostic](workspace-popup-hit-verification.md) passes
+   all **168 conditions**: 1,512 popup states reproduce every post-gap pair set,
+   9,270 overlap samples hit the popup, and 364 overlap-point plus 1,148 center
+   selections succeed. Escape/outside dismissal and editor identity/value checks
+   pass. All 101 retained evidence files remain unchanged. No hit-routing repair
+   is indicated; the 672 canonical row-spacing candidates remain proximity-only
+   policy exceptions, not conformance passes.
+   The [demo repair](workspace-demo-spacing-repair.md) retains **319 pointer
+   passes / 17 coarse-gallery failures** and **336 keyboard passes**. Preserve the
+   earlier **257 workspace pointer passes / 79 failures** as well; new property
+   passes do not close native selection issues. Source-editor evidence remains
+   independent: **321 raw pointer passes / 15 failures**, **336 keyboard passes**,
+   and **168 deliberate-touch passes**. No native selection, default input delay,
+   tooltip or super-compact sizing change was made.
 2. **Extend explicit text-spacing and pointer checks to the playground index.**
    It is the only remaining unregistered HTML composition. Registration is not
    acceptance; preserve earlier native-input failures and independent evidence.

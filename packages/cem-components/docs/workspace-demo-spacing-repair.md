@@ -106,8 +106,9 @@ technology or accessibility-conformance acceptance.
 
 ## Next
 
-Review remaining open-popup geometry with actual hit-testing and dismissal
-checks. Keep canonical option-row spacing distinct from overlap with background
+The [popup hit-testing diagnostic](workspace-popup-hit-verification.md) verifies
+all retained post-gap pair sets with sampled hits, native activation and dismissal.
+Keep canonical option-row spacing distinct from overlap with background
 controls; rectangle overlap does not establish which surface receives input.
 Stop before any canonical row, popup or application policy change. Diagnose
 Chromium coarse-input editing independently, retaining the earlier raw failures.

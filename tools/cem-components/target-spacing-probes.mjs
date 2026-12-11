@@ -1,3 +1,4 @@
+import { verifyWorkspacePopupHitTesting } from './workspace-popup-hit-testing.mjs';
 import { writeProbeReport, writeProbeReportArray, readProbeReportArray } from './write-probe-report.mjs';
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
 import assert from 'node:assert/strict';
@@ -25,6 +26,7 @@ const tables = process.argv.includes('--tables');
 const compositions = process.argv.includes('--compositions');
 const editors = process.argv.includes('--editors');
 const workspaces = process.argv.includes('--workspaces');
+const workspacePopupHits = process.argv.includes('--workspace-popup-hits');
 const menus = process.argv.includes('--menus');
 const commandProperties = process.argv.includes('--command-properties');
 const choiceThemes = process.argv.includes('--choice-themes');
@@ -59,6 +61,8 @@ const pages = option('pages')?.split(',') ?? (family ? availablePages : position
 const widths = option('widths')?.split(',').map(Number) ?? (family ? [1280, 320] : [1280]);
 assert.ok(widths.length && widths.every(width => [1280, 320].includes(width)), 'Unknown viewport width');
 assert.ok(pages.every(page => availablePages.includes(page)), 'Unknown probe fixture');
+assert.ok(!workspacePopupHits || workspaces && !geometryOnly && pages.length === 1 && pages[0] === 'cem-workspace', 'popup hit-testing requires the workspace property interaction fixture');
+assert.equal(basename(output).includes('workspace-popup-hit'), workspacePopupHits, 'popup hit evidence requires a separate workspace-popup-hit output path');
 const availableThemes = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
 const themes = option('themes')?.split(',') ?? availableThemes;
 assert.ok(themes.every(theme => availableThemes.includes(theme)), 'Unknown theme');
@@ -231,11 +235,11 @@ try {
                                 };
                                 for (const type of ['focusin', 'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionend']) document.addEventListener(type, window.targetProbeListener, true);
                             });
-                            try { interactions = family && !geometryOnly ? await (deliberateTouch ? verifyDeliberateEditorPointerInteractions : verifyPointerInteractions)(page, fixture, hasTouch) : undefined; }
+                            try { interactions = family && !geometryOnly ? await (workspacePopupHits ? verifyWorkspacePopupHitTesting : deliberateTouch ? verifyDeliberateEditorPointerInteractions : verifyPointerInteractions)(page, fixture, hasTouch) : undefined; }
                             catch (error) {
                                 await mkdir(output, { recursive: true });
                                 await saveObservations();
-                                failure = { touchCadence: deliberateTouch ? deliberateTouchProfile : undefined, error: error.stack, events: await page.evaluate(() => window.targetProbeEvents) };
+                                failure = { touchCadence: deliberateTouch ? deliberateTouchProfile : undefined, error: error.stack, popupHitEvidence: error.popupHitEvidence, events: await page.evaluate(() => window.targetProbeEvents) };
                                 await writeProbeReport(resolve(output, 'failure.json'), JSON.stringify({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density, ...failure, observation }, null, 2));
                                 if (!collectFailures) throw error;
                                 needsReload = true;
@@ -271,7 +275,9 @@ try {
     await mkdir(output, { recursive: true });
     await saveObservations();
     const summary = reports.map(({ targets, interactions, settledGeometry, ...entry }) => ({ ...entry, settledGeometry: settledGeometry && { evidence: settledGeometry.evidence, states: settledGeometry.states.length }, targets: targets.length,
-        interactions: interactions && { input: interactions.input, checks: interactions.checks, tooltip: interactions.tooltip, activations: interactions.scrolls.length,
+        interactions: interactions && { input: interactions.input, diagnostic: interactions.diagnostic, checks: interactions.checks, tooltip: interactions.tooltip,
+            activations: interactions.diagnostic === 'workspace-popup-hit-testing' ? undefined : interactions.scrolls.length,
+            popupSelections: interactions.diagnostic === 'workspace-popup-hit-testing' ? interactions.checks.filter(check => check.selection).length : undefined,
             openObservations: interactions.openStates?.length ?? (interactions.open ? 1 : 0),
             openTargets: interactions.openStates?.reduce((sum, state) => sum + state.targets.length, 0) ?? interactions.open?.targets.length ?? 0,
             openSpacingConflictCandidates: interactions.openStates?.reduce((sum, state) => sum + state.targets.filter(t => t.spacingConflicts.length).length, 0) ?? interactions.open?.targets.filter(t => t.spacingConflicts.length).length ?? 0 },

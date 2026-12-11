@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After workspace demo spacing repair is committed and pushed, clear
+- [ ] After workspace popup hit-testing is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [workspace popup hit-testing](../packages/cem-components/docs/workspace-popup-hit-verification.md),
   [workspace demo spacing repair](../packages/cem-components/docs/workspace-demo-spacing-repair.md),
   [workspace spacing ownership review](../packages/cem-components/docs/workspace-spacing-ownership-review.md),
   [workspace spacing/pointer evaluation](../packages/cem-components/docs/workspace-spacing-pointer-evaluation.md),
@@ -752,11 +753,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Prose/popup candidates and all 79 earlier failures remain recorded.
         Three negative calibrations, syntax/diff and cached architecture gate pass.
         See the [repair](../packages/cem-components/docs/workspace-demo-spacing-repair.md).
-      - [ ] Review workspace open-popup geometry after demo gaps: hit-test the
-        remaining 1,120 popup/background pairs and retain 672 canonical row pairs
-        separately. Compare matched states with the 1,078/516 pre-gap pair baseline;
-        the runs have different returned-state counts. Do not infer occlusion or
-        conformance from rectangles; stop before any canonical policy change.
+      - [x] Add a separately labelled workspace popup hit-testing fixture and
+        review post-gap geometry. All 168 conditions pass (56 super-compact):
+        1,512 popup states, 3,528 option centers, 9,270 popup-owned overlap samples,
+        364 native overlap-point selections and 1,148 center selections. Escape
+        and outside dismissal pass after every selection; editor identity/value
+        remain unchanged. Every post-gap pair set is reproduced: 672 canonical
+        proximity-only row pairs and 1,120 actual popup/background overlaps.
+        In 1,179 matched pre/post-gap states, rows stay 516/516 and background
+        pairs change 1,078/861. Preserve 333 states without a pre-gap counterpart.
+        Audit, three negative calibrations, two output/fixture guards and syntax/
+        diff checks pass; 101 earlier reports remain hash-identical. No canonical
+        repair is indicated by this diagnostic. Keep row-spacing policy exceptions
+        and native editing failures open. See the
+        [hit-testing evidence](../packages/cem-components/docs/workspace-popup-hit-verification.md).
       - [ ] Diagnose workspace Chromium coarse-input replacement/restoration
         failures separately: preserve the 37 property-field and 42 gallery
         textarea baseline failures alongside 17 fresh coarse-gallery failures.
