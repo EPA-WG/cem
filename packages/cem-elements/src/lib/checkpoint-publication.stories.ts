@@ -4056,8 +4056,9 @@ async function isolatedTextStorageResume(base: string, load: (url: string) => Pr
         check(/stale|unsupported|unavailable|ticket|unknown|coverage|storage-authority/.test(String(error)), String(error)); return;
     } throw Error('changed storage owner admitted'); };
     try {
-        // Full popup lanes mount every production child controller in the same domain.
-        for (const source of scenario.includes('-popup') ? sources : [sources[0], sources[1], sources[6]]) {
+        // The theme choices are an inert dropdown payload. Every lane needs the
+        // production dropdown/menu declarations to materialize its control inventory.
+        for (const source of sources) {
             const parsed = new DOMParser().parseFromString(source, 'text/html').querySelector('cem-element')!;
             const declaration = document.createElement('div');
             for (const attribute of [...parsed.attributes]) declaration.setAttribute(attribute.name, attribute.value);
@@ -4194,13 +4195,18 @@ async function isolatedTextStorageResume(base: string, load: (url: string) => Pr
         originalSet.call(localStorage, keys[0], 'cem-theme-native');
         window.dispatchEvent(new StorageEvent('storage', { key: keys[0], storageArea: localStorage, newValue: 'cem-theme-native' })); await settle();
         check(theme.getAttribute('data-theme') === 'cem-theme-native' && example.getAttribute('data-theme') === 'cem-theme-contrast-light', 'fresh independent live subscription failed');
+        const openThemeMenu = async () => {
+            const surface = theme.querySelector<HTMLElement>('cem-dropdown > [part~=popup]');
+            if (!surface || !trigger) throw Error('fresh theme menu missing');
+            if (surface.hidden) { trigger.click(); await settle(); }
+            check(!surface.hidden && trigger.getAttribute('aria-expanded') === 'true', 'fresh theme trigger did not open its menu');
+        };
+        // With production menu controllers mounted, activate choices only through
+        // an open menu, as the user would; hidden-choice clicks are not interaction.
+        await openThemeMenu();
         theme.querySelector<HTMLButtonElement>('cem-icon-button[value=cem-theme-light] button')!.click(); await settle();
         check(localStorage.getItem(keys[0]) === 'cem-theme-light' && localStorage.getItem(keys[1]) === 'cem-theme-contrast-light', 'new theme selection not persisted independently');
-        if (popup && panel?.hidden) {
-            if (!trigger) throw Error('fresh theme trigger missing');
-            trigger.click(); await settle();
-            check(!panel.hidden && trigger.getAttribute('aria-expanded') === 'true', 'fresh theme trigger did not reopen its menu');
-        }
+        await openThemeMenu();
         const presentation = theme.querySelector<HTMLButtonElement>('cem-icon-button[value=cem-theme-projector] button');
         if (!presentation) throw Error('Presentation control missing after repeated handoff');
         presentation.click(); await settle();

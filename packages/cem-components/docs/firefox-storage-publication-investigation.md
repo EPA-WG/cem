@@ -147,16 +147,55 @@ The dedicated test target runs successfully through Nx; no graph configuration
 was changed to bypass the cycle. Package-wide lint reports 27 errors in unchanged
 files; lint for the changed storage source, fixture and gallery story passes.
 
-The four `Theme Text Storage` checkpoint stories stop at initial rendering with
+At storage-repair adoption, the four `Theme Text Storage` checkpoint stories stopped at initial rendering with
 `theme choice inventory changed: 0`. Replacing only the built storage module with
 the `b703f67b` implementation reproduces all four failures; the adopted module was
 restored afterward. These raw logs are retained separately in
 `dist/reports/storage-adoption-validation/`. The fixture expects eagerly rendered
-theme choices despite the accepted inert popup payload. This blocks complete
-checkpoint acceptance; it does not erase the focused method-pin evidence or
-establish that later checkpoint stages pass. Repair and rerun that fixture next.
+theme choices despite the accepted inert popup payload. That blocked complete
+checkpoint acceptance without erasing the focused method-pin evidence. The fixture
+repair and subsequent recovery results are recorded below.
 
 No CEM UI declarations, theme tokens, native selection behavior, supplemental
 tooltips or super-compact sizing changed. The existing header evidence audit
 still verifies 183 retained files, including its raw startup failures. Full
 physical-device/AT acceptance remains open.
+
+
+## Checkpoint theme-choice fixture repair (2026-12-11)
+
+The storage fixture now registers the full production declaration set, including
+`cem-dropdown` and `cem-menu`, in every scenario. The previous storage-only set
+loaded the theme switch, icon and icon-button, leaving its new template payload
+inert and its expected six choices unrendered. No production declaration or
+runtime change was needed.
+
+Once those controllers are present, choice activation must follow menu opening.
+The fixture opens the menu with its existing trigger before selecting Light,
+and reopens it before selecting Presentation. This preserves the actual popup
+interaction path instead of clicking hidden choices. The intermediate run that
+still clicked the closed menu is retained: three refusal stories passed, while
+the worker repeated-resume story reached two successful handoffs and then failed
+its theme-persistence assertion.
+
+All ten theme checkpoint stories now pass (28 worker/fallback scenarios), including
+the six popup stories sharing this helper. Their coverage includes repeated popup
+and reference-geometry recovery plus endpoint, policy, geometry and controller
+refusals. The four storage stories account for 12 of those scenarios and retain
+assertions for both independent storage subscriptions, six choices plus trigger
+per switch, control-node identity, no replayed input, edited Unicode draft,
+focused control and backward selection across recovery/refusal. Positive cases
+still verify fresh live storage, Light/Presentation selection and a new storage
+key after two generation handoffs. Assertions and timeouts were not weakened.
+
+These are programmatic fixture interactions and retained native-state assertions;
+they do not add physical-input or spoken-AT coverage. Canonical UI declarations,
+CEM theme sizes, super-compact metrics and supplemental tooltips are untouched.
+
+Raw logs and lint comparisons live in
+`dist/reports/checkpoint-theme-fixture-01/`. The initial `storage-stories.log`
+retains the closed-menu failure; `storage-stories-open-menu.log` records the four
+passing storage stories; `all-theme-stories.log` records the ten-story pass.
+`retained-sha256.json` pins both earlier zero-choice failure
+logs from `storage-adoption-validation`. Focused lint has zero errors and the
+same 471 existing warnings as the unchanged fixture.

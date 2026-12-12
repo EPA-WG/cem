@@ -17,7 +17,7 @@ as independent deliverables.
 | --- | --- | --- |
 | Canonical theme, components and demo UI | **Implemented; bounded verification complete** | Canonical declarative migration and the narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, tooltips and super-compact sizing. This does not close the overall [web acceptance audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 geometry, reflow and spacing acceptance | **Broad coverage implemented; acceptance open** | Classify collection/picker/navigation links and canonical targets, retain the paginator spacing finding, and reconcile the coverage ledger. Native-editing acceptance remains separate; canonical policy changes require a decision. See [MW-10](#component-web-audit-and-runtime-coupling). |
-| Reproduced shared-runtime defects | **Storage repair verified; other defects open** | Guarded storage interception is adopted with focused browser regressions. Repair the stale theme-storage checkpoint fixture before broader recovery acceptance. Also investigate pre-render capability error propagation and the fresh-runtime inventory refusal. Add cause-specific regressions before fixes; do not infer shared-runtime causes from passing retries. See [web audit](#component-web-audit-and-runtime-coupling) and [application acceptance](#cem-application-acceptance). |
+| Reproduced shared-runtime defects | **Storage repair verified; other defects open** | Guarded storage interception and the theme-checkpoint fixture repair are verified. Next investigate pre-render capability error propagation, then the separate fresh-runtime inventory refusal. Add cause-specific regressions before fixes; do not infer shared-runtime causes from passing retries. See [web audit](#component-web-audit-and-runtime-coupling) and [application acceptance](#cem-application-acceptance). |
 | Physical input, browser and spoken accessibility acceptance | **Pending device/host or external prerequisites** | MW-05/MW-11, JAWS/VoiceOver, Safari/WebKit, physical touch/pen/IME and Back gestures remain open. Firefox/Orca locale retesting has a recorded upstream prerequisite. These are checklist dependencies, not newly verified host/vendor availability. See [native-surface follow-ups](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | Studio/presentation and application contracts | **Delivery baseline accepted; broader runtime acceptance incomplete** | Preserve accepted Studio/presentation behavior and recovery/privacy budgets. Accepted application designs and primitive probes do not establish cross-app routing, CEM storage-provider or locale-publication race acceptance. See the delivery/contract evidence below and [application acceptance](#cem-application-acceptance). |
 | Shared keyboard navigation and consumers | **Implementation/review planned** | Implement the separate shared `keynav` contract and fixtures; review suggestions, tabs and button-bar adoption while preserving each control's focus/activation/IME semantics. These are linked tasks, not separate navigation implementations. See [keynav](#separate-shared-keynav-capability) and [consumer review](#tab-bar-and-button-bar-shared-behavior-review). |
@@ -28,10 +28,9 @@ as independent deliverables.
 
 ### Ready next, without reopening completed work
 
-1. Repair the stale theme-storage checkpoint fixture for inert theme choices and
-   rerun its four recovery/authority cases; storage publication itself is repaired.
-2. Investigate the recorded pre-render diagnostic/settlement gap and runtime
-   inventory refusal as separate bounded defects.
+1. Investigate missing `beforeRender` error propagation through
+   `whenRenderSettled` and `diagnosticsFor`, preserving fail-closed payload validation.
+2. Diagnose the separate fresh-runtime inventory refusal at retirement.
 3. Classify remaining MW-10 exceptions and reconcile the acceptance ledger.
 
 Host/device acceptance proceeds when its prerequisites are available. Shared
@@ -937,12 +936,15 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         filtering, private isolation, deduplication and backing-method pins verified.
         Keep original and intermediate pin failures separate from passing evidence.
         See [adoption and validation limits](../packages/cem-components/docs/firefox-storage-publication-investigation.md#adopted-guarded-interception-2026-12-11).
-      - [ ] Repair the four stale `Theme Text Storage` checkpoint stories for the
-        accepted inert theme-choice payload, then rerun recovery/authority checks.
-        All four currently fail at initial rendering with zero theme choices, on both
-        the adopted runtime and the unchanged `b703f67b` storage module. Retain both
-        raw logs in `dist/reports/storage-adoption-validation/`; do not infer later
-        checkpoint success from the focused backing-method pin regression.
+      - [x] Repair the stale theme-choice checkpoint fixture: register production
+        dropdown/menu declarations for the inert payload and open the menu before
+        selecting Light/Presentation. All ten theme stories pass (28 worker/fallback
+        scenarios), including the four storage stories and six shared popup stories.
+        Preserve node identity, Unicode draft, focus/backward selection, subscription,
+        no-replay and authority-refusal assertions. No runtime/UI changes or relaxed
+        timeouts. Earlier zero-choice and intermediate closed-menu failures remain
+        separate in `storage-adoption-validation` and `checkpoint-theme-fixture-01`.
+        See [fixture repair evidence](../packages/cem-components/docs/firefox-storage-publication-investigation.md#checkpoint-theme-choice-fixture-repair-2026-12-11).
       - Retained index startup misses are conditional diagnostic follow-ups:
         capture event/geometry evidence on recurrence; do not treat them as a
         request to rerun already-passing matrices. Native-input failures retain
