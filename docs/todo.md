@@ -17,7 +17,7 @@ as independent deliverables.
 | --- | --- | --- |
 | Canonical theme, components and demo UI | **Implemented; bounded verification complete** | Canonical declarative migration and the narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, tooltips and super-compact sizing. This does not close the overall [web acceptance audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 geometry, reflow and spacing acceptance | **Broad coverage implemented; acceptance open** | Classify collection/picker/navigation links and canonical targets, retain the paginator spacing finding, and reconcile the coverage ledger. Native-editing acceptance remains separate; canonical policy changes require a decision. See [MW-10](#component-web-audit-and-runtime-coupling). |
-| Reproduced shared-runtime defects | **Storage repair verified; other defects open** | Guarded storage interception and the theme-checkpoint fixture repair are verified. Next investigate pre-render capability error propagation, then the separate fresh-runtime inventory refusal. Add cause-specific regressions before fixes; do not infer shared-runtime causes from passing retries. See [web audit](#component-web-audit-and-runtime-coupling) and [application acceptance](#cem-application-acceptance). |
+| Reproduced shared-runtime defects | **Publication diagnosis complete; decision pending** | Storage interception and theme-checkpoint repairs are verified. The before-render publication gap is isolated; choose resolve-with-diagnostic or reject-with-diagnostic before implementation. The separate fresh-runtime inventory refusal remains open. Add cause-specific regressions before fixes; do not infer shared-runtime causes from passing retries. See [web audit](#component-web-audit-and-runtime-coupling) and [application acceptance](#cem-application-acceptance). |
 | Physical input, browser and spoken accessibility acceptance | **Pending device/host or external prerequisites** | MW-05/MW-11, JAWS/VoiceOver, Safari/WebKit, physical touch/pen/IME and Back gestures remain open. Firefox/Orca locale retesting has a recorded upstream prerequisite. These are checklist dependencies, not newly verified host/vendor availability. See [native-surface follow-ups](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | Studio/presentation and application contracts | **Delivery baseline accepted; broader runtime acceptance incomplete** | Preserve accepted Studio/presentation behavior and recovery/privacy budgets. Accepted application designs and primitive probes do not establish cross-app routing, CEM storage-provider or locale-publication race acceptance. See the delivery/contract evidence below and [application acceptance](#cem-application-acceptance). |
 | Shared keyboard navigation and consumers | **Implementation/review planned** | Implement the separate shared `keynav` contract and fixtures; review suggestions, tabs and button-bar adoption while preserving each control's focus/activation/IME semantics. These are linked tasks, not separate navigation implementations. See [keynav](#separate-shared-keynav-capability) and [consumer review](#tab-bar-and-button-bar-shared-behavior-review). |
@@ -28,8 +28,8 @@ as independent deliverables.
 
 ### Ready next, without reopening completed work
 
-1. Investigate missing `beforeRender` error propagation through
-   `whenRenderSettled` and `diagnosticsFor`, preserving fail-closed payload validation.
+1. Decide `beforeRender` failure-settlement policy, then implement the shared
+   diagnostic boundary using the retained regression; preserve fail-closed validation.
 2. Diagnose the separate fresh-runtime inventory refusal at retirement.
 3. Classify remaining MW-10 exceptions and reconcile the acceptance ledger.
 
@@ -232,10 +232,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - Both choice-validation fixtures are repaired; the focused validation,
         payload-contract, select and geometry set passes 39/39. See the
         [fixture acceptance](../packages/cem-components/docs/choice-select-popup-geometry.md#validation-fixture-repair-2026-12-07).
-      - [ ] Investigate pre-render capability error propagation: the missing
-        choice payload contract threw in `beforeRender` without surfacing through
-        `whenRenderSettled` or `diagnosticsFor`. Preserve fail-closed payload
-        validation; add a focused settlement/diagnostic regression before a fix.
+      - [x] Diagnose pre-render capability error propagation and add the bounded
+        early/late, initial/update, worker/fallback and retained-CSS probe. All 16
+        Chromium/Firefox conditions reproduce missing diagnostics; early rejection
+        becomes late resolution, and retained CSS masks the initial rejection.
+        Invalid controls remain unrendered; 16 valid controls render normally.
+        Preserve the original payload error, 12 unhandled-rejection observations,
+        the red observability regression and first partial runner failure separately.
+        See [diagnosis and evidence](../packages/cem-elements/docs/before-render-error-publication.md).
+      - [ ] Decide before-render failure settlement, then repair the shared boundary.
+        Recommended: record an error diagnostic and resolve consistently, matching
+        existing render failures. Alternative: record the diagnostic and reject for
+        both early and late callers. Await the user's choice; no runtime fix yet.
+        Verify current-attempt attribution, successful replacement/recovery and
+        stale/disconnected work without weakening fail-closed payload validation.
       - [ ] Classify collection prose links separately from reference-link rows;
         reference rows are not automatically inline-text spacing exemptions.
       - Datepicker/timepicker/slider now pass 1,008 pointer and 1,008 text-spacing
