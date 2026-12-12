@@ -830,8 +830,15 @@ handles nested focus. After native focus settles, it reveals an offscreen contro
 with immediate nearest scrolling only when the whole control fits the visual
 viewport. If scroll padding leaves the control clipped after native nearest
 alignment, the remaining viewport delta is corrected without changing author CSS.
+The opt-in capability also reveals controls clipped by ancestor scrollports,
+on each scrollable axis where the whole control fits the client area. It accounts
+for borders and scrollbars, corrects remaining inner-to-outer deltas after native
+nearest scrolling, and stops at native top-layer boundaries. Non-scrollable and
+oversized axes keep their native behavior. The plaintext editor's default helper
+call remains viewport-only; it does not adopt these ancestor checks implicitly.
 It neither moves focus nor modifies value, selection or inner scroll.
-Already-visible, oversized, disabled and disconnected controls do nothing;
+Controls already visible in the viewport and applicable ancestor scrollports,
+oversized, disabled and disconnected controls do nothing;
 redirected focus and targets moved outside the owner discard queued work.
 Other declarations and controls are unaffected. `cem-workspace` opts in through
 its canonical declaration. Programmatic `focus({ preventScroll: true })` suppresses

@@ -95,6 +95,15 @@ result.dialogTooltip = { pointerConditions: dialogs.length, pointerOutcomes: out
 assert.deepEqual(result.fieldChoice.closedCandidates, { links: 3528, canonicalSelectRows: 2744 });
 assert.deepEqual(result.dialogTooltip.closedCandidates, { links: 756, canonicalSelectRows: 0 });
 
+const originalVerification = await json('ancestor-focus-01/verification.json');
+assert.equal(originalVerification.spacing.conditions, 672);
+assert.equal(originalVerification.pointer.conditions, 672);
+assert.equal(originalVerification.spacing.superCompactConditions, 224);
+assert.equal(originalVerification.pointer.superCompactConditions, 224);
+result.originalSamples = { evidence: 'ancestor-focus-01/verification.json',
+    spacing: originalVerification.spacing, pointer: originalVerification.pointer,
+    limits: originalVerification.limits };
+
 // These are recorded verification artifacts, not a rerun of their browser matrices.
 for (const [name, file, expected] of [
     ['commands', 'command-settled-full-verification.json', { passed: 484, failed: 20 }],

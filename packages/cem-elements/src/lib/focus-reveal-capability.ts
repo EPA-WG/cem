@@ -17,7 +17,7 @@ export const CEM_FOCUS_REVEAL_CAPABILITY: CemProducedElementBehavior = {
             }
             view.requestAnimationFrame(() => {
                 if (abort.signal.aborted || !host.isConnected || !host.contains(control)) return;
-                revealFocusedControl(control);
+                revealFocusedControl(control, true);
             });
         }, { capture: true, signal: abort.signal });
     },

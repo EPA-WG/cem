@@ -1,5 +1,10 @@
 # Original sample interaction routes and pilot findings
 
+Historical pilot checkpoint. The user subsequently approved ancestor-scrollport
+handling only for opt-in focus reveal; see the [repair and final matrix
+verification](original-sample-interaction-verification.md). The failures and
+decision context below remain retained evidence, not a new approval request.
+
 Date: 2026-12-12. Dedicated routes now cover bundle, action gallery, icon-button
 gallery and menu-item gallery. **Acceptance remains open.** Narrow text-spacing
 pilots found two demo issues. The user approved demo-owned scroll regions and

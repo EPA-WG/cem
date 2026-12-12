@@ -2,7 +2,7 @@
 
 Reconciled 2026-12-11 against fixture registration and retained evidence through
 committed `311efbed`, with early link ownership, demo repair and the completed
-320px field/choice matrix and original-sample interaction pilots added on
+320px field/choice matrix and completed original-sample interaction verification added on
 2026-12-12. **MW-10 acceptance remains open.**
 This ledger audits recorded evidence; current browser acceptance is limited to
 the scopes of its linked runs. Native selection, supplemental tooltips, canonical REM tokens and explicit
@@ -21,7 +21,7 @@ is preserved separately so obsolete counts and resolved decisions are not lost.
 | Playground HTML pages | 122 | 59 property/gallery pairs, release bundle, index and LTR/RTL menu-navigation pages. |
 | Distinct native-enlargement registrations | 122 | No missing or extra pages. Existing family zoom/text-resize evidence remains separate from explicit spacing and pointer acceptance. |
 | Dedicated text-spacing/pointer interaction registrations | 122 | Twenty-one family groups plus index. Registration does not imply every width, interaction or condition passed. |
-| Original sampled pages | 4 | Bundle and action/icon-button/menu-item galleries now have dedicated routes. Historical geometry remains separate; current pilots do not establish all-theme interaction acceptance. |
+| Original sampled pages | 4 | Bundle and action/icon-button/menu-item galleries have dedicated routes and two complete 672-condition interaction matrices. Historical geometry and earlier pilots remain separate; target ownership review stays open. |
 | Original sample states | 5 | The opened nested-menu gallery is a second state of one page, not a 123rd page. |
 
 The 122 dedicated registrations account for the full filesystem inventory,
@@ -60,7 +60,7 @@ percentage: revisions, widths, changed states and passive/active scopes differ.
 | Source-editor property/gallery / 2 | 336 pass | 321 pass / 15 fail | [Editor repair](editor-demo-spacing-repair.md); separate [168 deliberate-touch passes](editor-deliberate-touch-verification.md). |
 | Workspace property/gallery / 2 | 336 pass | 319 pass / 17 fail after gap repair | [Workspace repair](workspace-demo-spacing-repair.md); original 79 failures retained; separate [168 deliberate-touch passes](workspace-deliberate-touch-verification.md). |
 | Playground index / 1 | 168 pass | 168 pass | [Index verification](index-spacing-verification.md), [link review](index-link-spacing-review.md). Startup failures remain conditional diagnostics. |
-| Original samples / 4 | Historical 420 geometry observations; 36 initial Light interaction passes; six repaired icon passes | Initial Light pilot: 93 pass / 3 click-count fixture failures; corrected coarse action/icon scope: 12 pass | [Interaction pilots and approved demo repair](original-sample-interaction-pilots.md). Narrow action focus remains blocked on a shared-runtime decision; complete all-theme matrices are pending. [Historical target sample](target-spacing-evaluation.md) stays separate. |
+| Original samples / 4 | 672 pass | 672 pass | [Approved ancestor focus repair and verification](original-sample-interaction-verification.md): 7,896 focus checks, 63,000 restorations, 3,360 trusted activations. Keep 546 link and 56 action proximity observations open. [Pilot failures](original-sample-interaction-pilots.md) and [historical geometry](target-spacing-evaluation.md) stay separate. |
 
 The original refresh has 1,680 geometric stress observations, including 420
 spacing and 420 separate 320px-reflow rows. Wide spacing plus narrow reflow does
@@ -85,16 +85,16 @@ zero coupling floors are checked; all 506 captured historical hashes match.
 The 1,344 historical wide conditions remain separate accepted evidence. Do not
 repeat either scope without a relevant change or failure.
 
-1. **Resolve the original action-matrix focus-reveal decision.** Dedicated routes
-   now exist for all four original samples, including open nested menus. Approved
-   icon specimen scroll regions pass six focused spacing conditions. The approved
-   action wrapper still fails because shared focus reveal ignores ancestor
-   scrollports. Decide whether to extend only the opt-in capability while keeping
-   plaintext-editor behavior unchanged, or investigate demo CSS.
-2. **Complete both original-sample all-theme matrices after that repair.** Each
-   matrix has 672 configurations. Keep initial failures, diagnostics and corrected
-   fixture evidence separate; registration and Light pilots are not full acceptance.
-3. **Resolve remaining canonical findings and device acceptance separately.**
+The [original-sample interaction gap is verified](original-sample-interaction-verification.md).
+The approved opt-in focus-reveal repair handles ancestor scrollports while the
+plaintext editor's default call remains viewport-only. Four focused runtime
+stories, both complete 672-condition matrices and all 512 retained hashes pass.
+The earlier raw failures and corrected-fixture evidence remain separate.
+
+1. **Review original-sample gaps and utility links.** Classify 546 closed link
+   and 56 action proximity observations, then review open popup-layer candidates
+   separately. Do not infer a spacing exception from successful activation.
+2. **Resolve remaining canonical findings and device acceptance separately.**
    Stop before a new canonical sizing/density policy, shared native-selection
    workaround or target-exception claim. No such decision is made by this ledger.
 
@@ -110,6 +110,7 @@ repeat either scope without a relevant change or failure.
 | Workspace popup rows | 672 proximity-only row pairs | Separate hit testing passes 168 conditions / 3,528 centers / 9,270 overlaps; 1,120 popup/background overlaps have paint-ownership evidence. None grants a row-spacing exemption. [Hit testing](workspace-popup-hit-verification.md). |
 | Menu and choice/theme popup layers | 840 menu popup/background candidates; separate choice/theme cross-layer inventory | Bounded hit tests distinguish ownership; they do not establish universal edge/shape conformance. [Menu repair](menu-demo-gap-repair.md), [choice/theme review](choice-theme-demo-gap-review.md). |
 | Prose and wrapped links | 1,512 collection/picker and 336 navigation prose observations; index fragment geometry retained separately | Contextual inline-text classification is not a blanket exception for every link or a zero-conflict claim. See linked family reviews and [index links](index-link-spacing-review.md). |
+| Original-sample links/actions | 546 closed link and 56 action proximity observations, plus separate open-state geometry | Ownership remains unclassified. The [interaction verification](original-sample-interaction-verification.md) grants no target-spacing exception. |
 
 These units and scopes overlap; do not add them into a count of failing controls.
 Preserve [canonical density ownership](../../cem-theme/src/lib/tokens/cem-coupling.md#60-explicit-desktop-density-policy):
@@ -147,14 +148,14 @@ text-scale acceptance.
 ## Reproduce the ledger audit
 
 ```sh
-node tools/cem-components/mw10-coverage-ledger.mjs dist/reports/mw10-ledger-original-routes-final-01
+node tools/cem-components/mw10-coverage-ledger.mjs dist/reports/mw10-ledger-original-verification-01
 ```
 
 This local evidence audit requires the existing ignored `dist/reports/` artifacts;
 it is not a clean-checkout browser test. It compares fixture registration with all
 122 HTML paths, keeps the historical wide field scope separate from the new narrow
 matrix and its verification, and checks early ownership reports plus recorded
-command/menu/editor/workspace and recent utility-repair
+command/menu/editor/workspace, recent utility-repair and original-sample
 aggregates. It hashes inputs before and after reading; it never edits old reports.
 The 2026-12-11 run checks **512 inputs, including 485 failure-report files**
 (some are empty arrays, not 485 failures), and writes `ledger.json` plus
@@ -167,6 +168,10 @@ candidate counts.
 The original-route checkpoint audits **542 inputs, including 510 failure-report
 files**, and verifies 122 dedicated registrations. Its new routes and retained
 pilot failures are recorded in the [original-sample evaluation](original-sample-interaction-pilots.md).
+The final original-sample verification audit checks **545 inputs, including 512
+failure-report files**, preserves all 122 dedicated registrations and reads the
+separately audited 672-condition spacing and pointer results. It does not promote
+their 546 link and 56 action proximity observations into accepted exceptions.
 
 Tracked family evaluations supply the remaining historical summaries above.
 No browser acceptance, target exception or native failure is inferred from the

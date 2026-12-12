@@ -21,7 +21,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Category | Readiness state | Next action or acceptance boundary |
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
-| MW-10 demo-link ownership and interaction coverage | **Decision needed; original-sample routes added** | All 122 pages now have dedicated routes, but original-sample all-theme acceptance is incomplete. Approved icon scroll regions pass focused pilots; the action matrix needs a decision on ancestor-scrollport handling in opt-in focus reveal. Preserve raw failures and completed field/choice coverage. See the [pilot findings](../packages/cem-components/docs/original-sample-interaction-pilots.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
+| MW-10 demo-link ownership and interaction coverage | **Verified interaction baseline; ownership review ready** | All 122 pages have dedicated routes. The approved opt-in ancestor focus repair passes focused regressions; both original-sample matrices pass all 672 conditions. Review 546 link and 56 action proximity observations plus open popup layers. Preserve raw failures and completed family coverage. See the [verification](../packages/cem-components/docs/original-sample-interaction-verification.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
 | Canonical target spacing and hit areas | **Open review; policy changes require a decision** | Keep select/time rows, tabs/tree, paginator actions, workspace popup rows and slider-thumb limits open. Geometry and sampled hit tests do not grant exceptions. Preserve current sizing while reviewing the [canonical findings](../packages/cem-components/docs/mw10-coverage-review.md#canonical-and-contextual-findings-remain-open). |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
@@ -36,14 +36,19 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Decide whether opt-in `focus-reveal` should inspect ancestor scrollports while
-   preserving the plaintext editor's current behavior (recommended). The approved
-   demo wrapper cannot reveal a matrix control clipped inside the viewport;
-   nearest scrolling does reveal it. Stop before changing shared runtime policy.
-2. Apply the chosen action-matrix repair, rerun affected pilots and complete the
-   original-sample spacing and pointer matrices (672 conditions each). Dedicated
-   routes are implemented; do not add them again. Preserve historical geometry,
-   raw failures and the separately verified icon scroll-region repair.
+1. Review original-sample demo gaps and utility links: 546 link and 56 action
+   proximity observations, plus separate open popup-layer candidates. Classify
+   ownership before proposing a repair or exception; preserve CEM REM tokens.
+2. Resolve canonical target findings and native/device acceptance separately,
+   with an owner decision before changing shared selection or sizing policy.
+   Completed family matrices are not a rerun queue.
+
+The [original-sample verification](../packages/cem-components/docs/original-sample-interaction-verification.md)
+passes both 672-condition matrices after the approved opt-in ancestor focus repair.
+It records 7,896 fully visible focus checks, 63,000 exact control restorations and
+3,360 trusted pointer activations. All 512 captured historical report hashes match.
+The plaintext editor's default helper behavior, native selection, supplemental
+tooltips and explicit super-compact sizing remain unchanged.
 
 The [320px field/choice batch](../packages/cem-components/docs/field-spacing-320-verification.md)
 passes all 1,344 conditions, including CEM REM/density and demo-gap checks,
@@ -156,10 +161,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the original-sample pilot checkpoint is committed and pushed, clear
+- [ ] After the original-sample verification checkpoint is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Resume from the active checklist and the
-  [original-sample findings and pending runtime decision](../packages/cem-components/docs/original-sample-interaction-pilots.md),
+  [original-sample verification](../packages/cem-components/docs/original-sample-interaction-verification.md),
+  [retained original-sample pilots](../packages/cem-components/docs/original-sample-interaction-pilots.md),
   [narrow field/choice verification](../packages/cem-components/docs/field-spacing-320-verification.md),
   [verified demo link repair](../packages/cem-components/docs/field-surface-link-repair.md),
   [early link ownership review](../packages/cem-components/docs/field-surface-link-ownership-review.md),
@@ -285,15 +291,32 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       [pilot findings](../packages/cem-components/docs/original-sample-interaction-pilots.md).
     - [x] Apply the approved demo scroll-region/focus-reveal wrappers. The icon
       repair passes six narrow Light/coarse spacing conditions with 1,332 control
-      restorations; the action wrapper still fails local visibility in both
-      browsers because shared focus reveal checks the viewport only.
-    - [ ] Decide whether to extend only opt-in focus reveal to ancestor scrollports,
-      keeping plaintext-editor behavior unchanged; otherwise investigate demo CSS.
-    - [ ] Finish original-sample acceptance after the action repair: both all-theme
-      matrices, 672 conditions each. Keep the four initial narrow spacing failure
+      restorations; the initial action wrapper failed local visibility in both
+      browsers with the viewport-only helper, repaired and verified below.
+    - [x] Adopt ancestor-scrollport checks only for opt-in focus reveal, keeping
+      plaintext-editor behavior unchanged. Approved on 2026-12-12.
+    - [x] Add focused ancestor-scrollport regressions for nested axes, RTL,
+      selection/inner-scroll preservation, top-layer escape, oversized controls
+      and queued-work lifecycle guards; verify the unchanged default helper path.
+      All four focused runtime stories pass (native and DOM-fallback paths);
+      the new ancestor case failed before the repair. Both repaired galleries
+      pass all 12 narrow Light/coarse pilot conditions across both browsers.
+    - [x] Audit original-sample matrix configuration uniqueness, focus, control
+      restoration, canonical density floors/guards, trusted pointer activation
+      and retention of historical reports. Both matrices are complete and unique;
+      all 512 captured historical hashes match.
+    - [x] Complete original-sample interaction verification after the action repair:
+      both all-theme matrices pass all 672 conditions, with 7,896 focus checks,
+      63,000 restorations and 3,360 trusted activations. See the
+      [verification](../packages/cem-components/docs/original-sample-interaction-verification.md).
+      Keep the four initial narrow spacing failure
       configurations, diagnostic reruns, three raw click-count failures and the
       separate Chromium loopback `ERR_NETWORK_CHANGED` startup failure. The latter
       remains a conditional network watch; do not infer its physical cause.
+    - [ ] Review original-sample demo gaps and utility links. Classify 546 link
+      and 56 action proximity observations separately from open popup-layer
+      candidates; these are repeated observations, not unique failing controls.
+      Keep canonical findings open and stop before a new target-policy decision.
     - Completed target sizing and component-family reflow checks through menu
       navigation: [archived evidence](archive/todo-completed-mw10-2026-12-06.md).
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow
