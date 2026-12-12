@@ -2,7 +2,7 @@
 
 Reconciled 2026-12-11 against fixture registration and retained evidence through
 committed `311efbed`, with early link ownership, demo repair and the completed
-320px field/choice matrix and completed original-sample interaction verification added on
+320px field/choice matrix, completed original-sample interactions and ownership review added on
 2026-12-12. **MW-10 acceptance remains open.**
 This ledger audits recorded evidence; current browser acceptance is limited to
 the scopes of its linked runs. Native selection, supplemental tooltips, canonical REM tokens and explicit
@@ -60,7 +60,7 @@ percentage: revisions, widths, changed states and passive/active scopes differ.
 | Source-editor property/gallery / 2 | 336 pass | 321 pass / 15 fail | [Editor repair](editor-demo-spacing-repair.md); separate [168 deliberate-touch passes](editor-deliberate-touch-verification.md). |
 | Workspace property/gallery / 2 | 336 pass | 319 pass / 17 fail after gap repair | [Workspace repair](workspace-demo-spacing-repair.md); original 79 failures retained; separate [168 deliberate-touch passes](workspace-deliberate-touch-verification.md). |
 | Playground index / 1 | 168 pass | 168 pass | [Index verification](index-spacing-verification.md), [link review](index-link-spacing-review.md). Startup failures remain conditional diagnostics. |
-| Original samples / 4 | 672 pass | 672 pass | [Approved ancestor focus repair and verification](original-sample-interaction-verification.md): 7,896 focus checks, 63,000 restorations, 3,360 trusted activations. Keep 546 link and 56 action proximity observations open. [Pilot failures](original-sample-interaction-pilots.md) and [historical geometry](target-spacing-evaluation.md) stay separate. |
+| Original samples / 4 | 672 pass | 672 pass | [Interaction verification](original-sample-interaction-verification.md): 7,896 focus checks, 63,000 restorations, 3,360 trusted activations. [Ownership review](original-sample-ownership-review.md): 336 utility-link and 56 demo-form observations need demo repair; 210 sentence-link observations stay contextual. [Pilot failures](original-sample-interaction-pilots.md) and historical geometry stay separate. |
 
 The original refresh has 1,680 geometric stress observations, including 420
 spacing and 420 separate 320px-reflow rows. Wide spacing plus narrow reflow does
@@ -91,9 +91,16 @@ plaintext editor's default call remains viewport-only. Four focused runtime
 stories, both complete 672-condition matrices and all 512 retained hashes pass.
 The earlier raw failures and corrected-fixture evidence remain separate.
 
-1. **Review original-sample gaps and utility links.** Classify 546 closed link
-   and 56 action proximity observations, then review open popup-layer candidates
-   separately. Do not infer a spacing exception from successful activation.
+The [ownership review](original-sample-ownership-review.md) classifies every closed
+and changed-state candidate. All 96 fresh Light geometry conditions match the
+baseline, including 1,816 native super-compact dimensions; all 514 captured
+historical hashes match. The 336 sampled opened submenu states add no candidates.
+
+1. **Repair original-sample demo composition.** Reuse wrapping utility-link groups
+   for the three standalone rows (336 observations), and add demo-owned form/action
+   spacing to Native forms (56 observations). Preserve the 210 sentence-link
+   observations as contextual inline prose. Verify native form semantics alongside
+   the affected matrices; no canonical target resize follows from this review.
 2. **Resolve remaining canonical findings and device acceptance separately.**
    Stop before a new canonical sizing/density policy, shared native-selection
    workaround or target-exception claim. No such decision is made by this ledger.
@@ -110,7 +117,7 @@ The earlier raw failures and corrected-fixture evidence remain separate.
 | Workspace popup rows | 672 proximity-only row pairs | Separate hit testing passes 168 conditions / 3,528 centers / 9,270 overlaps; 1,120 popup/background overlaps have paint-ownership evidence. None grants a row-spacing exemption. [Hit testing](workspace-popup-hit-verification.md). |
 | Menu and choice/theme popup layers | 840 menu popup/background candidates; separate choice/theme cross-layer inventory | Bounded hit tests distinguish ownership; they do not establish universal edge/shape conformance. [Menu repair](menu-demo-gap-repair.md), [choice/theme review](choice-theme-demo-gap-review.md). |
 | Prose and wrapped links | 1,512 collection/picker and 336 navigation prose observations; index fragment geometry retained separately | Contextual inline-text classification is not a blanket exception for every link or a zero-conflict claim. See linked family reviews and [index links](index-link-spacing-review.md). |
-| Original-sample links/actions | 546 closed link and 56 action proximity observations, plus separate open-state geometry | Ownership remains unclassified. The [interaction verification](original-sample-interaction-verification.md) grants no target-spacing exception. |
+| Original-sample demo composition and prose | 336 utility-link and 56 demo-form observations; 210 sentence-link observations | [Ownership classified](original-sample-ownership-review.md). Utility/form repair remains open; no canonical or blanket link exception. All changed-state candidates repeat these owners. |
 
 These units and scopes overlap; do not add them into a count of failing controls.
 Preserve [canonical density ownership](../../cem-theme/src/lib/tokens/cem-coupling.md#60-explicit-desktop-density-policy):
@@ -148,7 +155,7 @@ text-scale acceptance.
 ## Reproduce the ledger audit
 
 ```sh
-node tools/cem-components/mw10-coverage-ledger.mjs dist/reports/mw10-ledger-original-verification-01
+node tools/cem-components/mw10-coverage-ledger.mjs dist/reports/mw10-ledger-original-ownership-01
 ```
 
 This local evidence audit requires the existing ignored `dist/reports/` artifacts;
@@ -172,6 +179,9 @@ The final original-sample verification audit checks **545 inputs, including 512
 failure-report files**, preserves all 122 dedicated registrations and reads the
 separately audited 672-condition spacing and pointer results. It does not promote
 their 546 link and 56 action proximity observations into accepted exceptions.
+The ownership checkpoint checks **548 inputs, including 514 failure-report files**,
+and records the 96 fresh geometry checks plus source-backed classification.
+It adds no new interaction acceptance and leaves the identified demo repair open.
 
 Tracked family evaluations supply the remaining historical summaries above.
 No browser acceptance, target exception or native failure is inferred from the

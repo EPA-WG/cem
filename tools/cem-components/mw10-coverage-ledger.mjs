@@ -103,6 +103,12 @@ assert.equal(originalVerification.pointer.superCompactConditions, 224);
 result.originalSamples = { evidence: 'ancestor-focus-01/verification.json',
     spacing: originalVerification.spacing, pointer: originalVerification.pointer,
     limits: originalVerification.limits };
+const originalOwnership = await json('original-ownership-01/review.json');
+assert.deepEqual(originalOwnership.summary.closed,
+    { 'utility links': 336, 'sentence links': 210, 'demo native-form adjacency': 56 });
+assert.equal(originalOwnership.summary.freshGeometryConditions, 96);
+assert.equal(originalOwnership.summary.nestedMenuStates, 336);
+result.originalSamples.ownership = { evidence: 'original-ownership-01/review.json', ...originalOwnership.summary };
 
 // These are recorded verification artifacts, not a rerun of their browser matrices.
 for (const [name, file, expected] of [

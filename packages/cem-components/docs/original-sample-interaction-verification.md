@@ -51,8 +51,9 @@ three. The earlier three click-count fixture failures remain separate raw
 evidence; no timing or native-selection workaround was added.
 
 The closed geometry retains 546 link and 56 `cem-action` proximity observations.
-These are repeated observations, not 602 unique failing controls. Their ownership
-and the separate open-state popup candidates are the next review scope.
+These are repeated observations, not 602 unique failing controls. The subsequent
+[ownership review](original-sample-ownership-review.md) classifies these and the
+changed states, with demo-only repairs remaining next.
 
 All 672 spacing conditions pass, with 7,896 active, visibly focused and fully
 revealed focus checks, 63,000 exact control restorations, 2,016 intermediate
@@ -77,7 +78,7 @@ any-coarse media profiles. Spacing checks retain exact baseline
 control restoration. Supplemental tooltips and native selection are unchanged.
 
 Closed proximity findings, open popup-layer geometry and utility-link wrapping
-need a separate ownership review. A successful click or keyboard route does not
+are classified in the separate ownership review. A successful click or keyboard route does not
 grant a target-spacing exception. Existing canonical findings and raw native
 editing/pointer failures remain open. Physical touch/pen, spoken AT, forced
 colors, OS text scaling and loaded-icon-font acceptance are outside this matrix.

@@ -21,7 +21,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Category | Readiness state | Next action or acceptance boundary |
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
-| MW-10 demo-link ownership and interaction coverage | **Verified interaction baseline; ownership review ready** | All 122 pages have dedicated routes. The approved opt-in ancestor focus repair passes focused regressions; both original-sample matrices pass all 672 conditions. Review 546 link and 56 action proximity observations plus open popup layers. Preserve raw failures and completed family coverage. See the [verification](../packages/cem-components/docs/original-sample-interaction-verification.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
+| MW-10 demo-link ownership and interaction coverage | **Ownership review complete; demo repair ready** | Original-sample findings classify as 336 utility-link, 210 sentence-link and 56 demo-form observations; sampled submenu states add no new candidates. Repair the three utility rows and Native forms layout using CEM REM gaps. Both 672-condition interaction matrices remain separate accepted evidence. See the [ownership review](../packages/cem-components/docs/original-sample-ownership-review.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
 | Canonical target spacing and hit areas | **Open review; policy changes require a decision** | Keep select/time rows, tabs/tree, paginator actions, workspace popup rows and slider-thumb limits open. Geometry and sampled hit tests do not grant exceptions. Preserve current sizing while reviewing the [canonical findings](../packages/cem-components/docs/mw10-coverage-review.md#canonical-and-contextual-findings-remain-open). |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
@@ -36,12 +36,21 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Review original-sample demo gaps and utility links: 546 link and 56 action
-   proximity observations, plus separate open popup-layer candidates. Classify
-   ownership before proposing a repair or exception; preserve CEM REM tokens.
+1. Repair original-sample demo composition: use shared wrapping utility-link
+   groups for bundle/icon-button/menu-item galleries, and explicit form/action
+   spacing for the action gallery's Native forms example. Preserve the six
+   utility links, form semantics, native dimensions and CEM REM tokens. Verify
+   affected interactions, including focused native form editing/reset/submission.
 2. Resolve canonical target findings and native/device acceptance separately,
    with an owner decision before changing shared selection or sizing policy.
    Completed family matrices are not a rerun queue.
+
+The [ownership review](../packages/cem-components/docs/original-sample-ownership-review.md)
+classifies 336 utility-link, 210 sentence-link and 56 demo-form observations.
+All 96 fresh Light geometry conditions match the retained target identities and
+candidate peers; 1,816 native super-compact dimensions and all 514 historical
+report hashes are unchanged. No new candidate appears in the 336 sampled opened
+submenu states. Preserve sentence prose and existing canonical findings.
 
 The [original-sample verification](../packages/cem-components/docs/original-sample-interaction-verification.md)
 passes both 672-condition matrices after the approved opt-in ancestor focus repair.
@@ -161,9 +170,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the original-sample verification checkpoint is committed and pushed, clear
+- [ ] After the original-sample ownership-review checkpoint is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Resume from the active checklist and the
+  [original-sample ownership review](../packages/cem-components/docs/original-sample-ownership-review.md),
   [original-sample verification](../packages/cem-components/docs/original-sample-interaction-verification.md),
   [retained original-sample pilots](../packages/cem-components/docs/original-sample-interaction-pilots.md),
   [narrow field/choice verification](../packages/cem-components/docs/field-spacing-320-verification.md),
@@ -313,10 +323,19 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       configurations, diagnostic reruns, three raw click-count failures and the
       separate Chromium loopback `ERR_NETWORK_CHANGED` startup failure. The latter
       remains a conditional network watch; do not infer its physical cause.
-    - [ ] Review original-sample demo gaps and utility links. Classify 546 link
-      and 56 action proximity observations separately from open popup-layer
-      candidates; these are repeated observations, not unique failing controls.
-      Keep canonical findings open and stop before a new target-policy decision.
+    - [x] Review original-sample demo gaps and utility links: 336 utility-link,
+      210 sentence-link and 56 demo-form observations. All 1,848 changed states
+      have only repeated candidates; 336 opened submenu states add no new
+      conflicts. Keep canonical findings open. See the
+      [ownership review](../packages/cem-components/docs/original-sample-ownership-review.md).
+      - [x] Add a source-backed ownership audit of retained conditions and changed
+        states. All 96 fresh Light geometry conditions match; 1,816 native
+        super-compact dimensions and all 514 historical report hashes are unchanged.
+    - [ ] Repair original-sample demo utility wrapping and Native forms spacing
+      using shared classes and CEM REM tokens. Preserve sentence links, all six
+      utility labels/destinations, native control sizes and external form binding.
+      Add focused editing/reset/submission verification when changing the form;
+      rerun affected geometry and interaction scopes without replacing raw failures.
     - Completed target sizing and component-family reflow checks through menu
       navigation: [archived evidence](archive/todo-completed-mw10-2026-12-06.md).
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow
