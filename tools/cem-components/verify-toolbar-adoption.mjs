@@ -92,7 +92,7 @@ for (const engine of ['chromium','firefox']) {
 }
 const sourcePath='packages/cem-components/playgrounds/cem-gallery-page.xhtml';
 const original=execFileSync('git',['show',`5afd7285:${sourcePath}`],{encoding:'utf8'});
-assert.equal(await readFile(sourcePath,'utf8'),narrowToolbarCandidate(original), 'adopt exactly the approved layout');
+assert.equal(execFileSync('git',['show',`7e0fcc6e:${sourcePath}`],{encoding:'utf8'}),narrowToolbarCandidate(original), 'historical narrow adoption matches approved layout');
 for (const entry of await read('index-header-retained-sha256.json')) {
     assert.equal(createHash('sha256').update(await readFile(entry.path)).digest('hex'),entry.sha256,entry.path);
     summary.retainedFiles++;

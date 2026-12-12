@@ -182,11 +182,14 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Decide wide-header adoption, then isolate Firefox storage publication.**
+1. **Isolate Firefox storage publication, then reconcile remaining exceptions.**
    The [REM sizing review](wide-toolbar-rem-review.md) diagnoses unchanged tokens
    with late control-width growth forcing another heading line. Its two-row
    candidate passes 64 cases and 128 native size comparisons, including REM
-   scaling. Shipped CSS is unchanged pending the extra-heading-row decision.
+   scaling. The owner approved adoption; see the
+   [shipped wide-header verification](wide-toolbar-adoption.md) for the repair
+   and separately retained pre-render timeouts. No further header-layout
+   decision is pending for the captured width-allocation issue.
    The [narrow-toolbar review](narrow-toolbar-layout-review.md) recommends three
    explicit rows below the existing 40rem breakpoint. Its candidate is served
    only by diagnostics in the original review. The owner approved the extra

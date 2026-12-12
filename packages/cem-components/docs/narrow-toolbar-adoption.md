@@ -120,7 +120,9 @@ stops that boundary batch rather than silently accepting or skipping the case.
 Stop for a separate wide-layout decision. Recommend reviewing a full-width
 heading above the control row for wider layouts, with native sizes preserved.
 The subsequent [REM sizing review](wide-toolbar-rem-review.md) verifies this
-candidate and identifies the width-allocation cause; adoption remains pending.
+candidate and identifies the width-allocation cause. The owner then approved
+the [wide-header adoption](wide-toolbar-adoption.md); new passing evidence is
+separate from these retained raw failures.
 Do not expand the breakpoint or change that layout as part of this approval.
 After that decision, isolate Firefox external-storage publication against the prior composition,
 then reconcile MW-10 exceptions. Preserve the stored-dark/page-light failure,

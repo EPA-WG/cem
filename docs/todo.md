@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the wide-header REM review is committed and pushed, clear
+- [ ] After the wide-header adoption is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [wide-header adoption](../packages/cem-components/docs/wide-toolbar-adoption.md),
   [wide-header REM review](../packages/cem-components/docs/wide-toolbar-rem-review.md),
   [three-row toolbar adoption](../packages/cem-components/docs/narrow-toolbar-adoption.md),
   [narrow-toolbar layout review](../packages/cem-components/docs/narrow-toolbar-layout-review.md),
@@ -866,18 +867,16 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         process with 30 fresh continuation cases; no uninterrupted-run claim.
         Preserve native selection, tooltips, super-compact sizes and all 161
         historical hashes. See the [adoption report](../packages/cem-components/docs/narrow-toolbar-adoption.md).
-      - [ ] Choose whether to adopt the reviewed two-row header above 40rem:
-        full-width heading followed by Playground and Theme controls. All 64
-        pilot cases pass with 128 unchanged native control-size comparisons.
-        Tradeoff: wide demos gain a dedicated heading row. Shipped CSS remains
-        unchanged pending this decision. See the
-        [REM sizing diagnosis/review](../packages/cem-components/docs/wide-toolbar-rem-review.md).
-        The unchanged wide flex
-        layout at 641px lets delayed controls narrow the heading; Chromium
-        records a separate 40px content shift and Firefox records 41px. Preserve
-        both raw boundary failures and the ten unrun boundary cases.
-        Do not silently widen the approved breakpoint or treat the pilot as full
-        all-theme/delayed-resource acceptance.
+      - [x] Approve the reviewed two-row header above 40rem (2026-12-11).
+      - [x] Adopt the two-row wide layout above 40rem using existing CEM REM
+        tokens. Final batches pass 108 conditions (48 delayed-resource, 24
+        boundary-repeat, 24 text-spacing, 12 REM-scaling), 168 all-theme
+        configurations, 22 stories and four source/package previews. Preserve
+        20,160 content-target sizes, 672 header-control measurements and 216
+        native comparisons; all 183 retained evidence hashes match. Keep two
+        initial pre-render timeouts separate from passing repeats. Native
+        selection, tooltips, super-compact sizing and the narrow layout are
+        unchanged. See the [adoption report](../packages/cem-components/docs/wide-toolbar-adoption.md).
       - [x] Diagnose wide-header sizing with pending/settled REM and line boxes.
         Tokens, heading font and row width stay constant; initialized controls
         consume about 7.515rem of formerly available heading width, adding one
@@ -894,6 +893,9 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         capture event/geometry evidence on recurrence; do not treat them as a
         request to rerun already-passing matrices. Native-input failures retain
         their separate physical-device/browser acceptance requirements.
+        Also retain the two wide-adoption pre-render boundary timeouts. On
+        recurrence, capture local requests/page errors and early document state;
+        passing repeats do not establish their cause or authorize runtime changes.
       - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
         coverage ledger before closing MW-10. Keep hybrid/unknown-device and
         physical-touch/AT limits explicit; rectangular geometry is not conformance.

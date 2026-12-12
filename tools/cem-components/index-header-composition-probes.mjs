@@ -11,8 +11,11 @@ const assertInertPopup = process.argv.includes('--assert-inert-popup');
 const eagerPopup = process.argv.includes('--eager-popup');
 const toolbarRows = process.argv.includes('--toolbar-rows');
 const wideToolbarRows = process.argv.includes('--wide-toolbar-rows');
+const verifyWideToolbar = process.argv.includes('--verify-wide-toolbar');
+assert.ok(!verifyWideToolbar || (!wideToolbarRows && !toolbarRows), 'shipped-wide verification must not transform the response');
+const wideLayout = wideToolbarRows || verifyWideToolbar;
 assert.ok(!(wideToolbarRows && toolbarRows));
-const verifyToolbar = process.argv.includes('--verify-toolbar') || toolbarRows || wideToolbarRows;
+const verifyToolbar = process.argv.includes('--verify-toolbar') || toolbarRows || wideLayout;
 const rootFontSize = Number(process.argv.find(arg=>arg.startsWith('--root-font-size='))?.split('=')[1] ?? 16);
 assert.ok([16,20,32].includes(rootFontSize));
 const textSpacing = process.argv.includes('--text-spacing');
@@ -64,9 +67,16 @@ try {
                 if (rootFontSize!==16) body = body.replace('</head>', `<style>html { font-size: ${rootFontSize}px; }</style></head>`);
                 await route.fulfill({ response, body });
             });
-            const page = await context.newPage(), requests=[];
+            const page = await context.newPage(), requests=[], resourceErrors=[];
             page.on('request', request => requests.push(request.url()));
-            const row = { engine, width, hasTouch, resource, density, assertInertPopup, eagerPopup, toolbarRows, wideToolbarRows, rootFontSize, verifyToolbar, textSpacing };
+            page.on('pageerror', error => resourceErrors.push({type:'pageerror',message:error.message}));
+            page.on('requestfailed', request => {
+                if (request.url().startsWith(origin)) resourceErrors.push({type:'requestfailed',url:request.url(),error:request.failure()});
+            });
+            page.on('response', response => {
+                if (response.url().startsWith(origin) && response.status()>=400) resourceErrors.push({type:'response',url:response.url(),status:response.status()});
+            });
+            const row = { engine, width, hasTouch, resource, density, assertInertPopup, eagerPopup, toolbarRows, wideToolbarRows, verifyWideToolbar, rootFontSize, verifyToolbar, textSpacing };
             try {
                 await page.goto(`${origin}/packages/cem-components/playgrounds/index.html`);
                 const link = page.locator('main a[href="./cem-accordion.html"]');
@@ -120,7 +130,7 @@ try {
                 row.settledSizing = await page.evaluate(measureHeaderSizing);
                 if (verifyToolbar) {
                     row.toolbarLayout = await page.locator('header[part=navigation] > nav').evaluate(nav => ({ display:getComputedStyle(nav).display, narrow:matchMedia('(max-width: 40rem)').matches }));
-                    assert.equal(row.toolbarLayout.display, row.toolbarLayout.narrow || wideToolbarRows ? 'grid' : 'flex');
+                    assert.equal(row.toolbarLayout.display, row.toolbarLayout.narrow || wideLayout ? 'grid' : 'flex');
                     const measure = () => page.locator('header[part=navigation]').evaluate(nav => {
                         const controls = [...nav.querySelectorAll('[part=index] > a, [part=trigger] > button')];
                         return controls.map(node => { const rect = node.getBoundingClientRect(); return { name:node.getAttribute('aria-label'), width:rect.width, height:rect.height, x:rect.x, right:rect.right, y:rect.y, hit:node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)) }; });
@@ -129,8 +139,8 @@ try {
                     assert.equal(row.candidateControls.length, 2);
                     assert.ok(row.candidateControls.every(control => control.hit && control.x >= 0 && control.right <= width), 'candidate controls fit and own their centers');
                     await page.screenshot({ path:resolve(output, `${resource}-${width}-${hasTouch}-${density}.png`) });
-                    const baseline = await page.addStyleTag({ content:wideToolbarRows ? originalWideToolbarLayout : originalToolbarLayout });
-                    assert.equal(await page.locator('header[part=navigation] > nav').evaluate(nav => getComputedStyle(nav).display), wideToolbarRows && row.toolbarLayout.narrow ? 'grid' : 'flex');
+                    const baseline = await page.addStyleTag({ content:wideLayout ? originalWideToolbarLayout : originalToolbarLayout });
+                    assert.equal(await page.locator('header[part=navigation] > nav').evaluate(nav => getComputedStyle(nav).display), wideLayout && row.toolbarLayout.narrow ? 'grid' : 'flex');
                     row.originalControls = await measure();
                     for (let i=0;i<2;i++) for (const dimension of ['width','height'])
                         assert.ok(Math.abs(row.candidateControls[i][dimension]-row.originalControls[i][dimension]) < .15, `unchanged native ${dimension}`);
@@ -165,6 +175,8 @@ try {
                 assert.equal(row.navigationDeclarationRequests, 0);
                 row.outcome = 'passed';
             } catch (error) { row.outcome = 'failed'; row.error = String(error);
+                row.resourceErrors = resourceErrors;
+                row.loadState = await page.evaluate(() => ({ readyState:document.readyState, runtime:!!window.cemPlaygroundRuntime, body:document.body?.innerHTML.slice(0,4000) })).catch(()=>null);
                 row.failureState = await page.evaluate(() => {
                     const nav = document.querySelector('cem-gallery-page > [part=navigation]')?.cloneNode(true);
                     nav?.querySelectorAll('template').forEach(node => node.remove());

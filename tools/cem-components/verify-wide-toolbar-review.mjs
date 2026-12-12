@@ -55,8 +55,9 @@ for (const engine of ['chromium','firefox']) {
     }
 }
 const path='packages/cem-components/playgrounds/cem-gallery-page.xhtml';
-const source=await readFile(path,'utf8');
-assert.equal(source,execFileSync('git',['show',`7e0fcc6e:${path}`],{encoding:'utf8'}), 'shipped demo remains unchanged');
+// Audit the historical review revision; current adoption has separate evidence.
+const source=execFileSync('git',['show',`f51991a9:${path}`],{encoding:'utf8'});
+assert.equal(source,execFileSync('git',['show',`7e0fcc6e:${path}`],{encoding:'utf8'}), 'review preceded adoption');
 assert.ok(wideToolbarCandidate(source).includes('@media (width > 40rem)'));
 assert.throws(()=>wideToolbarCandidate(''),/canonical row metrics/);
 await writeFile(resolve(base,'wide-toolbar-review.json'),JSON.stringify(summary,null,2)+'\n');

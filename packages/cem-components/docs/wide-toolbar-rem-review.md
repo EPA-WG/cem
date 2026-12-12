@@ -1,8 +1,11 @@
 # Wide demo-header review and REM sizing diagnosis
 
-Reviewed 2026-12-11 against shipped `7e0fcc6e`. **No shipped layout change.**
-The owner requested diagnosis and review; adopting a new above-40rem layout
-remains a separate decision. The diagnostic transforms only the HTTP response.
+Reviewed 2026-12-11 against shipped `7e0fcc6e`; review commit `f51991a9`.
+**Historical review: adoption was subsequently approved.** See the
+[shipped-layout verification](wide-toolbar-adoption.md).
+At this checkpoint the owner requested diagnosis and review; adopting a new
+above-40rem layout required a separate decision. The diagnostic transformed only
+the HTTP response.
 
 ## Cause of the apparent mis-sizing
 
@@ -98,6 +101,7 @@ component families without a relevant change.
 
 ## Reproduction
 
+Use revision `f51991a9` to reproduce this original candidate/negative control.
 Use fresh output paths; the probes refuse overwrite. Repeat for Firefox.
 
 ```sh
@@ -127,8 +131,8 @@ that the shipped demo declaration still equals `7e0fcc6e`.
 
 ## Decision and next items
 
-Choose whether to adopt the two-row wide layout, accepting the extra heading
-row. The user requested a stop for decisions, so this review does not ship it.
+The owner subsequently approved the two-row layout and its extra heading row;
+see the adoption report above. This historical review did not ship it.
 After implementation and its bounded checks, isolate Firefox external-storage
 publication, then reconcile MW-10 exceptions. Native-input and physical-device/
 AT acceptance remain separate.
