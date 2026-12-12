@@ -17,7 +17,7 @@ as independent deliverables.
 | --- | --- | --- |
 | Canonical theme, components and demo UI | **Implemented; bounded verification complete** | Canonical declarative migration and the narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, tooltips and super-compact sizing. This does not close the overall [web acceptance audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 geometry, reflow and spacing acceptance | **Broad coverage implemented; acceptance open** | Classify collection/picker/navigation links and canonical targets, retain the paginator spacing finding, and reconcile the coverage ledger. Native-editing acceptance remains separate; canonical policy changes require a decision. See [MW-10](#component-web-audit-and-runtime-coupling). |
-| Reproduced shared-runtime defects | **Publication repair verified; inventory diagnosis ready** | Storage interception, theme-checkpoint fixtures and before-render diagnostic settlement are verified. Next diagnose the separate fresh-runtime inventory refusal. Add cause-specific regressions before fixes; do not infer shared-runtime causes from passing retries. See [web audit](#component-web-audit-and-runtime-coupling) and [application acceptance](#cem-application-acceptance). |
+| Reproduced shared-runtime defects | **Publication repairs and inventory closure verified** | Storage interception, theme-checkpoint fixtures and before-render diagnostic settlement are verified. Historical widget inventory refusals match the already-delivered resource-catalog manifest repair; both widget stories and native/WASM regressions pass. See [inventory diagnosis](../packages/cem-elements/docs/widget-inventory-diagnosis.md). Keep conditional failures separate; do not infer causes from passing retries alone. |
 | Physical input, browser and spoken accessibility acceptance | **Pending device/host or external prerequisites** | MW-05/MW-11, JAWS/VoiceOver, Safari/WebKit, physical touch/pen/IME and Back gestures remain open. Firefox/Orca locale retesting has a recorded upstream prerequisite. These are checklist dependencies, not newly verified host/vendor availability. See [native-surface follow-ups](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | Studio/presentation and application contracts | **Delivery baseline accepted; broader runtime acceptance incomplete** | Preserve accepted Studio/presentation behavior and recovery/privacy budgets. Accepted application designs and primitive probes do not establish cross-app routing, CEM storage-provider or locale-publication race acceptance. See the delivery/contract evidence below and [application acceptance](#cem-application-acceptance). |
 | Shared keyboard navigation and consumers | **Implementation/review planned** | Implement the separate shared `keynav` contract and fixtures; review suggestions, tabs and button-bar adoption while preserving each control's focus/activation/IME semantics. These are linked tasks, not separate navigation implementations. See [keynav](#separate-shared-keynav-capability) and [consumer review](#tab-bar-and-button-bar-shared-behavior-review). |
@@ -28,9 +28,12 @@ as independent deliverables.
 
 ### Ready next, without reopening completed work
 
-1. Diagnose the separate fresh-runtime inventory refusal at retirement in the
-   `Widget Fresh Runtime Resume` and `Widget Fresh Runtime Refusals` stories.
-2. Classify remaining MW-10 exceptions and reconcile the acceptance ledger.
+1. Classify remaining MW-10 collection prose/reference links, then picker links,
+   time-option rows and native-thumb adjacency using the existing evidence.
+2. Classify navigation links and canonical tabs/tree targets; preserve the open
+   super-compact paginator spacing finding and stop before canonical policy changes.
+3. Reconcile the MW-10 acceptance ledger, retaining physical-input/AT limits and
+   raw failures separately from passing keyboard/deliberate-touch evidence.
 
 Host/device acceptance proceeds when its prerequisites are available. Shared
 keynav and the component WASM profile remain distinct sequenced workstreams;
@@ -982,12 +985,17 @@ Keep current acceptance and conditional diagnostic items below separate from it.
   Mozilla still listed the issue as open.
   [Mozilla's AT-SPI issue](https://bugzilla.mozilla.org/show_bug.cgi?id=2068657)
 
-- [ ] Diagnose the runtime inventory refusal in the Storybook
+- [x] Diagnose the runtime inventory refusal in the Storybook
   `Widget Fresh Runtime Resume` and `Widget Fresh Runtime Refusals`
-  cases. Both fail at retirement with `cem.runtime.inventory.incomplete`
-  on the unchanged `4c6c5328` baseline and with the MW-06 changes.
-  The separate `Non Form Widget Contracts` case passes.
-  [Checkpoint stories](../packages/cem-elements/src/lib/checkpoint-publication.stories.ts)
+  cases. The historical `4c6c5328` collector included `resource-catalogs` but its
+  30-entry manifest omitted it, causing `cem.runtime.inventory.incomplete` at
+  retirement. Commit `258ef154` already repaired that mismatch; this widget entry
+  remained stale after the action/list recovery closure. Verification 2026-12-11:
+  both unchanged Chromium stories pass (10 scenarios), all 11 focused native
+  tests pass, and the real-WASM catalog retirement regression passes. The 10
+  original MW-06 logs and 183 historical header/input evidence files are preserved.
+  No runtime/UI, assertion or deadline changes. See
+  [diagnosis and limits](../packages/cem-elements/docs/widget-inventory-diagnosis.md).
 
 ## Later work: shared foundations, diagnostics and release
 
