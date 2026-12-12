@@ -7,6 +7,11 @@ direct generated/projected close root. The root is a block-level, content-sized
 flex row with a 100% maximum inline size. This separates it from preceding body
 content without stretching its native control or setting a target floor.
 
+The [2026-12-12 link ownership review](field-surface-link-ownership-review.md)
+supersedes generic “inline-link” classification in this historical report.
+Utility navigation and related-choice lists remain demo-owned repair work;
+original measurements, native failures and canonical findings are retained.
+
 ## Ownership and lifecycle
 
 The old eager-only `[part=body]` end margin is removed. Eager bodies retain their

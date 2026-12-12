@@ -6,32 +6,43 @@ sequencing lives in [roadmap.md](../roadmap.md); wishlist work lives in
 
 ## Categories and readiness
 
-Reviewed 2026-12-11 from the checklist and its recorded evidence. This is a
-navigation/status index, not a new acceptance run or a completion percentage.
-Implementation readiness and acceptance readiness are different: passing a
-bounded browser matrix does not close physical-device, spoken AT or retained
-native-input failures. Parent/child checkboxes overlap and must not be summed
-as independent deliverables.
+Reviewed 2026-12-12 against the active checklist and the reconciled MW-10 ledger.
+This index describes readiness to proceed and the limits of existing acceptance;
+it is not a new test run or a release-readiness claim. Parent/child checkboxes
+and overlapping evidence must not be summed into a completion percentage.
 
-| Category | Readiness state | Remaining work or gate |
+**Ready next** means bounded work can proceed within existing policy.
+**Open review** means findings remain unresolved; a policy change or exception
+requires an owner decision. **Prerequisite-dependent** means the listed host,
+device or external condition is needed. **Sequenced** means planned later work,
+not a current blocker. **Conditional watch** activates on recurrence.
+**Verified baseline** applies only to the recorded scope, not overall acceptance.
+
+| Category | Readiness state | Next action or acceptance boundary |
 | --- | --- | --- |
-| Canonical theme, components and demo UI | **Implemented; bounded verification complete** | Canonical declarative migration and the narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, tooltips and super-compact sizing. This does not close the overall [web acceptance audit](#component-web-audit-and-runtime-coupling). |
-| MW-10 geometry, reflow and spacing acceptance | **Ledger reconciled; coverage gaps and acceptance open** | 122 pages registered; 118 dedicated interaction pages plus four original geometric samples. Early link ownership, narrow field/choice spacing and original-sample interaction coverage remain. Keep canonical targets and native-input failures open; see the [coverage ledger](../packages/cem-components/docs/mw10-coverage-review.md). See [MW-10](#component-web-audit-and-runtime-coupling). |
-| Reproduced shared-runtime defects | **Publication repairs and inventory closure verified** | Storage interception, theme-checkpoint fixtures and before-render diagnostic settlement are verified. Historical widget inventory refusals match the already-delivered resource-catalog manifest repair; both widget stories and native/WASM regressions pass. See [inventory diagnosis](../packages/cem-elements/docs/widget-inventory-diagnosis.md). Keep conditional failures separate; do not infer causes from passing retries alone. |
-| Physical input, browser and spoken accessibility acceptance | **Pending device/host or external prerequisites** | MW-05/MW-11, JAWS/VoiceOver, Safari/WebKit, physical touch/pen/IME and Back gestures remain open. Firefox/Orca locale retesting has a recorded upstream prerequisite. These are checklist dependencies, not newly verified host/vendor availability. See [native-surface follow-ups](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
-| Studio/presentation and application contracts | **Delivery baseline accepted; broader runtime acceptance incomplete** | Preserve accepted Studio/presentation behavior and recovery/privacy budgets. Accepted application designs and primitive probes do not establish cross-app routing, CEM storage-provider or locale-publication race acceptance. See the delivery/contract evidence below and [application acceptance](#cem-application-acceptance). |
-| Shared keyboard navigation and consumers | **Implementation/review planned** | Implement the separate shared `keynav` contract and fixtures; review suggestions, tabs and button-bar adoption while preserving each control's focus/activation/IME semantics. These are linked tasks, not separate navigation implementations. See [keynav](#separate-shared-keynav-capability) and [consumer review](#tab-bar-and-button-bar-shared-behavior-review). |
-| Historical startup, network and aggregate failures | **Conditional watch; not an unconditional rerun queue** | Retain raw evidence and capture the failed phase/request/state on recurrence. Passing repeats do not establish causes. Includes worker allocation, slider/suggestions, Studio startup, placement, legacy demos and the two recent pre-render timeouts. See [native diagnostics](#native-and-release-follow-ups), [Studio watch](#studio-startup-failure-watch), [placement](#browser-failures-observed-during-placement-verification) and [legacy cases](#legacy-demo-case-coverage-after-presentation-delivery). |
-| Component application WASM profile | **Foundations/prototypes complete; separate production target deferred** | First assemble/measure the compiled-UI + JSON cart and clean-consumer baseline. ABI, reachability, extraction, loader, packaging, offline/recovery and full parity/budget gates remain. Existing full-runtime defaults stay intact. See [ordered profile gates](#component-application-wasm-profile-separate-target). |
-| Optional input feature expansion | **Request-gated** | Field-owned label/submission conversion, token completion and broader surface-provider adoption start only when requested; existing suggestions implementation is already present. See [input designs](#autocomplete-and-suggestions-design-for-cem-inputs). |
-| Session handoff and architecture constraints | **Ongoing operating rules** | Clear context at the documented completed checkpoint; preserve declarative UI ownership, CEM theme principles, credential refusal and recovery limits. These are not unfinished product features. See [handoff](#session-handoff-reminder) and the standing rules below. |
+| Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
+| MW-10 demo-link ownership and missing interaction coverage | **Ready next; ledger reconciled** | Early field/choice and dialog/tooltip link classification is complete; repair the demo-owned groups, then add 320px field/choice spacing interactions and dedicated routes for the four original sample pages. All 122 pages are registered, but 118 dedicated pages plus four geometric samples do not establish complete interaction acceptance. See the [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
+| Canonical target spacing and hit areas | **Open review; policy changes require a decision** | Keep select/time rows, tabs/tree, paginator actions, workspace popup rows and slider-thumb limits open. Geometry and sampled hit tests do not grant exceptions. Preserve current sizing while reviewing the [canonical findings](../packages/cem-components/docs/mw10-coverage-review.md#canonical-and-contextual-findings-remain-open). |
+| Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
+| Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
+| OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
+| Reproduced shared-runtime defects | **Verified baseline; listed repairs complete** | Guarded storage publication, checkpoint theme-choice fixtures, before-render diagnostic settlement and the resource-catalog inventory repair have recorded regressions. Do not reopen them merely because broader acceptance remains incomplete. See the [component audit](#component-web-audit-and-runtime-coupling) and [inventory diagnosis](../packages/cem-elements/docs/widget-inventory-diagnosis.md). |
+| Studio/presentation and application contracts | **Delivery baseline accepted; broader runtime acceptance incomplete** | Preserve accepted delivery and recovery/privacy budgets. Cross-app routing, CEM storage-provider integration and locale-publication races remain beyond accepted designs and primitive probes. See [evidence and constraints](#evidence-and-standing-constraints) and [application acceptance](#cem-application-acceptance). |
+| Shared keyboard navigation and adopting controls | **Sequenced implementation and consumer review** | Implement shared `keynav` and its fixtures; review suggestions, tabs and button-bar adoption with each control's focus/activation/IME semantics. These are one shared workstream, not duplicate navigation implementations. See [keynav](#separate-shared-keynav-capability) and [consumer review](#tab-bar-and-button-bar-shared-behavior-review). |
+| Historical startup, network and aggregate failures | **Conditional watch** | Capture the failed request/phase/state on recurrence; passing retries do not establish causes. Includes worker allocation, Studio startup, component readiness, placement, legacy demos and retained header timeouts. See [native diagnostics](#native-and-release-follow-ups), [Studio watch](#studio-startup-failure-watch), [placement](#browser-failures-observed-during-placement-verification) and [legacy cases](#legacy-demo-case-coverage-after-presentation-delivery). |
+| Component application WASM profile | **Sequenced; foundations complete, production profile deferred** | First assemble/measure compiled UI + JSON cart and clean-consumer loading. ABI/reachability, module extraction, loader, packaging, offline/recovery and parity/budget gates follow in order. Keep full-runtime defaults intact. See [ordered profile gates](#component-application-wasm-profile-separate-target). |
+| Optional input feature expansion | **Request-gated** | Field-owned label/submission conversion, token completion and broader surface-provider adoption begin only when requested. Existing suggestions behavior is already implemented. See [input designs](#autocomplete-and-suggestions-design-for-cem-inputs). |
+| Session handoff and architecture constraints | **Standing rules** | Use the completed ledger checkpoint for a context clear; resume from current todo and evidence. Declarative ownership, CEM theme principles, credential refusal and recovery limits remain constraints, not unfinished product features. See [handoff](#session-handoff-reminder). |
 
 ### Ready next, without reopening completed work
 
-1. Classify the early field/choice and dialog/tooltip link inventories: 3,528
-   and 756 closed candidate observations respectively. Separate utility navigation
-   and related-component rows from prose before proposing demo-owned repairs.
-   Preserve raw flags and canonical targets; stop for any new exception/policy.
+1. Repair the classified field/choice and dialog/tooltip demo link groups using
+   existing `demo-link-group` / `--cem-gap-group`: 23 utility rows on 22 pages and
+   six Related choices lists. Preserve link text/hrefs/order and explanatory
+   sentences. The [ownership review](../packages/cem-components/docs/field-surface-link-ownership-review.md)
+   records 3,276 demo-owned candidate observations and 1,008 sentence observations;
+   keep canonical findings and raw failures open. Verify the repair before
+   claiming any measured candidates cleared.
 2. Add the missing 320px field/choice text-spacing interactions. The existing
    1,344 spacing conditions cover 1280px only; narrow pointer and native-resize
    passes do not substitute. Preserve accepted wide evidence.
@@ -141,9 +152,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the MW-10 ledger reconciliation is committed and pushed, clear
+- [ ] After the early link ownership review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Resume from the active checklist and the
+  [early link ownership review](../packages/cem-components/docs/field-surface-link-ownership-review.md),
   [reconciled coverage ledger](../packages/cem-components/docs/mw10-coverage-review.md),
   [navigation utility-link repair](../packages/cem-components/docs/navigation-utility-link-repair.md),
   [navigation ownership review](../packages/cem-components/docs/navigation-target-ownership-review.md),
@@ -234,8 +246,17 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       Record missing narrow field/choice spacing, original-sample interactions
       and early utility-link classification; canonical findings and raw failures
       remain open. See the [ledger](../packages/cem-components/docs/mw10-coverage-review.md).
-    - [ ] Classify early field/choice and dialog/tooltip links as utility rows or
-      prose before repair/exception review (3,528 and 756 closed observations).
+    - [x] Classify early field/choice and dialog/tooltip links: 2,772 utility,
+      504 Related choices list and 1,008 sentence observations across 22 pages.
+      The read-only audit accounts for 3,696 historical conditions and preserves
+      all 515 input hashes, including 485 failure-report files. No browser rerun,
+      source repair or canonical exception; seven field-editing failures and
+      2,744 closed / 224 open select-row findings stay open. See the
+      [ownership review](../packages/cem-components/docs/field-surface-link-ownership-review.md).
+    - [ ] Repair the 23 demo utility rows and six Related choices lists using
+      shared theme spacing; preserve anchors, prose and canonical dimensions.
+      Verify narrow wrapping, closed/changed-state geometry and affected input
+      routes without replacing raw failures or changing native selection/timing.
     - [ ] Add 320px text-spacing interactions for the 16 field/choice pages;
       retain the accepted 1,344 wide conditions and seven raw pointer failures.
     - [ ] Add dedicated spacing/pointer interaction coverage for the four original

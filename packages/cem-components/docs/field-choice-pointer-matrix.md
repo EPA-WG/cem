@@ -5,6 +5,11 @@ The matrix extends native click/tap interactions and open-popup geometry across
 all field/choice configurations. It does not change component behavior, canonical
 rows, supplemental tooltips or super-compact sizing.
 
+The [2026-12-12 link ownership review](field-surface-link-ownership-review.md)
+supersedes generic “inline-link” classification in this historical report.
+Utility navigation and related-choice lists remain demo-owned repair work;
+original measurements, native failures and canonical findings are retained.
+
 ## Reproduce
 
 With the existing component/theme/runtime builds:

@@ -1,7 +1,8 @@
 # MW-10 coverage ledger
 
 Reconciled 2026-12-11 against fixture registration and retained evidence through
-committed `311efbed`. **MW-10 acceptance remains open.** This is a documentation
+committed `311efbed`, with the early link ownership classification added on
+2026-12-12. **MW-10 acceptance remains open.** This is a documentation
 and read-only evidence audit, not a browser rerun or a current-tree acceptance
 claim. Native selection, supplemental tooltips, canonical REM tokens and explicit
 super-compact sizing remain unchanged. Canonical target findings remain open.
@@ -38,7 +39,7 @@ percentage: revisions, widths, changed states and passive/active scopes differ.
 | Family / pages | Text-spacing evidence | Pointer evidence | Evaluation / qualification |
 | --- | --- | --- | --- |
 | Fields and choices / 16 | 1,344 pass, **1280px only** | 2,681 pass / 7 fail of 2,688 | [Spacing](text-spacing-fields-evaluation.md), [pointer](field-choice-pointer-matrix.md). Narrow spacing interactions remain missing. |
-| Dialog, dialog-shell, tooltip / 6 | 1,008 pass | 1,008 pass | [Canonical dialog boundary repair](canonical-dialog-spacing-evaluation.md). Early link classification needs correction. |
+| Dialog, dialog-shell, tooltip / 6 | 1,008 pass | 1,008 pass | [Canonical dialog boundary repair](canonical-dialog-spacing-evaluation.md). [Early link ownership classified](field-surface-link-ownership-review.md); utility repair remains. |
 | Fieldset, list, suggestions / 6 | 1,008 pass | 1,008 pass | [Collection/picker utility repair](collection-picker-utility-link-repair.md), combined 2,016 per matrix with pickers. |
 | Datepicker, timepicker, slider / 6 | 1,008 pass | 1,008 pass | [Collection/picker utility repair](collection-picker-utility-link-repair.md). Thumb/row limits remain below. |
 | Nav, tabs, stepper, tree / 8 | Historical 1,344 pass; repair 192 Light conditions | Historical 1,344 pass; repair 192 Light conditions | [Navigation repair](navigation-utility-link-repair.md): latest all-theme geometry covers 1,344 states. Do not label the latest interaction subset all-theme. |
@@ -68,13 +69,13 @@ adds a delivery configuration, not extra pages or loaded-font target acceptance.
 
 ## Open coverage and ownership work
 
-1. **Classify early field/choice and dialog/tooltip links.** Retained closed
-   inventories contain 3,528 and 756 link-candidate observations respectively.
-   Earlier evaluations call them all inline, but authored pages contain utility
-   rows as well as prose. Separate utility navigation, related-component rows and
-   genuine prose before proposing demo repairs or any exception. These counts
-   are observations across configurations, not distinct links. Preserve hrefs,
-   order and raw flags. Later families' utility repairs do not close these rows.
+1. **Repair the classified early demo link groups.** The
+   [field/choice and dialog/tooltip review](field-surface-link-ownership-review.md)
+   accounts for all 4,284 closed link observations: 2,772 utility navigation,
+   504 Related choices list links and 1,008 sentence links. Use existing demo
+   grouping for 23 utility rows across 22 pages and six related lists, preserving
+   link identity/order and prose. Classification is complete; no geometry repair
+   or new browser pass is claimed. Canonical findings remain open.
 2. **Add 320px field/choice text-spacing interactions.** The 1,344 final spacing
    observations all use 1280px. Pointer geometry/activation at both widths and
    native enlargement evidence cannot fill that gap. Add the missing narrow
