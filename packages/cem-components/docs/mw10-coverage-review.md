@@ -1,239 +1,153 @@
-# MW-10 coverage review
+# MW-10 coverage ledger
 
-Reviewed 2026-12-06 against source and local evidence at `878a49e2`.
-**MW-10 remains open.** Native enlarged-text navigation now has registered probes
-for every playground HTML page, but that does not supply the missing explicit
-text-spacing, coarse-pointer interaction or target-spacing coverage. This review
-changes documentation only; no new browser acceptance run or production change
-is claimed. Supplemental tooltips and super-compact sizing remain unchanged.
+Reconciled 2026-12-11 against fixture registration and retained evidence through
+committed `311efbed`. **MW-10 acceptance remains open.** This is a documentation
+and read-only evidence audit, not a browser rerun or a current-tree acceptance
+claim. Native selection, supplemental tooltips, canonical REM tokens and explicit
+super-compact sizing remain unchanged. Canonical target findings remain open.
 
-## Subsequent field/choice verification
+The [active checklist](../../../docs/todo.md#ready-next-without-reopening-completed-work)
+and this ledger determine next work. Family evaluations retain their original
+scope, results and reproduction commands; their historical “next” paragraphs do
+not reopen completed batches. The [previous ledger](mw10-coverage-review-historical-2026-12-11.md)
+is preserved separately so obsolete counts and resolved decisions are not lost.
 
-The [text-spacing interaction batch](text-spacing-fields-evaluation.md) now passes
-1,344 conditions on 16 additional pages, and refreshes the original five-state
-geometric sample with current text-edge measurements. Explicit spacing geometry
-now covers 20 distinct pages; 102 remain outside that matrix. Spacing interaction
-coverage is established for the 16 field/choice pages. The subsequent
-[target/pointer pilot](target-spacing-fields-evaluation.md) added bounded
-Light-theme measurements and identified demo spacing and native-editing findings.
-The historical inventory and report-schema limitations below describe the review
-snapshot, not the refreshed results. MW-10 remains open.
+## Registration is not acceptance
 
-The approved [demo-gap follow-up](target-spacing-demo-repair.md) now completes
-2,688 closed-page geometric conditions on the 16 field/choice pages, with no
-non-link candidates outside unchanged canonical select rows and no document
-width overflow. Together with the original sample, full-theme closed-page target
-geometry reaches 20 pages; 102 remain unsampled. The Light/coarse pointer batch
-has 191 passes and one Chromium native-editing failure across 192 conditions.
-Script-free copies reproduce the editing problem, so no shared caret workaround
-is introduced. The subsequent [full-theme pointer matrix](field-choice-pointer-matrix.md)
-now records all 2,688 planned outcomes: 2,681 pass and seven Chromium coarse-input
-textarea edits fail at 320px. Both Firefox profiles pass. All 672 open-popup
-observations fit the document width; 224 spacing candidates remain in canonical
-select rows. Collection is complete, but native-editing acceptance and physical
-touch confirmation remain open. The subsequent [surface batch](surface-spacing-pointer-evaluation.md) passes
-1,008 text-spacing and 1,008 pointer conditions on those six pages, including
-open-state measurements and restoration. Explicit spacing/target geometry now
-covers 26 pages; 96 remain. Surface target-spacing candidates remain findings:
-2,856 closed targets and 112 nonmodal close-button observations. The subsequent [demo-gap repair](surface-gap-review.md) clears all 2,100 closed
-non-link conflict observations; 756 inline-link candidates remain. All 9,744
-compared super-compact control heights are preserved. The accepted
-[canonical dialog repair](canonical-dialog-spacing-evaluation.md) now clears the
-open close-button conflicts in all 672 dialog observations, preserves 560
-super-compact open-target heights and passes 1,008 pointer plus 1,008 spacing
-conditions. The subsequent [collection repair and verification](collection-spacing-pointer-evaluation.md)
-passes 1,008 spacing and 1,008 pointer conditions on fieldset/list/suggestions
-pages after approved demo-table wrapping. All 30,912 control restorations and
-840 open spacing observations pass; 244 compared super-compact control heights
-are unchanged. Explicit spacing/target geometry now covers **32 pages; 90 remain**.
-The collection batch retains 756 property-control and 2,016 inline-link closed
-spacing candidates, plus 224 canonical select-row candidates. These remain
-geometric findings, not waived assertions or automatic conformance failures.
-Physical input acceptance remains separate.
+| Inventory | Count | Meaning and remaining boundary |
+| --- | ---: | --- |
+| Playground HTML pages | 122 | 59 property/gallery pairs, release bundle, index and LTR/RTL menu-navigation pages. |
+| Distinct native-enlargement registrations | 122 | No missing or extra pages. Existing family zoom/text-resize evidence remains separate from explicit spacing and pointer acceptance. |
+| Dedicated text-spacing/pointer interaction registrations | 118 | Twenty family groups plus index. Registration does not imply every width, interaction or condition passed. |
+| Original sampled pages | 4 | Bundle, action gallery, icon-button gallery and menu-item gallery. They have geometric stress/target samples, not dedicated interaction-under-spacing routes. |
+| Original sample states | 5 | The opened nested-menu gallery is a second state of one page, not a 123rd page. |
 
-The [date/time/range batch](picker-spacing-pointer-evaluation.md) subsequently
-passes 1,008 pointer and 1,008 text-spacing conditions on six more pages, including
-42,336 exact control restorations and 672 open states per matrix. Approved
-full-width demo wrappers restore paired slider thumb access without changing
-canonical sizing; 504 native thumb hit observations retain canonical diameters.
-That batch brought dedicated coverage to **38 pages; 84 remained**. The batch retains
-3,990 closed non-link candidates, 2,352 link candidates and 560 canonical open
-time-row candidates for separate ownership/exception review. Native thumb
-adjacency and physical touch dragging are not proven by the rectangle inventory.
+The 118 dedicated pages plus four original sample pages account for the full
+filesystem inventory. This replaces the obsolete “46 covered / 76 remaining”
+summary; it does **not** establish 122-page interaction acceptance.
 
-The subsequent [picker demo-gap repair](picker-demo-gap-review.md) passes both
-840-condition changed-page matrices, clears all 3,990 closed non-link candidates,
-and preserves 9,520 super-compact control heights and 5,712 open-target heights.
-All 37,128 control restorations and 672 open states per matrix pass. Link and
-canonical time-row candidates remain separate; dedicated coverage stays at 38/122.
+## Recorded family evidence
 
-The [navigation-family batch](navigation-spacing-pointer-evaluation.md) subsequently
-passes 1,344 pointer and 1,344 text-spacing conditions, including 70,896 exact
-control restorations and 1,344 changed states per matrix. Demo table wrapping and
-approved retained-label wrapping resolve narrow text failures; measurement now
-honors nested density boundaries and scroll-reachable text. All 900 compared pilot
-super-compact native-control heights are unchanged. Dedicated coverage now reaches
-**46 pages; 76 remain**. The 868 demo-control, 3,584 component-row and 2,520 link
-candidates require separate ownership/exception review.
+Counts below are conditions from each linked evaluation, not unique controls.
+Unless qualified, dedicated matrices include Chromium and Firefox, fine/coarse
+emulation, seven theme/system-scheme configurations, three densities and both
+1280px/320px widths. “Pass” means that probe's bounded assertions passed; some
+galleries are passive geometry checks. Do not sum these rows into an acceptance
+percentage: revisions, widths, changed states and passive/active scopes differ.
 
-The [navigation demo-gap repair](navigation-demo-gap-review.md) subsequently clears
-all 868 property-control candidates across 672 pointer and 672 text-spacing
-conditions. All 19,488 control restorations and 672 changed states per matrix pass;
-5,152 closed-state and 5,040 expanded-state native heights are unchanged under
-super-compact page profiles. Canonical row/link classifications remain open.
+| Family / pages | Text-spacing evidence | Pointer evidence | Evaluation / qualification |
+| --- | --- | --- | --- |
+| Fields and choices / 16 | 1,344 pass, **1280px only** | 2,681 pass / 7 fail of 2,688 | [Spacing](text-spacing-fields-evaluation.md), [pointer](field-choice-pointer-matrix.md). Narrow spacing interactions remain missing. |
+| Dialog, dialog-shell, tooltip / 6 | 1,008 pass | 1,008 pass | [Canonical dialog boundary repair](canonical-dialog-spacing-evaluation.md). Early link classification needs correction. |
+| Fieldset, list, suggestions / 6 | 1,008 pass | 1,008 pass | [Collection/picker utility repair](collection-picker-utility-link-repair.md), combined 2,016 per matrix with pickers. |
+| Datepicker, timepicker, slider / 6 | 1,008 pass | 1,008 pass | [Collection/picker utility repair](collection-picker-utility-link-repair.md). Thumb/row limits remain below. |
+| Nav, tabs, stepper, tree / 8 | Historical 1,344 pass; repair 192 Light conditions | Historical 1,344 pass; repair 192 Light conditions | [Navigation repair](navigation-utility-link-repair.md): latest all-theme geometry covers 1,344 states. Do not label the latest interaction subset all-theme. |
+| Accordion, expansion, dropdown / 6 | 1,008 pass | 1,008 pass | [Disclosure link review](disclosure-link-gap-review.md). |
+| Table, sort-header, paginator / 6 | 1,008 pass | 924 pass / 2 fail / 82 unreached | [Table repair](table-demo-layout-repair.md). Independent closed geometry covers 1,008; keyboard evidence does not replace failed pointer conditions. |
+| Chip, app-bar, sheet / 6 | 1,008 pass | 1,008 pass | [Composition review](composition-demo-gap-review.md); includes passive app-bar gallery. |
+| Card, badge, alert / 6 | 1,008 pass | 1,008 pass | [Content review](content-demo-gap-review.md); includes passive badge/alert galleries. |
+| Progress, progress-spinner / 4 | 672 pass | 672 pass | [Progress review](progress-demo-gap-review.md); 336 passive gallery conditions. |
+| Skeleton, recovery-status, toast / 6 | 1,008 pass | 1,008 pass | [Feedback review](feedback-demo-gap-review.md); includes passive galleries. |
+| Stack, grid, divider / 6 | 1,008 pass | 1,008 pass | [Layout review](layout-demo-gap-review.md); 504 passive gallery conditions. |
+| Text, icon, avatar / 6 | 1,008 pass | 1,008 pass | [Identity review](identity-demo-gap-review.md). Earlier Chromium pilot failure remains retained. |
+| Surface, media-preview, data-view / 6 | 1,008 pass | 966 pass / 42 fail | [Preview review](preview-demo-gap-review.md). |
+| Tab, step, tree-item / 6 | 1,008 pass | 1,008 pass | [Payload review](payload-demo-gap-review.md). |
+| Option, option-group, theme-switch / 6 | 1,008 pass | 1,008 pass | [Complete matrices](choice-theme-gap-complete-matrices.md); cross-layer geometry remains contextual evidence. |
+| Action, icon-button, menu-item properties / 3 | 504 pass | 484 pass / 20 fail | [Settled verification](command-property-settled-verification.md). Separate 504-condition settled geometry is not a pointer retry. |
+| Menu property/gallery and LTR/RTL navigation / 4 | 672 pass | 672 pass | [Menu repair](menu-demo-gap-repair.md); preserve 840 popup/background candidates. |
+| Source-editor property/gallery / 2 | 336 pass | 321 pass / 15 fail | [Editor repair](editor-demo-spacing-repair.md); separate [168 deliberate-touch passes](editor-deliberate-touch-verification.md). |
+| Workspace property/gallery / 2 | 336 pass | 319 pass / 17 fail after gap repair | [Workspace repair](workspace-demo-spacing-repair.md); original 79 failures retained; separate [168 deliberate-touch passes](workspace-deliberate-touch-verification.md). |
+| Playground index / 1 | 168 pass | 168 pass | [Index verification](index-spacing-verification.md), [link review](index-link-spacing-review.md). Startup failures remain conditional diagnostics. |
+| Original samples / 4 | 420 spacing geometry observations | 420 historical target-geometry states | [Refreshed sample](text-spacing-fields-evaluation.md#original-sample-refreshed-with-current-measurements), [target sample](target-spacing-evaluation.md). No dedicated under-spacing interaction acceptance. |
 
-## Inventory and evidence boundaries
+The original refresh has 1,680 geometric stress observations, including 420
+spacing and 420 separate 320px-reflow rows. Wide spacing plus narrow reflow does
+not establish narrow spacing interactions. Its top-layer clipping candidates and
+intentional action comparison scroller remain recorded. Loaded icon-font evidence
+adds a delivery configuration, not extra pages or loaded-font target acceptance.
 
-There are **122 HTML playground pages**: 59 component property/gallery pairs,
-the release bundle, the index, and LTR/RTL menu-navigation pages. Comparing the
-native runner's fixture sources with the filesystem finds 122 distinct pages,
-with no missing or extra pages. The separate opened-menu fixture is another
-state of an existing gallery, not another HTML page. Registration is not a fresh
-all-page test pass; the family evaluations retain their individual acceptance
-runs and limitations.
+## Open coverage and ownership work
 
-At the review snapshot, both dedicated geometry runners admitted only:
+1. **Classify early field/choice and dialog/tooltip links.** Retained closed
+   inventories contain 3,528 and 756 link-candidate observations respectively.
+   Earlier evaluations call them all inline, but authored pages contain utility
+   rows as well as prose. Separate utility navigation, related-component rows and
+   genuine prose before proposing demo repairs or any exception. These counts
+   are observations across configurations, not distinct links. Preserve hrefs,
+   order and raw flags. Later families' utility repairs do not close these rows.
+2. **Add 320px field/choice text-spacing interactions.** The 1,344 final spacing
+   observations all use 1280px. Pointer geometry/activation at both widths and
+   native enlargement evidence cannot fill that gap. Add the missing narrow
+   scope; do not repeat accepted wide conditions without a change or failure.
+3. **Add dedicated interaction-under-spacing and pointer routes for the four
+   original sample pages**, including the opened nested-menu state. Reuse the
+   existing probes and retain sample geometry; make active/passive scope explicit.
+4. **Resolve remaining canonical findings and device acceptance separately.**
+   Stop before a new canonical sizing/density policy, shared native-selection
+   workaround or target-exception claim. No such decision is made by this ledger.
 
-- `cem-bundle`;
-- `cem-action-gallery`;
-- `cem-icon-button-gallery`;
-- `cem-menu-item-gallery`, plus its separately opened nested-menu state.
+## Canonical and contextual findings remain open
 
-That is **five fixture states on four pages**. The other **118 page compositions**
-have no coverage in those two dedicated matrices: all 59 property pages, the
-other 56 galleries, the index, and both menu-navigation pages. Some of their
-components appear in the bundle; this is useful sampled component evidence,
-not coverage of those pages' controls, adjacency, states or wrappers.
-
-| Area | Existing evidence | Remaining coverage |
+| Owner / finding | Retained evidence | Acceptance boundary |
 | --- | --- | --- |
-| Native enlargement and keyboard behavior | Component-family evaluations, ending with source-editor, workspace and index; 200%/400% page zoom and 200% Firefox text resize across themes/densities. | Keep this evidence. Native runs assert fine-pointer media and do not inject text-spacing overrides. They cannot close the rows below. |
-| Explicit text spacing | 420 spacing observations within the 1,680-condition five-state matrix: Chromium/Firefox, fine/coarse emulation, seven theme/system-scheme configurations, three densities. | Extend to the other 118 pages and exercise interactions while overrides remain active. Refresh the original sample with the current measurement schema and current production code. |
-| Coarse-pointer target geometry | 420 target-matrix conditions across five states, including both fine and coarse emulation, at 1280 × 900. | Measure remaining page compositions and relevant open states, including 320px layouts; record actual pointer/hover media. |
-| Target-floor regression | Seven component types in the focused adjacent-control fixture; canonical/inherited floors, glyph preservation, forced colors and native label activation. | This bounded regression is not a whole-library target/spacing inventory. Keep it alongside broader composition measurements. |
-| Pointer activation and hit areas | Focused label/chip/field checks and sort activation; rectangular target/label areas and spacing circles in the sample. | Add representative emulated touch activation, hit-testing, popup dismissal and scrolling for new batches. Review rounded/clipped/occluded areas and disconnected label rectangles contextually. |
-| Hybrid/unknown input and physical devices | Canonical compact fallback is defined; current geometry runners use `hasTouch=false/true`, not a verified hybrid/unknown device matrix. | Keep this unverified. Physical keyboard/touch, platform popup behavior and assistive technology remain MW-11 work; record actual media on an appropriate host. |
+| Field/choice canonical select rows | 2,744 closed candidate observations; 224 open-row observations | Keep both scopes; no automatic row exception. [Field pointer matrix](field-choice-pointer-matrix.md). |
+| Collection select rows | 224 open-row observations | Separate from the field/choice 224; [ownership review](collection-picker-target-ownership-review.md). |
+| Picker time rows and slider thumbs | 560 time-option row observations; 504 trusted thumb hits | Row policy remains open; center hits do not prove arbitrary close/coincident thumb dragging or physical touch. [Repair](collection-picker-utility-link-repair.md). |
+| Navigation tabs/tree | 392 vertical-tab and 3,192 condensed tree-row observations | Effective super-compact sizing, including nested density boundaries, explains geometry but does not establish an external exception. [Ownership review](navigation-target-ownership-review.md). |
+| Paginator actions | 112 closed property observations; 168 changed property and 84 changed gallery observations | Approximately 13.33px actions with 4px gaps remain a canonical finding. [Table review](table-demo-layout-repair.md). |
+| Workspace popup rows | 672 proximity-only row pairs | Separate hit testing passes 168 conditions / 3,528 centers / 9,270 overlaps; 1,120 popup/background overlaps have paint-ownership evidence. None grants a row-spacing exemption. [Hit testing](workspace-popup-hit-verification.md). |
+| Menu and choice/theme popup layers | 840 menu popup/background candidates; separate choice/theme cross-layer inventory | Bounded hit tests distinguish ownership; they do not establish universal edge/shape conformance. [Menu repair](menu-demo-gap-repair.md), [choice/theme review](choice-theme-demo-gap-review.md). |
+| Prose and wrapped links | 1,512 collection/picker and 336 navigation prose observations; index fragment geometry retained separately | Contextual inline-text classification is not a blanket exception for every link or a zero-conflict claim. See linked family reviews and [index links](index-link-spacing-review.md). |
 
-## Raw-report reconciliation
+These units and scopes overlap; do not add them into a count of failing controls.
+Preserve [canonical density ownership](../../cem-theme/src/lib/tokens/cem-coupling.md#60-explicit-desktop-density-policy):
+compact uses its precise-pointer gate; explicit super-compact retains zero
+zone/guard/halo minimums on every modality. CEM REM sizing and theme ownership
+remain authoritative. This ledger changes no tokens, hit areas or interactions.
 
-The following checks read existing artifacts; they do not rerun browsers:
+## Raw failures and separate positive evidence
 
-1. `target-composition-2026-12-04/observations.json` contains **420 conditions,
-   16,968 target observations and zero recorded rectangular spacing conflicts**.
-   Both pointer profiles and all three densities are present. The probe includes
-   native labels but excludes page chrome and, outside the bundle, targets not
-   inside authored demo regions. It also excludes disabled/inert/hidden targets.
-2. Combine the four 336-row reports `text-reflow-{bundle,action,menu,menu-open}-2026-12-04`
-   with the four 84-row reports `icon-overflow-{chromium,firefox}-{fine,coarse}-2026-12-05`.
-   The result has **1,680 distinct browser/fixture/theme/system-scheme/density/
-   pointer/stress combinations**, including **420 spacing** and **420 reflow320**
-   rows. The repaired icon reports replace the earlier failing icon results;
-   they are not added as duplicate coverage.
-3. Each of those five states has 84 spacing rows, with zero document-width
-   overflow and zero recorded non-code clipping conditions. However, **336 of
-   the 420 spacing rows have no `textEdges` field**: only the repaired icon matrix
-   uses that later schema. Absence is unknown, not zero. Older summaries must not
-   be upgraded to current text-range containment evidence.
-4. The loaded-font icon follow-up adds **336 observations, including 84 spacing
-   rows**, for that same gallery with successful Material Icons/Font Awesome
-   delivery. It adds a delivery configuration, not more pages. Target-spacing
-   reports still use unavailable-font/fallback rendering; loaded-font text/reflow
-   results do not calculate target-circle spacing.
+| Retained failure | Separate evidence / limit |
+| --- | --- |
+| Seven Chromium coarse textarea edits at 320px | Script-free reproduction retains the center-tap assertion. Wide spacing or keyboard passes do not close native editing acceptance. |
+| Two Firefox paginator tap → Home/Enter size failures; 82 unreached conditions | Requested size 10 remains 25. Separate keyboard results and 1,008 geometry states do not replace failed/unreached pointer outcomes. |
+| 42 Chromium coarse preview restoration failures; intermittent media-preview and identity pilot failures | Complete identity passes do not explain an earlier raw failure. Preserve each route and revision. |
+| 20 command-property pointer failures | Keep the prior 21 failures, 20 raw dimension differences and 8,489 immediate/settled differences. Settled-state geometry passes are separate, not a native-input repair. |
+| 15 editor rapid-tap failures and earlier pilots | The 168 deliberately paced touch passes retain separate paths/labels; native selection, undo and default timing are unchanged. |
+| 79 original workspace failures; 17 post-gap failures | Script-free native reproduction and 168 deliberate-touch passes are separately labelled. Popup/keyboard passes do not erase native-editing failures. |
+| Historical startup/network/header misses and two wide-header pre-render timeouts | Capture failed request/phase/state on recurrence. Passing retries do not establish causes; this is not an unconditional family-rerun queue. |
 
-Raw artifacts live under ignored `dist/reports/`; the tracked evaluations retain
-results and commands: [target spacing](target-spacing-evaluation.md),
-[text/reflow](text-reflow-evaluation.md), [native zoom](native-zoom-evaluation.md),
-and [completed family history](../../../docs/archive/todo-completed-mw10-2026-12-06.md).
-The initial `text-reflow-results-2026-12-04.json` includes pre-repair failures;
-it is not the final repaired aggregate. Keep before/after evidence distinct.
+This reconciliation does not reopen already adopted repairs: shared choice-select
+popup geometry and its validation fixtures, page-owned header composition, inert
+theme-switch payloads, narrow three-row/wide two-row headers, guarded Firefox
+storage publication, checkpoint theme-choice fixtures, diagnostic-before-settlement
+publication and the historical resource-catalog inventory omission are documented
+as completed in the active checklist. Their original negative evidence remains.
 
-## What the current tools do not prove
+Physical touch/pen/IME, hybrid/unknown media, supported-host Safari/WebKit and
+spoken assistive technology remain MW-05/MW-11 acceptance work. Emulated coarse
+input is not physical-device acceptance. Text-range scanners do not establish
+native placeholder/caret readability, native undo, spoken output, every clipped
+hit shape or top-layer painting. Separate OS text-scaling work in the workspace
+has its own verification; older zoom/spacing reports are not current-tree OS
+text-scale acceptance.
 
-The spacing runner applies line height 1.5, letter spacing .12em, word spacing
-.16em and paragraph-end spacing 2em at 1280px. It validates a paragraph's computed
-values and collects geometry. It does **not** run the enlarged interaction probes
-under those overrides. Menus are opened before stress, rather than opened,
-navigated and dismissed after applying spacing. Native zoom and synthetic font
-doubling are separate stresses and do not substitute for this coverage.
+## Reproduce the ledger audit
 
-The text scanner walks DOM text and clipping ancestors. It does not establish
-native input-value/placeholder readability, selection/caret usability, sibling
-occlusion or top-layer painting. Local source scrollers and two-dimensional
-comparisons need their existing specific scrolling/containment checks; they are
-not blanket exclusions for lost text.
+```sh
+node tools/cem-components/mw10-coverage-ledger.mjs dist/reports/mw10-ledger-01
+```
 
-The target runner compares rectangles and centered 24px spacing circles at a
-wide viewport. It records border radius and clip paths but does not classify real
-hit shapes or exceptions. It does not run that spacing calculation at 320px or
-under text-spacing overrides. Its successful exit does not assert zero conflicts
-for every target: the dedicated sort-header checks do, while other findings are
-reported for review. New batches need explicit reviewed findings or assertions,
-not an inference from process exit alone.
+This local evidence audit requires the existing ignored `dist/reports/` artifacts;
+it is not a clean-checkout browser test. It compares fixture registration with all
+122 HTML paths, verifies the two early coverage/ownership gaps from raw reports,
+and checks recorded command/menu/editor/workspace and recent utility-repair
+aggregates. It hashes inputs before and after reading; it never edits old reports.
+The 2026-12-11 run checks **512 inputs, including 485 failure-report files**
+(some are empty arrays, not 485 failures), and writes `ledger.json` plus
+`retained-sha256.json` under the new report directory. Failure-file retention scans
+immediate report subdirectories; this is not a recursive archive completeness claim.
 
-These are historical samples from December 4–5, followed by additional component
-and demo repairs. Preserve their accepted results without presenting them as a
-fresh current-tree whole-library pass. No new product failure was established by
-this coverage review.
-
-## Recommended next batches
-
-The [choice-select geometry follow-up](choice-select-popup-geometry.md) completes
-all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
-fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
-remains a separate runtime follow-up.
-
-1. **Isolate Firefox storage publication, then reconcile remaining exceptions.**
-   The [REM sizing review](wide-toolbar-rem-review.md) diagnoses unchanged tokens
-   with late control-width growth forcing another heading line. Its two-row
-   candidate passes 64 cases and 128 native size comparisons, including REM
-   scaling. The owner approved adoption; see the
-   [shipped wide-header verification](wide-toolbar-adoption.md) for the repair
-   and separately retained pre-render timeouts. No further header-layout
-   decision is pending for the captured width-allocation issue.
-   The [narrow-toolbar review](narrow-toolbar-layout-review.md) recommends three
-   explicit rows below the existing 40rem breakpoint. Its candidate is served
-   only by diagnostics in the original review. The owner approved the extra
-   vertical space in compact demos; see the
-   [shipped-layout verification](narrow-toolbar-adoption.md) for implementation
-   and its bounded acceptance evidence. A 641px Chromium case in the unchanged
-   wide flex layout shifts content 40px as the heading gains a line; stop for
-   that distinct layout decision instead of widening the approved breakpoint.
-   The approved [page-owned header composition](index-header-composition-verification.md)
-   is implemented: 168 settled configurations, unchanged native control sizes,
-   24 startup navigations, eight stories and six source/package previews pass.
-   Full startup stability remains open. A blocked dropdown exposes closed-menu
-   content before its popup surface exists, causing 190px movement in the captured
-   sequence. The approved [canonical inert-payload repair](theme-switch-inert-popup-verification.md)
-   addresses that mechanism with blocked-registration and native-selection
-   regressions. Keep narrow normal-density wrapping and Firefox external-storage
-   publication as distinct follow-ups.
-   Native-menu passes do not close the storage failure. Retain raw failures;
-   do not restart completed family matrices without a change or attributed failure.
-   The [workspace diagnosis](workspace-coarse-touch-diagnosis.md) reproduces collapsed
-   Ctrl+A selection and concatenation without CEM: live/snapshot Chromium gallery
-   each fails 6/6; the primary native matrix records 24 Chromium failures and 156
-   exact replacements, including all 90 Firefox controls. All 180 initial native
-   outcomes repeat with post-dispatch capture. No precise engine mechanism or
-   physical-touch conclusion is claimed.
-   The approved [workspace deliberate-touch profile](workspace-deliberate-touch-verification.md)
-   passes **168/168 conditions**, with 5,544 changed states, 3,612 taps and 1,764
-   unchanged initial control/label comparisons. It has separate labels/paths;
-   136 retained files remain unchanged. Preserve the original **79 workspace
-   failures**, **17 post-gap coarse-gallery failures**, and separate keyboard/
-   popup passes. Native selection, default timing, tooltips and super-compact
-   sizing remain unchanged. Browser/physical-device follow-up stays open.
-2. **Classify exceptions and close the coverage ledger.** Distinguish intentional
-   scroll regions, inline/projected controls and actual hit areas. Workspace
-   hit-testing passes all 168 conditions, but its 672 canonical proximity-only
-   row pairs remain spacing-policy exceptions, not conformance passes. Record
-   supported checks and explicit remaining device limitations. Reconcile current
-   evidence before closing MW-10, then continue MW-11 supported-host WebKit and
-   physical-device/AT acceptance.
-
-The choice-select geometry decision is resolved and its changed-page matrices pass. Preserve
-[canonical coupling ownership](../../cem-theme/src/lib/tokens/cem-coupling.md#60-explicit-desktop-density-policy):
-compact uses the precise-pointer gate; super-compact keeps zero zone/guard/halo
-minimums on every modality. Do not enlarge super-compact controls or remove
-supplemental tooltips to make measurements pass. If a measured failure requires
-a new token, spacing, density or interaction policy, stop for that concrete
-owner decision before changing production behavior.
+Tracked family evaluations supply the remaining historical summaries above.
+No browser acceptance, target exception or native failure is inferred from the
+audit's successful exit. Missing local artifacts cause an explicit audit failure.

@@ -16,7 +16,7 @@ as independent deliverables.
 | Category | Readiness state | Remaining work or gate |
 | --- | --- | --- |
 | Canonical theme, components and demo UI | **Implemented; bounded verification complete** | Canonical declarative migration and the narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, tooltips and super-compact sizing. This does not close the overall [web acceptance audit](#component-web-audit-and-runtime-coupling). |
-| MW-10 geometry, reflow and spacing acceptance | **Broad coverage implemented; acceptance open** | Collection/picker and navigation demo utility repairs are verified; next reconcile the coverage ledger while retaining canonical tabs/tree/option/thumb/paginator findings. Native-editing acceptance remains separate; canonical policy changes require a decision. See [MW-10](#component-web-audit-and-runtime-coupling). |
+| MW-10 geometry, reflow and spacing acceptance | **Ledger reconciled; coverage gaps and acceptance open** | 122 pages registered; 118 dedicated interaction pages plus four original geometric samples. Early link ownership, narrow field/choice spacing and original-sample interaction coverage remain. Keep canonical targets and native-input failures open; see the [coverage ledger](../packages/cem-components/docs/mw10-coverage-review.md). See [MW-10](#component-web-audit-and-runtime-coupling). |
 | Reproduced shared-runtime defects | **Publication repairs and inventory closure verified** | Storage interception, theme-checkpoint fixtures and before-render diagnostic settlement are verified. Historical widget inventory refusals match the already-delivered resource-catalog manifest repair; both widget stories and native/WASM regressions pass. See [inventory diagnosis](../packages/cem-elements/docs/widget-inventory-diagnosis.md). Keep conditional failures separate; do not infer causes from passing retries alone. |
 | Physical input, browser and spoken accessibility acceptance | **Pending device/host or external prerequisites** | MW-05/MW-11, JAWS/VoiceOver, Safari/WebKit, physical touch/pen/IME and Back gestures remain open. Firefox/Orca locale retesting has a recorded upstream prerequisite. These are checklist dependencies, not newly verified host/vendor availability. See [native-surface follow-ups](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | Studio/presentation and application contracts | **Delivery baseline accepted; broader runtime acceptance incomplete** | Preserve accepted Studio/presentation behavior and recovery/privacy budgets. Accepted application designs and primitive probes do not establish cross-app routing, CEM storage-provider or locale-publication race acceptance. See the delivery/contract evidence below and [application acceptance](#cem-application-acceptance). |
@@ -28,14 +28,22 @@ as independent deliverables.
 
 ### Ready next, without reopening completed work
 
-1. Reconcile the MW-10 acceptance ledger, distinguishing completed geometry and
-   interaction coverage from open canonical target findings, physical-input/AT
-   limits and retained raw failures. Keep keyboard/deliberate-touch evidence separate.
-   Collection/picker and navigation utility repairs are complete; use the
-   [navigation repair verification](../packages/cem-components/docs/navigation-utility-link-repair.md)
-   without repeating completed family matrices.
-2. Identify the next acceptance work that can proceed within existing policy;
-   stop before canonical sizing/density changes or a new target-exception claim.
+1. Classify the early field/choice and dialog/tooltip link inventories: 3,528
+   and 756 closed candidate observations respectively. Separate utility navigation
+   and related-component rows from prose before proposing demo-owned repairs.
+   Preserve raw flags and canonical targets; stop for any new exception/policy.
+2. Add the missing 320px field/choice text-spacing interactions. The existing
+   1,344 spacing conditions cover 1280px only; narrow pointer and native-resize
+   passes do not substitute. Preserve accepted wide evidence.
+3. Add dedicated spacing/pointer interaction routes for the four original sample
+   pages (bundle and action/icon-button/menu-item galleries), including the open
+   nested-menu state. The refreshed geometric sample is separate evidence.
+
+The [reconciled MW-10 ledger](../packages/cem-components/docs/mw10-coverage-review.md)
+records completed families, raw failures and open canonical/device findings.
+Keyboard, settled-state geometry and deliberate-touch evidence remain separate.
+Collection/picker and navigation utility repairs are complete; no blanket rerun
+or canonical sizing change is needed for this reconciliation.
 
 Host/device acceptance proceeds when its prerequisites are available. Shared
 keynav and the component WASM profile remain distinct sequenced workstreams;
@@ -133,9 +141,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the navigation utility-link repair is committed and pushed, clear
+- [ ] After the MW-10 ledger reconciliation is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Resume from the active checklist and the
+  [reconciled coverage ledger](../packages/cem-components/docs/mw10-coverage-review.md),
   [navigation utility-link repair](../packages/cem-components/docs/navigation-utility-link-repair.md),
   [navigation ownership review](../packages/cem-components/docs/navigation-target-ownership-review.md),
   [utility-link repair](../packages/cem-components/docs/collection-picker-utility-link-repair.md),
@@ -218,6 +227,19 @@ Keep current acceptance and conditional diagnostic items below separate from it.
   - [ ] MW-10: measure coarse-pointer targets, spacing exceptions, text spacing,
         200% text resize and 320px reflow across themes/densities; preserve the
         explicitly content-sized super-compact profile and canonical token owners.
+    - [x] Reconcile the coverage ledger from fixture registration and retained
+      evidence: 122 native-enlargement pages, 118 dedicated interaction pages plus
+      four original sample pages. The read-only audit checks 512 inputs, including
+      485 failure-report files, without browser reruns or modifying old evidence.
+      Record missing narrow field/choice spacing, original-sample interactions
+      and early utility-link classification; canonical findings and raw failures
+      remain open. See the [ledger](../packages/cem-components/docs/mw10-coverage-review.md).
+    - [ ] Classify early field/choice and dialog/tooltip links as utility rows or
+      prose before repair/exception review (3,528 and 756 closed observations).
+    - [ ] Add 320px text-spacing interactions for the 16 field/choice pages;
+      retain the accepted 1,344 wide conditions and seven raw pointer failures.
+    - [ ] Add dedicated spacing/pointer interaction coverage for the four original
+      sample pages, including open nested menus; retain historical geometry.
     - Completed target sizing and component-family reflow checks through menu
       navigation: [archived evidence](archive/todo-completed-mw10-2026-12-06.md).
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow
@@ -1034,9 +1056,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Also retain the two wide-adoption pre-render boundary timeouts. On
         recurrence, capture local requests/page errors and early document state;
         passing repeats do not establish their cause or authorize runtime changes.
-      - [ ] Classify remaining hit-area/spacing exceptions and reconcile the full
-        coverage ledger before closing MW-10. Keep hybrid/unknown-device and
-        physical-touch/AT limits explicit; rectangular geometry is not conformance.
+      - [ ] Resolve remaining canonical hit-area/spacing findings before closing
+        MW-10; the coverage ledger is reconciled, not accepted. Keep select/time
+        rows, tabs/tree, paginator actions and workspace popup rows open. Preserve
+        thumb/paint-ownership limits and hybrid/unknown-device, physical-touch/AT
+        boundaries; rectangular geometry or hit-testing is not conformance.
+        Stop for any canonical policy change or new exception claim.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
         Include the layout-sensitive Chromium center-tap editing reproduction;
