@@ -182,11 +182,15 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Decide narrow demo-toolbar layout, then isolate Firefox storage publication.**
+1. **Review the separate wide-header finding, then isolate Firefox storage publication.**
    The [narrow-toolbar review](narrow-toolbar-layout-review.md) recommends three
    explicit rows below the existing 40rem breakpoint. Its candidate is served
-   only by diagnostics; adoption awaits the owner decision about extra vertical
-   space in compact demos. Shipped demo CSS remains unchanged.
+   only by diagnostics in the original review. The owner approved the extra
+   vertical space in compact demos; see the
+   [shipped-layout verification](narrow-toolbar-adoption.md) for implementation
+   and its bounded acceptance evidence. A 641px Chromium case in the unchanged
+   wide flex layout shifts content 40px as the heading gains a line; stop for
+   that distinct layout decision instead of widening the approved breakpoint.
    The approved [page-owned header composition](index-header-composition-verification.md)
    is implemented: 168 settled configurations, unchanged native control sizes,
    24 startup navigations, eight stories and six source/package previews pass.

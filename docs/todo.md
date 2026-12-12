@@ -92,10 +92,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the narrow-toolbar review is committed and pushed, clear
+- [ ] After the three-row toolbar adoption is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
-  [narrow-toolbar layout decision](../packages/cem-components/docs/narrow-toolbar-layout-review.md),
+  [three-row toolbar adoption](../packages/cem-components/docs/narrow-toolbar-adoption.md),
+  [narrow-toolbar layout review](../packages/cem-components/docs/narrow-toolbar-layout-review.md),
   [inert-popup verification](../packages/cem-components/docs/theme-switch-inert-popup-verification.md),
   [header composition verification](../packages/cem-components/docs/index-header-composition-verification.md),
   [header-stability investigation](../packages/cem-components/docs/index-header-stability-investigation.md),
@@ -852,15 +853,25 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         cases pass (24 narrow, 16 super-compact), including text spacing and native
         activation. All 96 native control-size comparisons are unchanged. Current
         normal-density layout still reproduces the 64px shift; retain it and all
-        161 historical evidence hashes. Shipped CSS remains unchanged pending
-        the layout decision. See the [review](../packages/cem-components/docs/narrow-toolbar-layout-review.md).
-      - [ ] Choose demo-owned narrow-toolbar layout for non-default chrome:
-        normal density at 320px shifts 64px when loaded controls wrap. Preserve
-        super-compact control dimensions; settled passes do not close startup.
-        Recommend the reviewed three-row layout below the existing 40rem
-        breakpoint (heading, Playground, Theme); compact demos gain a separate
-        Theme row. The candidate remains diagnostic-only until this decision.
-        See the [review](../packages/cem-components/docs/narrow-toolbar-layout-review.md).
+        161 historical evidence hashes. Shipped CSS was unchanged at this review
+        checkpoint. See the [review](../packages/cem-components/docs/narrow-toolbar-layout-review.md).
+      - [x] Approve the three-row demo toolbar below 40rem (2026-12-11).
+      - [x] Adopt the reviewed three-row layout at max-width 40rem. Shipped-layout
+        checks record 120 startup, 24 text-spacing and 24 narrow-boundary passes;
+        168 settled configurations preserve 20,160 content-target sizes and 672
+        header-control measurements. All 22 related stories and four source/
+        package previews pass. Keep the two new wide-boundary failures separate.
+        Firefox startup collection combines 30 saved passes from an exit-143
+        process with 30 fresh continuation cases; no uninterrupted-run claim.
+        Preserve native selection, tooltips, super-compact sizes and all 161
+        historical hashes. See the [adoption report](../packages/cem-components/docs/narrow-toolbar-adoption.md).
+      - [ ] Decide the above-40rem header follow-up. The unchanged wide flex
+        layout at 641px lets delayed controls narrow the heading; Chromium
+        records a separate 40px content shift and Firefox records 41px. Preserve
+        both raw boundary failures and the ten unrun boundary cases.
+        Recommend reviewing a full-width heading above the control row for wide
+        layouts before adopting another layout change; do not silently widen
+        the approved breakpoint or treat narrow passes as full startup acceptance.
       - [ ] Isolate Firefox external-storage publication: storage becomes dark
         while page/switch remain light. Native-menu input passes separately;
         compare prior composition before attributing a regression or changing

@@ -1,7 +1,9 @@
 # Narrow demo-toolbar layout review
 
 Reviewed 2026-12-11 after the canonical inert-popup repair (`a5cdd876`).
-**Decision pending: no shipped layout change.** The candidate is an HTTP-response
+**Historical review; adoption approved 2026-12-11.** See the
+[shipped-layout verification](narrow-toolbar-adoption.md) for the follow-up.
+At this review revision (`5afd7285`), the candidate was an HTTP-response
 transform in the diagnostic tools only. It cannot alter application components,
 native selection, tooltip behavior or density tokens.
 
@@ -58,7 +60,8 @@ geometry. Do not restart unrelated component-family matrices.
 
 ## Reproduction
 
-Use fresh report directories (existing outputs are never overwritten).
+Use revision `5afd7285` to reproduce this historical candidate and its original
+failure. Use fresh report directories (existing outputs are never overwritten).
 
 ```sh
 # Expected failure with the shipped layout, retained separately.
@@ -87,9 +90,8 @@ interpretation.
 
 ## Next decision and remaining work
 
-Choose whether to adopt the three-row narrow layout, accepting the additional
-row in compact demos. The user requested a stop for layout decisions, so
-approval precedes changing the shipped declaration. After its implementation
+The owner subsequently chose the three-row narrow layout, accepting the
+additional row in compact demos. See the adoption report linked above. After its implementation
 and bounded verification, isolate Firefox external-storage publication and
 reconcile MW-10 exceptions. Native-menu passes do not close external-write or
 native rapid-tap failures; physical-device and AT acceptance stay separate.

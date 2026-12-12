@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { narrowToolbarCandidate } from './narrow-toolbar-candidate.mjs';
+import { execFileSync } from 'node:child_process';
 
 const base = resolve(process.argv[2] ?? 'dist/reports');
 const read = async name => JSON.parse(await readFile(resolve(base, name), 'utf8'));
@@ -41,8 +42,9 @@ assert.equal(current[0].outcome, 'failed');
 assert.match(current[0].error, /control loading must not move content/);
 summary.retainedCurrentShift = current[0].frames.at(-1).linkY-current[0].pending.link.y;
 assert.equal(summary.retainedCurrentShift, 64);
-const source = await readFile('packages/cem-components/playgrounds/cem-gallery-page.xhtml', 'utf8');
-assert.ok(!source.includes('grid-template-areas'), 'candidate must remain review-only');
+// This audit describes the retained pre-adoption pilot, not today's shipped CSS.
+const source = execFileSync('git', ['show', '5afd7285:packages/cem-components/playgrounds/cem-gallery-page.xhtml'], { encoding:'utf8' });
+assert.ok(!source.includes('grid-template-areas'), 'review revision must predate adoption');
 assert.ok(narrowToolbarCandidate(source).includes("'title title' 'index index' 'label theme'"));
 assert.throws(() => narrowToolbarCandidate(''), /reservation/);
 await writeFile(resolve(base, 'narrow-toolbar-review.json'), JSON.stringify(summary,null,2)+'\n');

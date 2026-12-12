@@ -9,7 +9,11 @@ const output = resolve(process.argv[2]);
 const assertInertPopup = process.argv.includes('--assert-inert-popup');
 const eagerPopup = process.argv.includes('--eager-popup');
 const toolbarRows = process.argv.includes('--toolbar-rows');
+const verifyToolbar = process.argv.includes('--verify-toolbar') || toolbarRows;
 const textSpacing = process.argv.includes('--text-spacing');
+const widths = (process.argv.find(arg => arg.startsWith('--widths='))?.slice('--widths='.length) ?? '320,1280').split(',').map(Number);
+assert.ok(widths.length && widths.every(width => Number.isInteger(width) && width >= 320 && width <= 1920));
+assert.equal(new Set(widths).size, widths.length);
 assert.ok(!eagerPopup || assertInertPopup);
 const engine = process.argv.find(arg => arg.startsWith('--browser='))?.split('=')[1];
 assert.ok(['chromium', 'firefox'].includes(engine));
@@ -39,7 +43,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await ({ chromium, firefox }[engine]).launch();
 try {
     for (const resource of resourceOnly ? [resourceOnly] : resources)
-        for (const width of [320, 1280]) for (const hasTouch of [false, true]) for (const density of densityOnly ? [densityOnly] : ['normal','compact','super-compact']) {
+        for (const width of widths) for (const hasTouch of [false, true]) for (const density of densityOnly ? [densityOnly] : ['normal','compact','super-compact']) {
             const context = await browser.newContext({ hasTouch, viewport: { width, height: 900 } });
             await context.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort());
             let release, markRequested;
@@ -54,7 +58,7 @@ try {
             });
             const page = await context.newPage(), requests=[];
             page.on('request', request => requests.push(request.url()));
-            const row = { engine, width, hasTouch, resource, density, assertInertPopup, eagerPopup, toolbarRows, textSpacing };
+            const row = { engine, width, hasTouch, resource, density, assertInertPopup, eagerPopup, toolbarRows, verifyToolbar, textSpacing };
             try {
                 await page.goto(`${origin}/packages/cem-components/playgrounds/index.html`);
                 const link = page.locator('main a[href="./cem-accordion.html"]');
@@ -104,7 +108,9 @@ try {
                 row.finalControls = await page.locator('header[part=navigation]').evaluate(nav => [...nav.querySelectorAll('[part=index], [part=theme], [part=theme-label], [part=control], [part=glyph]')].map(node => {
                     const style=getComputedStyle(node); return { tag:node.localName,part:node.getAttribute('part'),box:node.getBoundingClientRect().toJSON(),font:style.font,lineHeight:style.lineHeight,padding:style.padding,border:style.borderWidth,display:style.display,iconSize:style.getPropertyValue('--cem-icon-size') };
                 }));
-                if (toolbarRows) {
+                if (verifyToolbar) {
+                    row.toolbarLayout = await page.locator('header[part=navigation] > nav').evaluate(nav => ({ display:getComputedStyle(nav).display, narrow:matchMedia('(max-width: 40rem)').matches }));
+                    assert.equal(row.toolbarLayout.display, row.toolbarLayout.narrow ? 'grid' : 'flex');
                     const measure = () => page.locator('header[part=navigation]').evaluate(nav => {
                         const controls = [...nav.querySelectorAll('[part=index] > a, [part=trigger] > button')];
                         return controls.map(node => { const rect = node.getBoundingClientRect(); return { name:node.getAttribute('aria-label'), width:rect.width, height:rect.height, x:rect.x, right:rect.right, y:rect.y, hit:node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)) }; });
@@ -114,10 +120,18 @@ try {
                     assert.ok(row.candidateControls.every(control => control.hit && control.x >= 0 && control.right <= width), 'candidate controls fit and own their centers');
                     await page.screenshot({ path:resolve(output, `${resource}-${width}-${hasTouch}-${density}.png`) });
                     const baseline = await page.addStyleTag({ content:originalToolbarLayout });
+                    assert.equal(await page.locator('header[part=navigation] > nav').evaluate(nav => getComputedStyle(nav).display), 'flex');
                     row.originalControls = await measure();
                     for (let i=0;i<2;i++) for (const dimension of ['width','height'])
                         assert.ok(Math.abs(row.candidateControls[i][dimension]-row.originalControls[i][dimension]) < .15, `unchanged native ${dimension}`);
                     await baseline.evaluate(node => node.remove());
+                    const indexControl = page.locator('header[part=navigation] [part=index] > a');
+                    await indexControl.focus();
+                    await page.keyboard.press('Tab');
+                    assert.equal(await page.locator('header[part=navigation] [part=trigger] > button').evaluate(node => document.activeElement === node), true, 'forward keyboard order');
+                    await page.keyboard.press('Shift+Tab');
+                    assert.equal(await indexControl.evaluate(node => document.activeElement === node), true, 'reverse keyboard order');
+                    row.keyboardOrder = 'index-theme-index';
                 }
                 assert.ok(Math.abs(row.pending.link.y - row.frames.at(-1).linkY) < .1, 'control loading must not move content');
                 assert.ok(row.frames.every(frame => Math.abs(frame.linkY - row.frames[0].linkY) < .1), 'revealed link stays stable');

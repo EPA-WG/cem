@@ -75,8 +75,9 @@ added. Narrow-toolbar layout and external-storage publication remain independent
 
 At 320px with normal-density chrome, late control widths cause another toolbar
 row. The current probe records y=296 → y=360 (64px). Settled native control sizes
-are unchanged. Choose a demo-owned narrow-toolbar arrangement before changing
-that layout; preserve content-sized super-compact controls. This is separate
+are unchanged. The owner subsequently approved the three-row demo arrangement;
+see [adoption and verification](narrow-toolbar-adoption.md). Preserve this raw
+failure and content-sized super-compact controls. This is separate
 from the default super-compact popup-publication failure.
 
 ### Firefox external storage publication

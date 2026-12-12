@@ -72,9 +72,9 @@ reproduction and interpretation.
 
 ## Next, without repeating completed batches
 
-1. Decide the demo-owned narrow-toolbar arrangement: normal-density chrome at
-   320px still has a separate captured 64px startup wrap. Preserve content-sized
-   super-compact controls; no layout policy is chosen by this popup repair.
+1. The owner subsequently approved and adopted the three-row narrow toolbar;
+   see its [verification and separate wide-layout finding](narrow-toolbar-adoption.md).
+   Preserve the original 64px failure and content-sized super-compact controls.
 2. Isolate Firefox external-storage publication against the prior composition.
    Native menu passes do not close the stored-dark/page-light mismatch.
 3. Reconcile remaining MW-10 exceptions and coverage. Keep native rapid-tap,
