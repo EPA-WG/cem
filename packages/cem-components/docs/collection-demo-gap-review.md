@@ -131,3 +131,8 @@ completes all 504 changed-page pointer and 504 text-spacing conditions. The pend
 ownership decision and incomplete pointer acceptance described above are historical;
 the follow-up preserves 3,136 super-compact control heights and 168 open-target
 heights. Canonical row and link-spacing findings remain separate.
+
+The [2026-12-11 ownership review](collection-picker-target-ownership-review.md)
+classifies the complete property/gallery inventory: 672 sentence-link observations,
+1,344 demo utility-link observations and 224 canonical select-row observations.
+Classification is complete; utility-row repair and canonical acceptance remain open.

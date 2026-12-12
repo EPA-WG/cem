@@ -16,7 +16,7 @@ as independent deliverables.
 | Category | Readiness state | Remaining work or gate |
 | --- | --- | --- |
 | Canonical theme, components and demo UI | **Implemented; bounded verification complete** | Canonical declarative migration and the narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, tooltips and super-compact sizing. This does not close the overall [web acceptance audit](#component-web-audit-and-runtime-coupling). |
-| MW-10 geometry, reflow and spacing acceptance | **Broad coverage implemented; acceptance open** | Classify collection/picker/navigation links and canonical targets, retain the paginator spacing finding, and reconcile the coverage ledger. Native-editing acceptance remains separate; canonical policy changes require a decision. See [MW-10](#component-web-audit-and-runtime-coupling). |
+| MW-10 geometry, reflow and spacing acceptance | **Broad coverage implemented; acceptance open** | Collection/picker ownership is classified; repair their demo utility-link rows, classify navigation links/targets, retain canonical row/thumb/paginator findings, and reconcile the coverage ledger. Native-editing acceptance remains separate; canonical policy changes require a decision. See [MW-10](#component-web-audit-and-runtime-coupling). |
 | Reproduced shared-runtime defects | **Publication repairs and inventory closure verified** | Storage interception, theme-checkpoint fixtures and before-render diagnostic settlement are verified. Historical widget inventory refusals match the already-delivered resource-catalog manifest repair; both widget stories and native/WASM regressions pass. See [inventory diagnosis](../packages/cem-elements/docs/widget-inventory-diagnosis.md). Keep conditional failures separate; do not infer causes from passing retries alone. |
 | Physical input, browser and spoken accessibility acceptance | **Pending device/host or external prerequisites** | MW-05/MW-11, JAWS/VoiceOver, Safari/WebKit, physical touch/pen/IME and Back gestures remain open. Firefox/Orca locale retesting has a recorded upstream prerequisite. These are checklist dependencies, not newly verified host/vendor availability. See [native-surface follow-ups](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | Studio/presentation and application contracts | **Delivery baseline accepted; broader runtime acceptance incomplete** | Preserve accepted Studio/presentation behavior and recovery/privacy budgets. Accepted application designs and primitive probes do not establish cross-app routing, CEM storage-provider or locale-publication race acceptance. See the delivery/contract evidence below and [application acceptance](#cem-application-acceptance). |
@@ -28,8 +28,9 @@ as independent deliverables.
 
 ### Ready next, without reopening completed work
 
-1. Classify remaining MW-10 collection prose/reference links, then picker links,
-   time-option rows and native-thumb adjacency using the existing evidence.
+1. Apply existing demo-owned wrapping/gaps to collection/picker utility-link rows
+   and verify affected pages. Preserve sentence links and canonical sizing; use
+   the [ownership review](../packages/cem-components/docs/collection-picker-target-ownership-review.md).
 2. Classify navigation links and canonical tabs/tree targets; preserve the open
    super-compact paginator spacing finding and stop before canonical policy changes.
 3. Reconcile the MW-10 acceptance ledger, retaining physical-input/AT limits and
@@ -250,8 +251,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         stays fail-closed; task batching and historical diagnostics are preserved.
         Earlier runtime, fixture and tooling failures remain separate from passing
         evidence. See [adoption](../packages/cem-elements/docs/before-render-error-publication.md#adopted-diagnostic-first-settlement-2026-12-11).
-      - [ ] Classify collection prose links separately from reference-link rows;
-        reference rows are not automatically inline-text spacing exemptions.
+      - [x] Classify collection prose links separately from reference-link rows:
+        672 sentence-link observations qualify for inline-text classification;
+        1,344 utility-navigation observations remain demo-owned spacing work.
+        These are repeated observations across both property and gallery pages,
+        not unique controls. See the
+        [collection/picker ownership review](../packages/cem-components/docs/collection-picker-target-ownership-review.md).
+      - [x] Add a repeatable collection/picker ownership audit of retained matrices
+        and a bounded current Light-theme geometry check; classify prose and utility
+        links, canonical open rows and separate native-thumb coverage without
+        changing raw outcomes or canonical dimensions. All 288 current closed
+        geometry conditions pass; 2,344 super-compact native dimensions are unchanged.
+        Both 1,008-condition historical inventories have exact membership; all 71
+        audit inputs and the separate 183-file preservation gate verify unchanged
+        evidence. No new all-theme/open-state interaction acceptance is claimed.
       - Datepicker/timepicker/slider now pass 1,008 pointer and 1,008 text-spacing
         conditions with the approved demo-owned slider width repair. See the
         [acceptance evidence](../packages/cem-components/docs/picker-spacing-pointer-evaluation.md).
@@ -260,10 +273,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         super-compact control heights and 5,712 open-target heights are unchanged.
         See the [gap-review evidence](../packages/cem-components/docs/picker-demo-gap-review.md)
         and completed checklist in the archive.
-      - [ ] Classify picker link candidates (2,352 across six pages), canonical
-        time-option rows (560 open candidates) and native-thumb adjacency
-        separately. Preserve supplemental tooltips and super-compact sizing;
-        physical touch dragging and coincident paired values need separate acceptance.
+      - [x] Classify picker link candidates: 840 sentence-link and 1,512 utility
+        observations across six pages. Separate 560 canonical time-option rows
+        from 504 trusted thumb hits; native tracks are not full-width hit targets.
+        See the [ownership review](../packages/cem-components/docs/collection-picker-target-ownership-review.md).
+      - [ ] Repair the 2,856 collection/picker utility-link observations using
+        existing demo-owned wrapping/gaps on twelve pages; retain link destinations,
+        text/order and prose, then verify affected spacing and interaction checks.
+      - [ ] Retain 224 collection select-row and 560 time-option observations as
+        canonical super-compact spacing findings. No target exception is established;
+        review any equivalent route explicitly before closure, and stop for a
+        decision before changing canonical row or density policy.
+      - [ ] Verify native paired-thumb adjacency at close/coincident values and
+        physical touch/pen dragging separately. Preserve the original hit failures,
+        trusted-hit and keyboard evidence, native selection and super-compact sizes.
       - Nav/tabs/stepper/tree now pass 1,344 pointer and 1,344 text-spacing
         conditions, with 70,896 exact control restorations and 1,344 expanded
         states per matrix. Demo table wrapping and approved retained-label wrapping

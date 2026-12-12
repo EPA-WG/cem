@@ -106,3 +106,9 @@ batch is committed and pushed; resume from this report, the active TODO and
 The subsequent [navigation-family batch](navigation-spacing-pointer-evaluation.md)
 completes both 1,344-condition matrices and raises dedicated coverage to 46/122.
 Use that report and the active TODO as the current handoff.
+
+The [2026-12-11 ownership review](collection-picker-target-ownership-review.md)
+classifies all 2,352 link observations (840 sentence links and 1,512 utility links),
+the 560 canonical time-option observations and separate native-thumb evidence.
+Utility-row repair, canonical row acceptance and paired-thumb/physical-input
+coverage remain open; use the active TODO for sequencing.
