@@ -3,10 +3,13 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, extname, dirname } from 'node:path';
 import { chromium, firefox } from 'playwright';
+import { narrowToolbarCandidate, originalToolbarLayout } from './narrow-toolbar-candidate.mjs';
 
 const output = resolve(process.argv[2]);
 const assertInertPopup = process.argv.includes('--assert-inert-popup');
 const eagerPopup = process.argv.includes('--eager-popup');
+const toolbarRows = process.argv.includes('--toolbar-rows');
+const textSpacing = process.argv.includes('--text-spacing');
 assert.ok(!eagerPopup || assertInertPopup);
 const engine = process.argv.find(arg => arg.startsWith('--browser='))?.split('=')[1];
 assert.ok(['chromium', 'firefox'].includes(engine));
@@ -21,6 +24,8 @@ const server = createServer(async (request, response) => {
     const path = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
     if (!path.startsWith(root + '/')) { response.writeHead(403).end(); return; }
     try { let body = await readFile(path);
+        if (toolbarRows && path.endsWith('/playgrounds/cem-gallery-page.xhtml'))
+            body = Buffer.from(narrowToolbarCandidate(body.toString()));
         if (eagerPopup && path.endsWith('/cem-theme-switch/cem-theme-switch.xhtml'))
             body = Buffer.from(body.toString().replace('      {template |\n', '').replace('      }\n    }\n    {slot}', '    }\n    {slot}'));
         response.writeHead(200, { 'content-type': mime[extname(path)] ?? 'application/octet-stream' }).end(body); }
@@ -43,11 +48,13 @@ try {
             await context.route(`**/${resource}`, async route => { markRequested(); await gate; await route.continue(); });
             await context.route('**/playgrounds/index.html', async route => {
                 const response=await route.fetch();
-                await route.fulfill({ response, body:(await response.text()).replace('<cem-gallery-page ', `<cem-gallery-page data-cem-density="${density}" `) });
+                let body = (await response.text()).replace('<cem-gallery-page ', `<cem-gallery-page data-cem-density="${density}" `);
+                if (textSpacing) body = body.replace('</head>', '<style>* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-block-end: 2em !important; }</style></head>');
+                await route.fulfill({ response, body });
             });
             const page = await context.newPage(), requests=[];
             page.on('request', request => requests.push(request.url()));
-            const row = { engine, width, hasTouch, resource, density, assertInertPopup, eagerPopup };
+            const row = { engine, width, hasTouch, resource, density, assertInertPopup, eagerPopup, toolbarRows, textSpacing };
             try {
                 await page.goto(`${origin}/packages/cem-components/playgrounds/index.html`);
                 const link = page.locator('main a[href="./cem-accordion.html"]');
@@ -97,6 +104,21 @@ try {
                 row.finalControls = await page.locator('header[part=navigation]').evaluate(nav => [...nav.querySelectorAll('[part=index], [part=theme], [part=theme-label], [part=control], [part=glyph]')].map(node => {
                     const style=getComputedStyle(node); return { tag:node.localName,part:node.getAttribute('part'),box:node.getBoundingClientRect().toJSON(),font:style.font,lineHeight:style.lineHeight,padding:style.padding,border:style.borderWidth,display:style.display,iconSize:style.getPropertyValue('--cem-icon-size') };
                 }));
+                if (toolbarRows) {
+                    const measure = () => page.locator('header[part=navigation]').evaluate(nav => {
+                        const controls = [...nav.querySelectorAll('[part=index] > a, [part=trigger] > button')];
+                        return controls.map(node => { const rect = node.getBoundingClientRect(); return { name:node.getAttribute('aria-label'), width:rect.width, height:rect.height, x:rect.x, right:rect.right, y:rect.y, hit:node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)) }; });
+                    });
+                    row.candidateControls = await measure();
+                    assert.equal(row.candidateControls.length, 2);
+                    assert.ok(row.candidateControls.every(control => control.hit && control.x >= 0 && control.right <= width), 'candidate controls fit and own their centers');
+                    await page.screenshot({ path:resolve(output, `${resource}-${width}-${hasTouch}-${density}.png`) });
+                    const baseline = await page.addStyleTag({ content:originalToolbarLayout });
+                    row.originalControls = await measure();
+                    for (let i=0;i<2;i++) for (const dimension of ['width','height'])
+                        assert.ok(Math.abs(row.candidateControls[i][dimension]-row.originalControls[i][dimension]) < .15, `unchanged native ${dimension}`);
+                    await baseline.evaluate(node => node.remove());
+                }
                 assert.ok(Math.abs(row.pending.link.y - row.frames.at(-1).linkY) < .1, 'control loading must not move content');
                 assert.ok(row.frames.every(frame => Math.abs(frame.linkY - row.frames[0].linkY) < .1), 'revealed link stays stable');
                 if (assertInertPopup) {

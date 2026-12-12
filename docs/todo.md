@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the theme-switch inert-payload repair is committed and pushed, clear
+- [ ] After the narrow-toolbar review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [narrow-toolbar layout decision](../packages/cem-components/docs/narrow-toolbar-layout-review.md),
   [inert-popup verification](../packages/cem-components/docs/theme-switch-inert-popup-verification.md),
   [header composition verification](../packages/cem-components/docs/index-header-composition-verification.md),
   [header-stability investigation](../packages/cem-components/docs/index-header-stability-investigation.md),
@@ -847,9 +848,19 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         negative control fails as expected. Retain the 190px/53px raw failures
         and all 161 hashed evidence files; no runtime or density changes. See the
         [verification](../packages/cem-components/docs/theme-switch-inert-popup-verification.md).
+      - [x] Review a demo-only three-row narrow-toolbar candidate: all 48 delayed
+        cases pass (24 narrow, 16 super-compact), including text spacing and native
+        activation. All 96 native control-size comparisons are unchanged. Current
+        normal-density layout still reproduces the 64px shift; retain it and all
+        161 historical evidence hashes. Shipped CSS remains unchanged pending
+        the layout decision. See the [review](../packages/cem-components/docs/narrow-toolbar-layout-review.md).
       - [ ] Choose demo-owned narrow-toolbar layout for non-default chrome:
         normal density at 320px shifts 64px when loaded controls wrap. Preserve
         super-compact control dimensions; settled passes do not close startup.
+        Recommend the reviewed three-row layout below the existing 40rem
+        breakpoint (heading, Playground, Theme); compact demos gain a separate
+        Theme row. The candidate remains diagnostic-only until this decision.
+        See the [review](../packages/cem-components/docs/narrow-toolbar-layout-review.md).
       - [ ] Isolate Firefox external-storage publication: storage becomes dark
         while page/switch remain light. Native-menu input passes separately;
         compare prior composition before attributing a regression or changing
