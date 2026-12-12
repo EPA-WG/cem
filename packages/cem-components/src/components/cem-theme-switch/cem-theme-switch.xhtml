@@ -17,13 +17,15 @@
     ```}
     {cem-icon-button @part=trigger @interaction-name=theme-trigger @image="◐" @variant=contextual @title="Change theme" @aria-label="Change theme"}
     {cem-dropdown @part=menu @trigger-for="@theme-trigger" @boundary=viewport @open=false @host-command={datadom.attributes.theme-command} @slice=selection @slice-event=click @slice-value="$target.value" |
-      {cem-menu @keynav=on @direction=column @aria-label="Theme" |
-        {cem-icon-button @align=start @image="☀" @variant=contextual @selectable=true @selected={if $data-theme == "cem-theme-light" { true } else { null } } @control-role=menuitemradio @aria-label="Light" @value=cem-theme-light | Light}
-        {cem-icon-button @align=start @image="☾" @variant=contextual @selectable=true @selected={if $data-theme == "cem-theme-dark" { true } else { null } } @control-role=menuitemradio @aria-label="Dark" @value=cem-theme-dark | Dark}
-        {cem-icon-button @align=start @image="☀" @variant=contextual @selectable=true @selected={if $data-theme == "cem-theme-contrast-light" { true } else { null } } @control-role=menuitemradio @aria-label="Contrast light" @value=cem-theme-contrast-light | Contrast light}
-        {cem-icon-button @align=start @image="☾" @variant=contextual @selectable=true @selected={if $data-theme == "cem-theme-contrast-dark" { true } else { null } } @control-role=menuitemradio @aria-label="Contrast dark" @value=cem-theme-contrast-dark | Contrast dark}
-        {cem-icon-button @align=start @image="▣" @variant=contextual @selectable=true @selected={if $data-theme == "cem-theme-projector" { true } else { null } } @control-role=menuitemradio @aria-label="Presentation" @value=cem-theme-projector | Presentation}
-        {cem-icon-button @align=start @image="◐" @variant=contextual @selectable=true @selected={if $data-theme == "cem-theme-native" { true } else { null } } @control-role=menuitemradio @aria-label="System" @value=cem-theme-native | System}
+      {template |
+        {cem-menu @keynav=on @direction=column @aria-label="Theme" |
+          {cem-icon-button @align=start @image="☀" @variant=contextual @selectable=true @selected={if $data-theme == "cem-theme-light" { true } else { null } } @control-role=menuitemradio @aria-label="Light" @value=cem-theme-light | Light}
+          {cem-icon-button @align=start @image="☾" @variant=contextual @selectable=true @selected={if $data-theme == "cem-theme-dark" { true } else { null } } @control-role=menuitemradio @aria-label="Dark" @value=cem-theme-dark | Dark}
+          {cem-icon-button @align=start @image="☀" @variant=contextual @selectable=true @selected={if $data-theme == "cem-theme-contrast-light" { true } else { null } } @control-role=menuitemradio @aria-label="Contrast light" @value=cem-theme-contrast-light | Contrast light}
+          {cem-icon-button @align=start @image="☾" @variant=contextual @selectable=true @selected={if $data-theme == "cem-theme-contrast-dark" { true } else { null } } @control-role=menuitemradio @aria-label="Contrast dark" @value=cem-theme-contrast-dark | Contrast dark}
+          {cem-icon-button @align=start @image="▣" @variant=contextual @selectable=true @selected={if $data-theme == "cem-theme-projector" { true } else { null } } @control-role=menuitemradio @aria-label="Presentation" @value=cem-theme-projector | Presentation}
+          {cem-icon-button @align=start @image="◐" @variant=contextual @selectable=true @selected={if $data-theme == "cem-theme-native" { true } else { null } } @control-role=menuitemradio @aria-label="System" @value=cem-theme-native | System}
+        }
       }
     }
     {slot}

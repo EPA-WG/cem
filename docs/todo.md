@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the header composition change is committed and pushed, clear
+- [ ] After the theme-switch inert-payload repair is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [inert-popup verification](../packages/cem-components/docs/theme-switch-inert-popup-verification.md),
   [header composition verification](../packages/cem-components/docs/index-header-composition-verification.md),
   [header-stability investigation](../packages/cem-components/docs/index-header-stability-investigation.md),
   [index link/navigation review](../packages/cem-components/docs/index-link-spacing-review.md),
@@ -835,11 +836,17 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         and six source/package previews pass. Preserve raw failures and the
         separate native-menu versus external-storage evidence. See the
         [composition verification](../packages/cem-components/docs/index-header-composition-verification.md).
-      - [ ] Decide whether to investigate inert initial popup payloads in the
-        canonical theme switch (recommended next). With dropdown loading blocked,
-        an open=false host exposes menu content before a popup surface exists;
-        the captured 186px host causes 190px link movement. This affects application
-        instances; stop for that scope decision. Earlier 53px evidence stays intact.
+      - [x] Approve investigation of canonical theme-switch inert popup payloads
+        (2026-12-11). Preserve native selection, tooltips and density contracts.
+      - [x] Add the blocked-dropdown inert-payload regression and adopt the
+        canonical template payload. All 40 delayed cases, 168 settled
+        configurations (336 states), ten theme-switch and 12 gallery/tooltip
+        stories, and four source/package previews pass. Native selection survives
+        late registration in worker/fallback modes; 20,160 baseline target sizes
+        and 672 header-control measurements are unchanged. The eager-payload
+        negative control fails as expected. Retain the 190px/53px raw failures
+        and all 161 hashed evidence files; no runtime or density changes. See the
+        [verification](../packages/cem-components/docs/theme-switch-inert-popup-verification.md).
       - [ ] Choose demo-owned narrow-toolbar layout for non-default chrome:
         normal density at 320px shifts 64px when loaded controls wrap. Preserve
         super-compact control dimensions; settled passes do not close startup.

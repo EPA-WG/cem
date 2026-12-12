@@ -182,15 +182,16 @@ all 504 pointer and 504 text-spacing conditions. Its two pre-existing validation
 fixtures are now repaired, with 39 related stories passing. The date/time/range follow-up is also complete; pre-render error propagation
 remains a separate runtime follow-up.
 
-1. **Decide the shared closed-popup startup investigation.**
+1. **Decide narrow demo-toolbar layout, then isolate Firefox storage publication.**
    The approved [page-owned header composition](index-header-composition-verification.md)
    is implemented: 168 settled configurations, unchanged native control sizes,
    24 startup navigations, eight stories and six source/package previews pass.
    Full startup stability remains open. A blocked dropdown exposes closed-menu
    content before its popup surface exists, causing 190px movement in the captured
-   sequence. Recommend investigating an inert initial canonical theme-switch
-   payload, subject to the application-wide scope decision. Keep narrow normal-
-   density wrapping and Firefox external-storage publication as distinct follow-ups.
+   sequence. The approved [canonical inert-payload repair](theme-switch-inert-popup-verification.md)
+   addresses that mechanism with blocked-registration and native-selection
+   regressions. Keep narrow normal-density wrapping and Firefox external-storage
+   publication as distinct follow-ups.
    Native-menu passes do not close the storage failure. Retain raw failures;
    do not restart completed family matrices without a change or attributed failure.
    The [workspace diagnosis](workspace-coarse-touch-diagnosis.md) reproduces collapsed

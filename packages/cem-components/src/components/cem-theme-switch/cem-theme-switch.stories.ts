@@ -348,3 +348,54 @@ export const NativeActivationThenThemeProjection = meta.story({
         }
     },
 });
+
+export const InertPopupBeforeDropdownRegistration = meta.story({
+    parameters: { docs: { description: { story: 'Browser runner only. Keeps closed choices inert until dropdown registration, without disturbing a native text selection.' } } },
+    render: () => '<section></section>',
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent: nativeInput } = await import('vitest/browser');
+        const root = required(canvasElement, 'section');
+        for (const fallback of [false, true]) {
+            const suffix = crypto.randomUUID(), popupTag = `popup-${suffix}`, themeTag = `theme-${suffix}`;
+            const { runtime, scope, declare } = createCemStoryRuntime(root, fallback);
+            const source = declarationSource
+                .replace(/    \{cem-element @tag=cem-dropdown[^\n]*\n/, '')
+                .replace('{cem-dropdown @part=menu', `{${popupTag} @part=menu`);
+            const declarations = [await declare(source, themeTag)];
+            const host = document.createElement(themeTag);
+            host.setAttribute('storage-key', `inert-theme-${suffix}`);
+            host.innerHTML = '<template><label>Retained draft <input value="Native draft"></label></template>';
+            root.append(host);
+            try {
+                await runtime.whenRenderSettled(host);
+                const pending = required(host, popupTag);
+                const payload = required<HTMLTemplateElement>(pending, ':scope > template');
+                expect(payload.content.querySelectorAll('cem-icon-button')).toHaveLength(6);
+                expect(pending.querySelector('cem-menu')).toBeNull();
+                expect(pending.querySelector('button')).toBeNull();
+                const field = required<HTMLInputElement>(host, 'input');
+                await nativeInput.click(field);
+                await nativeInput.keyboard('{End}{Shift>}{ArrowLeft}{ArrowLeft}{ArrowLeft}{/Shift}');
+                const selection = [field.selectionStart, field.selectionEnd];
+                expect(selection[1]! - selection[0]!).toBe(3);
+                declarations.push(await declare(await cemComponentDeclarationSource('cem-dropdown'), popupTag));
+                await runtime.whenRenderSettled(pending);
+                await waitFor(() => expect(pending.querySelectorAll('cem-menu button')).toHaveLength(6));
+                expect(required(host, 'input')).toBe(field);
+                expect(field.value).toBe('Native draft');
+                expect([field.selectionStart, field.selectionEnd]).toEqual(selection);
+                expect(field).toHaveFocus();
+                expect(required(host, '[part=trigger]')).toHaveAttribute('title', 'Change theme');
+                expect(required(pending, '[part=popup]')).not.toBeVisible();
+                await choose(host, 'dark');
+                expect(field.value).toBe('Native draft');
+                expect([field.selectionStart, field.selectionEnd]).toEqual(selection);
+                await waitFor(() => expect(required(host, '[part=trigger] button')).toHaveFocus());
+                expect(required(pending, '[part=popup]')).not.toBeVisible();
+            } finally {
+                host.remove(); declarations.forEach(node => node.remove()); scope.dispose();
+            }
+        }
+    },
+});

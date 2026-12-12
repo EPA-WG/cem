@@ -5,6 +5,9 @@ import { resolve, extname, dirname } from 'node:path';
 import { chromium, firefox } from 'playwright';
 
 const output = resolve(process.argv[2]);
+const assertInertPopup = process.argv.includes('--assert-inert-popup');
+const eagerPopup = process.argv.includes('--eager-popup');
+assert.ok(!eagerPopup || assertInertPopup);
 const engine = process.argv.find(arg => arg.startsWith('--browser='))?.split('=')[1];
 assert.ok(['chromium', 'firefox'].includes(engine));
 const densityOnly = process.argv.find(arg => arg.startsWith('--density='))?.split('=')[1];
@@ -18,6 +21,8 @@ const server = createServer(async (request, response) => {
     const path = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
     if (!path.startsWith(root + '/')) { response.writeHead(403).end(); return; }
     try { let body = await readFile(path);
+        if (eagerPopup && path.endsWith('/cem-theme-switch/cem-theme-switch.xhtml'))
+            body = Buffer.from(body.toString().replace('      {template |\n', '').replace('      }\n    }\n    {slot}', '    }\n    {slot}'));
         response.writeHead(200, { 'content-type': mime[extname(path)] ?? 'application/octet-stream' }).end(body); }
     catch { response.writeHead(404).end(); }
 });
@@ -42,7 +47,7 @@ try {
             });
             const page = await context.newPage(), requests=[];
             page.on('request', request => requests.push(request.url()));
-            const row = { engine, width, hasTouch, resource, density };
+            const row = { engine, width, hasTouch, resource, density, assertInertPopup, eagerPopup };
             try {
                 await page.goto(`${origin}/packages/cem-components/playgrounds/index.html`);
                 const link = page.locator('main a[href="./cem-accordion.html"]');
@@ -61,12 +66,18 @@ try {
                     const nav = document.querySelector('cem-gallery-page > header[part=navigation]');
                     const rect = node => node?.getBoundingClientRect().toJSON();
                     const clone = nav?.cloneNode(true); clone?.querySelectorAll('template').forEach(node => node.remove());
-                    return { markup: clone?.outerHTML, dropdowns: [...(nav?.querySelectorAll('[part=menu]') ?? [])].map(node => ({ tag:node.localName, open:node.getAttribute('open'), box:rect(node), text:node.textContent, display:getComputedStyle(node).display, popup:!!node.querySelector('[part=popup]') })), visibility: getComputedStyle(node).visibility, link: rect(node),
+                    return { markup: clone?.outerHTML, dropdowns: [...(nav?.querySelectorAll('[part=menu]') ?? [])].map(node => ({ tag:node.localName, open:node.getAttribute('open'), box:rect(node), text:node.textContent, display:getComputedStyle(node).display, popup:!!node.querySelector('[part=popup]'), liveMenus:node.querySelectorAll('cem-menu').length, inertChoices:[...node.querySelectorAll(':scope > template')].reduce((count,template)=>count+template.content.querySelectorAll('cem-icon-button').length,0) })), visibility: getComputedStyle(node).visibility, link: rect(node),
                         header: rect(nav), title: rect(nav?.querySelector('h1')),
                         controls: [...(nav?.querySelectorAll('[part=index], [part=theme], [part=theme-label]') ?? [])].map(node => ({ tag: node.localName, part: node.getAttribute('part'), box: rect(node) })) };
                 });
                 assert.equal(row.pending.visibility, 'visible');
                 assert.ok(row.pending.title?.height > 0, 'heading must render with content');
+                if (assertInertPopup && resource === 'cem-dropdown.xhtml') {
+                    assert.equal(row.pending.dropdowns.length, 1);
+                    assert.equal(row.pending.dropdowns[0].liveMenus, 0, 'pending menu must stay outside the live DOM');
+                    assert.equal(row.pending.dropdowns[0].inertChoices, 6, 'all six choices retained in inert payload');
+                    assert.equal(row.pending.dropdowns[0].popup, false);
+                }
                 release();
                 await link.waitFor({ state: 'visible' });
                 await page.locator('header[part=navigation] [part=theme] [part=trigger] button [part=glyph]').waitFor();
@@ -88,6 +99,19 @@ try {
                 }));
                 assert.ok(Math.abs(row.pending.link.y - row.frames.at(-1).linkY) < .1, 'control loading must not move content');
                 assert.ok(row.frames.every(frame => Math.abs(frame.linkY - row.frames[0].linkY) < .1), 'revealed link stays stable');
+                if (assertInertPopup) {
+                    const popup = page.locator('header[part=navigation] [part=menu] > [part=popup]');
+                    await page.waitForFunction(() => document.querySelectorAll('header[part=navigation] cem-menu button').length === 6);
+                    assert.equal(await popup.isVisible(), false, 'initialized popup starts closed');
+                    await page.locator('header[part=navigation] [part=trigger] > button')[hasTouch ? 'tap' : 'click']();
+                    await page.getByRole('menu', { name:'Theme', exact:true }).waitFor();
+                    await page.locator('header[part=navigation] [value=cem-theme-dark] > button')[hasTouch ? 'tap' : 'click']();
+                    await page.waitForFunction(() => document.querySelector('cem-gallery-page').getAttribute('data-theme') === 'cem-theme-dark');
+                    await popup.waitFor({ state:'hidden' });
+                    row.themeAfter = await page.locator('cem-gallery-page').getAttribute('data-theme');
+                    row.triggerFocused = await page.locator('header[part=navigation] [part=trigger] > button').evaluate(node => node === document.activeElement);
+                    assert.equal(row.triggerFocused, true);
+                }
                 await link[hasTouch ? 'tap' : 'click']();
                 await page.waitForURL('**/cem-accordion.html');
                 row.navigation = page.url();

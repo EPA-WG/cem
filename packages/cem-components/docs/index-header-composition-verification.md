@@ -64,11 +64,12 @@ DOM includes the six theme choices. The new trace supports closed-menu content
 being exposed before dropdown ownership; it does not rewrite the earlier 53px
 trace or attribute all historical misses to this mechanism.
 
-**Recommended next decision:** investigate an inert initial popup payload in the
-canonical theme switch, with closed/open and native-selection regressions. This
-would affect application instances, so it is a separate scope decision. Keep
-native input and supplemental tooltips unchanged; do not add a demo timer,
-visibility refresh loop or a shared caret workaround.
+**Follow-up approved and implemented (2026-12-11):** the canonical theme switch
+now provides an inert template payload. The
+[inert-popup verification](theme-switch-inert-popup-verification.md) records new
+closed/open and native-selection evidence separately from these retained raw
+failures. No demo timer, visibility refresh loop or shared caret workaround was
+added. Narrow-toolbar layout and external-storage publication remain independent.
 
 ### Narrow non-default chrome
 
@@ -109,8 +110,8 @@ exit is an evidence audit, with `startupStabilityAccepted: false`, not a claim t
 all startup cases pass. Reports are under `dist/reports/index-header-composition-*`
 and `dist/reports/index-review-*-composed-*`.
 
-The todo closes the approved composition step and names the three distinct
-follow-ups above. Do not repeat the completed family matrices without an
+The todo closes the approved composition and inert-payload steps, and retains
+the two distinct follow-ups above. Do not repeat completed family matrices without an
 implementation change or a new, attributed failure. After these decisions,
 reconcile remaining MW-10 exceptions; physical-device/AT and old native rapid-tap
 acceptance remain independent.
