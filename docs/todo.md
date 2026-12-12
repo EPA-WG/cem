@@ -4,6 +4,44 @@ This is the authoritative checklist for unfinished execution work. Product/modul
 sequencing lives in [roadmap.md](../roadmap.md); wishlist work lives in
 [wishlist.md](wishlist.md).
 
+## Categories and readiness
+
+Reviewed 2026-12-11 from the checklist and its recorded evidence. This is a
+navigation/status index, not a new acceptance run or a completion percentage.
+Implementation readiness and acceptance readiness are different: passing a
+bounded browser matrix does not close physical-device, spoken AT or retained
+native-input failures. Parent/child checkboxes overlap and must not be summed
+as independent deliverables.
+
+| Category | Readiness state | Remaining work or gate |
+| --- | --- | --- |
+| Canonical theme, components and demo UI | **Implemented; bounded verification complete** | Canonical declarative migration and the narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, tooltips and super-compact sizing. This does not close the overall [web acceptance audit](#component-web-audit-and-runtime-coupling). |
+| MW-10 geometry, reflow and spacing acceptance | **Broad coverage implemented; acceptance open** | Classify collection/picker/navigation links and canonical targets, retain the paginator spacing finding, and reconcile the coverage ledger. Native-editing acceptance remains separate; canonical policy changes require a decision. See [MW-10](#component-web-audit-and-runtime-coupling). |
+| Reproduced shared-runtime defects | **Storage cause isolated; decision pending** | Firefox instance interception fails; choose guarded prototype interception or explicit host publication before implementation. Also investigate pre-render capability error propagation and the fresh-runtime inventory refusal. Add cause-specific regressions before fixes; do not infer shared-runtime causes from passing retries. See [web audit](#component-web-audit-and-runtime-coupling) and [application acceptance](#cem-application-acceptance). |
+| Physical input, browser and spoken accessibility acceptance | **Pending device/host or external prerequisites** | MW-05/MW-11, JAWS/VoiceOver, Safari/WebKit, physical touch/pen/IME and Back gestures remain open. Firefox/Orca locale retesting has a recorded upstream prerequisite. These are checklist dependencies, not newly verified host/vendor availability. See [native-surface follow-ups](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
+| Studio/presentation and application contracts | **Delivery baseline accepted; broader runtime acceptance incomplete** | Preserve accepted Studio/presentation behavior and recovery/privacy budgets. Accepted application designs and primitive probes do not establish cross-app routing, CEM storage-provider or locale-publication race acceptance. See the delivery/contract evidence below and [application acceptance](#cem-application-acceptance). |
+| Shared keyboard navigation and consumers | **Implementation/review planned** | Implement the separate shared `keynav` contract and fixtures; review suggestions, tabs and button-bar adoption while preserving each control's focus/activation/IME semantics. These are linked tasks, not separate navigation implementations. See [keynav](#separate-shared-keynav-capability) and [consumer review](#tab-bar-and-button-bar-shared-behavior-review). |
+| Historical startup, network and aggregate failures | **Conditional watch; not an unconditional rerun queue** | Retain raw evidence and capture the failed phase/request/state on recurrence. Passing repeats do not establish causes. Includes worker allocation, slider/suggestions, Studio startup, placement, legacy demos and the two recent pre-render timeouts. See [native diagnostics](#native-and-release-follow-ups), [Studio watch](#studio-startup-failure-watch), [placement](#browser-failures-observed-during-placement-verification) and [legacy cases](#legacy-demo-case-coverage-after-presentation-delivery). |
+| Component application WASM profile | **Foundations/prototypes complete; separate production target deferred** | First assemble/measure the compiled-UI + JSON cart and clean-consumer baseline. ABI, reachability, extraction, loader, packaging, offline/recovery and full parity/budget gates remain. Existing full-runtime defaults stay intact. See [ordered profile gates](#component-application-wasm-profile-separate-target). |
+| Optional input feature expansion | **Request-gated** | Field-owned label/submission conversion, token completion and broader surface-provider adoption start only when requested; existing suggestions implementation is already present. See [input designs](#autocomplete-and-suggestions-design-for-cem-inputs). |
+| Session handoff and architecture constraints | **Ongoing operating rules** | Clear context at the documented completed checkpoint; preserve declarative UI ownership, CEM theme principles, credential refusal and recovery limits. These are not unfinished product features. See [handoff](#session-handoff-reminder) and the standing rules below. |
+
+### Ready next, without reopening completed work
+
+1. Decide Firefox same-page storage publication ownership, then add cause-specific
+   regressions and implement the selected approach (see the investigation below).
+2. Investigate the recorded pre-render diagnostic/settlement gap and runtime
+   inventory refusal as separate bounded defects.
+3. Classify remaining MW-10 exceptions and reconcile the acceptance ledger.
+
+Host/device acceptance proceeds when its prerequisites are available. Shared
+keynav and the component WASM profile remain distinct sequenced workstreams;
+conditional diagnostics activate on recurrence, and optional input expansion
+requires a request. Do not restart completed component-family matrices merely
+because the umbrella acceptance checkbox remains open.
+
+## Evidence and standing constraints
+
 Completed checklist entries removed on 2026-12-06 are preserved in the
 [audit and acceptance archive](archive/todo-completed-audit-and-acceptance-2026-12-06.md).
 Open acceptance and diagnostic items remain below.
@@ -885,10 +923,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         cases (including 12 REM-scaling and four unchanged-narrow checks).
         Keep both raw negative controls and 161 historical hashes; no native
         selection, tooltip, component, density or shipped layout changes.
-      - [ ] Isolate Firefox external-storage publication: storage becomes dark
-        while page/switch remain light. Native-menu input passes separately;
-        compare prior composition before attributing a regression or changing
-        shared storage/runtime behavior.
+      - [x] Add a bounded storage-publication probe comparing current and pre-composition
+        headers, method interception, same-page writes, cross-tab events and native input.
+      - [x] Isolate Firefox external-storage publication: both header compositions
+        reproduce the same failure. Firefox stores instance wrapper assignments as
+        method-name strings and retains native methods; cross-tab/native-menu paths
+        pass separately. Four integrated cases and two runtime-free engine probes
+        isolate the cause; the original 30-second failure is retained unchanged.
+        See [investigation and limits](../packages/cem-components/docs/firefox-storage-publication-investigation.md).
+      - [ ] Decide and repair same-page storage publication: recommended guarded
+        prototype interception preserves direct host-write support, but changes shared
+        Storage.prototype ownership. Alternative: explicit host publication API with
+        contract migration. Await the user's decision; neither is implemented.
+        Add set/remove/clear regressions, installation/no-pollution checks, notification
+        deduplication, private/session isolation, immutable-storage and lifecycle checks.
       - Retained index startup misses are conditional diagnostic follow-ups:
         capture event/geometry evidence on recurrence; do not treat them as a
         request to rerun already-passing matrices. Native-input failures retain
