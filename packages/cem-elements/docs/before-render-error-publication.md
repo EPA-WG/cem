@@ -1,7 +1,7 @@
 # Before-render error publication diagnosis
 
-Diagnosed against `359e4cb8` on 2026-12-11. No runtime, capability or component
-behavior changed. The original choice payload validation still fails closed;
+Initially diagnosed against `359e4cb8` on 2026-12-11 without production changes.
+The approved runtime repair is recorded in the adoption section below. The original choice payload validation still fails closed;
 error observability is inconsistent across waiter timing and stylesheet setup.
 
 ## Reproduction and evidence
@@ -81,7 +81,7 @@ comparison, `renderViaProcessingHost` records an error diagnostic and returns
 `diagnosticsFor`. That established behavior supports treating settlement as
 completion, not proof of successful rendering.
 
-## Decision before implementation
+## Initial decision before implementation
 
 Recommended: record a render error diagnostic for the current failed attempt,
 retain the original capability error code/message as diagnostic evidence, and
@@ -90,12 +90,81 @@ render-failure convention. The alternative is to record the diagnostic and
 retain a rejection for both early and late callers; that would introduce a
 specific rejecting settlement contract for this failure path.
 
-The user has been asked to choose. No failure policy has been implemented or
-assertion relaxed. After the decision, use the captured regression to implement
-the shared boundary and cover replacement/recovery attempts, stale/disconnected
-work and diagnostic attribution without changing task batching, fail-closed
-payload validation, native selection or component appearance.
+The user subsequently approved resolving after recording the error diagnostic.
+The implementation and regression results below supersede this initial decision
+gate without changing the retained failure evidence.
 
 Canonical CEM sizes, super-compact metrics and supplemental tooltips are
 unchanged. Earlier storage/checkpoint/header failures remain independent; this
 diagnosis does not close broader runtime inventory or physical-input acceptance.
+
+
+## Adopted diagnostic-first settlement (2026-12-11)
+
+`performRender` catches synchronous `beforeRender` hook failures at the hook
+boundary. A still-current, connected instance in an active declaration scope
+receives one `cem-element.before_render_failed` diagnostic per failed attempt,
+with error severity, render source, the produced tag and original error message
+(including the capability error code). Non-Error thrown values retain their
+string representation. The failed attempt returns before snapshot creation or
+DOM commit, and its settlement resolves after the diagnostic is recorded.
+Early and late callers therefore see the same completed attempt.
+
+The hook may enqueue replacement work, disconnect its instance or dispose its
+scope before throwing. Such abandoned attempts do not publish a stale diagnostic.
+Existing task batching and catches for other lifecycle/processing failures are
+unchanged. This change does not define a new rejection policy for every possible
+runtime exception; it covers the synchronous hook whose contract returns void.
+
+Successful recovery preserves diagnostic history, matching `diagnosticsFor`'s
+existing accumulating behavior; it does not clear unrelated or earlier errors.
+Settlement indicates completion, while diagnostics and rendered state determine
+the outcome. The method's API comment now states that distinction.
+
+Verification:
+
+- The dedicated Nx target passes all 16 Chromium/Firefox conditions with worker
+  and fallback processing, retained CSS on/off, and early/late waiters. It asserts
+  one diagnostic for each invalid initial/update attempt, stable resolved outcomes,
+  no rendered invalid controls, valid controls and zero browser error/rejection
+  events. Six lifecycle stages per condition cover failed updates, recovery,
+  non-Error throws, superseded work, disconnection and scope disposal.
+- All 32 failed-update/recovery native-state checks retain the input node, edited
+  Unicode draft, focused control and backward selection. Recovery and replacement
+  output is verified separately from historical diagnostics.
+- 61 choice-validation, payload-contract, geometry, select, gallery, tooltip and
+  theme-switch stories pass. Both event-batching stories and the existing render
+  diagnostic story pass, bringing the related story checks to 64.
+- The package build passes. Focused lint has no errors; the runtime's 20 existing
+  warnings are unchanged and the regression fixture has none.
+
+Reproduce the full regression with a fresh directory:
+
+```sh
+yarn nx run cem-elements:test:before-render-publication --args=dist/reports/before-render-settlement-new
+```
+
+The target builds the runtime and enables lifecycle and observability assertions.
+Diagnostic arrays are cloned at observation time so a later attempt cannot alter
+an earlier observation in the saved report.
+
+Evidence is retained separately:
+
+- `before-render-publication-01` and `-02`: original partial-run and runtime
+  failures, including the red observability regression and unhandled rejections.
+- `before-render-settlement-before-01`: expanded regression fails on unchanged
+  runtime settlement, before the repair.
+- `before-render-settlement-after-01`: initial lifecycle-fixture output assertion
+  failure. Its output expression used invalid CEM-ML text syntax; this is retained
+  separately from the runtime failures. Correcting it to a declared slice reference
+  enabled recovery-output checks without changing their expected results.
+- `before-render-settlement-after-02` and `before-render-settlement-nx-01`: complete
+  passing browser captures.
+- `before-render-settlement-validation`: build/story/lint evidence and retained
+  failure hashes. An initial combined story-filter command was misinterpreted by
+  the shell; its tooling failure is separate from the successful targeted runs.
+
+No canonical declarations, theme tokens, super-compact sizing, native-selection
+behavior or supplemental tooltips changed. This closes the before-render
+publication defect, not the separate runtime-inventory refusal, MW-10 exception
+classification or physical-device/AT acceptance.

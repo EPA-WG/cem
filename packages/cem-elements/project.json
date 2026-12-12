@@ -4,6 +4,15 @@
     "sourceRoot": "packages/cem-elements/src",
     "projectType": "library",
     "targets": {
+        "test:before-render-publication": {
+            "executor": "nx:run-commands",
+            "cache": false,
+            "dependsOn": ["build"],
+            "options": {
+                "command": "node packages/cem-elements/tests/before-render-publication.mjs --lifecycle --assert-observable",
+                "cwd": "{workspaceRoot}"
+            }
+        },
         "test:browser-storage": {
             "executor": "nx:run-commands",
             "cache": false,

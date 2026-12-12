@@ -2124,7 +2124,9 @@ export class CemElementRuntime {
      * asynchronous `cem_ql` WASM render boundary for canonical CEM-ML and form
      * state refreshes after DOM commits. Retained declaration CSS, when enabled,
      * also settles before returning. Circular form rules stop refreshing
-     * with a diagnostic so this promise can settle.
+     * with a diagnostic so this promise can settle. A failed `beforeRender`
+     * hook also settles after recording an error in `diagnosticsFor(instance)`;
+     * settlement reports completion, not successful publication.
      */
     async whenRenderSettled(instance: HTMLElement): Promise<void> {
         for (;;) {
@@ -5572,7 +5574,20 @@ export class CemElementRuntime {
             this.renderSettled.set(instance, pending);
             return;
         }
-        compiled.behavior?.beforeRender?.(instance, this.behaviorContext(instance));
+        const beforeRenderToken = this.renderTokens.get(instance);
+        try {
+            compiled.behavior?.beforeRender?.(instance, this.behaviorContext(instance));
+        } catch (error) {
+            // A hook may disconnect, dispose, or enqueue a replacement before
+            // throwing. Only the still-current attempt owns diagnostic publication.
+            if (this.renderTokens.get(instance) === beforeRenderToken && instance.isConnected && !compiled.declarationScope.disposed) {
+                this.recordDiagnostics(instance, [renderDiagnostic('cem-element.before_render_failed',
+                    error instanceof Error ? error.message : String(error), compiled.producedTag)]);
+            }
+            // Fail closed before snapshot/commit. The queue settles normally after
+            // reporting the error, including callers arriving after this attempt.
+            return;
+        }
         const snapshot = this.createSnapshot(instance, compiled, island);
         const token = this.nextRenderToken(instance);
 
