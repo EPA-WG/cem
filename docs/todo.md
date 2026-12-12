@@ -16,7 +16,7 @@ as independent deliverables.
 | Category | Readiness state | Remaining work or gate |
 | --- | --- | --- |
 | Canonical theme, components and demo UI | **Implemented; bounded verification complete** | Canonical declarative migration and the narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, tooltips and super-compact sizing. This does not close the overall [web acceptance audit](#component-web-audit-and-runtime-coupling). |
-| MW-10 geometry, reflow and spacing acceptance | **Broad coverage implemented; acceptance open** | Collection/picker ownership is classified; repair their demo utility-link rows, classify navigation links/targets, retain canonical row/thumb/paginator findings, and reconcile the coverage ledger. Native-editing acceptance remains separate; canonical policy changes require a decision. See [MW-10](#component-web-audit-and-runtime-coupling). |
+| MW-10 geometry, reflow and spacing acceptance | **Broad coverage implemented; acceptance open** | Collection/picker ownership and demo utility-link repairs are verified; next classify navigation links/targets, retain canonical row/thumb/paginator findings, and reconcile the coverage ledger. Native-editing acceptance remains separate; canonical policy changes require a decision. See [MW-10](#component-web-audit-and-runtime-coupling). |
 | Reproduced shared-runtime defects | **Publication repairs and inventory closure verified** | Storage interception, theme-checkpoint fixtures and before-render diagnostic settlement are verified. Historical widget inventory refusals match the already-delivered resource-catalog manifest repair; both widget stories and native/WASM regressions pass. See [inventory diagnosis](../packages/cem-elements/docs/widget-inventory-diagnosis.md). Keep conditional failures separate; do not infer causes from passing retries alone. |
 | Physical input, browser and spoken accessibility acceptance | **Pending device/host or external prerequisites** | MW-05/MW-11, JAWS/VoiceOver, Safari/WebKit, physical touch/pen/IME and Back gestures remain open. Firefox/Orca locale retesting has a recorded upstream prerequisite. These are checklist dependencies, not newly verified host/vendor availability. See [native-surface follow-ups](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | Studio/presentation and application contracts | **Delivery baseline accepted; broader runtime acceptance incomplete** | Preserve accepted Studio/presentation behavior and recovery/privacy budgets. Accepted application designs and primitive probes do not establish cross-app routing, CEM storage-provider or locale-publication race acceptance. See the delivery/contract evidence below and [application acceptance](#cem-application-acceptance). |
@@ -28,12 +28,12 @@ as independent deliverables.
 
 ### Ready next, without reopening completed work
 
-1. Apply existing demo-owned wrapping/gaps to collection/picker utility-link rows
-   and verify affected pages. Preserve sentence links and canonical sizing; use
-   the [ownership review](../packages/cem-components/docs/collection-picker-target-ownership-review.md).
-2. Classify navigation links and canonical tabs/tree targets; preserve the open
+1. Classify navigation links and canonical tabs/tree targets; preserve the open
    super-compact paginator spacing finding and stop before canonical policy changes.
-3. Reconcile the MW-10 acceptance ledger, retaining physical-input/AT limits and
+   Collection/picker utility-link repair is complete; use its
+   [verification report](../packages/cem-components/docs/collection-picker-utility-link-repair.md)
+   without repeating those matrices.
+2. Reconcile the MW-10 acceptance ledger, retaining physical-input/AT limits and
    raw failures separately from passing keyboard/deliberate-touch evidence.
 
 Host/device acceptance proceeds when its prerequisites are available. Shared
@@ -132,9 +132,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the wide-header adoption is committed and pushed, clear
+- [ ] After the collection/picker utility-link repair is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
-  a running matrix. Read the
+  a running matrix. Resume from the active checklist and the
+  [utility-link repair](../packages/cem-components/docs/collection-picker-utility-link-repair.md),
+  [collection/picker ownership review](../packages/cem-components/docs/collection-picker-target-ownership-review.md)
+  and [navigation gap review](../packages/cem-components/docs/navigation-demo-gap-review.md).
+  Preserve the earlier constraints and evidence in the
   [wide-header adoption](../packages/cem-components/docs/wide-toolbar-adoption.md),
   [wide-header REM review](../packages/cem-components/docs/wide-toolbar-rem-review.md),
   [three-row toolbar adoption](../packages/cem-components/docs/narrow-toolbar-adoption.md),
@@ -277,9 +281,18 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         observations across six pages. Separate 560 canonical time-option rows
         from 504 trusted thumb hits; native tracks are not full-width hit targets.
         See the [ownership review](../packages/cem-components/docs/collection-picker-target-ownership-review.md).
-      - [ ] Repair the 2,856 collection/picker utility-link observations using
+      - [x] Repair the 2,856 collection/picker utility-link observations using
         existing demo-owned wrapping/gaps on twelve pages; retain link destinations,
         text/order and prose, then verify affected spacing and interaction checks.
+        - [x] Add utility-link spacing assertions to both family pointer fixtures
+          and audit repaired matrices against retained source/link identities,
+          super-compact dimensions, canonical open rows and raw failures.
+        - Both full matrices pass: 2,016 pointer and 2,016 text-spacing conditions,
+          with 73,248 exact control restorations. All utility findings clear;
+          16,408 closed and 6,104 open super-compact native target dimensions are
+          unchanged. Retain 1,512 prose-link and 784 canonical row observations
+          separately; 504 trusted thumb hits and raw failure evidence are preserved.
+          See the [repair verification](../packages/cem-components/docs/collection-picker-utility-link-repair.md).
       - [ ] Retain 224 collection select-row and 560 time-option observations as
         canonical super-compact spacing findings. No target exception is established;
         review any equivalent route explicitly before closure, and stop for a

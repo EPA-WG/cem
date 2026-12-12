@@ -212,7 +212,7 @@ try {
                                 const conflicts = observation.targets.filter(target => target.tag === 'cem-sort-header' && target.spacingConflicts.length);
                                 assert.equal(conflicts.length, 0, 'authored sort-header columns need clear spacing');
                             }
-                            if ((commandProperties && fixture !== 'cem-action') || choiceThemes || payloads || previews || identities || layouts || feedback || progress || content || disclosures || tables || compositions) {
+                            if ((commandProperties && fixture !== 'cem-action') || choiceThemes || payloads || previews || identities || layouts || feedback || progress || content || disclosures || tables || compositions || collections || pickers) {
                                 const links = observation.targets.filter(target => target.demoLinkGroup);
                                 assert.ok(links.length >= 2, 'demo utility links remain measured');
                                 assert.equal(links.filter(target => target.spacingConflicts.length).length, 0, 'demo link groups need clear spacing');

@@ -133,7 +133,9 @@ Modern Web Guidance's accessibility and form-factor guides informed the review's
 separation of sentence links and real pointer areas. Their generic size advice
 does not authorize changing the owner's explicit super-compact policy.
 
-Next repair demo utility rows, then classify the remaining navigation links and
-tabs/tree targets. Keep row-policy, native-thumb, paginator and physical-device/AT
-acceptance separate. Do not repeat completed all-theme interaction matrices merely
+These counts describe the retained pre-repair baseline. The subsequent
+[utility-link repair](collection-picker-utility-link-repair.md) records the
+demo-only change and its separate verification. Next classify the remaining
+navigation links and tabs/tree targets. Keep row-policy, native-thumb, paginator
+and physical-device/AT acceptance separate. Do not repeat completed all-theme interaction matrices merely
 to recount these classifications.
