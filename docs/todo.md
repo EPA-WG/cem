@@ -17,7 +17,7 @@ as independent deliverables.
 | --- | --- | --- |
 | Canonical theme, components and demo UI | **Implemented; bounded verification complete** | Canonical declarative migration and the narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, tooltips and super-compact sizing. This does not close the overall [web acceptance audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 geometry, reflow and spacing acceptance | **Broad coverage implemented; acceptance open** | Classify collection/picker/navigation links and canonical targets, retain the paginator spacing finding, and reconcile the coverage ledger. Native-editing acceptance remains separate; canonical policy changes require a decision. See [MW-10](#component-web-audit-and-runtime-coupling). |
-| Reproduced shared-runtime defects | **Storage cause isolated; decision pending** | Firefox instance interception fails; choose guarded prototype interception or explicit host publication before implementation. Also investigate pre-render capability error propagation and the fresh-runtime inventory refusal. Add cause-specific regressions before fixes; do not infer shared-runtime causes from passing retries. See [web audit](#component-web-audit-and-runtime-coupling) and [application acceptance](#cem-application-acceptance). |
+| Reproduced shared-runtime defects | **Storage repair verified; other defects open** | Guarded storage interception is adopted with focused browser regressions. Repair the stale theme-storage checkpoint fixture before broader recovery acceptance. Also investigate pre-render capability error propagation and the fresh-runtime inventory refusal. Add cause-specific regressions before fixes; do not infer shared-runtime causes from passing retries. See [web audit](#component-web-audit-and-runtime-coupling) and [application acceptance](#cem-application-acceptance). |
 | Physical input, browser and spoken accessibility acceptance | **Pending device/host or external prerequisites** | MW-05/MW-11, JAWS/VoiceOver, Safari/WebKit, physical touch/pen/IME and Back gestures remain open. Firefox/Orca locale retesting has a recorded upstream prerequisite. These are checklist dependencies, not newly verified host/vendor availability. See [native-surface follow-ups](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | Studio/presentation and application contracts | **Delivery baseline accepted; broader runtime acceptance incomplete** | Preserve accepted Studio/presentation behavior and recovery/privacy budgets. Accepted application designs and primitive probes do not establish cross-app routing, CEM storage-provider or locale-publication race acceptance. See the delivery/contract evidence below and [application acceptance](#cem-application-acceptance). |
 | Shared keyboard navigation and consumers | **Implementation/review planned** | Implement the separate shared `keynav` contract and fixtures; review suggestions, tabs and button-bar adoption while preserving each control's focus/activation/IME semantics. These are linked tasks, not separate navigation implementations. See [keynav](#separate-shared-keynav-capability) and [consumer review](#tab-bar-and-button-bar-shared-behavior-review). |
@@ -28,8 +28,8 @@ as independent deliverables.
 
 ### Ready next, without reopening completed work
 
-1. Decide Firefox same-page storage publication ownership, then add cause-specific
-   regressions and implement the selected approach (see the investigation below).
+1. Repair the stale theme-storage checkpoint fixture for inert theme choices and
+   rerun its four recovery/authority cases; storage publication itself is repaired.
 2. Investigate the recorded pre-render diagnostic/settlement gap and runtime
    inventory refusal as separate bounded defects.
 3. Classify remaining MW-10 exceptions and reconcile the acceptance ledger.
@@ -931,12 +931,18 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         pass separately. Four integrated cases and two runtime-free engine probes
         isolate the cause; the original 30-second failure is retained unchanged.
         See [investigation and limits](../packages/cem-components/docs/firefox-storage-publication-investigation.md).
-      - [ ] Decide and repair same-page storage publication: recommended guarded
-        prototype interception preserves direct host-write support, but changes shared
-        Storage.prototype ownership. Alternative: explicit host publication API with
-        contract migration. Await the user's decision; neither is implemented.
-        Add set/remove/clear regressions, installation/no-pollution checks, notification
-        deduplication, private/session isolation, immutable-storage and lifecycle checks.
+      - [x] Adopt approved guarded prototype interception for same-page storage
+        publication with 28 focused Chromium/Firefox cases. Shared wrapper ownership,
+        native error/coercion semantics, method-name key preservation, native session
+        filtering, private isolation, deduplication and backing-method pins verified.
+        Keep original and intermediate pin failures separate from passing evidence.
+        See [adoption and validation limits](../packages/cem-components/docs/firefox-storage-publication-investigation.md#adopted-guarded-interception-2026-12-11).
+      - [ ] Repair the four stale `Theme Text Storage` checkpoint stories for the
+        accepted inert theme-choice payload, then rerun recovery/authority checks.
+        All four currently fail at initial rendering with zero theme choices, on both
+        the adopted runtime and the unchanged `b703f67b` storage module. Retain both
+        raw logs in `dist/reports/storage-adoption-validation/`; do not infer later
+        checkpoint success from the focused backing-method pin regression.
       - Retained index startup misses are conditional diagnostic follow-ups:
         capture event/geometry evidence on recurrence; do not treat them as a
         request to rerun already-passing matrices. Native-input failures retain

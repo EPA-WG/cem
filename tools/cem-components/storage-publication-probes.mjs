@@ -35,7 +35,7 @@ const snapshot = page => page.evaluate(() => ({
     page: document.querySelector('cem-gallery-page')?.getAttribute('data-theme'),
     switch: document.querySelector('cem-gallery-page cem-theme-switch')?.getAttribute('value'),
     methods: ['setItem', 'removeItem', 'clear'].map(name => ({ name,
-        native: localStorage[name] === Storage.prototype[name],
+        matchesPrototype: localStorage[name] === Storage.prototype[name],
         own: Object.hasOwn(localStorage, name), storedMethod: localStorage.getItem(name) })),
     events: window.storageProbeEvents,
 }));
@@ -121,6 +121,11 @@ try {
                 await page.waitForFunction(() => document.querySelector('cem-gallery-page')?.getAttribute('data-theme') === 'cem-theme-light');
                 row.nativeMenu = await observe(page);
                 assert.equal(row.samePage.stored, 'cem-theme-dark');
+                if (process.argv.includes('--expect-publication')) {
+                    assert.equal(row.samePage.page, 'cem-theme-dark');
+                    assert.equal(row.samePage.switch, 'cem-theme-dark');
+                    assert.ok(row.initial.methods.every(method => method.storedMethod === null));
+                }
                 assert.equal(row.crossTab.switch, 'cem-theme-contrast-dark');
                 assert.equal(row.nativeMenu.stored, 'cem-theme-light');
                 assert.equal(row.nativeMenu.switch, 'cem-theme-light');

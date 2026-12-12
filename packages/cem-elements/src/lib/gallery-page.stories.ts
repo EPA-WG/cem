@@ -62,10 +62,14 @@ export const RuntimeWritesWithoutStorageInterception = meta.story({
     beforeEach: () => { localStorage.removeItem('story-gallery-untracked'); },
     play: async ({ canvasElement }) => {
         const page = required(canvasElement, 'cem-gallery-page'); await ready(page);
-        const interceptedSet = localStorage.setItem;
-        // Embedders can restore native methods after runtime installation.
-        // Runtime-owned writes must still notify live declarative consumers.
-        localStorage.setItem = Storage.prototype.setItem;
+        // Get an unwrapped native method from a separate realm. Instance assignment
+        // does not replace methods in Firefox, and our own prototype is intercepted.
+        const frame = document.createElement('iframe'); canvasElement.append(frame);
+        if (!frame.contentWindow) throw Error('Storage test realm unavailable');
+        const nativeSet = Object.getPrototypeOf(frame.contentWindow.localStorage).setItem;
+        const interceptedSet = Storage.prototype.setItem;
+        // Runtime-owned writes must still notify after a host restores native methods.
+        Storage.prototype.setItem = nativeSet;
         try {
             for (const theme of ['dark', 'light', 'contrast-dark']) {
                 await choose(pageSwitch(page), theme);
@@ -73,7 +77,7 @@ export const RuntimeWritesWithoutStorageInterception = meta.story({
                 await waitFor(() => expect(pageSwitch(page)).toHaveAttribute('value', `cem-theme-${theme}`));
                 expect(localStorage.getItem('story-gallery-untracked')).toBe(`cem-theme-${theme}`);
             }
-        } finally { localStorage.setItem = interceptedSet; }
+        } finally { Storage.prototype.setItem = interceptedSet; frame.remove(); }
     },
 });
 

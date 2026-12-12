@@ -15,36 +15,94 @@ export interface ResourceStorage extends CemApplicationStorage {
 
 const pageChange = 'cem-local-storage';
 const privatePrefix = 'cem.application.storage/1:';
-const tracked = new WeakSet<Window>();
-const revisions = new WeakMap<Window, number>();
+// Shared by independently loaded runtime copies in this realm. The registry is
+// installed on the prototype, never on Storage's named-property instance.
+const interception = Symbol.for('cem.page-storage-interception/1');
+interface TrackedArea { window: Window; subscribers: number; revision: number }
+interface Interception {
+    areas: WeakMap<Storage, TrackedArea>;
+    subscribers: number;
+    originals: WeakMap<(...args: never[]) => unknown, (...args: never[]) => unknown>;
+    restore: () => void;
+}
 const pageStores = new WeakMap<Storage, ResourceStorage>();
+const methods = ['setItem', 'removeItem', 'clear'] as const;
 
-function publishPageChange(window: Window, key: string | null, value: string | null) {
+function tracking(storage: Storage): Interception | undefined {
+    return Object.getPrototypeOf(storage)[interception];
+}
+
+function publishPageChange(window: Window, storage: Storage, key: string | null, value: string | null) {
     if (key?.startsWith(privatePrefix)) return;
-    revisions.set(window, (revisions.get(window) ?? 0) + 1);
+    const area = tracking(storage)?.areas.get(storage);
+    if (area) area.revision++;
     window.dispatchEvent(new CustomEvent(pageChange, { detail: { key, value } }));
 }
 
-/** Preserve live legacy page bindings to writes made by host code. Apps have
- * their own notification target and need no interception of browser methods. */
-function trackPageStorage(window: Window, storage: Storage): void {
-    if (tracked.has(window)) return;
-    const { setItem, removeItem, clear } = storage;
-    try {
-        storage.setItem = function(key, value) {
-            setItem.call(storage, key, value);
-            publishPageChange(window, String(key), String(value));
+/** Observe only subscribed page-local areas. Native receivers, exceptions and
+ * private/session writes remain owned by the original methods. */
+function trackPageStorage(window: Window, storage: Storage): () => void {
+    const prototype = Object.getPrototypeOf(storage);
+    let state = tracking(storage);
+    if (!state) {
+        state = { areas: new WeakMap(), subscribers: 0, originals: new WeakMap(), restore: () => undefined };
+        try { Object.defineProperty(prototype, interception, { value: state }); }
+        catch { return () => undefined; } // Frozen hosts retain explicit/native notification paths.
+    }
+    const shared = state;
+    if (!shared.subscribers) {
+        const installed: { name: typeof methods[number]; original: PropertyDescriptor; wrapper: (...args: unknown[]) => unknown }[] = [];
+        shared.restore = () => {
+            for (const { name, original, wrapper } of installed) {
+                // Do not overwrite a later host replacement or fail if a host freezes us.
+                if (Object.getOwnPropertyDescriptor(prototype, name)?.value === wrapper) {
+                    try { Object.defineProperty(prototype, name, original); } catch { /* Now immutable. */ }
+                }
+            }
         };
-        storage.removeItem = function(key) {
-            removeItem.call(storage, key);
-            publishPageChange(window, String(key), null);
-        };
-        storage.clear = function() {
-            clear.call(storage);
-            publishPageChange(window, null, null);
-        };
-        tracked.add(window);
-    } catch { /* Immutable host methods still allow native cross-document events. */ }
+        try {
+            const originals = methods.map(name => Object.getOwnPropertyDescriptor(prototype, name));
+            if (originals.some(d => !d || typeof d.value !== 'function' || (!d.writable && !d.configurable)))
+                throw Error('Immutable storage methods');
+            methods.forEach((name, index) => {
+                const original = originals[index];
+                if (!original) throw Error('Storage method unavailable');
+                const wrapper = function(this: Storage, ...args: unknown[]) {
+                    const area = shared.areas.get(this);
+                    let current = false;
+                    try { current = !!area && area.window.localStorage === this; } catch { /* Retained native receivers still work. */ }
+                    if (!area || !current) return Reflect.apply(original.value, this, args);
+                    // Match native DOMString conversion exactly once, including Symbol
+                    // rejection. Missing required arguments still go to the native method.
+                    const required = name === 'setItem' ? 2 : name === 'removeItem' ? 1 : 0;
+                    if (args.length < required) return Reflect.apply(original.value, this, args);
+                    const converted = args.slice();
+                    for (let i = 0; i < required; i++) converted[i] = `${args[i]}`;
+                    const revision = area.revision;
+                    const result = Reflect.apply(original.value, this, converted);
+                    // A host wrapper may delegate to an earlier CEM wrapper. Publish once.
+                    if (area.revision === revision) publishPageChange(area.window, this,
+                        name === 'clear' ? null : converted[0] as string,
+                        name === 'setItem' ? converted[1] as string : null);
+                    return result;
+                };
+                shared.originals.set(wrapper, original.value);
+                Object.defineProperty(prototype, name, { ...original, value: wrapper });
+                installed.push({ name, original, wrapper });
+                if (prototype[name] !== wrapper) throw Error('Storage interception unavailable');
+            });
+        } catch { shared.restore(); } // Roll back a partial installation.
+    }
+    let area = shared.areas.get(storage);
+    if (!area) { area = { window, subscribers: 0, revision: 0 }; shared.areas.set(storage, area); }
+    area.subscribers++; shared.subscribers++;
+    let active = true;
+    return () => {
+        if (!active) return;
+        active = false;
+        if (!--area.subscribers) shared.areas.delete(storage);
+        if (!--shared.subscribers) shared.restore();
+    };
 }
 
 function bindStorage(window: Window, backing: Storage, current: () => boolean, prefix: string): ResourceStorage {
@@ -56,11 +114,11 @@ function bindStorage(window: Window, backing: Storage, current: () => boolean, p
         requireBinding();
         const physicalKey = prefix + key;
         if (prefix && backing.getItem(physicalKey) === value) return;
-        const revision = revisions.get(window);
+        const revision = tracking(backing)?.areas.get(backing)?.revision;
         if (value === null) backing.removeItem(physicalKey);
         else backing.setItem(physicalKey, value);
         if (prefix) changes.dispatchEvent(new CustomEvent('change', { detail: key }));
-        else if (revisions.get(window) === revision) publishPageChange(window, key, value);
+        else if (tracking(backing)?.areas.get(backing)?.revision === revision) publishPageChange(window, backing, key, value);
     }
     return Object.freeze({
         getItem(key: string) { requireBinding(); return backing.getItem(prefix + key); },
@@ -70,7 +128,7 @@ function bindStorage(window: Window, backing: Storage, current: () => boolean, p
             requireBinding();
             const physicalKey = prefix + key;
             const external = (event: StorageEvent) => {
-                if ((!prefix || event.storageArea === backing) && (event.key === null || event.key === physicalKey) && current()) notify();
+                if (event.storageArea === backing && (event.key === null || event.key === physicalKey) && current()) notify();
             };
             const target = prefix ? changes : window;
             const type = prefix ? 'change' : pageChange;
@@ -78,17 +136,27 @@ function bindStorage(window: Window, backing: Storage, current: () => boolean, p
                 const changed = prefix ? (event as CustomEvent<string>).detail : (event as CustomEvent).detail?.key;
                 if ((changed == null || changed === key) && current()) notify();
             };
-            if (!prefix) trackPageStorage(window, backing);
+            const untrack = !prefix ? trackPageStorage(window, backing) : () => undefined;
             target.addEventListener(type, local);
             window.addEventListener('storage', external);
             return () => {
                 target.removeEventListener(type, local);
                 window.removeEventListener('storage', external);
+                untrack();
             };
         },
         pinMethods() {
-            const { getItem, setItem, removeItem } = backing;
-            return () => current() && backing.getItem === getItem && backing.setItem === setItem && backing.removeItem === removeItem;
+            // Subscription parking can remove/reinstall our own transparent wrappers.
+            // Pin the backing implementation, while treating every host wrapper as new
+            // authority (only functions installed by this registry may be unwrapped).
+            const method = (name: 'getItem' | 'setItem' | 'removeItem') => {
+                let value: (...args: never[]) => unknown = backing[name];
+                const originals = tracking(backing)?.originals;
+                for (let original = originals?.get(value); original; original = originals?.get(value)) value = original;
+                return value;
+            };
+            const getItem = method('getItem'), setItem = method('setItem'), removeItem = method('removeItem');
+            return () => current() && method('getItem') === getItem && method('setItem') === setItem && method('removeItem') === removeItem;
         },
     });
 }
