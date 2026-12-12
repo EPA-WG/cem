@@ -7,6 +7,8 @@ import { resolve, relative } from 'node:path';
 const root = resolve(import.meta.dirname, '../..');
 const reports = resolve(root, 'dist/reports');
 const output = resolve(root, process.argv[2] ?? 'dist/reports/field-surface-links-review-01');
+// The original classification is the repair's baseline. Require a fresh path.
+await mkdir(output, { recursive: false });
 const hashes = new Map();
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const read = async path => {
@@ -29,18 +31,20 @@ for (const fixture of pages(Object.values(families).flat())) {
     for (const match of paragraphs) {
         const paragraph = match[0];
         const description = paragraph.startsWith('<p class="component-description">');
+        const relatedGroup = paragraph.startsWith('<p class="demo-link-group"><span>Related choices:</span>');
         const related = paragraph.match(/Related choices: ([\s\S]+?)\. Use /);
         if (related) {
             assert.ok(/^cem-(checkbox|radio|switch)(-gallery)?$/.test(fixture));
             assert.equal([...related[1].matchAll(/<a\b/g)].length, 2);
             assert.equal(text(related[1].replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, '')).replace(/[\s·]/g, ''), '');
         }
-        if (!description) assert.equal(text(paragraph.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, '')).replace(/[\s·]/g, ''), '', 'utility row must contain only links/separators');
+        if (relatedGroup) assert.ok(/^cem-(checkbox|radio|switch)(-gallery)?$/.test(fixture));
+        if (!description) assert.equal(text(paragraph.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, '')).replace(/[\s·]/g, ''), relatedGroup ? 'Relatedchoices:' : '', 'navigation row must contain only its label, links and separators');
         const entries = [];
         for (const anchor of paragraph.matchAll(/<a\s+href="([^"]+)">([\s\S]*?)<\/a>/g)) {
             const name = text(anchor[2]);
             assert.ok(!links.has(name), `ambiguous authored link: ${fixture} ${name}`);
-            const category = !description ? 'utility' : related && related[1].includes(anchor[0]) ? 'related' : 'prose';
+            const category = relatedGroup ? 'related' : !description ? 'utility' : related && related[1].includes(anchor[0]) ? 'related' : 'prose';
             const entry = { name, href: anchor[1], category };
             entries.push(entry); links.set(name, entry); sourceCounts[category]++;
         }
@@ -120,7 +124,6 @@ for (const entry of await readdir(reports, { withFileTypes: true })) {
 }
 for (const [path, hash] of hashes) assert.equal(digest(await readFile(path)), hash, `input changed: ${path}`);
 summary.retention = { inputs: hashes.size, failureFiles };
-await mkdir(output, { recursive: true });
 await writeFile(resolve(output, 'review.json'), JSON.stringify({ summary, sources, details,
     limits: 'Historical closed-link ownership and retained open canonical findings only. No fresh geometry, browser acceptance, source repair or new canonical exception.' }, null, 2) + '\n');
 await writeFile(resolve(output, 'retained-sha256.json'), JSON.stringify(Object.fromEntries([...hashes].map(([path, hash]) => [relative(root, path), hash])), null, 2) + '\n');

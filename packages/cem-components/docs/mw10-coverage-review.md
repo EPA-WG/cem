@@ -1,8 +1,8 @@
 # MW-10 coverage ledger
 
 Reconciled 2026-12-11 against fixture registration and retained evidence through
-committed `311efbed`, with the early link ownership classification added on
-2026-12-12. **MW-10 acceptance remains open.** This is a documentation
+committed `311efbed`, with early link ownership and demo repair verification
+added on 2026-12-12. **MW-10 acceptance remains open.** This is a documentation
 and read-only evidence audit, not a browser rerun or a current-tree acceptance
 claim. Native selection, supplemental tooltips, canonical REM tokens and explicit
 super-compact sizing remain unchanged. Canonical target findings remain open.
@@ -38,8 +38,8 @@ percentage: revisions, widths, changed states and passive/active scopes differ.
 
 | Family / pages | Text-spacing evidence | Pointer evidence | Evaluation / qualification |
 | --- | --- | --- | --- |
-| Fields and choices / 16 | 1,344 pass, **1280px only** | 2,681 pass / 7 fail of 2,688 | [Spacing](text-spacing-fields-evaluation.md), [pointer](field-choice-pointer-matrix.md). Narrow spacing interactions remain missing. |
-| Dialog, dialog-shell, tooltip / 6 | 1,008 pass | 1,008 pass | [Canonical dialog boundary repair](canonical-dialog-spacing-evaluation.md). [Early link ownership classified](field-surface-link-ownership-review.md); utility repair remains. |
+| Fields and choices / 16 | Historical 1,344 pass, **1280px only**; repair 192 Light/wide passes | Historical 2,681 pass / 7 fail; repair 383 pass / 1 fail in Light | [Spacing](text-spacing-fields-evaluation.md), [pointer](field-choice-pointer-matrix.md). [Link repair](field-surface-link-repair.md) verified; narrow spacing interactions remain missing. |
+| Dialog, dialog-shell, tooltip / 6 | 1,008 pass | 1,008 pass | [Canonical dialog boundary repair](canonical-dialog-spacing-evaluation.md). [Link repair](field-surface-link-repair.md) adds 144 Light passes per interaction matrix. |
 | Fieldset, list, suggestions / 6 | 1,008 pass | 1,008 pass | [Collection/picker utility repair](collection-picker-utility-link-repair.md), combined 2,016 per matrix with pickers. |
 | Datepicker, timepicker, slider / 6 | 1,008 pass | 1,008 pass | [Collection/picker utility repair](collection-picker-utility-link-repair.md). Thumb/row limits remain below. |
 | Nav, tabs, stepper, tree / 8 | Historical 1,344 pass; repair 192 Light conditions | Historical 1,344 pass; repair 192 Light conditions | [Navigation repair](navigation-utility-link-repair.md): latest all-theme geometry covers 1,344 states. Do not label the latest interaction subset all-theme. |
@@ -69,21 +69,22 @@ adds a delivery configuration, not extra pages or loaded-font target acceptance.
 
 ## Open coverage and ownership work
 
-1. **Repair the classified early demo link groups.** The
-   [field/choice and dialog/tooltip review](field-surface-link-ownership-review.md)
-   accounts for all 4,284 closed link observations: 2,772 utility navigation,
-   504 Related choices list links and 1,008 sentence links. Use existing demo
-   grouping for 23 utility rows across 22 pages and six related lists, preserving
-   link identity/order and prose. Classification is complete; no geometry repair
-   or new browser pass is claimed. Canonical findings remain open.
-2. **Add 320px field/choice text-spacing interactions.** The 1,344 final spacing
+The [early demo link repair](field-surface-link-repair.md) is complete: 3,696
+all-theme geometry conditions clear all 3,276 grouped-link observations;
+158,256 native-target geometry comparisons and 2,744 canonical closed findings
+are unchanged. Separate Light matrices record 527/528 pointer passes (one retained
+Chromium textarea failure) and 336 spacing passes. All 493 historical report
+hashes match. The remaining 504 prose candidates and all canonical findings stay
+separate; completed utility repairs are not a rerun queue.
+
+1. **Add 320px field/choice text-spacing interactions.** The 1,344 final spacing
    observations all use 1280px. Pointer geometry/activation at both widths and
    native enlargement evidence cannot fill that gap. Add the missing narrow
    scope; do not repeat accepted wide conditions without a change or failure.
-3. **Add dedicated interaction-under-spacing and pointer routes for the four
+2. **Add dedicated interaction-under-spacing and pointer routes for the four
    original sample pages**, including the opened nested-menu state. Reuse the
    existing probes and retain sample geometry; make active/passive scope explicit.
-4. **Resolve remaining canonical findings and device acceptance separately.**
+3. **Resolve remaining canonical findings and device acceptance separately.**
    Stop before a new canonical sizing/density policy, shared native-selection
    workaround or target-exception claim. No such decision is made by this ledger.
 
@@ -110,7 +111,7 @@ remain authoritative. This ledger changes no tokens, hit areas or interactions.
 
 | Retained failure | Separate evidence / limit |
 | --- | --- |
-| Seven Chromium coarse textarea edits at 320px | Script-free reproduction retains the center-tap assertion. Wide spacing or keyboard passes do not close native editing acceptance. |
+| Seven historical Chromium coarse textarea edits at 320px, plus one Light/compact occurrence in the link-repair batch | Script-free reproduction retains the center-tap assertion. Wide spacing or keyboard passes do not close native editing acceptance. |
 | Two Firefox paginator tap → Home/Enter size failures; 82 unreached conditions | Requested size 10 remains 25. Separate keyboard results and 1,008 geometry states do not replace failed/unreached pointer outcomes. |
 | 42 Chromium coarse preview restoration failures; intermittent media-preview and identity pilot failures | Complete identity passes do not explain an earlier raw failure. Preserve each route and revision. |
 | 20 command-property pointer failures | Keep the prior 21 failures, 20 raw dimension differences and 8,489 immediate/settled differences. Settled-state geometry passes are separate, not a native-input repair. |

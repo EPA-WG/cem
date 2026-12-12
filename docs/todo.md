@@ -21,7 +21,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Category | Readiness state | Next action or acceptance boundary |
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
-| MW-10 demo-link ownership and missing interaction coverage | **Ready next; ledger reconciled** | Early field/choice and dialog/tooltip link classification is complete; repair the demo-owned groups, then add 320px field/choice spacing interactions and dedicated routes for the four original sample pages. All 122 pages are registered, but 118 dedicated pages plus four geometric samples do not establish complete interaction acceptance. See the [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
+| MW-10 demo-link ownership and missing interaction coverage | **Ready next; ledger reconciled** | Early field/choice and dialog/tooltip demo link repairs are verified; next add 320px field/choice spacing interactions and dedicated routes for the four original sample pages. Keep the repair batch’s one native-input failure separate. All 122 pages are registered, but 118 dedicated pages plus four geometric samples do not establish complete interaction acceptance. See the [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
 | Canonical target spacing and hit areas | **Open review; policy changes require a decision** | Keep select/time rows, tabs/tree, paginator actions, workspace popup rows and slider-thumb limits open. Geometry and sampled hit tests do not grant exceptions. Preserve current sizing while reviewing the [canonical findings](../packages/cem-components/docs/mw10-coverage-review.md#canonical-and-contextual-findings-remain-open). |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
@@ -36,25 +36,21 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Repair the classified field/choice and dialog/tooltip demo link groups using
-   existing `demo-link-group` / `--cem-gap-group`: 23 utility rows on 22 pages and
-   six Related choices lists. Preserve link text/hrefs/order and explanatory
-   sentences. The [ownership review](../packages/cem-components/docs/field-surface-link-ownership-review.md)
-   records 3,276 demo-owned candidate observations and 1,008 sentence observations;
-   keep canonical findings and raw failures open. Verify the repair before
-   claiming any measured candidates cleared.
-2. Add the missing 320px field/choice text-spacing interactions. The existing
+1. Add the missing 320px field/choice text-spacing interactions. The existing
    1,344 spacing conditions cover 1280px only; narrow pointer and native-resize
    passes do not substitute. Preserve accepted wide evidence.
-3. Add dedicated spacing/pointer interaction routes for the four original sample
+2. Add dedicated spacing/pointer interaction routes for the four original sample
    pages (bundle and action/icon-button/menu-item galleries), including the open
    nested-menu state. The refreshed geometric sample is separate evidence.
 
 The [reconciled MW-10 ledger](../packages/cem-components/docs/mw10-coverage-review.md)
 records completed families, raw failures and open canonical/device findings.
 Keyboard, settled-state geometry and deliberate-touch evidence remain separate.
-Collection/picker and navigation utility repairs are complete; no blanket rerun
-or canonical sizing change is needed for this reconciliation.
+Field/choice, dialog/tooltip, collection/picker and navigation utility repairs
+are complete. The [latest repair](../packages/cem-components/docs/field-surface-link-repair.md)
+passes 3,696 geometry and 336 spacing conditions; its pointer matrix has 527
+passes and one retained Chromium textarea failure. No blanket rerun or canonical
+sizing change follows from that result.
 
 Host/device acceptance proceeds when its prerequisites are available. Shared
 keynav and the component WASM profile remain distinct sequenced workstreams;
@@ -152,9 +148,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the early link ownership review is committed and pushed, clear
+- [ ] After the field/choice and dialog/tooltip link repair is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Resume from the active checklist and the
+  [verified demo link repair](../packages/cem-components/docs/field-surface-link-repair.md),
   [early link ownership review](../packages/cem-components/docs/field-surface-link-ownership-review.md),
   [reconciled coverage ledger](../packages/cem-components/docs/mw10-coverage-review.md),
   [navigation utility-link repair](../packages/cem-components/docs/navigation-utility-link-repair.md),
@@ -253,10 +250,15 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       source repair or canonical exception; seven field-editing failures and
       2,744 closed / 224 open select-row findings stay open. See the
       [ownership review](../packages/cem-components/docs/field-surface-link-ownership-review.md).
-    - [ ] Repair the 23 demo utility rows and six Related choices lists using
-      shared theme spacing; preserve anchors, prose and canonical dimensions.
-      Verify narrow wrapping, closed/changed-state geometry and affected input
-      routes without replacing raw failures or changing native selection/timing.
+    - [x] Repair 23 demo utility rows and six Related choices lists with existing
+      theme spacing, preserving all 87 authored anchors and explanatory sentences.
+      All 3,696 geometry conditions clear 3,276 grouped-link observations and
+      preserve 158,256 native-target comparisons plus 2,744 canonical findings.
+      Separate Light batches record 527 pointer passes / one retained Chromium
+      textarea failure and 336 spacing passes with 15,780 exact restorations.
+      All 493 historical report hashes match. Native selection, supplemental
+      tooltips and super-compact sizing are unchanged; canonical findings remain
+      open. See the [repair verification](../packages/cem-components/docs/field-surface-link-repair.md).
     - [ ] Add 320px text-spacing interactions for the 16 field/choice pages;
       retain the accepted 1,344 wide conditions and seven raw pointer failures.
     - [ ] Add dedicated spacing/pointer interaction coverage for the four original
@@ -267,7 +269,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       across themes/densities.
       - [ ] Resolve field/choice native-editing acceptance after the MW-11
         physical-device confirmation. Preserve the failing center-tap assertion;
-        stop for any shared caret or other production-policy decision.
+        stop for any shared caret or other production-policy decision. Also keep
+        the link-repair batch's Light/compact, 320px Chromium coarse property-input
+        failure separate from the original seven all-theme failures; geometry and
+        keyboard passes do not resolve it.
       - Canonical dialog body/close spacing is implemented and verified; see
         [acceptance evidence](../packages/cem-components/docs/canonical-dialog-spacing-evaluation.md).
       - Fieldset/list/suggestions now pass both 1,008-condition matrices; demo

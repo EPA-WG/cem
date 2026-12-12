@@ -212,7 +212,7 @@ try {
                                 const conflicts = observation.targets.filter(target => target.tag === 'cem-sort-header' && target.spacingConflicts.length);
                                 assert.equal(conflicts.length, 0, 'authored sort-header columns need clear spacing');
                             }
-                            if ((commandProperties && fixture !== 'cem-action') || choiceThemes || payloads || previews || identities || layouts || feedback || progress || content || disclosures || tables || compositions || collections || pickers || navigation) {
+                            if (process.argv.includes('--fields') || surfaces || (commandProperties && fixture !== 'cem-action') || choiceThemes || payloads || previews || identities || layouts || feedback || progress || content || disclosures || tables || compositions || collections || pickers || navigation) {
                                 const links = observation.targets.filter(target => target.demoLinkGroup);
                                 assert.ok(links.length >= 2, 'demo utility links remain measured');
                                 assert.equal(links.filter(target => target.spacingConflicts.length).length, 0, 'demo link groups need clear spacing');
@@ -232,7 +232,7 @@ try {
                             }
                             const settledGeometry = settledCommandGeometry ? await measureCommandPropertySettledGeometry(page, fixture, density, states =>
                                 writeProbeReport(resolve(output, 'settled-current.json'), JSON.stringify({ browser: engineName, fixture, width, hasTouch, theme, colorScheme, density, states }, null, 2) + '\n')) : undefined;
-                            let interactions, failure;
+                            let interactions, failure, postInteraction;
                             if (family && !geometryOnly) await page.evaluate(() => {
                                 window.targetProbeEvents = [];
                                 window.targetProbeListener = event => {
@@ -261,7 +261,14 @@ try {
                                     delete window.targetProbeListener; delete window.targetProbeEvents;
                                 });
                             }
-                            reports.push({ touchCadence: deliberateTouch ? deliberateTouchProfile : undefined, fixtureSource: fixtureHtml, diagnosticCommandGap: commandDemoGap || undefined, width, geometryOnly, settledGeometry, reloadedAfterFailure, outcome: failure ? 'failed' : 'passed', failure, interactions, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
+                            // Measure after the original native sequence; do not change its timing or replace failures.
+                            if (!failure && !geometryOnly && (process.argv.includes('--fields') || surfaces)) {
+                                postInteraction = await page.evaluate(measureTargetSpacing, { fixture, allContent: true });
+                                const links = postInteraction.targets.filter(target => target.demoLinkGroup);
+                                assert.ok(links.length >= 2, 'restored demo utility links remain measured');
+                                assert.equal(links.filter(target => target.spacingConflicts.length).length, 0, 'restored demo link groups need clear spacing');
+                            }
+                            reports.push({ touchCadence: deliberateTouch ? deliberateTouchProfile : undefined, fixtureSource: fixtureHtml, diagnosticCommandGap: commandDemoGap || undefined, width, geometryOnly, settledGeometry, reloadedAfterFailure, outcome: failure ? 'failed' : 'passed', failure, interactions, postInteraction, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
                         }
                     }
                     if (fixture === 'cem-bundle') {

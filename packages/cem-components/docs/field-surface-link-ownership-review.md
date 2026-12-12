@@ -5,6 +5,9 @@ reports. This classifies the early MW-10 link inventory; it does not repair
 markup, rerun browsers or close canonical target findings. Native selection,
 supplemental tooltips, CEM REM tokens and super-compact sizing are unchanged.
 
+The subsequent [demo link repair](field-surface-link-repair.md) is verified.
+This review retains the original classification and baseline evidence.
+
 ## Result
 
 The 3,528 field/choice and 756 dialog/tooltip closed link-candidate observations
@@ -108,8 +111,11 @@ scope; their link inventory does not reopen those repairs.
 ## Reproducible audit and limits
 
 ```sh
-node tools/cem-components/field-surface-link-review.mjs dist/reports/field-surface-links-review-01
+node tools/cem-components/field-surface-link-review.mjs dist/reports/field-surface-links-review-new
 ```
+
+Use a fresh output directory; the audit refuses to overwrite an existing one.
+The original classification remains in `field-surface-links-review-01`.
 
 The [read-only audit](../../../tools/cem-components/field-surface-link-review.mjs)
 requires the ignored local evidence in `dist/reports/`. It verifies exact matrix
