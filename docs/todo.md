@@ -16,7 +16,7 @@ as independent deliverables.
 | Category | Readiness state | Remaining work or gate |
 | --- | --- | --- |
 | Canonical theme, components and demo UI | **Implemented; bounded verification complete** | Canonical declarative migration and the narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, tooltips and super-compact sizing. This does not close the overall [web acceptance audit](#component-web-audit-and-runtime-coupling). |
-| MW-10 geometry, reflow and spacing acceptance | **Broad coverage implemented; acceptance open** | Collection/picker utility repairs and navigation ownership classification are verified; next repair navigation demo utility rows, retain canonical tabs/tree/option/thumb/paginator findings, and reconcile the coverage ledger. Native-editing acceptance remains separate; canonical policy changes require a decision. See [MW-10](#component-web-audit-and-runtime-coupling). |
+| MW-10 geometry, reflow and spacing acceptance | **Broad coverage implemented; acceptance open** | Collection/picker and navigation demo utility repairs are verified; next reconcile the coverage ledger while retaining canonical tabs/tree/option/thumb/paginator findings. Native-editing acceptance remains separate; canonical policy changes require a decision. See [MW-10](#component-web-audit-and-runtime-coupling). |
 | Reproduced shared-runtime defects | **Publication repairs and inventory closure verified** | Storage interception, theme-checkpoint fixtures and before-render diagnostic settlement are verified. Historical widget inventory refusals match the already-delivered resource-catalog manifest repair; both widget stories and native/WASM regressions pass. See [inventory diagnosis](../packages/cem-elements/docs/widget-inventory-diagnosis.md). Keep conditional failures separate; do not infer causes from passing retries alone. |
 | Physical input, browser and spoken accessibility acceptance | **Pending device/host or external prerequisites** | MW-05/MW-11, JAWS/VoiceOver, Safari/WebKit, physical touch/pen/IME and Back gestures remain open. Firefox/Orca locale retesting has a recorded upstream prerequisite. These are checklist dependencies, not newly verified host/vendor availability. See [native-surface follow-ups](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | Studio/presentation and application contracts | **Delivery baseline accepted; broader runtime acceptance incomplete** | Preserve accepted Studio/presentation behavior and recovery/privacy budgets. Accepted application designs and primitive probes do not establish cross-app routing, CEM storage-provider or locale-publication race acceptance. See the delivery/contract evidence below and [application acceptance](#cem-application-acceptance). |
@@ -28,13 +28,14 @@ as independent deliverables.
 
 ### Ready next, without reopening completed work
 
-1. Repair navigation-family demo utility-link wrapping/gaps on eight pages using
-   the existing shared class. Preserve sentence links, destinations/order and
-   canonical sizing; use the completed
-   [ownership review](../packages/cem-components/docs/navigation-target-ownership-review.md).
-   Collection/picker utility repairs are complete; do not repeat those matrices.
-2. Reconcile the MW-10 acceptance ledger, retaining physical-input/AT limits and
-   raw failures separately from passing keyboard/deliberate-touch evidence.
+1. Reconcile the MW-10 acceptance ledger, distinguishing completed geometry and
+   interaction coverage from open canonical target findings, physical-input/AT
+   limits and retained raw failures. Keep keyboard/deliberate-touch evidence separate.
+   Collection/picker and navigation utility repairs are complete; use the
+   [navigation repair verification](../packages/cem-components/docs/navigation-utility-link-repair.md)
+   without repeating completed family matrices.
+2. Identify the next acceptance work that can proceed within existing policy;
+   stop before canonical sizing/density changes or a new target-exception claim.
 
 Host/device acceptance proceeds when its prerequisites are available. Shared
 keynav and the component WASM profile remain distinct sequenced workstreams;
@@ -132,9 +133,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the navigation ownership classification is committed and pushed, clear
+- [ ] After the navigation utility-link repair is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Resume from the active checklist and the
+  [navigation utility-link repair](../packages/cem-components/docs/navigation-utility-link-repair.md),
   [navigation ownership review](../packages/cem-components/docs/navigation-target-ownership-review.md),
   [utility-link repair](../packages/cem-components/docs/collection-picker-utility-link-repair.md),
   [collection/picker ownership review](../packages/cem-components/docs/collection-picker-target-ownership-review.md)
@@ -325,10 +327,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
           dimensions are unchanged. Both retained 1,344-condition interaction
           inventories and 70,896 exact restorations are validated, not rerun.
           See the [ownership evidence](../packages/cem-components/docs/navigation-target-ownership-review.md).
-      - [ ] Repair the 2,184 navigation-family demo utility-link observations on
+      - [x] Repair the 2,184 navigation-family demo utility-link observations on
         eight property/gallery pages with existing shared wrapping/gaps. Preserve
         the 26 links' destinations, labels/order, explanatory prose and canonical
         dimensions; verify affected geometry and interactions in fresh reports.
+        - [x] Add navigation utility-link spacing assertions and a preservation
+          audit; verify all-theme geometry plus Light pointer/text-spacing
+          interactions at both widths and pointer profiles, retaining raw evidence.
+        - All 1,344 all-theme geometry, 192 Light native pointer and 192 Light
+          text-spacing conditions pass. All utility findings clear; 15,008
+          super-compact native target dimensions are unchanged in geometry and
+          10,128 text-spacing control restorations match exactly. Preserve the
+          336 prose and 3,584 canonical observations separately. This is not a
+          new all-theme interaction run. See the
+          [repair verification](../packages/cem-components/docs/navigation-utility-link-repair.md).
       - [ ] Retain 392 vertical-tab and 3,192 condensed-tree observations as open
         canonical target-spacing findings. CEM's explicit density policy explains
         their geometry but does not establish an external target exception. Keep

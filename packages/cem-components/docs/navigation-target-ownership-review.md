@@ -147,8 +147,10 @@ Before the audit, record the geometry runner's actual successful exit status in
 completion in addition to saved observations. Detailed classification/provenance
 and hashes are under `dist/reports/navigation-ownership-01/`.
 
-Next repair only the eight demo utility rows with the existing wrapping/gap
-class, then reconcile the MW-10 ledger. Canonical select/time-option rows,
+The subsequent [utility-link repair](navigation-utility-link-repair.md) completes
+the eight demo utility rows using the existing wrapping/gap class. This report
+and its original measurements remain the pre-repair classification baseline.
+Next reconcile the MW-10 ledger. Canonical select/time-option rows,
 tabs/tree targets, paginator spacing, paired-thumb/physical-input acceptance and
 retained native-input failures remain separate. Do not restart completed family
 matrices simply to recount the classification.
