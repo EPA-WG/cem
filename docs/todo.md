@@ -92,9 +92,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the three-row toolbar adoption is committed and pushed, clear
+- [ ] After the wide-header REM review is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Read the
+  [wide-header REM review](../packages/cem-components/docs/wide-toolbar-rem-review.md),
   [three-row toolbar adoption](../packages/cem-components/docs/narrow-toolbar-adoption.md),
   [narrow-toolbar layout review](../packages/cem-components/docs/narrow-toolbar-layout-review.md),
   [inert-popup verification](../packages/cem-components/docs/theme-switch-inert-popup-verification.md),
@@ -865,13 +866,26 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         process with 30 fresh continuation cases; no uninterrupted-run claim.
         Preserve native selection, tooltips, super-compact sizes and all 161
         historical hashes. See the [adoption report](../packages/cem-components/docs/narrow-toolbar-adoption.md).
-      - [ ] Decide the above-40rem header follow-up. The unchanged wide flex
+      - [ ] Choose whether to adopt the reviewed two-row header above 40rem:
+        full-width heading followed by Playground and Theme controls. All 64
+        pilot cases pass with 128 unchanged native control-size comparisons.
+        Tradeoff: wide demos gain a dedicated heading row. Shipped CSS remains
+        unchanged pending this decision. See the
+        [REM sizing diagnosis/review](../packages/cem-components/docs/wide-toolbar-rem-review.md).
+        The unchanged wide flex
         layout at 641px lets delayed controls narrow the heading; Chromium
         records a separate 40px content shift and Firefox records 41px. Preserve
         both raw boundary failures and the ten unrun boundary cases.
-        Recommend reviewing a full-width heading above the control row for wide
-        layouts before adopting another layout change; do not silently widen
-        the approved breakpoint or treat narrow passes as full startup acceptance.
+        Do not silently widen the approved breakpoint or treat the pilot as full
+        all-theme/delayed-resource acceptance.
+      - [x] Diagnose wide-header sizing with pending/settled REM and line boxes.
+        Tokens, heading font and row width stay constant; initialized controls
+        consume about 7.515rem of formerly available heading width, adding one
+        line. Normal control height is correctly content-sized at 3.5rem and
+        stays 3.5rem with a larger root. The response-only candidate passes 64
+        cases (including 12 REM-scaling and four unchanged-narrow checks).
+        Keep both raw negative controls and 161 historical hashes; no native
+        selection, tooltip, component, density or shipped layout changes.
       - [ ] Isolate Firefox external-storage publication: storage becomes dark
         while page/switch remain light. Native-menu input passes separately;
         compare prior composition before attributing a regression or changing

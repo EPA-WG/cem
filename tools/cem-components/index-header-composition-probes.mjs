@@ -4,12 +4,17 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, extname, dirname } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { narrowToolbarCandidate, originalToolbarLayout } from './narrow-toolbar-candidate.mjs';
+import { wideToolbarCandidate, originalWideToolbarLayout, measureHeaderSizing } from './wide-toolbar-candidate.mjs';
 
 const output = resolve(process.argv[2]);
 const assertInertPopup = process.argv.includes('--assert-inert-popup');
 const eagerPopup = process.argv.includes('--eager-popup');
 const toolbarRows = process.argv.includes('--toolbar-rows');
-const verifyToolbar = process.argv.includes('--verify-toolbar') || toolbarRows;
+const wideToolbarRows = process.argv.includes('--wide-toolbar-rows');
+assert.ok(!(wideToolbarRows && toolbarRows));
+const verifyToolbar = process.argv.includes('--verify-toolbar') || toolbarRows || wideToolbarRows;
+const rootFontSize = Number(process.argv.find(arg=>arg.startsWith('--root-font-size='))?.split('=')[1] ?? 16);
+assert.ok([16,20,32].includes(rootFontSize));
 const textSpacing = process.argv.includes('--text-spacing');
 const widths = (process.argv.find(arg => arg.startsWith('--widths='))?.slice('--widths='.length) ?? '320,1280').split(',').map(Number);
 assert.ok(widths.length && widths.every(width => Number.isInteger(width) && width >= 320 && width <= 1920));
@@ -30,6 +35,8 @@ const server = createServer(async (request, response) => {
     try { let body = await readFile(path);
         if (toolbarRows && path.endsWith('/playgrounds/cem-gallery-page.xhtml'))
             body = Buffer.from(narrowToolbarCandidate(body.toString()));
+        if (wideToolbarRows && path.endsWith('/playgrounds/cem-gallery-page.xhtml'))
+            body = Buffer.from(wideToolbarCandidate(body.toString()));
         if (eagerPopup && path.endsWith('/cem-theme-switch/cem-theme-switch.xhtml'))
             body = Buffer.from(body.toString().replace('      {template |\n', '').replace('      }\n    }\n    {slot}', '    }\n    {slot}'));
         response.writeHead(200, { 'content-type': mime[extname(path)] ?? 'application/octet-stream' }).end(body); }
@@ -54,11 +61,12 @@ try {
                 const response=await route.fetch();
                 let body = (await response.text()).replace('<cem-gallery-page ', `<cem-gallery-page data-cem-density="${density}" `);
                 if (textSpacing) body = body.replace('</head>', '<style>* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-block-end: 2em !important; }</style></head>');
+                if (rootFontSize!==16) body = body.replace('</head>', `<style>html { font-size: ${rootFontSize}px; }</style></head>`);
                 await route.fulfill({ response, body });
             });
             const page = await context.newPage(), requests=[];
             page.on('request', request => requests.push(request.url()));
-            const row = { engine, width, hasTouch, resource, density, assertInertPopup, eagerPopup, toolbarRows, verifyToolbar, textSpacing };
+            const row = { engine, width, hasTouch, resource, density, assertInertPopup, eagerPopup, toolbarRows, wideToolbarRows, rootFontSize, verifyToolbar, textSpacing };
             try {
                 await page.goto(`${origin}/packages/cem-components/playgrounds/index.html`);
                 const link = page.locator('main a[href="./cem-accordion.html"]');
@@ -72,6 +80,7 @@ try {
                 // Keep the selected resource blocked while other child publications can finish.
                 await page.evaluate(async () => { for (let frame = 0; frame < 12; frame++) await new Promise(requestAnimationFrame); });
                 row.holdFrames = 12;
+                row.pendingSizing = await page.evaluate(measureHeaderSizing);
                 row.resourceRequested = resource !== 'cem-gallery-nav.xhtml';
                 row.pending = await link.evaluate(node => {
                     const nav = document.querySelector('cem-gallery-page > header[part=navigation]');
@@ -108,9 +117,10 @@ try {
                 row.finalControls = await page.locator('header[part=navigation]').evaluate(nav => [...nav.querySelectorAll('[part=index], [part=theme], [part=theme-label], [part=control], [part=glyph]')].map(node => {
                     const style=getComputedStyle(node); return { tag:node.localName,part:node.getAttribute('part'),box:node.getBoundingClientRect().toJSON(),font:style.font,lineHeight:style.lineHeight,padding:style.padding,border:style.borderWidth,display:style.display,iconSize:style.getPropertyValue('--cem-icon-size') };
                 }));
+                row.settledSizing = await page.evaluate(measureHeaderSizing);
                 if (verifyToolbar) {
                     row.toolbarLayout = await page.locator('header[part=navigation] > nav').evaluate(nav => ({ display:getComputedStyle(nav).display, narrow:matchMedia('(max-width: 40rem)').matches }));
-                    assert.equal(row.toolbarLayout.display, row.toolbarLayout.narrow ? 'grid' : 'flex');
+                    assert.equal(row.toolbarLayout.display, row.toolbarLayout.narrow || wideToolbarRows ? 'grid' : 'flex');
                     const measure = () => page.locator('header[part=navigation]').evaluate(nav => {
                         const controls = [...nav.querySelectorAll('[part=index] > a, [part=trigger] > button')];
                         return controls.map(node => { const rect = node.getBoundingClientRect(); return { name:node.getAttribute('aria-label'), width:rect.width, height:rect.height, x:rect.x, right:rect.right, y:rect.y, hit:node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)) }; });
@@ -119,8 +129,8 @@ try {
                     assert.equal(row.candidateControls.length, 2);
                     assert.ok(row.candidateControls.every(control => control.hit && control.x >= 0 && control.right <= width), 'candidate controls fit and own their centers');
                     await page.screenshot({ path:resolve(output, `${resource}-${width}-${hasTouch}-${density}.png`) });
-                    const baseline = await page.addStyleTag({ content:originalToolbarLayout });
-                    assert.equal(await page.locator('header[part=navigation] > nav').evaluate(nav => getComputedStyle(nav).display), 'flex');
+                    const baseline = await page.addStyleTag({ content:wideToolbarRows ? originalWideToolbarLayout : originalToolbarLayout });
+                    assert.equal(await page.locator('header[part=navigation] > nav').evaluate(nav => getComputedStyle(nav).display), wideToolbarRows && row.toolbarLayout.narrow ? 'grid' : 'flex');
                     row.originalControls = await measure();
                     for (let i=0;i<2;i++) for (const dimension of ['width','height'])
                         assert.ok(Math.abs(row.candidateControls[i][dimension]-row.originalControls[i][dimension]) < .15, `unchanged native ${dimension}`);
