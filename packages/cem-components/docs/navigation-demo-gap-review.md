@@ -86,3 +86,9 @@ acceptance and the prior field/choice native-editing failure remain open.
 
 Clear context after this batch is committed and pushed; resume from this report,
 the active TODO and `CLAUDE.md`.
+
+The later [ownership review](navigation-target-ownership-review.md) completes
+link and tabs/tree classification. Its fresh bounded geometry check preserves
+canonical density and raw evidence. Use that report and the active TODO for
+the next demo utility-link repair; the matrix-extension sequence above records
+this report's historical checkpoint, not a request to repeat completed batches.
