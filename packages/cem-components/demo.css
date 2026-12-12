@@ -1,4 +1,5 @@
 @import url("./demo-links.css");
+@import url("./demo-forms.css");
 
 html {
     font-family: system-ui, sans-serif;
@@ -113,7 +114,6 @@ cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
     gap: var(--cem-gap-group);
 }
 
-.demo-form-actions,
 .demo-control-group {
     display: flex;
     flex-wrap: wrap;

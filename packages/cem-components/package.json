@@ -150,6 +150,7 @@
         "playgrounds",
         "demo.css",
         "demo-links.css",
+        "demo-forms.css",
         "build"
     ],
     "dependencies": {

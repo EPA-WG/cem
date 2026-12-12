@@ -109,6 +109,13 @@ assert.deepEqual(originalOwnership.summary.closed,
 assert.equal(originalOwnership.summary.freshGeometryConditions, 96);
 assert.equal(originalOwnership.summary.nestedMenuStates, 336);
 result.originalSamples.ownership = { evidence: 'original-ownership-01/review.json', ...originalOwnership.summary };
+const originalRepair = await json('original-repair-01/repair-audit.json');
+assert.equal(originalRepair.spacingConditions, 672);
+assert.deepEqual(originalRepair.pointer, { passed: 672 });
+assert.equal(originalRepair.formConditions, 168);
+assert.deepEqual(originalRepair.formOutcomes, { passed: 168 });
+assert.equal(originalRepair.remainingProseObservations, 210);
+result.originalSamples.repair = { evidence: 'original-repair-01/repair-audit.json', ...originalRepair };
 
 // These are recorded verification artifacts, not a rerun of their browser matrices.
 for (const [name, file, expected] of [

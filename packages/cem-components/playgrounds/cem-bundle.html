@@ -20,6 +20,7 @@
     }
 }</script>
     <link rel="stylesheet" href="../../cem-theme/dist/lib/css/cem-combined.css">
+    <link rel="stylesheet" href="../demo-links.css">
     <script type="module">
 import { installCemElementRuntime } from '@epa-wg/cem-elements';
 window.cemPlaygroundRuntime = installCemElementRuntime(window, { processingPoolPolicy: { queueSize: 512 } });
@@ -125,7 +126,7 @@ window.cemPlaygroundRuntime = installCemElementRuntime(window, { processingPoolP
 </cem-select>
 <cem-dropdown label="Bundled dropdown" open="false"><p>Bundled popup</p></cem-dropdown>
 <cem-menu aria-label="Bundled menu" keynav><cem-menu-item label="Bundled leaf"></cem-menu-item></cem-menu>
-<p><a href="./cem-action.html">Action properties</a> · <a href="./cem-select.html">Select properties</a></p>
+<p class="demo-link-group"><a href="./cem-action.html">Action properties</a><a href="./cem-select.html">Select properties</a></p>
 <p>Individual definitions and their source playgrounds remain included. The bundle preserves each declaration's original resource base.</p>
 <cem-timepicker min="09:00" max="11:00"><input slot="input" type="text" name="meeting" value="09:30" aria-label="Meeting time"><button slot="toggle" type="button" aria-label="Choose time">Choose</button></cem-timepicker>
 <cem-slider discrete show-tick-marks><input slot="single" type="range" name="volume" value="50" aria-label="Volume"></cem-slider>

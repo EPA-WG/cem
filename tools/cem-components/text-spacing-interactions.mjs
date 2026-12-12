@@ -11,6 +11,7 @@ import { verifyEnlargedInteractions } from './enlarged-interaction-probes.mjs';
 import { verifyFamilyInteractions } from './enlarged-family-probes.mjs';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
 import { measureFieldSpacingTheme, assertFieldSpacingTheme } from './field-spacing-theme-probe.mjs';
+import { measureOriginalDemoLayout, assertOriginalDemoLayout } from './original-demo-layout-probe.mjs';
 
 export const originalSpacingFixtures = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery'];
 
@@ -84,6 +85,8 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
     await settle();
     const fieldTheme = spacingFixtures.includes(fixture) ? await page.evaluate(measureFieldSpacingTheme) : null;
     if (fieldTheme) assertFieldSpacingTheme(fieldTheme, density);
+    const demoLayout = originalSpacingFixtures.includes(fixture) ? await page.evaluate(measureOriginalDemoLayout) : null;
+    if (demoLayout) assertOriginalDemoLayout(demoLayout, fixture, density);
     await page.evaluate(() => {
         window.spacingOpenPopovers = [...document.querySelectorAll(':popover-open')];
         // Only live, uniquely named runtime anchor leases are transient. Preserve
@@ -193,5 +196,6 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
     await page.evaluate(() => { delete window.spacingReadStyle; });
     assert.ok(restoration.controls > 0); assert.equal(restoration.changed, 0, `author styles and baseline geometry must restore: ${JSON.stringify(restoration.differences)}`);
     if (fieldTheme) assert.deepEqual(await page.evaluate(measureFieldSpacingTheme), fieldTheme, 'restored CEM dimensions and demo gaps');
-    return { ...observed, interactions, openStates, spacingSamples: sampleCount, restoration, ...(fieldTheme && { fieldTheme }) };
+    if (demoLayout) assert.deepEqual(await page.evaluate(measureOriginalDemoLayout), demoLayout, 'demo REM gaps and link destinations restore');
+    return { ...observed, interactions, openStates, spacingSamples: sampleCount, restoration, ...(fieldTheme && { fieldTheme }), ...(demoLayout && { demoLayout }) };
 }

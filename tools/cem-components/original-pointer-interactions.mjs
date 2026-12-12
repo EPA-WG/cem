@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
+import { assertOriginalDemoCandidates } from './original-demo-layout-probe.mjs';
 
 // Representative native input routes for the original geometric samples.
 // Other bundle controls remain geometry-only; no synthetic events or caret fixes.
@@ -9,6 +10,7 @@ export async function verifyOriginalPointerInteractions(page, fixture, hasTouch,
     const observe = async state => {
         const measurement = await page.evaluate(measureTargetSpacing, { fixture, allContent: true });
         assert.ok(measurement.pageWidth <= measurement.viewport + 1);
+        assertOriginalDemoCandidates(measurement);
         openStates.push({ state, ...measurement });
     };
     const trusted = async control => {

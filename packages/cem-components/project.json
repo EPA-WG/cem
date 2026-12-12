@@ -940,6 +940,7 @@
             },
             "inputs": [
                 "{workspaceRoot}/tools/cem-components/verify-package.mjs",
+                "{projectRoot}/*.css",
                 "{projectRoot}/index.html",
                 "{projectRoot}/playgrounds/**/*",
                 "{projectRoot}/dist/*.html",

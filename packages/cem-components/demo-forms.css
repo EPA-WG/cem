@@ -1,0 +1,12 @@
+/* Form composition belongs to demos; native control dimensions stay inherited. */
+.demo-form-layout {
+    display: grid;
+    justify-items: start;
+    gap: var(--cem-gap-group);
+}
+
+.demo-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cem-gap-group);
+}

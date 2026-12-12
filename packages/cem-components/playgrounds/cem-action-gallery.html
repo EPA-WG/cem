@@ -20,6 +20,7 @@
 }</script>
     <link rel="stylesheet" href="../../cem-theme/dist/lib/css/cem-combined.css">
     <link rel="stylesheet" href="../dist/styles.css">
+    <link rel="stylesheet" href="../demo-forms.css">
     <script type="module">
         import { installCemElementRuntime } from '@epa-wg/cem-elements';
         import '@epa-wg/cem-demo-element';
@@ -244,11 +245,13 @@
 <p slot="description">Submit uses native validation and opens this gallery with form values in a new tab. Reset restores the input. The external submitter overrides destination, method, encoding and target and bypasses validation.</p>
 <template slot="source">
 <div class="form-example">
-<form id="gallery-form" method="get" target="_blank">
+<form id="gallery-form" method="get" target="_blank" class="demo-form-layout">
 <label>Example title <input name="title" value="Initial title" required></label>
+<div class="demo-form-actions">
 <cem-action type="submit" name="intent" value="save">Submit</cem-action>
 <cem-action type="reset">Reset</cem-action>
 <cem-action type="button">Non-submitting command</cem-action>
+</div>
 </form>
 <cem-action type="submit" form="gallery-form" name="intent" value="external" formaction="cem-action-gallery.html#gallery-form" formmethod="get" formenctype="application/x-www-form-urlencoded" formtarget="_blank" formnovalidate>Submit without validation</cem-action>
 </div>

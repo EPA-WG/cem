@@ -5,6 +5,10 @@ This review classifies the retained candidates without changing demo markup,
 canonical components, runtime behavior, native selection or supplemental tooltips.
 The existing 672 spacing and 672 pointer passes remain bounded interaction evidence.
 
+The subsequent [demo repair](original-sample-demo-repair.md) implements the utility
+and form recommendations below. This document preserves the pre-repair ownership
+evidence; its recommendations are not a new rerun queue.
+
 ## Findings and owners
 
 | Owner and source context | Closed observations | Changed-state observations | Next action |

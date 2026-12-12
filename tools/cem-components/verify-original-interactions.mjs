@@ -9,8 +9,10 @@ import { originalSpacingFixtures } from './text-spacing-interactions.mjs';
 const root = resolve(import.meta.dirname, '../..');
 const run = process.argv[2] ?? '01';
 assert.match(run, /^[a-zA-Z0-9-]+$/);
+const repair = process.argv.includes('--demo-repair');
+const prefix = repair ? 'original-repair' : 'original-final';
 const reports = resolve(root, 'dist/reports');
-const output = resolve(reports, `ancestor-focus-${run}`);
+const output = resolve(reports, `${repair ? 'original-repair' : 'ancestor-focus'}-${run}`);
 const json = async path => JSON.parse(await readFile(path, 'utf8'));
 const key = row => JSON.stringify([row.browser, row.fixture, row.theme, row.colorScheme,
     row.density, row.hasTouch, row.width ?? row.viewport]);
@@ -37,7 +39,7 @@ for (const browser of ['chromium', 'firefox']) {
     for (const pointer of ['fine', 'coarse']) for (const width of [320, 1280]) {
         const profile = `${browser}-${pointer}-${width}`;
         assert.equal((await readFile(resolve(output, `spacing-${profile}.exit`), 'utf8')).trim(), '0');
-        const rows = await json(resolve(reports, `spacing-original-final-${profile}-${run}/observations.json`));
+        const rows = await json(resolve(reports, `spacing-${prefix}-${profile}-${run}/observations.json`));
         assert.equal(rows.length, 84);
         for (const row of rows) {
             register(row, browser, spacingSeen);
@@ -62,7 +64,7 @@ for (const browser of ['chromium', 'firefox']) {
             result.spacing.openStates += row.openStates.length;
         }
     }
-    const rows = await json(resolve(reports, `pointer-original-final-${browser}-${run}/observations.json`));
+    const rows = await json(resolve(reports, `pointer-${prefix}-${browser}-${run}/observations.json`));
     assert.equal(rows.length, 336);
     const failures = rows.filter(row => row.outcome === 'failed');
     assert.equal((await readFile(resolve(output, `pointer-${browser}.exit`), 'utf8')).trim(), failures.length ? '1' : '0');
@@ -108,11 +110,11 @@ for (const browser of ['chromium', 'firefox']) {
 assert.deepEqual(spacingSeen, expected); assert.deepEqual(pointerSeen, expected);
 assert.equal(result.spacing.superCompactConditions, 224); assert.equal(result.pointer.superCompactConditions, 224);
 assert.equal(result.spacing.specimenRegions, 504); assert.ok(result.spacing.focusChecks > 0);
-for (const [path, hash] of Object.entries(await json(resolve(output, 'retained-sha256.json')))) {
+for (const [path, hash] of Object.entries(await json(resolve(output, repair ? 'historical-sha256.json' : 'retained-sha256.json')))) {
     assert.equal(createHash('sha256').update(await readFile(resolve(root, path))).digest('hex'), hash, `retained evidence changed: ${path}`);
     result.retainedFiles++;
 }
 assert.ok(result.retainedFiles > 0);
-result.limits = 'Representative keyboard and native click/emulated-tap routes with remote fonts blocked. Closed proximity candidates remain unclassified. No physical touch, forced-colors, OS text-scale or exhaustive variation acceptance; canonical findings and raw failures remain open.';
+result.limits = `Representative keyboard and native click/emulated-tap routes with remote fonts blocked. ${repair ? 'Remaining closed candidates retain their sentence-link classification.' : 'Closed proximity candidates remain unclassified.'} No physical touch, forced-colors, OS text-scale or exhaustive variation acceptance; canonical findings and raw failures remain open.`;
 await writeFile(resolve(output, 'verification.json'), JSON.stringify(result, null, 2) + '\n', { flag: 'wx' });
 console.log(JSON.stringify(result, null, 2));

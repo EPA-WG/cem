@@ -53,7 +53,8 @@ evidence; no timing or native-selection workaround was added.
 The closed geometry retains 546 link and 56 `cem-action` proximity observations.
 These are repeated observations, not 602 unique failing controls. The subsequent
 [ownership review](original-sample-ownership-review.md) classifies these and the
-changed states, with demo-only repairs remaining next.
+changed states. The subsequent [demo repair](original-sample-demo-repair.md) records
+the utility/form composition changes and their separate verification.
 
 All 672 spacing conditions pass, with 7,896 active, visibly focused and fully
 revealed focus checks, 63,000 exact control restorations, 2,016 intermediate

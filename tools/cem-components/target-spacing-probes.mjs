@@ -1,5 +1,7 @@
 import { verifyDeliberateWorkspacePointerInteractions } from './deliberate-workspace-pointer-interactions.mjs';
 import { verifyWorkspacePopupHitTesting } from './workspace-popup-hit-testing.mjs';
+import { verifyOriginalNativeForm } from './original-native-form-probe.mjs';
+import { measureOriginalDemoLayout, assertOriginalDemoLayout, assertOriginalDemoCandidates } from './original-demo-layout-probe.mjs';
 import { writeProbeReport, writeProbeReportArray, readProbeReportArray } from './write-probe-report.mjs';
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
 import assert from 'node:assert/strict';
@@ -21,6 +23,7 @@ const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/target-spacing');
 const samplePages = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
 const originals = process.argv.includes('--original-samples');
+const originalNativeForm = process.argv.includes('--original-native-form');
 const surfaces = process.argv.includes('--surfaces');
 const pickers = process.argv.includes('--pickers');
 const navigation = process.argv.includes('--navigation');
@@ -64,6 +67,8 @@ const pages = option('pages')?.split(',') ?? (family ? availablePages : position
 const widths = option('widths')?.split(',').map(Number) ?? (family ? [1280, 320] : [1280]);
 assert.ok(widths.length && widths.every(width => [1280, 320].includes(width)), 'Unknown viewport width');
 assert.ok(pages.every(page => availablePages.includes(page)), 'Unknown probe fixture');
+assert.ok(!originalNativeForm || originals && !geometryOnly && pages.length === 1 && pages[0] === 'cem-action-gallery', 'native form mode requires the original action gallery');
+assert.equal(basename(output).startsWith('original-native-form-'), originalNativeForm, 'native form evidence needs a separate output directory');
 assert.ok(!workspacePopupHits || workspaces && !geometryOnly && pages.length === 1 && pages[0] === 'cem-workspace', 'popup hit-testing requires the workspace property interaction fixture');
 assert.equal(basename(output).includes('workspace-popup-hit'), workspacePopupHits, 'popup hit evidence requires a separate workspace-popup-hit output path');
 const availableThemes = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
@@ -177,6 +182,11 @@ try {
                             }, { theme, density, demoGap });
                             await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
                             const observation = await page.evaluate(measureTargetSpacing, { fixture, allContent: family });
+                            if (originals) {
+                                observation.demoLayout = await page.evaluate(measureOriginalDemoLayout);
+                                assertOriginalDemoLayout(observation.demoLayout, fixture, density);
+                                assertOriginalDemoCandidates(observation);
+                            }
                             if (surfaces) {
                                 observation.demoLayouts = await page.locator('cem-gallery-page > [part=content]').evaluate(root =>
                                     [...root.querySelectorAll('.property-fields-host > :not(template,style,script),.demo-form-actions,.demo-control-group')]
@@ -247,7 +257,7 @@ try {
                                 };
                                 for (const type of ['focusin', 'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionend']) document.addEventListener(type, window.targetProbeListener, true);
                             });
-                            try { interactions = family && !geometryOnly ? await (workspacePopupHits ? verifyWorkspacePopupHitTesting : deliberateTouch ? (workspaces ? verifyDeliberateWorkspacePointerInteractions : verifyDeliberateEditorPointerInteractions) : verifyPointerInteractions)(page, fixture, hasTouch) : undefined; }
+                            try { interactions = family && !geometryOnly ? await (originalNativeForm ? verifyOriginalNativeForm : workspacePopupHits ? verifyWorkspacePopupHitTesting : deliberateTouch ? (workspaces ? verifyDeliberateWorkspacePointerInteractions : verifyDeliberateEditorPointerInteractions) : verifyPointerInteractions)(page, fixture, hasTouch) : undefined; }
                             catch (error) {
                                 await mkdir(output, { recursive: true });
                                 await saveObservations();
