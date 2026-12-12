@@ -10,6 +10,7 @@ import { expect } from 'playwright/test';
 import { verifyEnlargedInteractions } from './enlarged-interaction-probes.mjs';
 import { verifyFamilyInteractions } from './enlarged-family-probes.mjs';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
+import { measureFieldSpacingTheme, assertFieldSpacingTheme } from './field-spacing-theme-probe.mjs';
 
 export const commandPropertySpacingFixtures = ['cem-action', 'cem-icon-button', 'cem-menu-item'];
 
@@ -79,6 +80,8 @@ export function assertSpacing(samples) {
 export async function verifyTextSpacingInteractions(page, fixture, density) {
     const settle = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     await settle();
+    const fieldTheme = spacingFixtures.includes(fixture) ? await page.evaluate(measureFieldSpacingTheme) : null;
+    if (fieldTheme) assertFieldSpacingTheme(fieldTheme, density);
     await page.evaluate(() => {
         window.spacingOpenPopovers = [...document.querySelectorAll(':popover-open')];
         // Only live, uniquely named runtime anchor leases are transient. Preserve
@@ -122,6 +125,7 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
     try {
         await page.evaluate(installTextSpacing); await settle();
         const samples = await page.evaluate(spacingSamples); assertSpacing(samples); sampleCount = samples.length;
+        if (fieldTheme) assert.deepEqual(await page.evaluate(measureFieldSpacingTheme), fieldTheme, 'text spacing preserves inherited CEM dimensions and demo gap tokens');
         const observeState = async () => {
             assertSpacing(await page.evaluate(spacingSamples));
             const state = await page.evaluate(measureTextReflow, { mode: 'spacing-open', fixture });
@@ -186,5 +190,6 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
     });
     await page.evaluate(() => { delete window.spacingReadStyle; });
     assert.ok(restoration.controls > 0); assert.equal(restoration.changed, 0, `author styles and baseline geometry must restore: ${JSON.stringify(restoration.differences)}`);
-    return { ...observed, interactions, openStates, spacingSamples: sampleCount, restoration };
+    if (fieldTheme) assert.deepEqual(await page.evaluate(measureFieldSpacingTheme), fieldTheme, 'restored CEM dimensions and demo gaps');
+    return { ...observed, interactions, openStates, spacingSamples: sampleCount, restoration, ...(fieldTheme && { fieldTheme }) };
 }

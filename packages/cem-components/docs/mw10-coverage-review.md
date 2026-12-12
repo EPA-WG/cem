@@ -1,10 +1,10 @@
 # MW-10 coverage ledger
 
 Reconciled 2026-12-11 against fixture registration and retained evidence through
-committed `311efbed`, with early link ownership and demo repair verification
-added on 2026-12-12. **MW-10 acceptance remains open.** This is a documentation
-and read-only evidence audit, not a browser rerun or a current-tree acceptance
-claim. Native selection, supplemental tooltips, canonical REM tokens and explicit
+committed `311efbed`, with early link ownership, demo repair and the completed
+320px field/choice matrix added on 2026-12-12. **MW-10 acceptance remains open.**
+This ledger audits recorded evidence; current browser acceptance is limited to
+the scopes of its linked runs. Native selection, supplemental tooltips, canonical REM tokens and explicit
 super-compact sizing remain unchanged. Canonical target findings remain open.
 
 The [active checklist](../../../docs/todo.md#ready-next-without-reopening-completed-work)
@@ -38,7 +38,7 @@ percentage: revisions, widths, changed states and passive/active scopes differ.
 
 | Family / pages | Text-spacing evidence | Pointer evidence | Evaluation / qualification |
 | --- | --- | --- | --- |
-| Fields and choices / 16 | Historical 1,344 pass, **1280px only**; repair 192 Light/wide passes | Historical 2,681 pass / 7 fail; repair 383 pass / 1 fail in Light | [Spacing](text-spacing-fields-evaluation.md), [pointer](field-choice-pointer-matrix.md). [Link repair](field-surface-link-repair.md) verified; narrow spacing interactions remain missing. |
+| Fields and choices / 16 | Historical 1,344 wide passes; new 1,344 narrow passes; repair 192 Light/wide passes remain separate | Historical 2,681 pass / 7 fail; repair 383 pass / 1 fail in Light | [Wide spacing](text-spacing-fields-evaluation.md), [320px spacing and CEM token checks](field-spacing-320-verification.md), [pointer](field-choice-pointer-matrix.md). [Link repair](field-surface-link-repair.md) verified; keyboard passes do not resolve native-input failures. |
 | Dialog, dialog-shell, tooltip / 6 | 1,008 pass | 1,008 pass | [Canonical dialog boundary repair](canonical-dialog-spacing-evaluation.md). [Link repair](field-surface-link-repair.md) adds 144 Light passes per interaction matrix. |
 | Fieldset, list, suggestions / 6 | 1,008 pass | 1,008 pass | [Collection/picker utility repair](collection-picker-utility-link-repair.md), combined 2,016 per matrix with pickers. |
 | Datepicker, timepicker, slider / 6 | 1,008 pass | 1,008 pass | [Collection/picker utility repair](collection-picker-utility-link-repair.md). Thumb/row limits remain below. |
@@ -77,14 +77,17 @@ Chromium textarea failure) and 336 spacing passes. All 493 historical report
 hashes match. The remaining 504 prose candidates and all canonical findings stay
 separate; completed utility repairs are not a rerun queue.
 
-1. **Add 320px field/choice text-spacing interactions.** The 1,344 final spacing
-   observations all use 1280px. Pointer geometry/activation at both widths and
-   native enlargement evidence cannot fill that gap. Add the missing narrow
-   scope; do not repeat accepted wide conditions without a change or failure.
-2. **Add dedicated interaction-under-spacing and pointer routes for the four
+The [320px field/choice gap is now verified](field-spacing-320-verification.md):
+all 1,344 conditions pass, with 2,352 focus checks, 75,348 restorations and 4,872
+demo gap samples. CEM REM values, compact input gating and explicit super-compact
+zero coupling floors are checked; all 506 captured historical hashes match.
+The 1,344 historical wide conditions remain separate accepted evidence. Do not
+repeat either scope without a relevant change or failure.
+
+1. **Add dedicated interaction-under-spacing and pointer routes for the four
    original sample pages**, including the opened nested-menu state. Reuse the
    existing probes and retain sample geometry; make active/passive scope explicit.
-3. **Resolve remaining canonical findings and device acceptance separately.**
+2. **Resolve remaining canonical findings and device acceptance separately.**
    Stop before a new canonical sizing/density policy, shared native-selection
    workaround or target-exception claim. No such decision is made by this ledger.
 
@@ -137,18 +140,23 @@ text-scale acceptance.
 ## Reproduce the ledger audit
 
 ```sh
-node tools/cem-components/mw10-coverage-ledger.mjs dist/reports/mw10-ledger-01
+node tools/cem-components/mw10-coverage-ledger.mjs dist/reports/mw10-ledger-fields-320-01
 ```
 
 This local evidence audit requires the existing ignored `dist/reports/` artifacts;
 it is not a clean-checkout browser test. It compares fixture registration with all
-122 HTML paths, verifies the two early coverage/ownership gaps from raw reports,
-and checks recorded command/menu/editor/workspace and recent utility-repair
+122 HTML paths, keeps the historical wide field scope separate from the new narrow
+matrix and its verification, and checks early ownership reports plus recorded
+command/menu/editor/workspace and recent utility-repair
 aggregates. It hashes inputs before and after reading; it never edits old reports.
 The 2026-12-11 run checks **512 inputs, including 485 failure-report files**
 (some are empty arrays, not 485 failures), and writes `ledger.json` plus
 `retained-sha256.json` under the new report directory. Failure-file retention scans
 immediate report subdirectories; this is not a recursive archive completeness claim.
+The updated 2026-12-12 audit checks **528 inputs, including 496 failure-report
+files**, and records 1,344 field/choice spacing conditions at each width. Its
+successful exit does not change the historical pointer outcomes or canonical
+candidate counts.
 
 Tracked family evaluations supply the remaining historical summaries above.
 No browser acceptance, target exception or native failure is inferred from the

@@ -21,7 +21,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Category | Readiness state | Next action or acceptance boundary |
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
-| MW-10 demo-link ownership and missing interaction coverage | **Ready next; ledger reconciled** | Early field/choice and dialog/tooltip demo link repairs are verified; next add 320px field/choice spacing interactions and dedicated routes for the four original sample pages. Keep the repair batch’s one native-input failure separate. All 122 pages are registered, but 118 dedicated pages plus four geometric samples do not establish complete interaction acceptance. See the [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
+| MW-10 demo-link ownership and missing interaction coverage | **Ready next; narrow field/choice coverage verified** | Early demo link repairs and all 1,344 narrow field/choice spacing conditions pass; next add dedicated routes for the four original sample pages. Keep the repair batch’s one native-input failure separate. All 122 pages are registered, but 118 dedicated pages plus four geometric samples do not establish complete interaction acceptance. See the [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
 | Canonical target spacing and hit areas | **Open review; policy changes require a decision** | Keep select/time rows, tabs/tree, paginator actions, workspace popup rows and slider-thumb limits open. Geometry and sampled hit tests do not grant exceptions. Preserve current sizing while reviewing the [canonical findings](../packages/cem-components/docs/mw10-coverage-review.md#canonical-and-contextual-findings-remain-open). |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
@@ -36,12 +36,15 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Add the missing 320px field/choice text-spacing interactions. The existing
-   1,344 spacing conditions cover 1280px only; narrow pointer and native-resize
-   passes do not substitute. Preserve accepted wide evidence.
-2. Add dedicated spacing/pointer interaction routes for the four original sample
+1. Add dedicated spacing/pointer interaction routes for the four original sample
    pages (bundle and action/icon-button/menu-item galleries), including the open
    nested-menu state. The refreshed geometric sample is separate evidence.
+
+The [320px field/choice batch](../packages/cem-components/docs/field-spacing-320-verification.md)
+passes all 1,344 conditions, including CEM REM/density and demo-gap checks,
+2,352 focus checks and 75,348 exact control restorations. All 506 captured
+historical report hashes match. Preserve the accepted wide evidence; neither
+scope closes raw pointer failures or canonical target findings.
 
 The [reconciled MW-10 ledger](../packages/cem-components/docs/mw10-coverage-review.md)
 records completed families, raw failures and open canonical/device findings.
@@ -148,9 +151,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the field/choice and dialog/tooltip link repair is committed and pushed, clear
+- [ ] After the 320px field/choice spacing checkpoint is committed and pushed, clear
   context before the next acceptance batch (recommended). Do not clear during
   a running matrix. Resume from the active checklist and the
+  [narrow field/choice verification](../packages/cem-components/docs/field-spacing-320-verification.md),
   [verified demo link repair](../packages/cem-components/docs/field-surface-link-repair.md),
   [early link ownership review](../packages/cem-components/docs/field-surface-link-ownership-review.md),
   [reconciled coverage ledger](../packages/cem-components/docs/mw10-coverage-review.md),
@@ -259,8 +263,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       All 493 historical report hashes match. Native selection, supplemental
       tooltips and super-compact sizing are unchanged; canonical findings remain
       open. See the [repair verification](../packages/cem-components/docs/field-surface-link-repair.md).
-    - [ ] Add 320px text-spacing interactions for the 16 field/choice pages;
-      retain the accepted 1,344 wide conditions and seven raw pointer failures.
+    - [x] Add 320px text-spacing interactions for the 16 field/choice pages.
+      All 1,344 conditions pass with 2,352 focus checks, 75,348 control restorations
+      and 4,872 demo gap samples using inherited CEM REM tokens. All 448 explicit
+      super-compact conditions retain zero coupling floors; compact keeps its
+      pointer gate. All 506 captured report hashes match. Preserve the accepted
+      wide conditions, seven historical raw pointer failures, the separate repair
+      failure and canonical select-row findings. See the
+      [narrow verification](../packages/cem-components/docs/field-spacing-320-verification.md).
     - [ ] Add dedicated spacing/pointer interaction coverage for the four original
       sample pages, including open nested menus; retain historical geometry.
     - Completed target sizing and component-family reflow checks through menu

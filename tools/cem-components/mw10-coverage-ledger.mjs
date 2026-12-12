@@ -55,10 +55,12 @@ const result = { inventory: { htmlPages: html.length, nativeRegisteredPages: new
     dedicatedInteractionPages: dedicated.length, originalSamplePages: samples, originalSampleStates: sampleStates,
     groups, missingPages: [], extraPages: [] }, fieldChoice: {}, dialogTooltip: {}, recordedOutcomes: {} };
 
-// Confirm the two early gaps directly, rather than inferring coverage from registration.
-const fields = [], fieldPointer = [], dialogs = [];
+// Preserve historical wide evidence and audit the separately completed narrow
+// scope; neither is inferred from fixture registration or pointer passes.
+const fields = [], narrowFields = [], fieldPointer = [], dialogs = [];
 for (const browser of ['chromium', 'firefox']) for (const pointer of ['fine', 'coarse']) {
     fields.push(...await json(`spacing-fields-final-${browser}-${pointer}/observations.json`));
+    narrowFields.push(...await json(`spacing-fields-320-${browser}-${pointer}-01/observations.json`));
     fieldPointer.push(...await json(`pointer-full-${browser}-${pointer}/observations.json`));
     dialogs.push(...await json(`dialog-boundary-final-pointer-${browser}-${pointer}/observations.json`));
 }
@@ -66,6 +68,11 @@ assert.equal(fields.length, 1344); assert.equal(new Set(fields.map(key)).size, 1
 assert.deepEqual([...new Set(fields.map(row => row.viewport))], [1280]);
 assert.deepEqual(new Set(fields.map(row => row.fixture)), new Set(groups.spacingFixtures));
 assert.ok(fields.every(row => row.restoration.changed === 0));
+const narrowVerification = await json('spacing-fields-320-01/verification.json');
+assert.equal(narrowVerification.conditions, 1344); assert.equal(narrowVerification.themeChecks, 1344);
+assert.equal(narrowFields.length, 1344);
+assert.ok(narrowFields.every(row => row.viewport === 320 && row.restoration.changed === 0 && row.fieldTheme));
+assert.deepEqual(new Set(narrowFields.map(key)), new Set(fields.map(row => key({ ...row, viewport: 320 }))));
 assert.equal(fieldPointer.length, 2688); assert.equal(new Set(fieldPointer.map(key)).size, 2688);
 assert.equal(dialogs.length, 1008); assert.equal(new Set(dialogs.map(key)).size, 1008);
 const outcomes = rows => rows.reduce((counts, row) => ({ ...counts, [row.outcome]: (counts[row.outcome] ?? 0) + 1 }), {});
@@ -79,7 +86,9 @@ const candidates = rows => {
     }
     return counts;
 };
-result.fieldChoice = { spacingConditions: fields.length, spacingWidths: [1280],
+result.fieldChoice = { spacingConditions: fields.length + narrowFields.length, spacingWidths: [1280, 320],
+    spacingByWidth: { 1280: fields.length, 320: narrowFields.length },
+    narrowVerification: 'spacing-fields-320-01/verification.json',
     pointerConditions: fieldPointer.length, pointerOutcomes: outcomes(fieldPointer), closedCandidates: candidates(fieldPointer) };
 result.dialogTooltip = { pointerConditions: dialogs.length, pointerOutcomes: outcomes(dialogs), closedCandidates: candidates(dialogs) };
 assert.deepEqual(result.fieldChoice.closedCandidates, { links: 3528, canonicalSelectRows: 2744 });
