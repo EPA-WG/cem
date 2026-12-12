@@ -106,6 +106,7 @@ export async function verifyEnlargedInteractions(page, fixture, nativePointer, n
             await page.keyboard.press('End'); await page.keyboard.press('Backspace'); await page.keyboard.type('!');
             const expected = label === 'Bundled notes' ? 'Enlarged draft\nSecond lin!' : 'Enlarged draf!';
             assert.equal(await control.inputValue(), expected);
+            await observeState();
             await page.keyboard.press('Tab'); await settled();
             assert.equal(await control.inputValue(), expected);
             await page.keyboard.press('Shift+Tab'); await focused(control);
@@ -118,10 +119,12 @@ export async function verifyEnlargedInteractions(page, fixture, nativePointer, n
         const checked = await checkbox.isChecked();
         await roundTrip(checkbox); await page.keyboard.press('Space'); await settled();
         assert.equal(await checkbox.isChecked(), !checked);
+        await observeState();
         await page.keyboard.press('Space'); await settled(); assert.equal(await checkbox.isChecked(), checked);
         checks.push('checkbox Space toggle and restore');
         await activate(page.getByRole('button', { name: 'Bundled action', exact: true }), 'Enter');
         await activate(page.getByRole('button', { name: 'Bundled action', exact: true }), 'Space');
+        await observeState();
     } else if (fixture === 'cem-action-gallery') {
         const matrix = page.locator('cem-demo-element[legend="Intent and bend"] [slot=demo] .matrix');
         const buttons = matrix.getByRole('button');
@@ -139,10 +142,26 @@ export async function verifyEnlargedInteractions(page, fixture, nativePointer, n
         const cellVisible = async index => {
             const button = buttons.nth(index);
             await focused(button);
-            assert.equal(await button.evaluate(node => {
+            const local = await button.evaluate(node => {
                 const box = node.getBoundingClientRect(), scrollport = node.closest('.matrix').getBoundingClientRect();
-                return box.left >= scrollport.left - 1 && box.right <= scrollport.right + 1;
-            }), true, `matrix action ${index} fits local scrollport`);
+                return { visible: box.left >= scrollport.left - 1 && box.right <= scrollport.right + 1,
+                    box: box.toJSON(), scrollport: scrollport.toJSON(),
+                    scrollLeft: node.closest('.matrix').scrollLeft, label: node.textContent.trim() };
+            });
+            let diagnostics;
+            if (!local.visible && process.argv.includes('--matrix-focus-diagnostics')) {
+                const inspect = () => button.evaluate(node => {
+                    const box = node.getBoundingClientRect(), scrollport = node.closest('.matrix').getBoundingClientRect();
+                    return { active: document.activeElement === node, visible: box.left >= scrollport.left - 1 && box.right <= scrollport.right + 1,
+                        box: box.toJSON(), scrollport: scrollport.toJSON(), scrollLeft: node.closest('.matrix').scrollLeft };
+                });
+                await page.waitForTimeout(500);
+                diagnostics = { after500: await inspect() };
+                await button.evaluate(node => node.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }));
+                diagnostics.afterNearest = await inspect();
+            }
+            // Diagnostic intervention never replaces the original failed assertion.
+            assert.equal(local.visible, true, `matrix action ${index} fits local scrollport: ${JSON.stringify({ ...local, diagnostics })}`);
         };
         for (let index = 0; index < 15; index++) { await page.keyboard.press('Tab'); await cellVisible(index); }
         for (let index = 13; index >= 0; index--) { await page.keyboard.press('Shift+Tab'); await cellVisible(index); }
@@ -153,8 +172,10 @@ export async function verifyEnlargedInteractions(page, fixture, nativePointer, n
         const compact = group.getByRole('button', { name: 'Compact', exact: true });
         const comfortable = group.getByRole('button', { name: 'Comfortable', exact: true });
         await activate(comfortable, 'Enter'); assert.equal(await comfortable.getAttribute('aria-pressed'), 'true');
+        await observeState();
         assert.equal(await compact.getAttribute('aria-pressed'), 'false');
         await activate(compact, 'Space'); assert.equal(await compact.getAttribute('aria-pressed'), 'true');
+        await observeState();
         assert.equal(await comfortable.getAttribute('aria-pressed'), 'false');
         checks.push('container-owned selection and restore');
     } else if (fixture === 'cem-icon-button-gallery') {
@@ -162,16 +183,20 @@ export async function verifyEnlargedInteractions(page, fixture, nativePointer, n
         for (const key of ['Enter', 'Space']) {
             await activate(demo.getByRole('button', { name: 'Run command', exact: true }), key);
             assert.equal((await demo.getByRole('status').textContent()).trim(), 'Last activation: click');
+            await observeState();
         }
         checks.push('rendered command status');
     } else {
         const demo = page.locator('cem-demo-element[legend="Open submenu selection"] [slot=demo]');
         const item = name => demo.getByRole('menuitem', { name, exact: true });
         await item('File').focus(); await page.keyboard.press('ArrowDown'); await settled(); await focused(item('New'));
+        await observeState();
         await page.keyboard.press('ArrowDown'); await focused(item('More'));
         await page.keyboard.press('ArrowRight'); await settled(); await focused(item('Deep command'));
+        await observeState();
         await page.keyboard.press('Escape'); await settled(); await focused(item('More'));
         await page.keyboard.press('Escape'); await settled(); await focused(item('File'));
+        await observeState();
         await page.keyboard.press('Tab'); await settled();
         assert.equal(await demo.locator(':popover-open').count(), 0);
         checks.push('nested menu arrows, Escape focus restoration, Tab exit');

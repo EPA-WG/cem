@@ -40,6 +40,15 @@
     </style>
 </head>
 <body>
+<!-- Demo-owned focus reveal preserves canonical glyph and control dimensions. -->
+<cem-element tag="cem-demo-focus-region" capability="focus-reveal">
+    <template type="text/cem-ml">
+        {style @type="text/css" | ```
+            :scope { display: block; min-inline-size: 0; }
+        ```}
+        {slot}
+    </template>
+</cem-element>
 <cem-element hidden><template type="text/cem-ml">
 {cem-element @tag=cem-option @src="@epa-wg/cem-components/components/cem-option/cem-option.xhtml#cem-option"}
 {cem-element @tag=cem-option-group @src="@epa-wg/cem-components/components/cem-option-group/cem-option-group.xhtml#cem-option-group"}
@@ -178,7 +187,7 @@
 <cem-demo-element legend="Intent and bend" data-covers="variant class">
 <p slot="description">Hover, hold the pointer or Space, and use Tab to compare native states.</p>
 <template slot="source">
-<div class="matrix" tabindex="0" role="region" aria-label="Intent and bend comparison"><table><caption>Intent × bend</caption><thead><tr><th>Intent</th><th>Sharp</th><th>Smooth</th><th>Round</th></tr></thead><tbody><tr><th scope="row">primary</th><td><cem-action variant="primary" class="cem-bend-sharp">primary sharp</cem-action></td><td><cem-action variant="primary" class="cem-bend-smooth">primary smooth</cem-action></td><td><cem-action variant="primary" class="cem-bend-round">primary round</cem-action></td></tr><tr><th scope="row">explicit</th><td><cem-action variant="explicit" class="cem-bend-sharp">explicit sharp</cem-action></td><td><cem-action variant="explicit" class="cem-bend-smooth">explicit smooth</cem-action></td><td><cem-action variant="explicit" class="cem-bend-round">explicit round</cem-action></td></tr><tr><th scope="row">contextual</th><td><cem-action variant="contextual" class="cem-bend-sharp">contextual sharp</cem-action></td><td><cem-action variant="contextual" class="cem-bend-smooth">contextual smooth</cem-action></td><td><cem-action variant="contextual" class="cem-bend-round">contextual round</cem-action></td></tr><tr><th scope="row">alternate</th><td><cem-action variant="alternate" class="cem-bend-sharp">alternate sharp</cem-action></td><td><cem-action variant="alternate" class="cem-bend-smooth">alternate smooth</cem-action></td><td><cem-action variant="alternate" class="cem-bend-round">alternate round</cem-action></td></tr><tr><th scope="row">destructive</th><td><cem-action variant="destructive" class="cem-bend-sharp">destructive sharp</cem-action></td><td><cem-action variant="destructive" class="cem-bend-smooth">destructive smooth</cem-action></td><td><cem-action variant="destructive" class="cem-bend-round">destructive round</cem-action></td></tr></tbody></table></div>
+<cem-demo-focus-region><div class="matrix" tabindex="0" role="region" aria-label="Intent and bend comparison"><table><caption>Intent × bend</caption><thead><tr><th>Intent</th><th>Sharp</th><th>Smooth</th><th>Round</th></tr></thead><tbody><tr><th scope="row">primary</th><td><cem-action variant="primary" class="cem-bend-sharp">primary sharp</cem-action></td><td><cem-action variant="primary" class="cem-bend-smooth">primary smooth</cem-action></td><td><cem-action variant="primary" class="cem-bend-round">primary round</cem-action></td></tr><tr><th scope="row">explicit</th><td><cem-action variant="explicit" class="cem-bend-sharp">explicit sharp</cem-action></td><td><cem-action variant="explicit" class="cem-bend-smooth">explicit smooth</cem-action></td><td><cem-action variant="explicit" class="cem-bend-round">explicit round</cem-action></td></tr><tr><th scope="row">contextual</th><td><cem-action variant="contextual" class="cem-bend-sharp">contextual sharp</cem-action></td><td><cem-action variant="contextual" class="cem-bend-smooth">contextual smooth</cem-action></td><td><cem-action variant="contextual" class="cem-bend-round">contextual round</cem-action></td></tr><tr><th scope="row">alternate</th><td><cem-action variant="alternate" class="cem-bend-sharp">alternate sharp</cem-action></td><td><cem-action variant="alternate" class="cem-bend-smooth">alternate smooth</cem-action></td><td><cem-action variant="alternate" class="cem-bend-round">alternate round</cem-action></td></tr><tr><th scope="row">destructive</th><td><cem-action variant="destructive" class="cem-bend-sharp">destructive sharp</cem-action></td><td><cem-action variant="destructive" class="cem-bend-smooth">destructive smooth</cem-action></td><td><cem-action variant="destructive" class="cem-bend-round">destructive round</cem-action></td></tr></tbody></table></div></cem-demo-focus-region>
 </template>
 </cem-demo-element>
 <cem-demo-element legend="Size profiles" data-covers="size">

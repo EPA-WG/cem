@@ -45,7 +45,8 @@ for (const name of Object.keys(groups)) {
 }
 assert.deepEqual(new Set(expand(spacingSource.match(/const available = spacingInteractions \? \[([^\]]+)\]/)[1], groups)), new Set(dedicated));
 assert.equal(new Set(dedicated).size, dedicated.length);
-assert.equal(dedicated.length, 118); assert.equal(samples.length, 4); assert.equal(sampleStates.length, 5);
+assert.equal(dedicated.length, 122); assert.equal(samples.length, 4); assert.equal(sampleStates.length, 5);
+assert.deepEqual(new Set(groups.originalSpacingFixtures), new Set(samples), 'original samples now have dedicated routes; their historical geometry remains separate');
 assert.deepEqual(new Set([...dedicated, ...samples]), new Set(html));
 const defaults = expand(nativeSource.match(/const defaults = \[([^\]]+)\]/)[1], {});
 const native = expand(nativeSource.match(/const available = \[([^\]]+)\]/)[1],

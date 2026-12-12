@@ -12,6 +12,8 @@ import { verifyFamilyInteractions } from './enlarged-family-probes.mjs';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
 import { measureFieldSpacingTheme, assertFieldSpacingTheme } from './field-spacing-theme-probe.mjs';
 
+export const originalSpacingFixtures = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery'];
+
 export const commandPropertySpacingFixtures = ['cem-action', 'cem-icon-button', 'cem-menu-item'];
 
 export const spacingFixtures = ['field', 'text-field', 'textarea', 'checkbox', 'radio', 'switch', 'select', 'autocomplete']
@@ -135,7 +137,7 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
             openStates.push(state);
         };
         const specimenScrollChecks = [];
-        if (fixture === 'cem-icon-button') {
+        if (['cem-icon-button', 'cem-icon-button-gallery'].includes(fixture)) {
             const regions = page.locator('cem-demo-focus-region .demo-scroll-region');
             assert.equal(await regions.count(), 3);
             for (const region of await regions.all()) {
@@ -150,7 +152,7 @@ export async function verifyTextSpacingInteractions(page, fixture, density) {
                 specimenScrollChecks.push(before);
             }
         }
-        interactions = fixture === 'index' ? await verifyIndexSpacingInteractions(page, { observeState, installSpacing: installTextSpacing }) : workspaceSpacingFixtures.includes(fixture) || editorSpacingFixtures.includes(fixture) || menuSpacingFixtures.includes(fixture) || commandPropertySpacingFixtures.includes(fixture)
+        interactions = fixture === 'index' ? await verifyIndexSpacingInteractions(page, { observeState, installSpacing: installTextSpacing }) : originalSpacingFixtures.includes(fixture) || workspaceSpacingFixtures.includes(fixture) || editorSpacingFixtures.includes(fixture) || menuSpacingFixtures.includes(fixture) || commandPropertySpacingFixtures.includes(fixture)
             ? await verifyEnlargedInteractions(page, fixture, undefined, undefined, observeState)
             : await verifyFamilyInteractions(page, fixture, undefined, observeState, { fontMode: 'fallback' });
         if (specimenScrollChecks.length) interactions.push({ specimenScrollChecks });

@@ -9,7 +9,7 @@ import { resolve, extname, basename } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { expect } from 'playwright/test';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
-import { workspaceSpacingFixtures, editorSpacingFixtures, menuSpacingFixtures, commandPropertySpacingFixtures, choiceThemeSpacingFixtures, payloadSpacingFixtures, previewSpacingFixtures, identitySpacingFixtures, layoutSpacingFixtures, feedbackSpacingFixtures, progressSpacingFixtures, contentSpacingFixtures, compositionSpacingFixtures, tableSpacingFixtures, disclosureSpacingFixtures, navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures } from './text-spacing-interactions.mjs';
+import { originalSpacingFixtures, workspaceSpacingFixtures, editorSpacingFixtures, menuSpacingFixtures, commandPropertySpacingFixtures, choiceThemeSpacingFixtures, payloadSpacingFixtures, previewSpacingFixtures, identitySpacingFixtures, layoutSpacingFixtures, feedbackSpacingFixtures, progressSpacingFixtures, contentSpacingFixtures, compositionSpacingFixtures, tableSpacingFixtures, disclosureSpacingFixtures, navigationSpacingFixtures, pickerSpacingFixtures, collectionSpacingFixtures, surfaceSpacingFixtures, spacingFixtures } from './text-spacing-interactions.mjs';
 import { measureCommandPropertySettledGeometry } from './command-property-settled-geometry.mjs';
 import { verifyPointerInteractions } from './target-pointer-interactions.mjs';
 import { deliberateTouchProfile, verifyDeliberateEditorPointerInteractions } from './deliberate-editor-pointer-interactions.mjs';
@@ -20,6 +20,7 @@ import { verifyTargetFloors } from './target-floor-checks.mjs';
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2] ?? 'dist/reports/target-spacing');
 const samplePages = ['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery', 'cem-menu-item-gallery-open'];
+const originals = process.argv.includes('--original-samples');
 const surfaces = process.argv.includes('--surfaces');
 const pickers = process.argv.includes('--pickers');
 const navigation = process.argv.includes('--navigation');
@@ -41,8 +42,8 @@ const progress = process.argv.includes('--progress');
 const content = process.argv.includes('--content');
 const disclosures = process.argv.includes('--disclosures');
 const collections = process.argv.includes('--collections');
-assert.ok([index, workspaces, editors, menus, commandProperties, choiceThemes, payloads, previews, identities, layouts, feedback, progress, content, compositions, tables, disclosures, navigation, pickers, surfaces, collections, process.argv.includes('--fields')].filter(Boolean).length <= 1, 'Choose one family');
-const family = index || workspaces || editors || menus || process.argv.includes('--fields') || surfaces || collections || pickers || navigation || disclosures || tables || compositions || content || progress || feedback || layouts || identities || previews || payloads || choiceThemes || commandProperties;
+assert.ok([originals, index, workspaces, editors, menus, commandProperties, choiceThemes, payloads, previews, identities, layouts, feedback, progress, content, compositions, tables, disclosures, navigation, pickers, surfaces, collections, process.argv.includes('--fields')].filter(Boolean).length <= 1, 'Choose one family');
+const family = originals || index || workspaces || editors || menus || process.argv.includes('--fields') || surfaces || collections || pickers || navigation || disclosures || tables || compositions || content || progress || feedback || layouts || identities || previews || payloads || choiceThemes || commandProperties;
 const geometryOnly = process.argv.includes('--geometry-only');
 const deliberateTouch = process.argv.includes('--deliberate-touch');
 const settledCommandGeometry = process.argv.includes('--settled-command-geometry');
@@ -57,7 +58,7 @@ const commandDemoGapOption = option('command-demo-gap');
 const commandDemoGap = Number(commandDemoGapOption ?? 0);
 assert.ok(commandDemoGapOption === undefined || commandProperties && geometryOnly && [16, 24].includes(commandDemoGap), 'command-demo-gap is a geometry-only 16px/24px diagnostic');
 assert.ok(!demoGap || surfaces && Number(demoGap) > 0 && Number(demoGap) <= 100, 'demo-gap is a bounded surface-demo override');
-const availablePages = index ? ['index'] : workspaces ? workspaceSpacingFixtures : editors ? editorSpacingFixtures : menus ? menuSpacingFixtures : commandProperties ? commandPropertySpacingFixtures : choiceThemes ? choiceThemeSpacingFixtures : payloads ? payloadSpacingFixtures : previews ? previewSpacingFixtures : identities ? identitySpacingFixtures : layouts ? layoutSpacingFixtures : feedback ? feedbackSpacingFixtures : progress ? progressSpacingFixtures : content ? contentSpacingFixtures : compositions ? compositionSpacingFixtures : tables ? tableSpacingFixtures : disclosures ? disclosureSpacingFixtures : navigation ? navigationSpacingFixtures : pickers ? pickerSpacingFixtures : collections ? collectionSpacingFixtures : surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
+const availablePages = originals ? originalSpacingFixtures : index ? ['index'] : workspaces ? workspaceSpacingFixtures : editors ? editorSpacingFixtures : menus ? menuSpacingFixtures : commandProperties ? commandPropertySpacingFixtures : choiceThemes ? choiceThemeSpacingFixtures : payloads ? payloadSpacingFixtures : previews ? previewSpacingFixtures : identities ? identitySpacingFixtures : layouts ? layoutSpacingFixtures : feedback ? feedbackSpacingFixtures : progress ? progressSpacingFixtures : content ? contentSpacingFixtures : compositions ? compositionSpacingFixtures : tables ? tableSpacingFixtures : disclosures ? disclosureSpacingFixtures : navigation ? navigationSpacingFixtures : pickers ? pickerSpacingFixtures : collections ? collectionSpacingFixtures : surfaces ? surfaceSpacingFixtures : family ? spacingFixtures : samplePages;
 const positionalPages = process.argv[3]?.startsWith('--') ? undefined : process.argv[3];
 const pages = option('pages')?.split(',') ?? (family ? availablePages : positionalPages?.split(',') ?? availablePages);
 const widths = option('widths')?.split(',').map(Number) ?? (family ? [1280, 320] : [1280]);
@@ -155,7 +156,7 @@ try {
                         }
                     ` });
                     let needsReload = false;
-                    if (fixture === 'cem-bundle') await verifyTargetFloors(page);
+                    if (fixture === 'cem-bundle' && !originals) await verifyTargetFloors(page);
                     if (fixture.endsWith('-open')) {
                         const menu = page.locator('cem-demo-element[legend="Open submenu selection"] [slot=demo]');
                         await menu.getByRole('menuitem', { name: 'File', exact: true }).click();
@@ -271,7 +272,7 @@ try {
                             reports.push({ touchCadence: deliberateTouch ? deliberateTouchProfile : undefined, fixtureSource: fixtureHtml, diagnosticCommandGap: commandDemoGap || undefined, width, geometryOnly, settledGeometry, reloadedAfterFailure, outcome: failure ? 'failed' : 'passed', failure, interactions, postInteraction, browser: engineName, version: browser.version(), fixture, theme, colorScheme, density, hasTouch, ...observation });
                         }
                     }
-                    if (fixture === 'cem-bundle') {
+                    if (fixture === 'cem-bundle' && !originals) {
                         const table = page.locator('cem-table[label="Sortable records"]');
                         const header = table.getByRole('columnheader').first();
                         const button = header.getByRole('button');

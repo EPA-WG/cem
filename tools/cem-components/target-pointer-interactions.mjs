@@ -1,4 +1,5 @@
 import { verifyIndexSpacingInteractions } from './index-spacing-interactions.mjs';
+import { verifyOriginalPointerInteractions } from './original-pointer-interactions.mjs';
 import { verifyWorkspacePointerInteractions } from './workspace-pointer-interactions.mjs';
 import { verifyEditorPointerInteractions } from './editor-pointer-interactions.mjs';
 import { menuFixtures } from './enlarged-menu-probes.mjs';
@@ -46,6 +47,8 @@ export async function verifyPointerInteractions(page, fixture, hasTouch) {
     };
     const demo = legend => page.locator(`cem-demo-element[legend="${legend}"] [slot=demo]`);
     const gallery = fixture.endsWith('-gallery');
+    if (['cem-bundle', 'cem-action-gallery', 'cem-icon-button-gallery', 'cem-menu-item-gallery'].includes(fixture))
+        return verifyOriginalPointerInteractions(page, fixture, hasTouch, { activate, settle, checks, scrolls });
     if (fixture === 'index') return verifyIndexSpacingInteractions(page, { hasTouch, activate, checks, scrolls });
     const name = fixture.replace(/^cem-/, '').replace(/-gallery$/, '');
     if (name === 'workspace')
