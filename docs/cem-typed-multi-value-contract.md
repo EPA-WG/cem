@@ -1,10 +1,11 @@
 # Shared typed multi-value selection contract
 
-Status: **design proposal, awaiting adoption**. Reviewed 2026-12-13.
+Status: **adopted contract; implementation in progress**. Approved 2026-12-13.
 The owner authorized design after the
 [multiple-selection assessment](../packages/cem-components/docs/selection-chooser-multiple-assessment.md).
-This document proposes new opt-in bindings; it does not claim they are implemented
-or supersede the current scalar, lifecycle, select or form contracts.
+This document governs the new opt-in bindings. Adoption does not mean they are
+implemented; existing scalar, lifecycle, select and form behavior remains in
+place until the corresponding verified implementation is delivered.
 
 ## Problem and scope
 
@@ -26,9 +27,9 @@ checkbox-group aggregation, reset-event aggregation and native-select write-back
 are outside this first adoption. Existing JS setters keep their current API.
 There are no CSS, density, target-size, tooltip or text-selection changes.
 
-## Proposed author-facing surface
+## Adopted author-facing surface
 
-| Surface | Proposed meaning | Existing behavior retained |
+| Surface | Meaning | Existing behavior retained |
 | --- | --- | --- |
 | `slice-value="$target.selectedValues"` | Reserved exact event selector: capture the admitted target's complete selection as a native string-sequence reference. | `$target.value`, aliases and default slice values remain scalar. No new arbitrary dotted-property evaluation. |
 | Constructed native `selected-values` attribute on a multiple `choice-select` | Explicit request to replace live selection with a typed sequence. | Authored option `selected` continues to define reset defaults. |
@@ -38,7 +39,7 @@ Use `change` for the ordinary committed-selection binding. `input` remains an
 allowed explicit subscription; the runtime does not add automatic listeners or
 turn input into change. Existing control dispatch order stays input then change.
 
-Conceptual proposed CEM-ML wiring (not runnable in the current release):
+Conceptual CEM-ML wiring (not runnable in the current release):
 
 ```cem
 {cem-select @multiple=true @slice=people @slice-event=change
@@ -65,7 +66,7 @@ Reject `selected-values` outside multiple mode. If switching to single mode,
 remove the multi-value binding in the same publication. Removing a binding alone
 retains live selection and releases control; it does not restore defaults.
 
-These are opt-in rules. Existing pages that do not use the proposed surface
+These are opt-in rules. Existing pages that do not use the opt-in surface
 must keep their present behavior and diagnostics.
 
 ## Value model and native boundary
@@ -171,7 +172,7 @@ exact ordered string sequences after reference expansion, before option filterin
 reordered/duplicated authored input is a different request, even if normalization
 produces the same set. Reallocated equal sequences are not fresh requests.
 
-| Trigger | Proposed action |
+| Trigger | Action |
 | --- | --- |
 | First valid typed binding, or reattachment after its removal | Apply once; do not change reset defaults. |
 | Different authored sequence | Apply once. |
@@ -234,8 +235,9 @@ policies; this design adds no automatic recovery or credential exception.
 
 ## Required fixture plan and implementation order
 
-These are **acceptance specifications, not tests run in this design task**.
-Add the small failing native fixtures before implementing their behavior.
+These are acceptance specifications. MV-01/MV-02 implementation evidence is
+recorded in the [native verification report](../packages/cem-elements/docs/typed-multivalue-native-verification.md);
+MV-03–MV-08 remain pending. Add small failing fixtures before each implementation.
 
 | ID | Layer | Required discriminating cases |
 | --- | --- | --- |
@@ -263,23 +265,23 @@ style failures separate. Do not extend the shipped chooser before these gates.
 
 ## Adoption decision
 
-Recommend adopting this opt-in design as the basis for native fixtures and
-implementation, including strict typed input/conflict refusal, change-triggered
-application, explicit replay and echo preservation. The alternative is to revise
-those public semantics before coding. Approval of this document does not resolve
+Adopted 2026-12-13 as the basis for native fixtures and implementation, including
+strict typed input/conflict refusal, change-triggered application, explicit replay
+and echo preservation. Approval of this document does not resolve
 an unproven paired-reset behavior or authorize a new selection/commit policy.
 
 The [prior diagnostic outcomes](../packages/cem-components/docs/selection-chooser-multiple-assessment.md)
 remain raw evidence of current behavior. Design completion does not close the
 multi-selection feature, canonical target, native editing or device acceptance.
 
-## Design verification
+## Historical design verification
 
 This proposal was checked against the source at `7e80ef5d`, the native-value and
 lifecycle contracts, the select's request/reset/normalization logic, and the
 retained eight-case browser assessment. No runtime or browser tests were rerun
 for this documentation-only task; prior passing tests are not evidence that the
-proposed APIs work. The implementation fixtures above remain outstanding.
+proposed APIs work. At that design checkpoint, all implementation fixtures remained outstanding.
+Current implementation evidence is linked above.
 Repository links and whitespace were checked. All 2,040 prior chooser/paint
 artifacts and the separate 543-file historical manifest retain their hashes.
 Shipped demos, probes, native selection, tooltips and existing dirty work are
