@@ -116,6 +116,12 @@ impl CemValueGraph {
         self.validate_with_check(limits, &mut || Ok(()))
     }
     pub fn validate_with_check(&self, limits: &CemValueArtifactLimits, check: &mut impl FnMut() -> Result<(), String>) -> Result<(), String> {
+        self.validate_checked(limits, check)
+    }
+    // Keep the substantial validator shared across native callback types. In
+    // particular, new WASM adapters must not duplicate the graph walker.
+    #[inline(never)]
+    fn validate_checked(&self, limits: &CemValueArtifactLimits, check: &mut dyn FnMut() -> Result<(), String>) -> Result<(), String> {
         check()?;
         if self.records.len() > limits.max_values || self.roots.len() > limits.max_values {
             return Err("Native CEM value count limit exceeded".into());
@@ -345,7 +351,7 @@ impl CemValueGraph {
                 &lexical,
                 contract,
                 &record.source,
-                check,
+                &mut || check(),
             )
             .map_err(|error| match error {
                 crate::schema::document_model::AttributeValueConversionError::Invalid(_) => "Native CEM attribute violates its value contract".into(),

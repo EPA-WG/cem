@@ -1,3 +1,4 @@
+import { captureNativeSelectedStrings, captureConnection, OrderedNativeSliceCaptures } from './native-string-capture.js';
 import { CEM_FOCUS_REVEAL_CAPABILITY } from './focus-reveal-capability.js';
 import { isPortableDeclarationIdentity, type CemOffloadedOwnerSnapshot } from './application-offload-artifact.js';
 import { watchCommandLocaleAvailability } from './command-locale-publication.js';
@@ -1077,6 +1078,8 @@ interface InstanceState {
 }
 
 interface SliceEventBinding {
+    declaration: CompiledDeclaration;
+    captureAbort: AbortController;
     instance: WeakRef<HTMLElement>;
     renderInstance: WeakRef<HTMLElement>;
     surfaceBody?: WeakRef<HTMLElement>;
@@ -1947,6 +1950,7 @@ export class CemElementRuntime {
     private readonly renderBounds = new WeakMap<HTMLElement, RenderBounds>();
     private readonly committedRenderPlans = new WeakMap<HTMLElement, RenderPlan>();
     private readonly instanceStates = new WeakMap<HTMLElement, InstanceState>();
+    private readonly nativeSliceCaptures = new WeakMap<HTMLElement, OrderedNativeSliceCaptures>();
     private readonly sliceEventBindings = new WeakMap<Element, SliceEventBinding>();
     private readonly sliceInitializationRenders = new WeakSet<HTMLElement>();
     private readonly formSliceNames = new WeakMap<Element, string[]>();
@@ -1964,6 +1968,9 @@ export class CemElementRuntime {
     private readonly renderTokens = new WeakMap<HTMLElement, number>();
     private readonly renderSettled = new WeakMap<HTMLElement, Promise<void>>();
     private readonly queuedRenders = new WeakMap<HTMLElement, {
+        captureOnly: boolean;
+        captureRevision: number;
+        captureOwner?: OrderedNativeSliceCaptures;
         compiled: CompiledDeclaration;
         formRefreshPass: number;
         pending: Promise<void>;
@@ -5321,6 +5328,8 @@ export class CemElementRuntime {
     }
 
     private disconnectProducedInstance(instance: HTMLElement): void {
+        this.nativeSliceCaptures.get(instance)?.stop();
+        this.nativeSliceCaptures.delete(instance);
         this.recreatedProviderControls.get(instance)?.stopWatching?.();
         this.applicationExecutableOwners.get(instance)?.();
         this.applicationExecutableOwners.delete(instance);
@@ -5494,7 +5503,7 @@ export class CemElementRuntime {
         });
     }
 
-    private renderInstance(instance: HTMLElement, compiled: CompiledDeclaration, formRefreshPass = 0): void {
+    private renderInstance(instance: HTMLElement, compiled: CompiledDeclaration, formRefreshPass = 0, captureOnly = false): void {
         if (!instance.isConnected || compiled.declarationScope.disposed) return;
         const restore = this.recreatedProviderControls.get(instance);
         if (restore && !this.recreatedControlCurrent(instance, restore)) return;
@@ -5507,9 +5516,12 @@ export class CemElementRuntime {
         if (queued) {
             queued.compiled = compiled;
             queued.formRefreshPass = formRefreshPass;
+            queued.captureOnly &&= captureOnly;
             return;
         }
-        const request = { compiled, formRefreshPass, pending: Promise.resolve() };
+        const captureOwner = this.nativeSliceCaptures.get(instance);
+        const request = { compiled, formRefreshPass, pending: Promise.resolve(), captureOnly,
+            captureOwner, captureRevision: captureOwner?.publication ?? 0 };
         this.queuedRenders.set(instance, request);
         let releaseCheckpointAdmission: (() => void) | undefined;
         try { releaseCheckpointAdmission = this.checkpointPublicationFor(instance)?.admit(); }
@@ -5517,11 +5529,23 @@ export class CemElementRuntime {
         const pending = new Promise<void>((resolve, reject) => {
             // A microtask can run between native event listeners. A task lets
             // bubbling, nested dispatch and their microtasks finish first.
-            setTimeout(() => {
+            setTimeout(async () => {
+                try {
+                    let captures: OrderedNativeSliceCaptures | undefined;
+                    do {
+                        captures = this.nativeSliceCaptures.get(instance);
+                        if (captures) await captures.settled();
+                    } while (captures !== this.nativeSliceCaptures.get(instance) || captures?.pending);
+                } catch (error) { this.queuedRenders.delete(instance); reject(error); return; }
                 this.queuedRenders.delete(instance);
                 this.renderSettled.set(instance, Promise.resolve());
                 try {
-                    this.performRender(instance, request.compiled, request.formRefreshPass);
+                    // An error-only capture must not reconcile the live control
+                    // or publish metadata containing an invalid native string.
+                    if (!request.captureOnly || request.captureOwner !== this.nativeSliceCaptures.get(instance)
+                        || request.captureRevision !== request.captureOwner?.publication) {
+                        this.performRender(instance, request.compiled, request.formRefreshPass);
+                    }
                     resolve(this.renderSettled.get(instance));
                 } catch (error) {
                     reject(error);
@@ -7500,6 +7524,7 @@ export class CemElementRuntime {
         const existing = this.sliceEventBindings.get(element);
         if ((sliceNames.length === 0 && attributeNames.length === 0) || eventNames.length === 0) {
             if (existing) {
+                existing.captureAbort.abort();
                 for (const eventName of existing.eventNames) {
                     existing.target.removeEventListener(eventName, existing.listener);
                 }
@@ -7517,7 +7542,7 @@ export class CemElementRuntime {
         element.removeAttribute('slice-value');
 
         if (
-            existing &&
+            existing && existing.declaration === compiled &&
             existing.instance.deref() === instance &&
             existing.renderInstance.deref() === renderInstance &&
             existing.surfaceBody?.deref() === surfaceBody?.owner &&
@@ -7532,6 +7557,7 @@ export class CemElementRuntime {
             return;
         }
         if (existing) {
+            existing.captureAbort.abort();
             for (const eventName of existing.eventNames) {
                 existing.target.removeEventListener(eventName, existing.listener);
             }
@@ -7541,6 +7567,7 @@ export class CemElementRuntime {
         const renderRef = new WeakRef(renderInstance);
         const bodyRef = surfaceBody && new WeakRef(surfaceBody.owner);
         const surfaceSignal = surfaceBody?.signal;
+        const captureAbort = new AbortController();
         let initialization: Event | undefined;
         const listener: EventListener = (event) => {
             const owner = authorRef.deref(), renderedBy = renderRef.deref();
@@ -7557,12 +7584,19 @@ export class CemElementRuntime {
                     || !renderedBy.contains(element) || !this.ownsRenderedElement(renderedBy, element)
                     || (form && (!renderedBy.contains(form) || !this.ownsRenderedElement(renderedBy, form)))) return;
             }
-            this.writeSlicesFromEvent(owner, compiled, sliceNames, attributeNames, expression, event, nativeValue);
+            this.writeSlicesFromEvent(owner, compiled, sliceNames, attributeNames, expression, event, nativeValue, {
+                target, signal: captureAbort.signal,
+                current: () => !captureAbort.signal.aborted && owner.isConnected && renderedBy.isConnected
+                    && element.isConnected && !compiled.declarationScope.disposed && this.declarationForInstance(owner) === compiled
+                    && (bodyRef ? !!body?.isConnected && !surfaceSignal?.aborted && body.contains(element) : owner.contains(element))
+                    && this.renderedSliceBindingOwner(renderedBy, element) === owner,
+            });
         };
         for (const eventName of eventNames) {
             target.addEventListener(eventName, listener);
         }
         this.sliceEventBindings.set(element, {
+            declaration: compiled, captureAbort,
             instance: authorRef,
             renderInstance: renderRef,
             surfaceBody: bodyRef,
@@ -9643,13 +9677,58 @@ export class CemElementRuntime {
         expression: string | null,
         event: Event,
         nativeValue?: NativeCemValue,
+        capture?: { target: Element; signal: AbortSignal; current(): boolean },
     ): void {
-        if (isCemParameterEvent(event)) return;
+        if (isCemParameterEvent(event) || compiled.declarationScope.disposed) return;
         try { if (applicationResources(instance)?.executionEpoch().current() === false) return; }
         catch { return; }
         const island = this.ensureDataIsland(instance);
         const state = this.ensureInstanceState(instance, compiled, island);
         const restore = this.recreatedProviderControls.get(instance);
+        if (!nativeValue && expression?.trim() === '$target.selectedValues' && capture) {
+            let captures = this.nativeSliceCaptures.get(instance);
+            if (!captures) {
+                captures = new OrderedNativeSliceCaptures(); this.nativeSliceCaptures.set(instance, captures);
+                const owned = captures;
+                owned.onStop = onCemDeclarationScopeDispose(compiled.declarationScope, () => owned.stop());
+            }
+            // Copy now, publish with the validated value. Failed UTF-16 must not
+            // leak through scalar event metadata into the next native render.
+            const payloads = new Map<string, SerializedEventPayload>();
+            const revisions = new Map(sliceNames.map(name => [name,
+                captures.revision(name, (state.eventPayloads[name] as { revision?: number } | undefined)?.revision ?? 0)]));
+            const lease = captureConnection([instance, capture.target], capture.signal);
+            let captured: ReturnType<typeof captureNativeSelectedStrings> | undefined;
+            const current = () => {
+                try { return this.nativeSliceCaptures.get(instance) === captures && lease.current() && capture.current()
+                    && (!captured || captured.current()) && applicationResources(instance)?.executionEpoch().current() !== false; }
+                catch { return false; }
+            };
+            captures.submit(sliceNames.length ? sliceNames : ['@invalid-selection-target'], () => {
+                if (event.target !== capture.target) throw Error('Typed selection requires the exact subscribed control target');
+                if (!sliceNames.length || attributeNames.length) throw Error('Typed selection requires slice targets only');
+                captured = captureNativeSelectedStrings(capture.target, this.nativeValueLimits);
+                for (const name of sliceNames) {
+                    const payload = serializeEventPayload(event, null, captured.scalar);
+                    payload.revision = revisions.get(name)!; payloads.set(name, payload);
+                }
+                return this.renderSupport(compiled.declarationScope).captureStringSequence(captured.units, captured.lengths, this.nativeValueLimits, current);
+            }, current, (names, value) => {
+                for (const name of names) {
+                    state.nativeSlices[name] = { name, value };
+                    state.slices[name] = null;
+                    state.eventPayloads[name] = payloads.get(name)!;
+                }
+            }, error => {
+                const code = 'cem-element.selected_values_capture_failed';
+                this.diagnostics.set(instance, (this.diagnostics.get(instance) ?? []).filter(d => d.code !== code));
+                this.recordDiagnostics(instance, [renderDiagnostic(code,
+                    String(error instanceof Error ? error.message : error).slice(0, 512), compiled.producedTag)]);
+            }, lease.signal, () => lease.release());
+            this.renderInstance(instance, compiled, 0, true);
+            return;
+        }
+        this.nativeSliceCaptures.get(instance)?.supersede(sliceNames);
         const sliceValue = nativeValue ? null : evaluateSliceEventValue(expression, event, state.slices);
         if (restore && sliceNames.some(name => Object.hasOwn(restore.drafts, name) &&
             (nativeValue || !resourceValuesEqual(state.slices[name], sliceValue)))) {
@@ -9665,7 +9744,8 @@ export class CemElementRuntime {
 
             const eventPayload = serializeEventPayload(event, sliceValue);
             const previousRevision = (state.eventPayloads[sliceName] as { revision?: number } | undefined)?.revision;
-            eventPayload.revision = (typeof previousRevision === 'number' ? previousRevision : 0) + 1;
+            const previous = typeof previousRevision === 'number' ? previousRevision : 0;
+            eventPayload.revision = this.nativeSliceCaptures.get(instance)?.revision(sliceName, previous) ?? previous + 1;
             if (JSON.stringify(state.eventPayloads[sliceName]) !== JSON.stringify(eventPayload)) {
                 state.eventPayloads[sliceName] = eventPayload;
                 changed = true;
@@ -13192,14 +13272,14 @@ function quotedLiteral(value: string): boolean {
     return /^(['"]).*\1$/.test(value.trim());
 }
 
-function serializeEventPayload(event: Event, sliceValue: TemplateValue): SerializedEventPayload {
+function serializeEventPayload(event: Event, sliceValue: TemplateValue, capturedTargetValue?: string): SerializedEventPayload {
     const payload: SerializedEventPayload = {
         type: event.type,
         bubbles: event.bubbles,
         cancelable: event.cancelable,
         composed: event.composed,
-        target: serializeEventTarget(event.target),
-        currentTarget: serializeEventTarget(event.currentTarget),
+        target: serializeEventTarget(event.target, capturedTargetValue),
+        currentTarget: serializeEventTarget(event.currentTarget, capturedTargetValue),
         sliceValue,
     };
     if (event instanceof CustomEvent) {
@@ -13223,7 +13303,7 @@ function serializeEventPayload(event: Event, sliceValue: TemplateValue): Seriali
     return payload;
 }
 
-function serializeEventTarget(target: EventTarget | null): SerializedEventTarget | null {
+function serializeEventTarget(target: EventTarget | null, capturedValue?: string): SerializedEventTarget | null {
     if (!isDomInstance(target, 'Element')) {
         return null;
     }
@@ -13232,7 +13312,7 @@ function serializeEventTarget(target: EventTarget | null): SerializedEventTarget
         id: target.getAttribute('id'),
         name: target.getAttribute('name'),
         type: isDomInstance(target, 'HTMLInputElement') ? target.type : target.getAttribute('type'),
-        value: formControlEventValue(target),
+        value: capturedValue ?? formControlEventValue(target),
         checked: isDomInstance(target, 'HTMLInputElement') ? target.checked : null,
         dataset: isDomInstance(target, 'HTMLElement') ? datasetEntries(target) : {},
     };

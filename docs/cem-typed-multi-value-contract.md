@@ -237,7 +237,9 @@ policies; this design adds no automatic recovery or credential exception.
 
 These are acceptance specifications. MV-01/MV-02 implementation evidence is
 recorded in the [native verification report](../packages/cem-elements/docs/typed-multivalue-native-verification.md);
-MV-03–MV-08 remain pending. Add small failing fixtures before each implementation.
+MV-03 native/WASM capture and ordered publication are verified in the
+[capture report](../packages/cem-elements/docs/typed-multivalue-capture-verification.md).
+MV-04–MV-08 remain pending. Add small failing fixtures before each implementation.
 
 | ID | Layer | Required discriminating cases |
 | --- | --- | --- |

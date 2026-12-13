@@ -22,7 +22,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Typed contract adopted; MV-01/MV-02 verified** | The [shared contract](cem-typed-multi-value-contract.md) governs MV-01–MV-08. MV-01/MV-02 add the native string-reference boundary and transport tests; browser capture/write-back remain next. The chooser boundary remains verified; dense originals, raw evidence, canonical target findings and independent style-gate findings remain separate. |
+| Canonical target spacing and hit areas | **Typed contract adopted; MV-01–MV-03 verified** | The [shared contract](cem-typed-multi-value-contract.md) governs MV-01–MV-08. Native string transport and ordered browser capture are verified; MV-04 typed write-back is ready next. The chooser boundary remains verified; dense originals, raw evidence, canonical target findings and independent style-gate findings remain separate. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -36,10 +36,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Implement MV-03/MV-04 under the adopted
-   [typed multi-value contract](cem-typed-multi-value-contract.md): the narrow
-   native/WASM adapter, admitted capture/burst ordering and typed write-back.
-   See the [native evidence](../packages/cem-elements/docs/typed-multivalue-native-verification.md).
+1. Implement MV-04 under the adopted
+   [typed multi-value contract](cem-typed-multi-value-contract.md): typed
+   `selected-values` input, semantic equality, explicit replay and invalid-input
+   publication guards. MV-01–MV-03 are complete; see the
+   [capture evidence](../packages/cem-elements/docs/typed-multivalue-capture-verification.md).
+   Then verify MV-05/MV-06 interaction/reset and MV-07 lifecycle before MV-08 chooser integration.
    Keep scalar value behavior, native selection/reset, typed CEM ownership and
    raw failures. Paired canceled-reset behavior must be proved before integration.
 2. Keep native editing and physical-device/spoken accessibility acceptance
@@ -179,9 +181,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After MV-01/MV-02 verification is committed and pushed, clear context before
-  MV-03/MV-04 runtime capture/write-back (recommended). Do not clear during running
-  verification. Resume from the active checklist, the adopted
+- [ ] After MV-03 verification is committed and pushed, clear context before
+  MV-04 typed write-back (recommended). Do not clear during running verification.
+  Resume from the active checklist, the
+  [capture verification](../packages/cem-elements/docs/typed-multivalue-capture-verification.md), the adopted
   [contract](cem-typed-multi-value-contract.md),
   [native verification](../packages/cem-elements/docs/typed-multivalue-native-verification.md),
   [multiple-selection assessment](../packages/cem-components/docs/selection-chooser-multiple-assessment.md),
@@ -513,7 +516,17 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       entry point or browser capture/write-back yet. All 2,042 prior chooser/paint
       and 543 historical hashes retained; dense originals and unrelated work
       unchanged. See [evidence and limits](../packages/cem-elements/docs/typed-multivalue-native-verification.md).
-    - [ ] Then fixture MV-03/MV-04: capture/burst ordering and typed write-back;
+    - [x] Fixture MV-03: native UTF-16/WASM adapter, admitted native/choice-select
+      capture, synchronous copying and ordered asynchronous publication. Native
+      regressions: 53/53; Chromium capture/transport/scalar/batching stories: 15/15;
+      runtime type check passes. Share the existing graph validator to retain the
+      fixed WASM gate: markup 26,136,670 / runtime 24,842,989 bytes. Preserve the
+      initial oversize build and fixture failures, all 2,070 prior evidence hashes
+      and 543 historical hashes, native selection, dense originals and unrelated
+      work. Full write-back/checkpoint acceptance remains separate; see
+      [verification and limits](../packages/cem-elements/docs/typed-multivalue-capture-verification.md).
+    - [ ] Fixture MV-04: typed write-back, semantic equality, explicit replay,
+      conflict/invalid-input refusal and normalization;
       follow with MV-05/MV-06 interaction/reset and MV-07 checkpoint/lifecycle.
       Preserve fixed budgets and all unrelated raw failures. Stop if paired
       canceled-reset support needs a separate generic reset-contract change.

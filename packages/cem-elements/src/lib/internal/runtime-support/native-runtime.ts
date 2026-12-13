@@ -305,6 +305,7 @@ export const disposeDomPayloadCapture = bind('disposeDomPayloadCapture');
 export const importCemDocumentValue = bind('importCemDocumentValue');
 export const exportCemJsonValue = bind('exportCemJsonValue');
 export const importNativeValueArtifact = bind('importNativeValueArtifact');
+export const encodeNativeStringSequence = bind('encodeNativeStringSequence');
 export const importReferenceReloadBundle = bind('importReferenceReloadBundle');
 export const parseReferenceSource = bind('parseReferenceSource');
 export const prepareNativeCapabilitySession = bind('prepareNativeCapabilitySession');
@@ -352,7 +353,7 @@ const sharedEntrypoints = [
     'importTemplateArtifact', 'importPinnedTemplateArtifact', 'admitDeclarationMetadata', 'renderTemplateWithNativeValues', 'renderTemplateWithNativeValuesAndAdmission',
     'beginDomPayloadCapture', 'appendDomPayloadNode', 'finishDomPayloadCapture', 'disposeDomPayloadCapture',
     'finishDomLiteralNamespaceCapture', 'admitCanonicalSsrHost', 'admitCapturedCanonicalSsrHost', 'verifyCanonicalSsrDeclaration',
-    'importCemDocumentValue', 'exportCemJsonValue', 'importNativeValueArtifact',
+    'importCemDocumentValue', 'exportCemJsonValue', 'importNativeValueArtifact', 'encodeNativeStringSequence',
     'importResourceCatalogV1', 'validateResourceTranslationV1', 'projectResourceMessageV1', 'disposeResourceCatalogV1',
     'importReferenceReloadBundle', 'parseReferenceSource', 'prepareNativeCapabilitySession',
     'prepareNativeDatalist', 'publishNativeDatalist', 'nativeCapabilitySessionLength',

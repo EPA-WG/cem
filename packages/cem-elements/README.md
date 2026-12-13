@@ -1498,6 +1498,44 @@ a newer native selection keeps its live state across the radio group sharing
 its name, root and form. A later authored change remains authoritative. No
 synthetic input/change event is emitted during reconciliation.
 
+### Typed multiple-selection event capture
+
+The exact opt-in `slice-value="$target.selectedValues"` captures a connected
+native `select[multiple]` or a multiple `choice-select` capability host. Use
+`slice-event="change"` for committed selection, or explicitly subscribe to
+`input`. Capture requires the exact subscribed event target and slice targets;
+it does not admit arbitrary properties, form-associated impostors, descendants,
+single-selection controls or attribute destinations.
+
+Selection is copied synchronously, validated natively as UTF-16, and published as
+one opaque CEMV string reference in `nativeSlices`; the scalar slice stays null.
+Read its ordered members with `datadom.slices.people.targets`. Empty selection
+and one empty string are distinct. Spaces, punctuation and Unicode are exact;
+there is no splitting, coercion, DOM-text decoding or JSON document conversion.
+Inherited `nativeValueLimits` apply. Invalid UTF-16 refuses without replacing it.
+
+```cem
+{select @multiple=true @slice=people @slice-event=change
+        @slice-value="$target.selectedValues" |
+    {option @value=ada | Ada}
+    {option @value=grace | Grace}
+}
+{output | {cem:for-each @select=datadom.slices.people.targets @as=value |
+    {span | {$value}}
+}}
+```
+
+Capture settles before the existing batched render. Later observed events win
+regardless of conversion completion order, including when the later capture
+fails. Failures retain the last successful native slice and record
+`cem-element.selected_values_capture_failed`. Equal selections still count event
+revisions. Disconnect, rebind and scope disposal prevent stale publication.
+Scalar `$target.value` and existing constructed native `slice-value` bindings
+retain their meanings. Full typed selection **write-back** is MV-04 and remains
+pending; this capture channel alone does not synchronize two controls.
+See the [contract](../../docs/cem-typed-multi-value-contract.md) and
+[capture verification](docs/typed-multivalue-capture-verification.md).
+
 ### Native time and range inputs
 
 `capability="time-input"` preserves one authored text `input[slot=input]` and

@@ -34,6 +34,18 @@ pub(super) fn next_id() -> Result<u32, String> {
     })
 }
 
+/// Explicit control-value boundary: preserve UTF-16 until native validation.
+#[wasm_bindgen(js_name = "encodeNativeStringSequence")]
+pub fn encode_string_sequence(units: &[u16], lengths: &[u32], limits_json: &str) -> Result<Vec<u8>, JsValue> {
+    let _native = cem_ml::runtime_admission::admit(false).map_err(JsValue::from_str)?;
+    let limits = limits(limits_json).map_err(|e| JsValue::from_str(&e))?;
+    let input_bytes = units.len().checked_mul(2).and_then(|n| lengths.len().checked_mul(4).and_then(|m| n.checked_add(m)))
+        .ok_or_else(|| JsValue::from_str("Native CEM string capture input overflow"))?;
+    let _memory = cem_ml::runtime_memory::admit_input(input_bytes).map_err(|e| JsValue::from_str(e.0))?;
+    cem_ml::value::string_sequence::encode_utf16_segments(units, lengths, &limits, &mut || Ok(()))
+        .map_err(|e| JsValue::from_str(&e))
+}
+
 #[wasm_bindgen(js_name = "importNativeValueArtifact")]
 pub fn import(bytes: &[u8], limits_json: &str) -> Result<u32, JsValue> {
     let _native = match cem_ml::runtime_admission::admit(false) { Ok(permit) => permit, Err(error) => return Err(JsValue::from_str(error)) };

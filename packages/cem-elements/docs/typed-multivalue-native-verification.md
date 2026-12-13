@@ -3,8 +3,10 @@
 Implemented 2026-12-13 under the adopted
 [shared contract](../../../docs/cem-typed-multi-value-contract.md).
 This delivers the Rust string-reference boundary and tests its existing native
-transport. Browser event capture and typed select write-back are still pending;
-`$target.selectedValues` and declarative `selected-values` are not yet enabled.
+transport. At this checkpoint, browser event capture and typed select write-back
+were pending. Subsequent MV-03 capture work is recorded in the
+[capture verification report](typed-multivalue-capture-verification.md); declarative
+`selected-values` write-back remains MV-04 work.
 
 ## Implementation and ownership
 

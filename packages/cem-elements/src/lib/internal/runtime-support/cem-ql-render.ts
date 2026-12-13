@@ -303,6 +303,7 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
         importCemDocumentValue,
         exportCemJsonValue,
         importNativeValueArtifact,
+        encodeNativeStringSequence,
         importReferenceReloadBundle,
         parseReferenceSource,
         prepareNativeCapabilitySession,
@@ -1547,6 +1548,14 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
         if (!key) { key = `dom-${++domSequence}`; domKeys.set(node, key); }
         return key;
     }
+    const captureStringSequence = nativeCheckpointWork(async (units: Uint16Array, lengths: Uint32Array,
+        limits: CemValueArtifactLimits, current: () => boolean): Promise<NativeCemValue> => {
+        if (!current()) throw Error('Native string capture retired');
+        await ensureRuntimeReady();
+        if (!current()) throw Error('Native string capture retired');
+        const artifact = encodeNativeStringSequence(units, lengths, JSON.stringify(limits)).slice().buffer as ArrayBuffer;
+        return { kind: 'cem-native-value-v1', artifact, index: 0, contentHash: edgeContentAddress('sanitized-snapshot', artifact).digest };
+    });
     const captureDomPayload = nativeCheckpointWork((container: Element, limits: CemValueArtifactLimits) =>
         captureDomPayloadOperation(container, limits));
     async function captureDomPayloadOperation(container: Element, limits: CemValueArtifactLimits, literalNamespaces = false): Promise<NativeCemValue> {
@@ -1634,7 +1643,7 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
         await ensureRuntimeReady();
         return verifyCanonicalSsrDeclaration(receipt, bytes, tag, version, scope);
     });
-    return { domain, native, processCheckpointControl, captureDomPayload, capturedSliceControl, admitCanonicalSsrInstance, verifyCanonicalSsrSource,
+    return { domain, native, processCheckpointControl, captureStringSequence, captureDomPayload, capturedSliceControl, admitCanonicalSsrInstance, verifyCanonicalSsrSource,
         highlightSource,
         retainStylesheetSources,
         releaseRetainedTemplateStylesheets,
@@ -1691,6 +1700,7 @@ export const validatePortableCheckpointRuntime = defaultBindings.validatePortabl
 export const resolveDeclarationResourceBase = defaultBindings.resolveDeclarationResourceBase;
 export const resolveRenderPlanLinks = defaultBindings.resolveRenderPlanLinks;
 export const captureDomPayload = defaultBindings.captureDomPayload;
+export const captureStringSequence = defaultBindings.captureStringSequence;
 export const capturedSliceControl = defaultBindings.capturedSliceControl;
 export const admitCanonicalSsrInstance = defaultBindings.admitCanonicalSsrInstance;
 export const verifyCanonicalSsrSource = defaultBindings.verifyCanonicalSsrSource;

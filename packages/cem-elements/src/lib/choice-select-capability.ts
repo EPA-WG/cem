@@ -1,3 +1,4 @@
+import { registerNativeSelectionProvider } from './native-string-capture.js';
 import { createCemSurfaceGeometryLease, type CemSurfaceGeometryLease } from './popup-controller.js';
 import type {
     CemProducedElementBehavior,
@@ -54,6 +55,7 @@ interface SelectState {
     labelId: string;
     connected: boolean;
     connection?: object;
+    releaseSelectionProvider?: () => void;
     geometry?: { panel: HTMLElement; lease: CemSurfaceGeometryLease };
     warnedPayloadSignature: string;
     onClick?: EventListener;
@@ -93,6 +95,12 @@ export const CEM_CHOICE_SELECT_CAPABILITY: CemProducedElementBehavior = {
         state.context = context;
         if (state.connected) return;
         state.connected = true; state.connection = {};
+        const connection = state.connection;
+        state.releaseSelectionProvider = registerNativeSelectionProvider(instance, {
+            current: () => state.connected && state.connection === connection && state.initialized
+                && state.mode === 'multiple-listbox' && instance.hasAttribute('multiple'),
+            read: () => state.options.filter(option => state.selection.has(option.value)).map(option => option.value),
+        });
 
         state.onClick = (event) => handleClick(instance, state, event);
         state.onMouseDown = (event) => {
@@ -207,6 +215,7 @@ export const CEM_CHOICE_SELECT_CAPABILITY: CemProducedElementBehavior = {
         const state = stateFor(instance);
         if (!state.connected) return;
         state.connected = false; state.connection = undefined;
+        state.releaseSelectionProvider?.(); state.releaseSelectionProvider = undefined;
         state.geometry?.lease.release(); state.geometry = undefined;
         if (state.onClick) instance.removeEventListener('click', state.onClick);
         if (state.onMouseDown) instance.removeEventListener('mousedown', state.onMouseDown);

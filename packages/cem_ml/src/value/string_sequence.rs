@@ -130,3 +130,34 @@ pub fn decode_strings(
     check()?;
     Ok(values)
 }
+
+/// Flat UTF-16 boundary with explicit member lengths, without JSON string conversion.
+pub fn encode_utf16_segments(
+    units: &[u16],
+    lengths: &[u32],
+    limits: &CemValueArtifactLimits,
+    check: &mut impl FnMut() -> Result<(), String>,
+) -> Result<Vec<u8>, String> {
+    check()?;
+    if lengths.len() >= limits.max_values || units.len() > limits.max_bytes / 2 {
+        return Err("Native CEM string capture input limit exceeded".into());
+    }
+    let mut offset = 0usize;
+    let mut members = Vec::with_capacity(lengths.len());
+    for &length in lengths {
+        check()?;
+        let end = offset
+            .checked_add(length as usize)
+            .ok_or("Native CEM string capture length overflow")?;
+        members.push(
+            units
+                .get(offset..end)
+                .ok_or("Native CEM string capture length mismatch")?,
+        );
+        offset = end;
+    }
+    if offset != units.len() {
+        return Err("Native CEM string capture trailing units".into());
+    }
+    encode_utf16(&members, limits, check)
+}
