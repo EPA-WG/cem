@@ -28,13 +28,15 @@ component, runtime, native-selection helper or tooltip source is edited.
 
 ## Verification
 
-Observed results in Chromium 148.0.7778.96 and Firefox 150.0.2 follow. The
-layout runs exit 0; the full interaction runs retain an unresolved tool exit 143
-after all assertion passes and completed teardown logs.
+Original results in Chromium 148.0.7778.96 and Firefox 150.0.2 follow. The
+layout runs exit 0; the initial calibrated interaction runs retain an unresolved
+tool exit 143 after all assertion passes and completed teardown logs. See the
+[process diagnosis](selection-chooser-process-diagnosis.md) for independently
+observed follow-up runs; their results do not rewrite these original outcomes.
 
 | Scope | Result |
 | --- | --- |
-| Native interaction matrix | 52 assertion-pass states: 26 per browser; process exit acceptance remains open |
+| Native interaction matrix | 52 assertion-pass states: 26 per browser; original tool exits 143 retained |
 | Separate narrow layout checks | 16 states: eight per browser; no measured text clipping or edge overflow |
 | Native submissions | 104 real GET requests with exactly one named value each |
 | Normal-target samples | 1,488 canonical zone/guard and rectangular target checks |
@@ -53,7 +55,9 @@ The first Chromium matrix and both final interaction matrices returned tool
 status 143 without a shell exit file. Both final runs recorded all 26 state passes
 and completed browser/server teardown. Their logs and `process-interruption.json`
 remain beside the observations. These establish assertion outcomes, not clean
-process completion; diagnose the runner/process boundary before another full rerun.
+process completion. The subsequent [process diagnosis](selection-chooser-process-diagnosis.md)
+adds separate child/shell exit observation; the historical termination cause remains
+unattributed.
 A separate direct-process Chromium baseline/text-spacing smoke run exits 0
 (`selection-chooser-process-smoke-01`, two states, excluded from matrix totals).
 It does not explain or clear either full-run interruption.
@@ -106,7 +110,8 @@ Every failed pilot remains separate under `dist/reports/selection-chooser-*`:
 The first Chromium matrix also retains `process-interruption.json`: the tool
 reported exit 143 after all 26 state records, without a shell exit file. No cause
 is established. Later calibrated runs logged completed teardown but the same
-tool status recurred; clean process acceptance remains open.
+tool status recurred. Later independent process evidence is recorded in the
+linked diagnosis rather than replacing these historical failures.
 
 Pilot 05 passes the initial synchronization/reset route; pilot 06 passes the
 expanded Chromium route in baseline and text-spacing states. These pilots are
@@ -141,8 +146,9 @@ canvas also stays light; include that in the root-theme follow-up.
 ## Remaining acceptance and next work
 
 The current scope does not establish a general equivalent-control exception.
-First diagnose the process exit boundary, then investigate the recorded root-theme
-and forced-colors painting findings with focused cases. Extend the bounded sample
+Next investigate the recorded root-theme and forced-colors painting findings
+with focused cases. Keep historical exit-143 capture conditional on recurrence,
+using the process observer described in the linked diagnosis. Extend the bounded sample
 to readonly/disabled time states, invalid drafts,
 custom/disabled time options and their form constraints. Then assess the existing
 declarative contract for synchronizing multiple selection before adding that

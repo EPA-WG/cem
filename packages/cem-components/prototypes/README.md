@@ -31,3 +31,8 @@ input × baseline/text spacing, plus two narrow forced-colors states. Layout-onl
 has eight narrow fine-pointer states per browser (the same three themes and a
 forced-colors case, each with/without spacing overrides). Neither replaces the
 historical raw failures or physical-device acceptance.
+
+For process-exit diagnosis, wrap a fresh run with the
+[process observer](../docs/selection-chooser-process-diagnosis.md). It records the
+child's exit code and signal separately from the shell/tool outcome and retains
+stdout/stderr. Historical exit-143 reports remain unchanged.

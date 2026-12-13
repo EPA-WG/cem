@@ -102,10 +102,11 @@ The [demo repair](original-sample-demo-repair.md) now passes both complete
 approved container-driven external-button widths separately. All 516 historical
 hashes and eight pilot files match. Only the 210 sentence-link observations remain.
 
-1. **Diagnose the chooser runner exit and visual findings.**
-   Both calibrated interaction runs return tool status 143 after all assertions
-   and teardown logs. Diagnose that boundary before another full rerun. Then
-   investigate root-theme activation and forced-colors selected-label painting.
+1. **Investigate the chooser visual findings.**
+   The [process diagnosis](selection-chooser-process-diagnosis.md) adds independent
+   child/shell exit records. Historical exit-143 capture is conditional on recurrence,
+   not a reason to repeat completed matrices. Investigate root-theme activation
+   and forced-colors selected-label painting.
    Preserve raw screenshots and add focused regressions before shared changes.
    Interaction/geometry passes do not establish readable selected-label paint.
 2. **Extend the bounded chooser prototype with new cases.**
@@ -214,9 +215,12 @@ prototype; the brief is not an adopted exception or sizing-policy change. All ca
 and native failures remain open.
 
 The isolated chooser prototype records **52 interaction assertion passes and 16
-clean-exit narrow layout passes**, with 104 native submissions. Both calibrated
-interaction runs retain tool exit 143 after completed teardown; process acceptance
-remains open. It is source-only and remains
+clean-exit narrow layout passes**, with 104 native submissions. Both initial calibrated
+interaction runs retain tool exit 143 after completed teardown. The
+[process follow-up](selection-chooser-process-diagnosis.md) records a separate
+52-state rerun with child, shell and tool exits 0 and no active resources at natural
+Node exit. This verifies current process completion without identifying the source
+of the historical interruptions. The prototype is source-only and remains
 outside the 122-page public playground inventory. The prior Chromium exit-143
 interruption, pilot failures, mislabelled early theme runs, calibration assertion
 failures and historical input failures stay separate. Root-theme activation and

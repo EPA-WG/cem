@@ -22,7 +22,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Separate chooser prototyped; process/visual acceptance open** | The isolated normal-density alternative records 52 interaction assertion passes and 16 clean-exit layout passes while preserving dense originals. Full interaction tool exits 143 and root-theme/forced-colors paint findings stay open. No sizing-policy revision or target exception is adopted. Tabs/tree, paginator, workspace and slider findings remain separate. See the [prototype](../packages/cem-components/docs/selection-chooser-prototype.md) and [canonical findings](../packages/cem-components/docs/mw10-coverage-review.md#canonical-and-contextual-findings-remain-open). |
+| Canonical target spacing and hit areas | **Chooser process completion verified; visual acceptance open** | The isolated normal-density alternative preserves dense originals. A separate 52-state rerun records child, shell and tool exits 0; 16 prior layout passes remain. Historical 143 outcomes stay unattributed, with capture conditional on recurrence. Root-theme/forced-colors paint findings remain open. No sizing-policy revision or target exception is adopted. Tabs/tree, paginator, workspace and slider findings remain separate. See the [prototype](../packages/cem-components/docs/selection-chooser-prototype.md) and [canonical findings](../packages/cem-components/docs/mw10-coverage-review.md#canonical-and-contextual-findings-remain-open). |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -36,11 +36,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Diagnose the chooser interaction runner's exit-143 boundary before another full
-   matrix rerun: all assertions and teardown logs completed, but process success
-   is unverified. Also investigate the document-root theme activation/canvas mismatch
-   and Chromium forced-colors selected-option painting. Keep focused evidence
-   separate from interaction/layout passes; stop before a shared policy decision.
+1. Investigate document-root theme activation/canvas and Chromium forced-colors
+   selected-option painting. Keep focused evidence separate from interaction/layout
+   passes; stop before a shared policy decision. The [process diagnosis](../packages/cem-components/docs/selection-chooser-process-diagnosis.md)
+   verifies a fresh 52-state run with independent clean exits; old 143 outcomes
+   remain unattributed. Capture a recurrence rather than repeating completed matrices.
 2. Extend the bounded [separate chooser prototype](../packages/cem-components/docs/selection-chooser-prototype.md)
    to readonly/disabled time states, invalid drafts, custom/disabled time options
    and native form constraints. Keep dense originals and raw evidence. Then assess
@@ -183,9 +183,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the selection-chooser prototype checkpoint is committed and pushed, clear
-  context before the next bounded extension (recommended). Do not clear during
+- [ ] After the chooser process-diagnosis checkpoint is committed and pushed, clear
+  context before the focused visual follow-up (recommended). Do not clear during
   a running matrix. Resume from the active checklist and the
+  [chooser process diagnosis](../packages/cem-components/docs/selection-chooser-process-diagnosis.md),
   [chooser prototype verification](../packages/cem-components/docs/selection-chooser-prototype.md),
   [selection-row decision brief](../packages/cem-components/docs/canonical-selection-row-decision.md),
   [original-sample demo repair](../packages/cem-components/docs/original-sample-demo-repair.md),
@@ -385,8 +386,16 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       Keep the first Chromium matrix's exit-143 interruption and all pilot failures
       separate, including mislabelled early theme evidence and calibration assertion
       failures. No general equivalent-control exception is established.
-    - [ ] Diagnose the interaction runner/process exit-143 boundary before another
-      full matrix rerun. Assertion passes and teardown logs are not a clean exit.
+    - [x] Diagnose the interaction runner/process exit-143 boundary with a focused
+      [process observer and regressions](../packages/cem-components/docs/selection-chooser-process-diagnosis.md).
+      Success, numeric failure/143, SIGTERM, launch failure, shell-after-child
+      termination and retained-output protection pass. Fresh Chromium/Firefox
+      matrices record 52 passes, 104 native submissions and independent child,
+      shell and tool exits 0; natural Node exit has no active resources. All 187
+      prior chooser artifacts and 543 historical inputs retain their hashes.
+      Historical 143 causes remain unattributed; no browser/runtime repair is claimed.
+      **Conditional watch:** use the observer if the symptom recurs; do not keep
+      rerunning completed matrices to infer the cause of a historical outcome.
     - [ ] Add focused regressions for document-root theme activation/canvas and
       Chromium forced-colors selected-option painting found in the chooser review.
       Preserve raw screenshots; geometry passes do not establish readable paint.
