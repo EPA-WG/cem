@@ -143,11 +143,16 @@ diagnose canonical selected-option painting separately without changing native
 selection or hiding the original evidence. The dark page's surrounding document
 canvas also stays light; include that in the root-theme follow-up.
 
+The subsequent [visual diagnosis](selection-chooser-visual-diagnosis.md) reproduces
+both findings, verifies an isolated root-selector candidate and compares paint
+alternatives. It retains these original screenshots. No production repair or
+forced-color policy has yet been adopted.
+
 ## Remaining acceptance and next work
 
 The current scope does not establish a general equivalent-control exception.
-Next investigate the recorded root-theme and forced-colors painting findings
-with focused cases. Keep historical exit-143 capture conditional on recurrence,
+Next apply the verified root-selector repair and decide the forced-color paint
+direction described in the visual diagnosis. Keep historical exit-143 capture conditional on recurrence,
 using the process observer described in the linked diagnosis. Extend the bounded sample
 to readonly/disabled time states, invalid drafts,
 custom/disabled time options and their form constraints. Then assess the existing

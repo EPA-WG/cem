@@ -102,13 +102,13 @@ The [demo repair](original-sample-demo-repair.md) now passes both complete
 approved container-driven external-button widths separately. All 516 historical
 hashes and eight pilot files match. Only the 210 sentence-link observations remain.
 
-1. **Investigate the chooser visual findings.**
-   The [process diagnosis](selection-chooser-process-diagnosis.md) adds independent
-   child/shell exit records. Historical exit-143 capture is conditional on recurrence,
-   not a reason to repeat completed matrices. Investigate root-theme activation
-   and forced-colors selected-label painting.
-   Preserve raw screenshots and add focused regressions before shared changes.
-   Interaction/geometry passes do not establish readable selected-label paint.
+1. **Apply the root repair and decide forced-color option paint.**
+   The [visual diagnosis](selection-chooser-visual-diagnosis.md) verifies 96 theme
+   states and 28 paint variants. The root selector candidate is ready for the
+   canonical build path. Chromium's backplate issue reproduces without CEM;
+   Native-pair/adjustment candidates need an owner decision and hovered/rich/disabled
+   coverage before production adoption. Historical process capture stays conditional
+   on recurrence; do not repeat completed matrices without a relevant change.
 2. **Extend the bounded chooser prototype with new cases.**
    The owner selected a separate normal-density chooser while preserving dense
    originals. The [prototype report](selection-chooser-prototype.md) keeps its
@@ -224,6 +224,7 @@ of the historical interruptions. The prototype is source-only and remains
 outside the 122-page public playground inventory. The prior Chromium exit-143
 interruption, pilot failures, mislabelled early theme runs, calibration assertion
 failures and historical input failures stay separate. Root-theme activation and
-forced-colors selected-label paint findings remain open. After those focused checks,
+forced-colors selected-label paint findings are diagnosed in the linked visual
+report; production repair and paint-policy acceptance remain open. After those repairs,
 extend the prototype's time constraints/custom options and assess multiple-choice
 state ownership, rather than rerunning completed component families.
