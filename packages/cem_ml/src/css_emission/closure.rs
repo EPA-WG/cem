@@ -132,6 +132,7 @@ pub fn emit_css_import_closure(
                         definitions: definitions.get(&sheet),
                     },
                     CssGroupingContext::Stylesheet,
+                    false,
                     0,
                     &mut body,
                 )

@@ -30,21 +30,22 @@ decorative backgrounds. The initial row-only exception exposes inline red/yellow
 paint, measured at 3.72:1 in the retained pilot. Thus plain-label success is not
 rich-label acceptance.
 
-Implementing that override meets an existing compiler policy:
+The initial implementation met the then-existing compiler policy:
 [library `!important` declarations are suppressed](../../../docs/scoped-css-module-maps.md).
 Ordinary component CSS cannot override inline text/background colors. The
 attempted descendant rules were suppressed; they are retained as diagnostic
 evidence, not shipped. An earlier candidate also exceeded the selector
 specificity ceiling; the documented `:where()` form addressed that separately.
-Canonical `cem-select.xhtml` has been restored byte-for-byte.
+At that checkpoint, canonical `cem-select.xhtml` was restored byte-for-byte.
 
 The [follow-up investigation](forced-rich-label-compiler-investigation.md) is now
 complete. The owner approved a complete three-property reset bundle beneath a proven
 forced-active guard in declaration/shared CSS, retaining instance restrictions
-and explicit inline-important/user precedence. Native implementation is next;
-production compiler/select remain unchanged. See that note for native tests,
-corrected browser-candidate evidence and the implementation sequence. Do not
-bypass the compiler through global demo CSS or strip projected content.
+and explicit inline-important/user precedence. The subsequent
+[production implementation](forced-rich-label-implementation.md) now admits that
+bounded bundle and repairs canonical rich labels, with native regressions and
+eight compiled-output browser profiles. This record preserves the earlier
+failures and candidate evidence; no global demo bypass or content stripping is used.
 
 ## Verification
 
@@ -93,7 +94,6 @@ The isolated chooser prototype and all dense original demo files are unchanged.
 
 ## Next bounded work
 
-Implement the approved shared compiler exception before applying rich-select paint.
-Then extend the chooser prototype to readonly/disabled time states, invalid
+The approved compiler/select repair is complete; extend the chooser prototype to readonly/disabled time states, invalid
 drafts, custom/disabled options and native form constraints. Assess multiple
 selection only after those cases; stop before a new state/commit policy.

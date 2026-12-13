@@ -110,7 +110,7 @@ pub fn css_stylesheet_cache_key(
     if closure.state() != CssImportState::Ready || closure.failure().is_some() {
         return Err("stylesheet key requires a ready, active import closure");
     }
-    let mut hash = blake3::Hasher::new_derive_key("cem compiled stylesheet cache/1");
+    let mut hash = blake3::Hasher::new_derive_key("cem compiled stylesheet cache/2");
     field(&mut hash, owner_key);
     hash.update(&(closure.sheets().len() as u64).to_le_bytes());
     for sheet in closure.sheets() {
@@ -134,5 +134,5 @@ pub fn css_stylesheet_cache_key(
             hash.update(&value.to_le_bytes());
         }
     }
-    Ok(format!("cem-css-cache-1-{}", hash.finalize().to_hex()))
+    Ok(format!("cem-css-cache-2-{}", hash.finalize().to_hex()))
 }

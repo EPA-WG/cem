@@ -152,12 +152,16 @@ pub(crate) fn resource_reference(
     })
 }
 
+// Keep shared CSS tree lookups out of callers during LTO; repeating them across
+// emitters exceeds the fixed markup-WASM size budget.
+#[inline(never)]
 pub(crate) fn named(tree: &RetainedCemTree, id: AstNodeId, local: &str) -> bool {
     tree.node(id)
         .and_then(|node| node.name.as_ref())
         .is_some_and(|name| name.namespace_uri == CSS_SCHEMA_URI && name.local_name == local)
 }
 
+#[inline(never)]
 pub(crate) fn attribute<'a>(
     tree: &'a RetainedCemTree,
     id: AstNodeId,

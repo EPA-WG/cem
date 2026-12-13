@@ -224,9 +224,16 @@
               color: CanvasText;
             }
 
-            [part~='option'][data-active='true'] {
-              background-color: Highlight;
-              color: HighlightText;
+            [part~='option'][data-active='true']:where(:not([aria-disabled='true'])) {
+              background-color: var(--cem-select-option-forced-active-background);
+              color: var(--cem-select-option-forced-active-text);
+              forced-color-adjust: none;
+            }
+
+            [part~='option'][data-active='true']:where(:not([aria-disabled='true'])) * {
+              color: inherit !important;
+              background-color: transparent !important;
+              background-image: none !important;
             }
 
             [part~='option'][aria-selected='true'] {

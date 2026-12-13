@@ -2,6 +2,7 @@
 //! This is not an installable stylesheet compiler or a validator for arbitrary
 //! user-constructed token attributes. No CSS is reparsed downstream.
 mod declarations;
+mod forced_colors;
 pub use declarations::{
     emit_css_rule_declarations, emit_css_rule_declarations_with_resources,
     emit_css_rule_declarations_with_symbols, CssEmittedDeclaration, CssRuleDeclarations,

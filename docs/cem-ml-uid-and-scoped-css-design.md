@@ -394,8 +394,8 @@ specificity are considered.
   generated instance prefix.
 - IDs, selector duplication used to manufacture specificity, inline
   presentation styles, and `!important` in library rules are forbidden, except for
-  the bounded forced-color reset bundle approved 2026-12-13 below. That exception
-  is pending native implementation; current emitted CSS still suppresses it.
+  the bounded forced-color reset bundle approved 2026-12-13 below and
+  [implemented by the native compiler](../packages/cem-components/docs/forced-rich-label-implementation.md).
 - CEM generates no cascade layer. Applications remain free to organize their
   own non-CEM styles into layers.
 - Custom properties and inherited properties are the intended cross-boundary
@@ -460,7 +460,7 @@ identity rules.
 | a selector contains an ID | suppress the selector | `cem.scoped_css.id_selector_unsupported` |
 | a compound repeats a specificity-bearing class or attribute token | suppress the selector | `cem.scoped_css.manufactured_specificity_unsupported` |
 | a declaration/shared selector exceeds `0-2-1` | suppress the selector | `cem.scoped_css.specificity_unsupported` |
-| a library declaration uses `!important` | suppress the declaration | `cem.scoped_css.important_unsupported` |
+| a library declaration uses `!important` outside the admitted guarded reset bundle | suppress the declaration | `cem.scoped_css.important_unsupported` |
 | `:global`, `:global(...)`, or `:root` appears | contain it as a host alias | `cem.scoped_css.global_alias` |
 
 A missing concise declarative capability is a hard stop. Add the reusable
@@ -501,7 +501,8 @@ The implementation includes executable evidence for:
 - one stylesheet set per registration, live-owner handoff, identical remounts,
   last-owner removal and scope disposal;
 - anonymous declaration scope roots;
-- no generated layers or library `!important`; and
+- no generated layers, with library `!important` confined to the guarded reset
+  bundle and instance CSS still denied; and
 - computed specificity, scoping proximity, and source-order behavior.
 
 The primary implementation gates remain:

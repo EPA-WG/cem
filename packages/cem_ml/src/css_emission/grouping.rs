@@ -46,7 +46,7 @@ pub fn emit_css_grouping_rule(
     rule: AstNodeId,
     context: CssGroupingContext,
 ) -> Result<CssGroupingRuleEmission, CssEmissionDiagnostic> {
-    emit_grouping_rule_with_symbols(plan, rule, context, None)
+    emit_grouping_rule_with_symbols(plan, rule, context, None, false)
 }
 
 pub(super) fn emit_grouping_rule_with_symbols(
@@ -54,6 +54,7 @@ pub(super) fn emit_grouping_rule_with_symbols(
     rule: AstNodeId,
     context: CssGroupingContext,
     names: Option<&BTreeMap<String, String>>,
+    forced_colors: bool,
 ) -> Result<CssGroupingRuleEmission, CssEmissionDiagnostic> {
     let tree = &plan.tree;
     if !named(tree, rule, "rule") || attribute(tree, rule, "kind") != Some("at") {
@@ -158,7 +159,7 @@ pub(super) fn emit_grouping_rule_with_symbols(
         }
         (text, Vec::new())
     };
-    let mut declarations = emit_group_declarations(plan, container, names)?;
+    let mut declarations = emit_group_declarations(plan, container, names, forced_colors)?;
     diagnostics.append(&mut declarations.diagnostics);
     if context == CssGroupingContext::Stylesheet {
         for declaration in declarations.declarations.drain(..) {

@@ -42,7 +42,7 @@ pub fn emit_css_rule_declarations(
     tree: &RetainedCemTree,
     rule: AstNodeId,
 ) -> Result<CssRuleDeclarations, CssEmissionDiagnostic> {
-    emit_declarations(tree, rule, None, DeclarationContext::Style, None)
+    emit_declarations(tree, rule, None, DeclarationContext::Style, None, false)
 }
 
 /// Emit explicit external URLs using a context-specific resolution plan. Local
@@ -55,7 +55,7 @@ pub fn emit_css_rule_declarations_with_resources(
     plan: &CssResourcePlan,
     rule: AstNodeId,
 ) -> Result<CssRuleDeclarations, CssEmissionDiagnostic> {
-    emit_style_declarations(plan, rule, None)
+    emit_style_declarations(plan, rule, None, false)
 }
 
 /// Emit resolved declarations with a compiler-owned original-to-scoped animation
@@ -67,13 +67,14 @@ pub fn emit_css_rule_declarations_with_symbols(
     rule: AstNodeId,
     names: &BTreeMap<String, String>,
 ) -> Result<CssRuleDeclarations, CssEmissionDiagnostic> {
-    emit_style_declarations(plan, rule, Some(names))
+    emit_style_declarations(plan, rule, Some(names), false)
 }
 
 pub(super) fn emit_style_declarations(
     plan: &CssResourcePlan,
     rule: AstNodeId,
     names: Option<&BTreeMap<String, String>>,
+    forced_colors: bool,
 ) -> Result<CssRuleDeclarations, CssEmissionDiagnostic> {
     let resources = ResourceRewriter::new(plan)?;
     emit_declarations(
@@ -82,6 +83,7 @@ pub(super) fn emit_style_declarations(
         Some(&resources),
         DeclarationContext::Style,
         names,
+        forced_colors,
     )
 }
 
@@ -89,6 +91,7 @@ pub(super) fn emit_group_declarations(
     plan: &CssResourcePlan,
     container: AstNodeId,
     names: Option<&BTreeMap<String, String>>,
+    forced_colors: bool,
 ) -> Result<CssRuleDeclarations, CssEmissionDiagnostic> {
     let resources = ResourceRewriter::new(plan)?;
     emit_declarations(
@@ -97,6 +100,7 @@ pub(super) fn emit_group_declarations(
         Some(&resources),
         DeclarationContext::Group,
         names,
+        forced_colors,
     )
 }
 
@@ -111,6 +115,7 @@ pub(super) fn emit_keyframe_declarations(
         Some(&resources),
         DeclarationContext::Keyframe,
         None,
+        false,
     )
 }
 
@@ -127,6 +132,7 @@ fn emit_declarations(
     resources: Option<&ResourceRewriter<'_>>,
     context: DeclarationContext,
     names: Option<&BTreeMap<String, String>>,
+    forced_colors: bool,
 ) -> Result<CssRuleDeclarations, CssEmissionDiagnostic> {
     let group = matches!(context, DeclarationContext::Group);
     let valid = if group {
@@ -149,6 +155,7 @@ fn emit_declarations(
     if !valid {
         return Err(invalid(tree, rule));
     }
+    let admit_reset = forced_colors && super::forced_colors::has_reset_bundle(tree, rule);
     let mut result = CssRuleDeclarations::default();
     for &id in &tree.node(rule).unwrap().children {
         if named(tree, id, "selector-list")
@@ -174,7 +181,7 @@ fn emit_declarations(
             return Err(invalid(tree, id));
         }
         match attribute(tree, id, "important") {
-            Some("true") => {
+            Some("true") if !admit_reset => {
                 result.diagnostics.push(diagnostic(
                     tree,
                     id,
@@ -183,7 +190,7 @@ fn emit_declarations(
                 ));
                 continue;
             }
-            None | Some("false") => {}
+            None | Some("false" | "true") => {}
             _ => return Err(invalid(tree, id)),
         }
         let name = attribute(tree, id, "name")
@@ -249,9 +256,10 @@ fn emit_declarations(
             ));
             continue;
         }
+        let importance = if attribute(tree, id, "important") == Some("true") { " !important" } else { "" };
         result.declarations.push(CssEmittedDeclaration {
             node_id: id,
-            text: format!("{}:{value};", ident(name)),
+            text: format!("{}:{value}{importance};", ident(name)),
             source: node.source.clone(),
             range: node.range,
         });

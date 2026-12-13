@@ -1,11 +1,13 @@
 # Narrow forced-color compiler exception: investigation
 
-Reviewed 2026-12-13. **Bounded policy approved for implementation.** Production compiler,
-component declarations, dense originals and tooltip behavior are unchanged.
+Reviewed 2026-12-13. **Historical investigation; bounded policy approved.** See the
+[subsequent native implementation](forced-rich-label-implementation.md) for current
+production status. During this investigation, production compiler,
+component declarations, dense originals and tooltip behavior remained unchanged.
 The owner authorized investigation after approving the Native pair and canonical
 active rich-label colors, then approved the exact bounded exception below.
-Compiler/component implementation is the next task; this investigation does not
-claim production support.
+Compiler/component implementation was the next task at that checkpoint; the
+investigation itself does not establish production support.
 
 ## Approved boundary
 

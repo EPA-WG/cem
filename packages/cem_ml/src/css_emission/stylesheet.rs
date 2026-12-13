@@ -73,6 +73,7 @@ pub fn emit_css_stylesheet(
                 id,
                 &options,
                 CssGroupingContext::Stylesheet,
+                false,
                 0,
                 &mut body,
             )?;

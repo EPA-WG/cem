@@ -124,7 +124,9 @@ See the [HTML hidden specification](https://html.spec.whatwg.org/multipage/inter
   rules require one matching declaration/style `scope`. Component-generated
   internals expose stable `part` tokens, and projected element roots retain
   their `slot` name. Library selectors stay at or below `0-2-1`, without IDs,
-  manufactured specificity, generated layers, or `!important`. Do not target
+  manufactured specificity or generated layers. Library `!important` is limited
+  to the complete guarded forced-color reset bundle in the normative contract
+  below; instance CSS remains restricted. Do not target
   internal data-island/render identity or put component rules in the
   package-global stylesheet. The complete ownership, resolution matrix,
   instance payload, specificity, and fail-closed rules are normative in

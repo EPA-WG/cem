@@ -7,7 +7,10 @@ import { installTextSpacing } from './text-spacing-interactions.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const richCandidate = process.argv.includes('--rich-candidate');
-const verifyRich = richCandidate || process.argv.includes('--verify-rich');
+const compiledRich = process.argv.includes('--compiled-rich');
+assert.ok(!(compiledRich && (richCandidate || process.argv.includes('--select-candidate'))), 'Compiled verification must not inject a candidate');
+const richFixture = richCandidate || compiledRich;
+const verifyRich = richFixture || process.argv.includes('--verify-rich');
 assert.ok(process.argv[2], 'Supply a fresh evidence directory');
 const output = resolve(process.argv[2]), browserName = process.argv[3] ?? 'chromium';
 assert.ok(['chromium', 'firefox'].includes(browserName));
@@ -28,8 +31,8 @@ const fixture = `{main |
  ${['super-compact','normal'].map(density => `{section @data-cem-density=${density} |
   {cem-select @label="${density} rich choices" @name=${density} @size=4 @value=rich |
    {cem-option @value=rich @selected=true | {strong | Ada}{span | Lovelace}}
-   {cem-option @value=colored | {span @style="color:red;background-color:yellow${richCandidate ? ";background-image:linear-gradient(red,yellow)" : ""}" | Grace}{em | Hopper}}
-   ${richCandidate ? '{cem-option @value=explicit | {span @style="color:red!important;background-color:yellow!important" | Explicit}{em | override}}' : ''}
+   {cem-option @value=colored | {span @style="color:red;background-color:yellow${richFixture ? ";background-image:linear-gradient(red,yellow)" : ""}" | Grace}{em | Hopper}}
+   ${richFixture ? '{cem-option @value=explicit | {span @style="color:red!important;background-color:yellow!important" | Explicit}{em | override}}' : ''}
    {cem-option @value=blocked @disabled=true | {strong @style="color:red" | Unavailable}{span | person}}
   }
  }`).join('\n')}
@@ -105,6 +108,48 @@ try {
     if (process.argv.includes('--select-candidate')) await page.addStyleTag({content:`@media(forced-colors:active){cem-select [part~=option][data-active=true]:not([aria-disabled=true]) {background-color:var(--cem-select-option-forced-active-background);color:var(--cem-select-option-forced-active-text);forced-color-adjust:none}}`});
     const initial=await inspect('rich-active');
     await writeFile(resolve(output,'styles.json'),JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('style')].map(n=>n.textContent)),null,2));
+    if (compiledRich) {
+        const styles=await page.evaluate(()=>[...document.querySelectorAll('style')].map(n=>n.textContent));
+        const selectStyle=styles.find(s=>s.startsWith('@scope (cem-select)'));
+        assert.ok(selectStyle,'compiled select scope missing');
+        assert.equal((selectStyle.match(/!important/g)??[]).length,3,'compiled reset bundle missing or broadened');
+        assert.ok(selectStyle.includes('color:inherit !important;'));
+        assert.ok(selectStyle.includes('background-color:transparent !important;'));
+        assert.ok(selectStyle.includes('background-image:none !important;'));
+        const baselineArg=process.argv.find(s=>s.startsWith('--geometry-baseline='));
+        assert.ok(baselineArg,'Compiled verification requires retained geometry evidence');
+        const baseline=JSON.parse(await readFile(resolve(baselineArg.slice('--geometry-baseline='.length)),'utf8')).find(s=>s.label==='candidate-before').state;
+        assert.deepEqual(initial.map(n=>n.rect),baseline.map(n=>n.rect),'compiled repair changed retained dense/normal geometry');
+        assert.deepEqual(initial.map(n=>[n.text,n.active,n.selected,n.disabled]),baseline.map(n=>[n.text,n.active,n.selected,n.disabled]));
+        if(forcedColors==='active') {
+            const pair=await page.locator('cem-select').first().evaluate(host=>{
+                const n=document.createElement('span');n.style.cssText='forced-color-adjust:none;color:var(--cem-select-option-forced-active-text);background-color:var(--cem-select-option-forced-active-background)';
+                host.append(n);const s=getComputedStyle(n),pair={color:s.color,background:s.backgroundColor};n.remove();return pair;
+            });
+            for(const row of initial.filter(n=>n.active==='true')) {
+                assert.equal(row.color,pair.color);assert.equal(row.background,pair.background);
+                assert.ok(row.descendants.every(n=>n.adjust==='none'));
+            }
+            const overridden=await page.locator('cem-select').first().evaluate(host=>{
+                const shell=host.closest('section'),saved=shell.getAttribute('style');
+                const row=host.querySelector('[role=option][data-active=true]');
+                const before=row.getBoundingClientRect().toJSON();
+                shell.style.setProperty('--cem-select-option-forced-active-background','CanvasText');
+                shell.style.setProperty('--cem-select-option-forced-active-text','Canvas');
+                const probe=document.createElement('span');probe.style.cssText='forced-color-adjust:none;color:Canvas;background-color:CanvasText';host.append(probe);
+                const expected=getComputedStyle(probe),actual=getComputedStyle(row);
+                const result={color:actual.color,background:actual.backgroundColor,expectedColor:expected.color,expectedBackground:expected.backgroundColor,before,after:row.getBoundingClientRect().toJSON(),children:[...row.children].map(n=>getComputedStyle(n).color)};
+                probe.remove();if(saved===null)shell.removeAttribute('style');else shell.setAttribute('style',saved);return result;
+            });
+            assert.equal(overridden.color,overridden.expectedColor);assert.equal(overridden.background,overridden.expectedBackground);
+            assert.ok(overridden.children.every(color=>color===overridden.color));
+            assert.deepEqual(overridden.before,overridden.after,'inherited paint override changed geometry');
+            await writeFile(resolve(output,'inherited-override.json'),JSON.stringify(overridden,null,2));
+        } else {
+            assert.deepEqual(initial.map(({id,...n})=>n),baseline.map(({id,...n})=>n),'compiled repair changed ordinary paint');
+        }
+    }
+
     await page.evaluate(()=>{
         window.paintInput=document.querySelector('#paint-time');
         window.paintInput.setSelectionRange(1,3);
@@ -128,7 +173,7 @@ try {
     const colored=await inspect('colored-active');
     richChecks(colored);
     assert.ok(colored.filter(n=>n.text==='GraceHopper').every(n=>n.descendants[1].fontStyle==='italic'),'rich italic formatting lost');
-    if(richCandidate) {
+    if(richFixture) {
         const dense=page.locator('cem-select[label="super-compact rich choices"]');
         await dense.getByRole('listbox').focus();await page.keyboard.press('ArrowDown');
         await expect(dense.getByRole('option',{name:/Grace/})).toHaveAttribute('aria-selected','true');
@@ -172,7 +217,7 @@ try {
     await expect(page.locator('#paint-time')).toHaveValue('09:30');
     assert.equal(await page.locator('form').evaluate(n=>new FormData(n).get('meeting')),'09:30');
     const environment=await page.evaluate(()=>{const n=document.createElement('span');n.style.cssText='background-color:Canvas;color:CanvasText;forced-color-adjust:none';document.body.append(n);const s=getComputedStyle(n);const result={forced:matchMedia('(forced-colors:active)').matches,prefersDark:matchMedia('(prefers-color-scheme:dark)').matches,scheme:getComputedStyle(document.body).colorScheme,canvas:s.backgroundColor,text:s.color};n.remove();return result;});
-    if (richCandidate) {
+    if (richFixture) {
         await rich.getByRole('option',{name:/Explicit/}).click();
         await expect(rich.getByRole('option',{name:/Explicit/})).toHaveAttribute('aria-selected','true');
         const explicit=await inspect('explicit-important-boundary');
@@ -182,7 +227,7 @@ try {
             assert.equal(row.descendants[0].background,'rgb(255, 255, 0)');
         }
     }
-    await writeFile(resolve(output,'result.json'),JSON.stringify({environment,browserName,forcedColors,colorScheme,density:process.argv.includes('--dense-time')?'super-compact':'normal',passed:true,richPolicyVerified:verifyRich,richCandidate,productionRichRepair:false},null,2));
+    await writeFile(resolve(output,'result.json'),JSON.stringify({environment,browserName,forcedColors,colorScheme,density:process.argv.includes('--dense-time')?'super-compact':'normal',passed:true,richPolicyVerified:verifyRich,richCandidate,productionRichRepair:compiledRich},null,2));
     await context.close();
 } catch(error) {
     await writeFile(resolve(output,'failure.json'),JSON.stringify({error:String(error.stack),observations},null,2));throw error;

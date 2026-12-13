@@ -66,7 +66,7 @@ pub fn emit_css_style_rule(
     rule: AstNodeId,
     mode: CssRuleMode,
 ) -> Result<CssStyleRuleEmission, CssEmissionDiagnostic> {
-    emit_style_rule_with_symbols(plan, rule, mode, None)
+    emit_style_rule_with_symbols(plan, rule, mode, None, false)
 }
 
 pub(super) fn emit_style_rule_with_symbols(
@@ -74,6 +74,7 @@ pub(super) fn emit_style_rule_with_symbols(
     rule: AstNodeId,
     mode: CssRuleMode,
     names: Option<&BTreeMap<String, String>>,
+    forced_colors: bool,
 ) -> Result<CssStyleRuleEmission, CssEmissionDiagnostic> {
     let selectors = if crate::css_resources::attribute(&plan.tree, rule, "selector-context")
         == Some("nested")
@@ -85,7 +86,7 @@ pub(super) fn emit_style_rule_with_symbols(
             CssRuleMode::Instance => emit_css_instance_selectors(&plan.tree, rule)?,
         }
     };
-    let declarations = emit_style_declarations(plan, rule, names)?;
+    let declarations = emit_style_declarations(plan, rule, names, forced_colors)?;
     let mut diagnostics = selectors.diagnostics;
     diagnostics.extend(declarations.diagnostics);
     if selectors.selectors.is_empty() {

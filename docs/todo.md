@@ -6,7 +6,7 @@ sequencing lives in [roadmap.md](../roadmap.md); wishlist work lives in
 
 ## Categories and readiness
 
-Reviewed 2026-12-12 against the active checklist and the reconciled MW-10 ledger.
+Reviewed 2026-12-13 against the active checklist and the reconciled MW-10 ledger.
 This index describes readiness to proceed and the limits of existing acceptance;
 it is not a new test run or a release-readiness claim. Parent/child checkboxes
 and overlapping evidence must not be summed into a completion percentage.
@@ -22,7 +22,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Root/time paint repaired; bounded compiler policy approved** | The [forced-color investigation](../packages/cem-components/docs/forced-rich-label-compiler-investigation.md) records 55 native tests and eight corrected browser-candidate profiles, both densities included. Approved: permit only the complete three-property inherited-text/background reset bundle beneath a proven forced-active guard in declaration/shared CSS. Instance restrictions and explicit inline-important/user precedence remain. Native compiler implementation and compiled-select verification are next; dense originals and canonical target findings remain open. |
+| Canonical target spacing and hit areas | **Bounded forced-color repair verified; broader acceptance open** | The [compiler/select implementation](../packages/cem-components/docs/forced-rich-label-implementation.md) passes 101 focused native tests and eight production browser profiles, both densities included. Only the complete three-property reset bundle under an exact forced-active guard is admitted in declaration/shared CSS. Instance restrictions and native override precedence remain. Extend the separate chooser prototype next; dense originals, canonical target findings and the five independent style-gate findings remain open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -36,21 +36,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Implement the approved bounded policy from the
-   [forced-color compiler investigation](../packages/cem-components/docs/forced-rich-label-compiler-investigation.md):
-   only the complete inherited-text/transparent-background/no-image important
-   bundle under a proven exact forced-active guard in declaration/shared CSS.
-   Preserve instance restrictions, native cascade overrides and all existing
-   specificity/scope limits. Begin with failing native admission/denial tests,
-   implement typed context propagation, rebuild WASM and verify compiled select
-   output. The browser candidate is feasibility evidence, not production repair.
-   Do not repeat root/timepicker or completed family matrices without a new cause.
-2. Extend the bounded [separate chooser prototype](../packages/cem-components/docs/selection-chooser-prototype.md)
+1. Extend the bounded [separate chooser prototype](../packages/cem-components/docs/selection-chooser-prototype.md)
    to readonly/disabled time states, invalid drafts, custom/disabled time options
    and native form constraints. Keep dense originals and raw evidence. Then assess
    the existing declarative contract for multiple-selection synchronization;
    stop before a new shared capability or state/commit policy.
-3. Keep native editing and physical-device/spoken accessibility acceptance
+2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
    for a relevant change, failure or unmet acceptance condition.
 
@@ -187,10 +178,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After this forced-color investigation is committed and pushed, clear context
-  before the approved bounded rich-label compiler policy's separate
-  implementation (recommended). Do not clear during a running matrix. Resume from
-  the active checklist and the
+- [ ] After this guarded compiler/select repair is committed and pushed, clear
+  context before extending the separate chooser prototype (recommended). Do not
+  clear during running verification. Resume from the active checklist and the
+  [compiled repair evidence](../packages/cem-components/docs/forced-rich-label-implementation.md),
   [forced-color compiler investigation](../packages/cem-components/docs/forced-rich-label-compiler-investigation.md),
   [chooser repair evidence](../packages/cem-components/docs/selection-chooser-repair.md),
   [chooser visual diagnosis](../packages/cem-components/docs/selection-chooser-visual-diagnosis.md),
@@ -433,14 +424,22 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Adopt the exact three-property reset bundle under a proven forced-active
       guard for declaration/shared CSS only, approved 2026-12-13. Preserve instance
       suppression, inline-important/user overrides and specificity/scope limits.
-    - [ ] Implement the approved exception with failing native tests first, inspect
-      emitted WASM CSS, then
-      apply the canonical select repair and rerun its bounded rich-label matrix.
-      Production compiler/select and dense originals remain unchanged. Do not
-      strip authored styles or install a global demo workaround.
+    - [x] Implement the approved exception with failing native tests first, inspect
+      emitted WASM CSS and apply the canonical select repair. All 101 focused native
+      checks and eight production browser profiles pass, including both densities,
+      inherited overrides, rich/disabled options, native form state and unchanged
+      geometry. Dense originals and all retained raw evidence remain intact;
+      [implementation and verification](../packages/cem-components/docs/forced-rich-label-implementation.md).
+    - [x] Restore the fixed markup-WASM size gate by sharing existing CSS tree
+      lookups during LTO. Final markup/runtime outputs are 26,195,226 / 24,901,479
+      bytes; public interfaces and the strict 26,214,400-byte limit are unchanged.
+      All 101 focused native checks and eight final browser profiles pass. Retain
+      the initial exit-143 attempt and both oversized builds separately.
     - [ ] Separately reconcile the existing style gate's five unchanged-file
       findings: demo.css 1200px breakpoint and chip/tabs/expansion bindings in
-      src/styles.css. Keep the raw gate failure; do not claim a full style pass.
+      src/styles.css. The final audit repeats exactly those five findings after
+      all build dependencies and nine verifier unit tests pass. Keep the raw
+      gate failure; do not claim a full style pass.
     - [ ] Extend the same prototype fixture to readonly/disabled time states,
       invalid drafts, custom/disabled options and native form constraints. Use
       bounded new cases; retain dense originals and raw failures. Then assess

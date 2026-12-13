@@ -89,6 +89,7 @@ fn emit_subtree(
             definitions: None,
         },
         CssGroupingContext::Stylesheet,
+        false,
         0,
         &mut output,
     )?;
@@ -106,6 +107,7 @@ pub(super) fn compose(
     id: AstNodeId,
     options: &SubtreeOptions<'_>,
     context: CssGroupingContext,
+    forced_colors: bool,
     depth: usize,
     output: &mut CssRuleSubtreeEmission,
 ) -> Result<(), CssEmissionDiagnostic> {
@@ -158,9 +160,11 @@ pub(super) fn compose(
         }
         return Ok(());
     }
+    let forced_colors = options.mode == CssRuleMode::Declaration
+        && (forced_colors || super::forced_colors::is_active_guard(tree, id));
     let (opening, body, child_context) =
         if named(tree, id, "rule") && attribute(tree, id, "kind") == Some("style") {
-            let result = emit_style_rule_with_symbols(plan, id, options.mode, options.names)?;
+            let result = emit_style_rule_with_symbols(plan, id, options.mode, options.names, forced_colors)?;
             append_diagnostics(output, result.diagnostics);
             let Some(rule) = result.rule else {
                 return Ok(());
@@ -186,7 +190,7 @@ pub(super) fn compose(
                     || n.eq_ignore_ascii_case("container")
             })
         {
-            let result = emit_grouping_rule_with_symbols(plan, id, context, options.names)?;
+            let result = emit_grouping_rule_with_symbols(plan, id, context, options.names, forced_colors)?;
             append_diagnostics(output, result.diagnostics);
             let Some(rule) = result.rule else {
                 return Ok(());
@@ -236,7 +240,7 @@ pub(super) fn compose(
                 range: d.range,
             }),
             CssRuleBodyItem::Deferred(d) => {
-                compose(plan, d.node_id, options, child_context, depth + 1, output)?
+                compose(plan, d.node_id, options, child_context, forced_colors, depth + 1, output)?
             }
         }
     }
