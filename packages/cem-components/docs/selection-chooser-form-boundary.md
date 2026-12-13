@@ -76,9 +76,11 @@ target findings and the five independent style-gate findings remain open.
 
 ## Next work
 
-Assess multiple-selection synchronization through the existing declarative
-contracts. Stop before adding a shared capability or changing selection/commit
-policy. Completed matrices are repeated only for a relevant change or failure.
+The [multiple-selection assessment](selection-chooser-multiple-assessment.md)
+now confirms capture/write-back gaps in the existing declarative contracts.
+Decide whether to design a shared typed contract before extending the chooser;
+stop before a new capability or selection/commit policy. Completed matrices are
+repeated only for a relevant change or failure.
 
 ## Reproduction
 

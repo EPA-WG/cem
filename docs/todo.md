@@ -22,7 +22,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Chooser form-boundary repair verified; broader acceptance open** | The approved [demo-owned boundary](../packages/cem-components/docs/selection-chooser-form-boundary.md) passes 70 state cases (60 narrow), zero hidden-input warnings and four unchanged base-probe cases. Exact baseline control geometry and dense dimensions are preserved. Original warnings remain retained; separate raw editing failures, canonical target findings and five independent style-gate findings remain open. Next assess multiple-selection synchronization. |
+| Canonical target spacing and hit areas | **Chooser boundary verified; multi-value contract decision open** | The [multiple-selection assessment](../packages/cem-components/docs/selection-chooser-multiple-assessment.md) confirms separate capture/write-back gaps in both browsers; 21 canonical select stories pass. Choose shared typed contract design or defer the multi-select chooser. The form-boundary repair remains verified; dense originals, raw evidence, canonical target findings and independent style-gate findings remain separate. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -36,11 +36,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Assess multiple-selection synchronization through existing declarative
-   contracts, following the verified [chooser form-boundary repair](../packages/cem-components/docs/selection-chooser-form-boundary.md).
-   Preserve dense originals, immediate synchronization and raw failures; stop
-   before a new shared capability or selection/commit policy. Do not repeat the
-   completed state/form matrices without a relevant change or failure.
+1. Decide whether to design a shared typed multi-value event/binding contract
+   (recommended) or defer the multiple-selection chooser. The
+   [completed assessment](../packages/cem-components/docs/selection-chooser-multiple-assessment.md)
+   confirms that current scalar bindings cannot synchronize full selections.
+   Keep the shipped chooser unchanged until the contract is approved; preserve
+   native reset/defaults, event ordering, immediate selection and typed CEM
+   transport. No theme rerun can resolve this missing contract.
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
    for a relevant change, failure or unmet acceptance condition.
@@ -178,9 +180,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the approved chooser form-boundary repair is committed and pushed,
-  clear context before the multiple-selection assessment (recommended). Do not
-  clear during running verification. Resume from the active checklist, the
+- [ ] After the multiple-selection assessment is committed and pushed and the
+  next contract-design decision is recorded, clear context before design work
+  (recommended). Do not clear during running verification. Resume from the active
+  checklist, the [multiple-selection assessment](../packages/cem-components/docs/selection-chooser-multiple-assessment.md),
   [boundary verification](../packages/cem-components/docs/selection-chooser-form-boundary.md),
   [state/form evidence](../packages/cem-components/docs/selection-chooser-state-verification.md),
   [compiled repair evidence](../packages/cem-components/docs/forced-rich-label-implementation.md),
@@ -480,9 +483,21 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       repair is verified above; broader equivalent-control acceptance remains
       open. Do not rerun this scope merely because its parent acceptance task
       is unfinished.
-    - [ ] Assess multiple-selection synchronization through existing declarative
-      contracts;
-      stop if it requires a new shared capability or state/commit policy.
+    - [x] Fixture: assess multiple-selection event capture and declarative
+      write-back using isolated Chromium/Firefox chooser variants. Eight cases
+      complete: four explicitly retained synchronization gaps, two default/reset
+      semantics confirmations and two public-API controls. All 21 canonical select
+      stories pass. The initial snapshot-target fixture errors remain retained.
+    - [x] Assess multiple-selection synchronization through existing declarative
+      contracts. Scalar event capture loses all but the first selected value;
+      collection capture is absent; authored selected flags update reset defaults,
+      not live selection. The public multi-value JavaScript API works locally.
+      The shipped chooser is unchanged; [evidence and limits](../packages/cem-components/docs/selection-chooser-multiple-assessment.md).
+    - [ ] Decide whether to design shared typed multi-value event capture and
+      controlled-selection input (recommended), or defer the multiple-selection
+      chooser. Stop implementation until that direction is approved. Preserve
+      scalar compatibility, native reset/defaults, event ordering, typed CEM
+      transport and selection/commit semantics; no app-local JavaScript workaround.
     - Completed target sizing and component-family reflow checks through menu
       navigation: [archived evidence](archive/todo-completed-mw10-2026-12-06.md).
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow
