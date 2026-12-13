@@ -22,7 +22,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Bounded forced-color repair verified; broader acceptance open** | The [compiler/select implementation](../packages/cem-components/docs/forced-rich-label-implementation.md) passes 101 focused native tests and eight production browser profiles, both densities included. Only the complete three-property reset bundle under an exact forced-active guard is admitted in declaration/shared CSS. Instance restrictions and native override precedence remain. Extend the separate chooser prototype next; dense originals, canonical target findings and the five independent style-gate findings remain open. |
+| Canonical target spacing and hit areas | **Chooser state checks complete; form-ownership decision open** | The [state/form extension](../packages/cem-components/docs/selection-chooser-state-verification.md) completes 70 browser cases: 42 clean, 28 retaining hidden-alternate validation warnings. A separate form-boundary candidate passes 10 wide cases; adoption awaits a decision, then narrow/theme verification. The guarded compiler/select repair is complete. Dense originals, canonical target findings and five independent style-gate findings remain open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -36,11 +36,14 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Extend the bounded [separate chooser prototype](../packages/cem-components/docs/selection-chooser-prototype.md)
-   to readonly/disabled time states, invalid drafts, custom/disabled time options
-   and native form constraints. Keep dense originals and raw evidence. Then assess
-   the existing declarative contract for multiple-selection synchronization;
-   stop before a new shared capability or state/commit policy.
+1. Decide the [chooser form boundary](../packages/cem-components/docs/selection-chooser-state-verification.md#next-decision):
+   retain the dense input as sole submission/validation owner, with the alternate
+   outside its form and explicit native reset/submit association (recommended).
+   The test-only candidate passes ten wide cases; do not adopt before approval.
+   Then verify the adopted composition across the existing seven profiles and
+   assess multiple-selection synchronization through existing declarative contracts.
+   Stop before a new shared capability or state/commit policy. Do not repeat the
+   completed state checks without a relevant change.
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
    for a relevant change, failure or unmet acceptance condition.
@@ -178,9 +181,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After this guarded compiler/select repair is committed and pushed, clear
-  context before extending the separate chooser prototype (recommended). Do not
-  clear during running verification. Resume from the active checklist and the
+- [ ] After the chooser state/form checks are committed and pushed and the
+  form-ownership decision is recorded, clear context before the next implementation
+  (recommended). Do not clear during running verification. Resume from the active
+  checklist, the [state/form evidence](../packages/cem-components/docs/selection-chooser-state-verification.md), and the
   [compiled repair evidence](../packages/cem-components/docs/forced-rich-label-implementation.md),
   [forced-color compiler investigation](../packages/cem-components/docs/forced-rich-label-compiler-investigation.md),
   [chooser repair evidence](../packages/cem-components/docs/selection-chooser-repair.md),
@@ -440,9 +444,35 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       src/styles.css. The final audit repeats exactly those five findings after
       all build dependencies and nine verifier unit tests pass. Keep the raw
       gate failure; do not claim a full style pass.
-    - [ ] Extend the same prototype fixture to readonly/disabled time states,
-      invalid drafts, custom/disabled options and native form constraints. Use
-      bounded new cases; retain dense originals and raw failures. Then assess
+    - [x] Fixture/regression: retain the Chromium/Firefox typed-disabled-time
+      failure (`querySelector('#')`), prove it in a canonical timepicker story,
+      and guard absent active-option scrolling. The story fails before repair;
+      all 14 focused timepicker/time-range stories pass afterward. Native editing,
+      typed-value validity, disabled-row selection and focus behavior are preserved.
+    - [x] Fixture: evaluate a separate demo-only single-validation-owner candidate
+      with explicit native form association for reset/submit actions. All ten wide
+      Chromium/Firefox cases pass: unchanged measured layout/dense dimensions,
+      synchronization, native selection, reset, 14 GET submissions and 18 blocked
+      submissions with no hidden-input warning. Shipped composition is unchanged;
+      narrow/theme candidate verification remains after an adoption decision.
+    - [ ] Decide closed-alternate form ownership: both browsers report an invalid
+      hidden alternate editor cannot receive focus on submission. The separate
+      form-boundary candidate is recommended; do not adopt without approval.
+      Keep original warning/rejection/focus evidence and candidate results separate.
+    - [x] Fixture: add independently observed chooser state/form checks using
+      test-only variants. All 70 cases complete: 42 clean and 28 with the retained
+      hidden-alternate validation finding, 98 real GET submissions and 126 blocked
+      invalid submissions. Both routes cover readonly/disabled, malformed/empty/
+      out-of-bounds drafts, required/pattern constraints and authored disabled
+      choices. Input identity/selection, dense geometry and raw failures remain;
+      [verification and limits](../packages/cem-components/docs/selection-chooser-state-verification.md).
+    - [x] Extend the same prototype fixture to readonly/disabled time states,
+      invalid drafts, custom/disabled options and native form constraints. Runtime
+      build and declarative verification pass; 1,581 prior chooser/forced-label
+      artifacts and 543 historical inputs retain their hashes. Form ownership and
+      broader equivalent-control acceptance remain open; do not rerun this scope
+      merely because its parent acceptance task is unfinished.
+    - [ ] After the form-ownership decision and repair verification, assess
       multiple-selection synchronization through existing declarative contracts;
       stop if it requires a new shared capability or state/commit policy.
     - Completed target sizing and component-family reflow checks through menu

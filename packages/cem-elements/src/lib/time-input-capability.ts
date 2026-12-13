@@ -601,8 +601,9 @@ function synchronizePopup(state: TimeInputState): void {
     else if (!state.expanded && state.popup.matches(':popover-open')) state.popup.hidePopover();
     if (state.expanded) state.geometry?.fit(state.input ?? undefined, undefined, 'block-end center', true);
     else state.geometry?.reset();
-    if (state.expanded && state.activeIndex >= 0) {
-        state.popup.querySelector<HTMLElement>(`#${activeOptionId(state)}`)?.scrollIntoView({ block: 'nearest' });
+    const activeId = activeOptionId(state);
+    if (activeId) {
+        state.popup.querySelector<HTMLElement>(`#${activeId}`)?.scrollIntoView({ block: 'nearest' });
     }
 }
 

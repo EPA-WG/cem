@@ -1,9 +1,11 @@
 # Chooser root activation and option paint repair
 
 Reviewed 2026-12-12. The root repair and timepicker paint are implemented.
-The rich-select repair remains open at the shared CSS policy boundary described
-below. This does not close canonical target-size findings or real-device
-accessibility acceptance.
+The rich-select boundary described below was subsequently resolved by the
+[bounded compiler/select implementation](forced-rich-label-implementation.md).
+The current [state/form checks](selection-chooser-state-verification.md) retain an
+open demo form-ownership decision. These repairs do not close canonical
+target-size findings or real-device accessibility acceptance.
 
 ## Implemented scope
 

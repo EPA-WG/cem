@@ -82,6 +82,39 @@ export const ValueValidationAndReset = meta.story({
     },
 });
 
+export const TypedDisabledChoice = meta.story({
+    name: "preserves a valid typed disabled-choice value without scrolling an absent active option",
+    render: () => timepickerContractFixture,
+    parameters: { docs: { description: { story: 'Browser-runner-only: native keyboard navigation and retained native-input assertions.' } } },
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent } = await import('vitest/browser');
+        for (const host of canvasElement.querySelectorAll<HTMLElement>('cem-timepicker')) await whenCemRendered(host);
+        const parts = timepickerParts(canvasElement, '#meeting-timepicker');
+        const original = parts.input;
+        parts.input.focus();
+        await userEvent.keyboard('{ArrowDown}');
+        await waitForPopover(parts.popup, true);
+        setNativeValue(parts.input, '10:30');
+        parts.input.setSelectionRange(1, 3, 'forward');
+        await whenCemRendered(parts.host);
+        expect(requiredElement(canvasElement, '#meeting-time')).toBe(original);
+        expect(document.activeElement).toBe(original);
+        expect([original.selectionStart, original.selectionEnd, original.selectionDirection]).toEqual([1, 3, 'forward']);
+        expect(original.value).toBe('10:30');
+        expect(original.validity.valid).toBe(true);
+        expect(original.hasAttribute('aria-activedescendant')).toBe(false);
+        expect(optionFor(parts, '10:30').getAttribute('aria-disabled')).toBe('true');
+        expect(new FormData(requiredElement<HTMLFormElement>(canvasElement, '#timepicker-form')).get('meeting-time')).toBe('10:30');
+        await userEvent.keyboard('{ArrowDown}');
+        await whenCemRendered(parts.host);
+        expect(activeOption(parts)?.dataset.value).toBe('11:00');
+        await userEvent.keyboard('{Enter}');
+        await waitForPopover(parts.popup, false);
+        expect(original.value).toBe('11:00');
+    },
+});
+
 export const KeyboardNavigation = meta.story({
     name: "keeps focus on the combobox while keyboard navigation skips disabled choices and commits in order",
     render: () => timepickerContractFixture,

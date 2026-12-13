@@ -125,7 +125,8 @@ matrix/layout directories remain diagnostic evidence, not final theme acceptance
 The prototype now follows existing demos with a `data-theme` page container.
 A separate 12-case Chromium/Firefox CSS calibration records that root Dark stays
 `color-scheme: normal` while the body boundary correctly resolves Dark. Root
-installation remains a canonical-theme follow-up; no shared CSS is changed here.
+installation was a canonical-theme follow-up at this checkpoint; the subsequent
+[root repair](selection-chooser-repair.md) is now implemented.
 
 The first calibrated runs also retain two fixture assertion errors: Contrast
 light was incorrectly expected to use `Canvas` (that belongs to Native), and
@@ -136,7 +137,8 @@ runs provide clean-exit layout evidence. Chromium-04/Firefox-03 provide the
 calibrated interaction assertion evidence, with process outcomes kept separate.
 
 Screenshot review additionally found obscured selected-option labels in the
-Chromium narrow forced-colors/text-spacing image. Keep that visual finding open:
+Chromium narrow forced-colors/text-spacing image. At that checkpoint the visual
+finding remained open:
 passing interaction/rectangle/text-overflow checks is not readable-paint or
 contrast acceptance. The screenshot and `visual-review.json` retain the finding;
 diagnose canonical selected-option painting separately without changing native
@@ -145,19 +147,23 @@ canvas also stays light; include that in the root-theme follow-up.
 
 The subsequent [visual diagnosis](selection-chooser-visual-diagnosis.md) reproduces
 both findings, verifies an isolated root-selector candidate and compares paint
-alternatives. It retains these original screenshots. No production repair or
-forced-color policy has yet been adopted.
+alternatives. It retains these original screenshots. The subsequent
+[root/timepicker repair](selection-chooser-repair.md) and
+[bounded rich-label compiler/select repair](forced-rich-label-implementation.md)
+are implemented; the original raw evidence remains unchanged.
 
 ## Remaining acceptance and next work
 
 The current scope does not establish a general equivalent-control exception.
-Next apply the verified root-selector repair and decide the forced-color paint
-direction described in the visual diagnosis. Keep historical exit-143 capture conditional on recurrence,
-using the process observer described in the linked diagnosis. Extend the bounded sample
-to readonly/disabled time states, invalid drafts,
-custom/disabled time options and their form constraints. Then assess the existing
-declarative contract for synchronizing multiple selection before adding that
-case. Stop if a shared capability or new state/commit policy is required.
+The [state/form extension](selection-chooser-state-verification.md) now records
+readonly/disabled routes, invalid drafts, custom options and native constraints.
+Next decide whether the dense editor should be the sole form-validation owner;
+the closed alternate currently remains an invalid, hidden form control. A
+separate fixture evaluates the proposed boundary without changing this sample.
+Then assess multiple-selection synchronization through existing declarative
+contracts. Stop before a new shared capability or state/commit policy. Keep
+historical exit-143 capture conditional on recurrence, using the process observer
+in the linked diagnosis.
 
 Also retain future application ownership and discoverability review, all-theme
 and broader typography/OS text-scale/native-zoom coverage, physical touch/pen,
