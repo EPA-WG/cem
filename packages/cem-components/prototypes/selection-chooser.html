@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="text-scale" content="scale">
+    <title>Separate selection chooser prototype</title>
+    <script type="importmap">{"imports": {
+        "@epa-wg/cem-elements": "../../cem-elements/dist/index.js",
+        "@epa-wg/cem-ml/wasm": "../../cem-ml-npm/dist/wasm/browser/cem_ml.js",
+        "@epa-wg/cem-components/components/": "../src/components/"
+    }}</script>
+    <link rel="stylesheet" href="../../cem-theme/dist/lib/css/cem-combined.css">
+    <link rel="stylesheet" href="../dist/styles.css">
+    <script type="module">
+        import { installCemElementRuntime } from '@epa-wg/cem-elements';
+        const runtime = installCemElementRuntime(window, { processingPoolPolicy: { queueSize: 512 } });
+        window.cemPlaygroundRuntime = runtime;
+    </script>
+    <link rel="stylesheet" href="../demo.css">
+</head>
+<body data-theme="cem-theme-light">
+<cem-element>
+<template type="text/cem-ml">
+{cem-element @tag=cem-select @src="@epa-wg/cem-components/components/cem-select/cem-select.xhtml#cem-select"}
+{cem-element @tag=cem-option @src="@epa-wg/cem-components/components/cem-option/cem-option.xhtml#cem-option"}
+{cem-element @tag=cem-option-group @src="@epa-wg/cem-components/components/cem-option-group/cem-option-group.xhtml#cem-option-group"}
+{cem-element @tag=cem-timepicker @src="@epa-wg/cem-components/components/cem-timepicker/cem-timepicker.xhtml#cem-timepicker"}
+{cem-element @tag=cem-dialog @src="@epa-wg/cem-components/components/cem-dialog/cem-dialog.xhtml#cem-dialog"}
+{cem-element @tag=cem-action @src="@epa-wg/cem-components/components/cem-action/cem-action.xhtml#cem-action"}
+{slice @name=person | ada}
+{slice @name=meeting | 09:00}
+{style @type="text/css" |```
+  :scope { display: block; padding: var(--cem-inset-container); }
+  main, section, form, [part=choices] { display: grid; gap: var(--cem-gap-group); min-inline-size: 0; }
+  section { padding-block: var(--cem-inset-container); }
+  label { display: block; }
+```}
+{main |
+ {h1 | Separate selection chooser prototype}
+ {p | Dense controls remain available. The larger chooser edits the same value immediately; Done or Escape closes it without reverting changes.}
+ {section @aria-label="Person selection" @slice=person @slice-event=reset @slice-value="'ada'" |
+  {h2 | Person}
+  {form @aria-label="Person form" @action=selection-chooser.html @method=get @target=_blank |
+   {div @data-cem-density=super-compact |
+    {cem-select @label="Dense person" @name=person @size=4 @value="{$datadom.slices.person}" @slice=person @slice-event=change @slice-value="$target.value" |
+     {cem-option-group @label=People | {cem-option @value=ada @selected=true | Ada Lovelace}{cem-option @value=grace | Grace Hopper}{cem-option @value=blocked @disabled=true | Unavailable person}}
+    }
+   }
+   {div @data-cem-density=normal |
+    {cem-dialog @label="Larger person chooser" @slice=person @slice-event=change @slice-value="$target.value" @trigger="Choose person with larger controls" @close-label=Done @mode=modal |
+     {cem-select @label="Larger person" @size=4 @value="{$datadom.slices.person}" |
+      {cem-option-group @label=People | {cem-option @value=ada @selected=true | Ada Lovelace}{cem-option @value=grace | Grace Hopper}{cem-option @value=blocked @disabled=true | Unavailable person}}
+     }
+    }
+    {div @class=demo-form-actions | {cem-action @type=reset | Reset person}{cem-action @type=submit | Submit person}}
+   }
+  }
+ }
+ {section @aria-label="Time selection" @slice=meeting @slice-event=reset @slice-value="'09:00'" |
+  {h2 | Meeting time}
+  {form @aria-label="Time form" @action=selection-chooser.html @method=get @target=_blank |
+   {div @data-cem-density=super-compact |
+    {label @for=dense-time | Dense meeting time}
+    {cem-timepicker @min="09:00" @max="10:00" @interval=30 @slice=meeting @slice-event=input @slice-value="$target.value" |
+     {input @id=dense-time @slot=input @type=text @name=meeting @value="{$datadom.slices.meeting}"}
+     {button @slot=toggle @type=button @aria-label="Show dense times" | Choose}
+    }
+   }
+   {div @data-cem-density=normal |
+    {cem-dialog @label="Larger time chooser" @slice=meeting @slice-event=input @slice-value="$target.value" @trigger="Choose time with larger controls" @close-label=Done @mode=modal |
+     {div @part=choices |
+      {label @for=larger-time | Larger meeting time}
+      {cem-timepicker @min="09:00" @max="10:00" @interval=30 |
+       {input @id=larger-time @slot=input @type=text @value="{$datadom.slices.meeting}"}
+       {button @slot=toggle @type=button @aria-label="Show larger times" | Choose}
+      }
+     }
+    }
+    {div @class=demo-form-actions | {cem-action @type=reset | Reset time}{cem-action @type=submit | Submit time}}
+   }
+  }
+ }
+}
+</template>
+</cem-element>
+</body></html>

@@ -102,13 +102,19 @@ The [demo repair](original-sample-demo-repair.md) now passes both complete
 approved container-driven external-button widths separately. All 516 historical
 hashes and eight pilot files match. Only the 210 sentence-link observations remain.
 
-1. **Choose the selection-row acceptance path.** The
-   [decision brief](canonical-selection-row-decision.md) separates 2,744 closed
-   field, 224 opened field, 224 collection and 560 time-option observations.
-   All occur in effective super-compact density. It recommends a separate opt-in
-   normal-density alternative prototype, preserving dense originals. Owner choice
-   is pending; no UI addition, policy change or exception is adopted.
-2. **Keep native/device acceptance separate.** Historical editing and selection
+1. **Diagnose the chooser runner exit and visual findings.**
+   Both calibrated interaction runs return tool status 143 after all assertions
+   and teardown logs. Diagnose that boundary before another full rerun. Then
+   investigate root-theme activation and forced-colors selected-label painting.
+   Preserve raw screenshots and add focused regressions before shared changes.
+   Interaction/geometry passes do not establish readable selected-label paint.
+2. **Extend the bounded chooser prototype with new cases.**
+   The owner selected a separate normal-density chooser while preserving dense
+   originals. The [prototype report](selection-chooser-prototype.md) keeps its
+   52 interaction assertion / 16 clean-exit layout passes separate from the 2,744 closed field, 224 opened field, 224
+   collection and 560 time-option findings. No sizing-policy revision or
+   equivalent-control exception is adopted.
+3. **Keep native/device acceptance separate.** Historical editing and selection
    failures need their own evidence; keyboard or deliberate-touch passes do not
    clear them. Completed family matrices are not a blanket rerun queue.
 
@@ -203,5 +209,17 @@ The selection-row decision review checks **543 historical inputs, including 528
 failure-report files**, without a browser rerun. This is a different read-only
 scope from the 563-input ledger audit above, not a reduction in coverage. The
 [brief](canonical-selection-row-decision.md) records source ownership, measured
-geometry, alternatives and the pending owner decision. All canonical findings
+geometry and alternatives. The owner subsequently authorized the isolated
+prototype; the brief is not an adopted exception or sizing-policy change. All canonical findings
 and native failures remain open.
+
+The isolated chooser prototype records **52 interaction assertion passes and 16
+clean-exit narrow layout passes**, with 104 native submissions. Both calibrated
+interaction runs retain tool exit 143 after completed teardown; process acceptance
+remains open. It is source-only and remains
+outside the 122-page public playground inventory. The prior Chromium exit-143
+interruption, pilot failures, mislabelled early theme runs, calibration assertion
+failures and historical input failures stay separate. Root-theme activation and
+forced-colors selected-label paint findings remain open. After those focused checks,
+extend the prototype's time constraints/custom options and assess multiple-choice
+state ownership, rather than rerunning completed component families.

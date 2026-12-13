@@ -1,6 +1,6 @@
 # Select and time-option target-spacing decision
 
-Reviewed 2026-12-12. **Decision pending; no sizing policy is adopted.** This brief
+Reviewed 2026-12-12. **Prototype path selected; no sizing policy is adopted.** This brief
 uses retained evidence and current canonical declarations. It does not change
 components, native selection, supplemental tooltips, explicit super-compact
 sizing or historical failures, and it does not rerun browser matrices.
@@ -11,10 +11,12 @@ Preserve the existing content-sized super-compact profile. If equivalent pointer
 access is required while retaining those dense rows, prototype a **separate,
 opt-in normal-density chooser on the same page**, using existing CEM controls and
 an explicit normal-density boundary. Keep the original dense control available
-and its findings open. This is a proposed UI addition, not an established
+and its findings open. The isolated UI prototype is not an established
 exception or permission to hide the measured rows behind a demo override.
 
-The owner must choose the next path before implementation:
+The owner approved the first path on 2026-12-12. The
+[isolated prototype](selection-chooser-prototype.md) records its bounded result;
+the other paths remain unadopted:
 
 | Path | Effect | Decision boundary |
 | --- | --- | --- |
