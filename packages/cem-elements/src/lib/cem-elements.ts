@@ -1,3 +1,4 @@
+import { prepareSelectionPublication } from './native-selection-input.js';
 import { captureNativeSelectedStrings, captureConnection, OrderedNativeSliceCaptures } from './native-string-capture.js';
 import { CEM_FOCUS_REVEAL_CAPABILITY } from './focus-reveal-capability.js';
 import { isPortableDeclarationIdentity, type CemOffloadedOwnerSnapshot } from './application-offload-artifact.js';
@@ -58,6 +59,7 @@ import {
     scopeCssText,
     validateRenderPlanGeneratedIds,
     type GeneratedRenderPlanIdDiagnostic,
+    type PatchFrame,
     type RenderPlan,
     type RenderPlanApplyDiagnostic,
     type ScopedCssRewriteDiagnostic,
@@ -190,7 +192,7 @@ import { preserveNativePopupAttribute } from './native-popup-binding.js';
 import { CEM_PAYLOAD_HEADER_NAMES, resolveRetainedPayloadContract, freezeRetainedPayloadContract, type CemRetainedPayloadContract } from './retained-payload-contract.js';
 import { connectKeynav, disconnectKeynav } from './composite-navigation.js';
 import { handleMenuKeydown, CEM_COMPOSITE_MENU_CAPABILITY, cemCompositeMenuCheckpoint, resumeCemMenuGeometry } from './composite-menu-capability.js';
-import { CEM_CHOICE_SELECT_CAPABILITY, cemChoiceSelectCheckpoint } from './choice-select-capability.js';
+import { CEM_CHOICE_SELECT_CAPABILITY, cemChoiceSelectCheckpoint, cemChoiceSelectInputRevision } from './choice-select-capability.js';
 import { consumeLocationWriteTrigger } from './internal/runtime-support/location-write-trigger.js';
 
 export * from './edge-ssr-host.js';
@@ -804,6 +806,8 @@ export interface CemProducedElementBehavior {
     formAssociated?: boolean;
     constructed?(instance: HTMLElement, context: CemProducedElementBehaviorContext): void;
     connected?(instance: HTMLElement, context: CemProducedElementBehaviorContext): void;
+    /** Validate asynchronous native inputs before entering the synchronous render hook. */
+    prepareRender?(instance: HTMLElement, context: CemProducedElementBehaviorContext): void | Promise<void>;
     beforeRender?(instance: HTMLElement, context: CemProducedElementBehaviorContext): void;
     /**
      * Claim a browser/runtime-owned attribute that the desired render output
@@ -930,6 +934,7 @@ export interface CemProducedElementBehaviorContext {
     readonly runtime: CemElementRuntime;
     readonly internals: ElementInternals | null;
     highlightSource?(source: string, contentType: string, signal: AbortSignal): Promise<CemSourceHighlightResult & { signal: AbortSignal }>;
+    readNativeStrings?(value: NativeCemValue, attribute: string): Promise<readonly string[]>;
     snapshot(): DataIslandSnapshot;
     setSlices(values: Readonly<Record<string, unknown>>, options?: { render?: boolean }): boolean;
     requestRender(): void;
@@ -1950,6 +1955,7 @@ export class CemElementRuntime {
     private readonly renderBounds = new WeakMap<HTMLElement, RenderBounds>();
     private readonly committedRenderPlans = new WeakMap<HTMLElement, RenderPlan>();
     private readonly instanceStates = new WeakMap<HTMLElement, InstanceState>();
+    private readonly selectionInputEpochs = new WeakMap<HTMLElement, Map<WeakRef<HTMLElement>, number>>();
     private readonly nativeSliceCaptures = new WeakMap<HTMLElement, OrderedNativeSliceCaptures>();
     private readonly sliceEventBindings = new WeakMap<Element, SliceEventBinding>();
     private readonly sliceInitializationRenders = new WeakSet<HTMLElement>();
@@ -3544,6 +3550,11 @@ export class CemElementRuntime {
             resumed: this.hydrationSnapshots.has(instance),
             internals: this.elementInternals.get(instance) ?? null,
             highlightSource: (source, contentType, signal) => this.highlightEditorSource(instance, source, contentType, signal),
+            readNativeStrings: (value, attribute) => {
+                const compiled = this.declarationForInstance(instance);
+                if (!compiled || compiled.declarationScope.disposed) throw Error('Native selection owner is no longer active');
+                return this.renderSupport(compiled.declarationScope).readStringSequence(value, attribute, this.nativeValueLimits);
+            },
             snapshot: () => this.readInstanceSnapshot(instance),
             setSlices: (values, options) => this.setInstanceSlices(instance, values, options),
             requestRender: () => {
@@ -5328,6 +5339,7 @@ export class CemElementRuntime {
     }
 
     private disconnectProducedInstance(instance: HTMLElement): void {
+        this.selectionInputEpochs.delete(instance);
         this.nativeSliceCaptures.get(instance)?.stop();
         this.nativeSliceCaptures.delete(instance);
         this.recreatedProviderControls.get(instance)?.stopWatching?.();
@@ -5531,11 +5543,26 @@ export class CemElementRuntime {
             // bubbling, nested dispatch and their microtasks finish first.
             setTimeout(async () => {
                 try {
-                    let captures: OrderedNativeSliceCaptures | undefined;
-                    do {
-                        captures = this.nativeSliceCaptures.get(instance);
+                    for (;;) {
+                        const captures = this.nativeSliceCaptures.get(instance);
                         if (captures) await captures.settled();
-                    } while (captures !== this.nativeSliceCaptures.get(instance) || captures?.pending);
+                        if (captures !== this.nativeSliceCaptures.get(instance) || captures?.pending) continue;
+                        const version = this.renderTokens.get(instance);
+                        let failure: unknown, failed = false;
+                        try {
+                            if (instance.isConnected && !request.compiled.declarationScope.disposed) {
+                                const prepare = request.compiled.behavior?.prepareRender?.(instance, this.behaviorContext(instance));
+                                if (prepare) await prepare;
+                            }
+                        } catch (error) { failure = error; failed = true; }
+                        if (version !== this.renderTokens.get(instance) || this.nativeSliceCaptures.get(instance)?.pending) continue;
+                        if (failed) {
+                            this.selectionInputFailure(instance, request.compiled, failure);
+                            this.queuedRenders.delete(instance);
+                            this.renderSettled.set(instance, Promise.resolve()); resolve(); return;
+                        }
+                        break;
+                    }
                 } catch (error) { this.queuedRenders.delete(instance); reject(error); return; }
                 this.queuedRenders.delete(instance);
                 this.renderSettled.set(instance, Promise.resolve());
@@ -5612,6 +5639,12 @@ export class CemElementRuntime {
             // reporting the error, including callers arriving after this attempt.
             return;
         }
+        const epochs = new Map<WeakRef<HTMLElement>, number>();
+        for (const child of instance.querySelectorAll<HTMLElement>('*')) {
+            const epoch = cemChoiceSelectInputRevision(child);
+            if (epoch !== undefined) epochs.set(new WeakRef(child), epoch);
+        }
+        this.selectionInputEpochs.set(instance, epochs);
         const snapshot = this.createSnapshot(instance, compiled, island);
         const token = this.nextRenderToken(instance);
 
@@ -6593,6 +6626,7 @@ export class CemElementRuntime {
                     const bounds = this.ensureRenderBounds(instance, this.ensureDataIsland(instance));
                     if (this.restrictedPreview) validateLivePreviewFrames(result.frames);
                     const frames = applicationResources(instance) ? guardApplicationFrames(result.frames, instance.ownerDocument, compiled.behavior === CEM_LIVE_PREVIEW_CAPABILITY) : result.frames;
+                    const selectionGuard = await this.prepareSelectionInputs(instance, compiled, frames, token);
                     const patch = preparePatchFramesForRange(bounds, frames, revision, instance.ownerDocument,
                         this.processingPatchOptions(instance, compiled));
                     const hostPublication = this.prepareHostAttributeCommit(instance, compiled, this.ensureDataIsland(instance), snapshot, token,
@@ -6600,7 +6634,7 @@ export class CemElementRuntime {
                     return { entries, registryConnection: registry, instanceStyles: styles, patch,
                         publish: commit => this.publishElementPlacements(instance, token, 'elementPlacementUses' in result ? result.elementPlacementUses ?? [] : [],
                             () => {
-                                currentResources();
+                                currentResources(); selectionGuard();
                                 return hostPublication ? hostPublication.publish(commit, result => result.status === 'applied') : commit();
                             }),
                         signal: controller.signal, currentRevision: () => revision,
@@ -6786,6 +6820,45 @@ export class CemElementRuntime {
         return island ? directIslandSection(island, DATA_ISLAND_SECTIONS.payload) : undefined;
     }
 
+    private selectionInputFailure(instance: HTMLElement, compiled: CompiledDeclaration, error: unknown): void {
+        const code = 'cem-element.selected_values_input_failed';
+        this.diagnostics.set(instance, (this.diagnostics.get(instance) ?? []).filter(d => d.code !== code));
+        this.recordDiagnostics(instance, [renderDiagnostic(code,
+            String(error instanceof Error ? error.message : error).slice(0, 512), compiled.producedTag)]);
+    }
+
+    private async prepareSelectionInputs(instance: HTMLElement, compiled: CompiledDeclaration,
+        frames: readonly PatchFrame[], token: number): Promise<() => void> {
+        const epochs = this.selectionInputEpochs.get(instance);
+        const guard = (ids: ReadonlySet<string>) => {
+            if (this.renderTokens.get(instance) !== token || !instance.isConnected || compiled.declarationScope.disposed)
+                throw Error('Typed selection publication was superseded');
+            for (const [reference, epoch] of epochs ?? []) {
+                const child = reference.deref(); if (!child) continue;
+                const id = (child as HTMLElement & { cemRenderNodeId?: string }).cemRenderNodeId;
+                if (id && ids.has(id) && cemChoiceSelectInputRevision(child) !== epoch)
+                    throw Error('Typed selection publication predates a local edit');
+            }
+        };
+        const failed = (error: unknown): never => {
+            if (this.renderTokens.get(instance) === token) {
+                this.selectionInputFailure(instance, compiled, error);
+                this.nextRenderToken(instance); // Refuse this entire publication, without partial DOM/form changes.
+            }
+            throw error;
+        };
+        try {
+            const check = await prepareSelectionPublication(this.ensureRenderBounds(instance, this.ensureDataIsland(instance)), frames,
+                tag => {
+                    const target = this.declarationsByDocument.get(instance.ownerDocument)?.get(tag);
+                    return target?.behavior === CEM_CHOICE_SELECT_CAPABILITY
+                        && !target.declarationScope.disposed && this.declarationVisibleAt(target.declarationElement, instance);
+                },
+                (value, attribute) => this.renderSupport(compiled.declarationScope).readStringSequence(value, attribute, this.nativeValueLimits), guard);
+            return () => { try { guard(new Set()); check(); } catch (error) { failed(error); } };
+        } catch (error) { return failed(error); }
+    }
+
     private processingPatchOptions(instance: HTMLElement, compiled: CompiledDeclaration): Parameters<typeof applyPatchFramesToRange>[4] {
         const behavior = compiled.behavior;
         const preserveRenderedAttribute = behavior?.preserveRenderedAttribute?.bind(behavior);
@@ -6819,7 +6892,7 @@ export class CemElementRuntime {
         };
     }
 
-    private commitProcessingFrames(
+    private async commitProcessingFrames(
         instance: HTMLElement,
         compiled: CompiledDeclaration,
         island: HTMLTemplateElement,
@@ -6831,6 +6904,7 @@ export class CemElementRuntime {
         hostPublication?: PreparedHostAttributePublication,
         current?: () => void,
     ): Promise<void> {
+        const selectionGuard = await this.prepareSelectionInputs(instance, compiled, frames, token);
         if (this.restrictedPreview) validateLivePreviewFrames(frames);
         const marker = (node: SerializedNode): boolean => node.kind === 'element'
             && (Object.keys(node.attributes).some(name => name.startsWith('data-cem-placement-ref-')) || node.children.some(marker));
@@ -6840,7 +6914,7 @@ export class CemElementRuntime {
                     : 'node' in op && marker(op.node.node)));
         if (!uses.length && addsPlacement) throw new Error('Foreign placement patch needs fresh native admission');
         return this.publishElementPlacements(instance, token, uses, () => {
-            current?.();
+            current?.(); selectionGuard();
             return this.commitProcessingFramesUnchecked(instance, compiled, island, frames, resourceControls, revision, token, hostPublication);
         }).then(() => {
             if (this.checkpointPublicationFor(instance) && this.renderTokens.get(instance) === token) this.checkpointPublishedTokens.set(instance, token);
@@ -9895,7 +9969,7 @@ export class CemElementRuntime {
         return firstRenderedElementBetween(bounds)?.getAttribute(DATA_CEM_RENDER_SCOPE_ATTR) ?? null;
     }
 
-    private commitRenderPlan(
+    private async commitRenderPlan(
         instance: HTMLElement,
         compiled: CompiledDeclaration,
         island: HTMLTemplateElement,
@@ -9905,11 +9979,13 @@ export class CemElementRuntime {
         hostPublication?: PreparedHostAttributePublication,
         current?: () => void,
     ): Promise<void> {
+        const selectionGuard = await this.prepareSelectionInputs(instance, compiled,
+            diffRenderPlansToPatchFrames(this.committedRenderPlans.get(instance) ?? null, renderPlan), token);
         if (this.restrictedPreview) validateLivePreviewNodes(renderPlan.nodes);
         if (applicationResources(instance)) renderPlan = guardApplicationPlan(renderPlan, instance.ownerDocument, compiled.behavior === CEM_LIVE_PREVIEW_CAPABILITY);
         if (!uses.length && placementRoutes(renderPlan).length) throw new Error('Foreign placement plan needs fresh native admission');
         return this.publishElementPlacements(instance, token, uses, () => {
-            current?.();
+            current?.(); selectionGuard();
             return this.commitRenderPlanUnchecked(instance, compiled, island, renderPlan, token, hostPublication);
         }).then(() => {
             if (this.checkpointPublicationFor(instance) && this.renderTokens.get(instance) === token) this.checkpointPublishedTokens.set(instance, token);

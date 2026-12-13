@@ -810,3 +810,37 @@ export const PopupGeometryLifecycle = meta.story({
         expect(third.style.position).toBe('');
     },
 });
+
+export const TypedMultipleValueReplay = meta.story({
+    render: () => '<section></section>',
+    play: async ({ canvasElement }) => {
+        const { runtime, declare, scope } = createCemStoryRuntime(canvasElement, false);
+        const choiceTag = `typed-choice-${crypto.randomUUID()}`, tag = `typed-parent-${crypto.randomUUID()}`;
+        await declare(declarationSource, choiceTag);
+        await declare(`<cem-element><template type="text/cem-ml">
+          {form | {input @value=outside}{${choiceTag} @multiple=true @name=people @required=true @label=People
+            @value-request="{$datadom.slices.request}" @selected-values={dom:reference(("ada", "grace"))} |
+            {cem-option @value=ada @selected=true | Ada}{cem-option @value=grace | Grace}}}
+        </template></cem-element>`, tag);
+        const owner = document.createElement(tag); canvasElement.append(owner);
+        const settle = async () => { await runtime.whenRenderSettled(owner); await runtime.whenRenderSettled(required(owner, choiceTag)); };
+        try {
+            await settle();
+            const host = required<CemSelectElement>(owner, choiceTag), control = required(host, '[role=listbox]');
+            const form = required<HTMLFormElement>(owner, 'form'), editor = required<HTMLInputElement>(owner, 'input');
+            expect(host.selectedValues).toEqual(['ada', 'grace']);
+            expect(new FormData(form).getAll('people')).toEqual(['ada', 'grace']);
+            const events: string[] = [];
+            for (const name of ['input', 'change']) host.addEventListener(name, () => events.push(name));
+            host.selectedValues = ['grace']; await settle();
+            runtime.setInstanceSlices(owner, { unrelated: 1 }); await settle();
+            expect(host.selectedValues).toEqual(['grace']);
+            editor.focus(); editor.setSelectionRange(1, 4);
+            runtime.setInstanceSlices(owner, { request: 'replay-1' }); await settle();
+            expect(host.selectedValues).toEqual(['ada', 'grace']);
+            expect(required(host, '[role=listbox]')).toBe(control);
+            expect(document.activeElement).toBe(editor); expect([editor.selectionStart, editor.selectionEnd]).toEqual([1, 4]);
+            expect(events).toEqual([]);
+        } finally { owner.remove(); scope.dispose(); }
+    },
+});

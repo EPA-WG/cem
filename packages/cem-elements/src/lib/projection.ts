@@ -3851,7 +3851,7 @@ function findElementByRenderIdentityInRange(bounds: RenderPlanDomRange, id: stri
     return null;
 }
 
-function findNodeByRenderIdentityInRange(bounds: RenderPlanDomRange, id: string, options: RenderPlanApplyOptions = {}): Node | null {
+export function findNodeByRenderIdentityInRange(bounds: RenderPlanDomRange, id: string, options: RenderPlanApplyOptions = {}): Node | null {
     let current = bounds.start.nextSibling;
     while (current && current !== bounds.end) {
         const found = findNodeByRenderIdentity(current, id, options);

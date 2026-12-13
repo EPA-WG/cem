@@ -10,7 +10,7 @@ place until the corresponding verified implementation is delivered.
 ## Problem and scope
 
 A multiple `cem-select` already maintains a set, exposes `selectedValues`, and
-submits repeated native form entries. Its declarative parent currently captures
+submits repeated native form entries. Its original declarative parent captured
 only the first string through `$target.value`. Authored option `selected` flags
 set reset defaults, not live selection. Pairing two controls therefore needs
 both typed event capture and an explicit typed selection input.
@@ -39,7 +39,8 @@ Use `change` for the ordinary committed-selection binding. `input` remains an
 allowed explicit subscription; the runtime does not add automatic listeners or
 turn input into change. Existing control dispatch order stays input then change.
 
-Conceptual CEM-ML wiring (not runnable in the current release):
+CEM-ML wiring for the implemented capture/input primitives (paired chooser
+acceptance remains pending):
 
 ```cem
 {cem-select @multiple=true @slice=people @slice-event=change
@@ -239,7 +240,10 @@ These are acceptance specifications. MV-01/MV-02 implementation evidence is
 recorded in the [native verification report](../packages/cem-elements/docs/typed-multivalue-native-verification.md);
 MV-03 native/WASM capture and ordered publication are verified in the
 [capture report](../packages/cem-elements/docs/typed-multivalue-capture-verification.md).
-MV-04–MV-08 remain pending. Add small failing fixtures before each implementation.
+MV-04 typed input, equality, replay and refusal are verified in the
+[input report](../packages/cem-elements/docs/typed-selection-input-verification.md).
+MV-05–MV-08 remain pending. Typed checkpoints explicitly refuse until MV-07;
+add small failing fixtures before each remaining implementation.
 
 | ID | Layer | Required discriminating cases |
 | --- | --- | --- |

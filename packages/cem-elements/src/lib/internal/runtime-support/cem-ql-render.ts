@@ -304,6 +304,7 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
         exportCemJsonValue,
         importNativeValueArtifact,
         encodeNativeStringSequence,
+        decodeNativeStringSequence,
         importReferenceReloadBundle,
         parseReferenceSource,
         prepareNativeCapabilitySession,
@@ -1548,6 +1549,13 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
         if (!key) { key = `dom-${++domSequence}`; domKeys.set(node, key); }
         return key;
     }
+    const readStringSequence = nativeCheckpointWork(async (value: NativeCemValue, attribute: string,
+        limits: CemValueArtifactLimits): Promise<readonly string[]> => {
+        if (!Number.isSafeInteger(value.index) || value.index < 0 || value.index > 0xffffffff)
+            throw Error('Invalid native string sequence root index');
+        await ensureRuntimeReady();
+        return decodeNativeStringSequence(new Uint8Array(value.artifact), value.index, attribute, JSON.stringify(limits));
+    });
     const captureStringSequence = nativeCheckpointWork(async (units: Uint16Array, lengths: Uint32Array,
         limits: CemValueArtifactLimits, current: () => boolean): Promise<NativeCemValue> => {
         if (!current()) throw Error('Native string capture retired');
@@ -1643,7 +1651,7 @@ export function createCemQlRenderBindings(context: CemQlNativeBindingContext) {
         await ensureRuntimeReady();
         return verifyCanonicalSsrDeclaration(receipt, bytes, tag, version, scope);
     });
-    return { domain, native, processCheckpointControl, captureStringSequence, captureDomPayload, capturedSliceControl, admitCanonicalSsrInstance, verifyCanonicalSsrSource,
+    return { domain, native, processCheckpointControl, readStringSequence, captureStringSequence, captureDomPayload, capturedSliceControl, admitCanonicalSsrInstance, verifyCanonicalSsrSource,
         highlightSource,
         retainStylesheetSources,
         releaseRetainedTemplateStylesheets,
@@ -1701,6 +1709,7 @@ export const resolveDeclarationResourceBase = defaultBindings.resolveDeclaration
 export const resolveRenderPlanLinks = defaultBindings.resolveRenderPlanLinks;
 export const captureDomPayload = defaultBindings.captureDomPayload;
 export const captureStringSequence = defaultBindings.captureStringSequence;
+export const readStringSequence = defaultBindings.readStringSequence;
 export const capturedSliceControl = defaultBindings.capturedSliceControl;
 export const admitCanonicalSsrInstance = defaultBindings.admitCanonicalSsrInstance;
 export const verifyCanonicalSsrSource = defaultBindings.verifyCanonicalSsrSource;

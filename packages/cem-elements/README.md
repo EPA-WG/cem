@@ -1531,10 +1531,47 @@ fails. Failures retain the last successful native slice and record
 `cem-element.selected_values_capture_failed`. Equal selections still count event
 revisions. Disconnect, rebind and scope disposal prevent stale publication.
 Scalar `$target.value` and existing constructed native `slice-value` bindings
-retain their meanings. Full typed selection **write-back** is MV-04 and remains
-pending; this capture channel alone does not synchronize two controls.
+retain their meanings. Capture alone does not synchronize two controls; the
+receiver requires the explicit typed binding below.
 See the [contract](../../docs/cem-typed-multi-value-contract.md) and
 [capture verification](docs/typed-multivalue-capture-verification.md).
+
+### Typed multiple-selection input
+
+A multiple `choice-select` host accepts a constructed native `selected-values`
+attribute, for example:
+
+```cem
+{cem-select @multiple=true |
+    {attribute @name=selected-values
+               @value={dom:reference(datadom.slices.people.targets)}}
+    {cem-option @value=ada | Ada}
+    {cem-option @value=grace | Grace}
+}
+```
+
+The native receiver validates the actual attribute wrapper, reference graph,
+string members and inherited limits before publication. Raw attribute strings
+are not collection codecs. A simultaneous scalar `value` (even empty) or a
+binding outside multiple mode refuses with
+`cem-element.selected_values_input_failed`, retaining the previous DOM,
+selection, validity and form contribution. Remove the binding in the same
+publication when switching to single mode.
+
+Initial attachment, reattachment and a changed ordered string sequence apply
+once. Reallocated equal sequences preserve live user/API selection. Comparison
+precedes the existing known/enabled-option filtering, deduplication and option
+ordering. Empty clears selection; absence makes no request; removal keeps the
+live selection. A changed nonempty `value-request` reapplies an equal sequence,
+and refused requests do not consume that token. Application emits no events or
+form submission. Equal normalized echoes preserve active option/range state;
+requests do not take focus from another control or change text selection.
+An older parent publication cannot overwrite a newer local edit.
+
+The opt-in receiver is shared runtime behavior, not native-select write-back.
+Typed checkpoints explicitly refuse pending MV-07 lifecycle support. The
+interaction/reset matrix and paired chooser integration remain separate work;
+see the [MV-04 verification record](docs/typed-selection-input-verification.md).
 
 ### Native time and range inputs
 

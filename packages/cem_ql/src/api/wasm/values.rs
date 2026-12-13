@@ -46,6 +46,16 @@ pub fn encode_string_sequence(units: &[u16], lengths: &[u32], limits_json: &str)
         .map_err(|e| JsValue::from_str(&e))
 }
 
+/// Explicit control-value receiver; graph and wrapper validation remain native.
+#[wasm_bindgen(js_name = "decodeNativeStringSequence")]
+pub fn decode_string_sequence(bytes: &[u8], index: u32, attribute: Option<String>, limits_json: &str) -> Result<Vec<String>, JsValue> {
+    let _native = cem_ml::runtime_admission::admit(false).map_err(JsValue::from_str)?;
+    let _memory = cem_ml::runtime_memory::admit_input(bytes.len()).map_err(|e| JsValue::from_str(e.0))?;
+    let limits = limits(limits_json).map_err(|e| JsValue::from_str(&e))?;
+    cem_ml::value::string_sequence::decode_strings(bytes, index as usize, attribute.as_deref(), &limits, &mut || Ok(()))
+        .map_err(|e| JsValue::from_str(&e))
+}
+
 #[wasm_bindgen(js_name = "importNativeValueArtifact")]
 pub fn import(bytes: &[u8], limits_json: &str) -> Result<u32, JsValue> {
     let _native = match cem_ml::runtime_admission::admit(false) { Ok(permit) => permit, Err(error) => return Err(JsValue::from_str(error)) };

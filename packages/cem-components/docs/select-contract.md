@@ -115,6 +115,31 @@ An explicit replay closes a pending popup preview, retains the control and focus
 and dispatches no input/change events. Omitting the token preserves the normal
 form-control behavior; the token is not a selected value or a portable identity.
 
+## Typed multiple-selection input
+
+In multiple mode, a constructed native `selected-values` attribute requests a
+string sequence through the shared `choice-select` receiver. Use
+`dom:reference(datadom.slices.people.targets)` to consume the opt-in
+`slice-value="$target.selectedValues"` capture. A raw HTML attribute string is
+not a sequence codec. Scalar `value` plus typed input, non-string members and
+typed input in single mode refuse before publication. Remove the binding in the
+same publication when leaving multiple mode.
+
+A new sequence applies once; semantic equality compares ordered expanded strings
+before filtering, independently of artifact allocation. Unknown/disabled members
+and duplicates use the existing option-order normalization. Empty clears; removal
+keeps live selection; reattachment applies once. Changing a nonempty
+`value-request` explicitly replays an equal input. Invalid requests leave the
+committed state and replay token intact. Normalized equal echoes preserve active
+option and range state, while explicit replay may reset them. Applications remain
+silent and preserve the existing control and document focus/text selection.
+
+See the [shared contract](../../../docs/cem-typed-multi-value-contract.md) and
+[MV-04 evidence](../../cem-elements/docs/typed-selection-input-verification.md).
+Typed checkpoint/resume explicitly refuses until MV-07. The full interaction,
+reset and paired-chooser acceptance matrices remain pending; this does not change
+the dense examples or their form ownership.
+
 ## Public form surface
 
 `cem-select` is a form-associated custom element. It exposes the focused

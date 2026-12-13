@@ -1,3 +1,6 @@
+import { readSelectionInput, equalStringSequence, selectionAttributes, type SelectionInput } from './native-selection-input.js';
+import { renderedNativeAttributeBindings } from './projection.js';
+import type { NativeCemValue } from './native-values.js';
 import { registerNativeSelectionProvider } from './native-string-capture.js';
 import { createCemSurfaceGeometryLease, type CemSurfaceGeometryLease } from './popup-controller.js';
 import type {
@@ -43,6 +46,12 @@ interface SelectState {
     radio: boolean; // Derived presentation; the checkpoint's single-selection mode stays unchanged.
     payloadSignature: string;
     authoredValue: string | null;
+    authoredSelection?: NativeCemValue;
+    preparedSelection?: { input?: SelectionInput; equal: boolean };
+    pendingModel?: { model: SelectState; epoch: number };
+    inputEpoch: number;
+    renderedInputEpoch: number;
+    skipSelectionScroll?: boolean;
     valueRequest: string | null;
     initialized: boolean;
     formDisabled: boolean;
@@ -74,13 +83,18 @@ let selectSequence = 0;
  * IDs are derived from the canonical payload during explicit semantic resume. */
 export function cemChoiceSelectCheckpoint(instance: HTMLElement) {
     const state = SELECT_STATES.get(instance);
-    if (!state?.connected || !state.initialized || state.pendingValues || state.refocus || state.options.length > 1024) return undefined;
+    if (!state?.connected || !state.initialized || state.authoredSelection || instance.hasAttribute('selected-values') || state.pendingModel || state.pendingValues || state.refocus || state.options.length > 1024) return undefined;
     const active = instance.ownerDocument.activeElement;
     return { kind: 'choice-select' as const, selection: [...state.selection], defaultValues: [...state.defaultValues], activeIndex: state.activeIndex,
         rangeAnchor: state.rangeAnchor, expanded: state.expanded, previewSelection: [...state.previewSelection], mode: state.mode,
         authoredValue: state.authoredValue, valueRequest: state.valueRequest, formDisabled: state.formDisabled,
         typeahead: state.typeahead, typeaheadAt: state.typeaheadAt,
         focusedPart: active === instance ? 'host' : active === instance.querySelector('[part~=control]') ? 'control' : null };
+}
+
+/** Local edits, including silent setters/reset, invalidate an older parent request. */
+export function cemChoiceSelectInputRevision(instance: HTMLElement): number | undefined {
+    return SELECT_STATES.get(instance)?.inputEpoch;
 }
 
 export const CEM_CHOICE_SELECT_CAPABILITY: CemProducedElementBehavior = {
@@ -153,15 +167,49 @@ export const CEM_CHOICE_SELECT_CAPABILITY: CemProducedElementBehavior = {
         instance.addEventListener('focusout', state.onFocusOut);
         instance.ownerDocument.addEventListener('pointerdown', state.onDocumentPointerDown, true);
     },
+    prepareRender(instance, context) {
+        const state = stateFor(instance);
+        const native = renderedNativeAttributeBindings(instance).find(binding => binding.name === 'selected-values')?.value;
+        if (!native && !instance.hasAttribute('selected-values') && !state.authoredSelection) {
+            state.preparedSelection = undefined; return;
+        }
+        const read = context.readNativeStrings;
+        if (!read) throw Error('Native selection input reader is unavailable');
+        return (async () => {
+            const input = await readSelectionInput(selectionAttributes(instance), native, read);
+            const previous = input && state.authoredSelection ? await read(state.authoredSelection, 'selected-values') : undefined;
+            state.preparedSelection = { input, equal: !!input && !!previous && equalStringSequence(input.values, previous) };
+        })();
+    },
     beforeRender(instance, context) {
         const state = stateFor(instance);
         state.context = context;
-        synchronizeModel(instance, state);
-        context.setSlices(renderSlices(instance, state), { render: false });
-        synchronizeForm(instance, state);
+        const prepared = state.preparedSelection;
+        if (prepared) {
+            // A valid request is staged until the runtime commits its DOM frame.
+            const model: SelectState = { ...state, selection: new Set(state.selection),
+                preparedSelection: undefined, pendingModel: undefined, refocus: state.inputEpoch !== state.renderedInputEpoch && state.refocus };
+            synchronizeModel(instance, model, prepared);
+            model.authoredSelection = prepared.input?.value;
+            state.pendingModel = { model, epoch: state.inputEpoch };
+            state.preparedSelection = undefined;
+            context.setSlices(renderSlices(instance, model), { render: false });
+        } else {
+            state.pendingModel = undefined;
+            synchronizeModel(instance, state);
+            context.setSlices(renderSlices(instance, state), { render: false });
+            synchronizeForm(instance, state);
+        }
     },
     rendered(instance) {
         const state = stateFor(instance);
+        const pending = state.pendingModel;
+        if (pending && pending.epoch === state.inputEpoch) {
+            Object.assign(state, pending.model);
+            if (!instance.contains(instance.ownerDocument.activeElement)) state.refocus = false;
+        }
+        state.pendingModel = undefined;
+        state.renderedInputEpoch = state.inputEpoch;
         // The first render and conditional control replacement need a live
         // anchor from the committed DOM, not the preceding render's control.
         synchronizeForm(instance, state);
@@ -192,7 +240,8 @@ export const CEM_CHOICE_SELECT_CAPABILITY: CemProducedElementBehavior = {
             }
         }
         synchronizePopupGeometry(instance, state);
-        if (state.expanded || state.mode !== 'dropdown') {
+        const skipScroll = state.skipSelectionScroll; state.skipSelectionScroll = false;
+        if (!skipScroll && (state.expanded || state.mode !== 'dropdown')) {
             const activeId = activeOptionId(state);
             const option = activeId ? instance.querySelector<HTMLElement>(`#${cssEscape(activeId)}`) : null;
             const viewport = option?.closest<HTMLElement>('[role="listbox"]');
@@ -289,6 +338,8 @@ function stateFor(instance: HTMLElement): SelectState {
         radio: false,
         payloadSignature: '',
         authoredValue: null,
+        inputEpoch: 0,
+        renderedInputEpoch: 0,
         valueRequest: null,
         initialized: false,
         formDisabled: false,
@@ -305,12 +356,14 @@ function stateFor(instance: HTMLElement): SelectState {
     return state;
 }
 
-function synchronizeModel(instance: HTMLElement, state: SelectState): void {
+function synchronizeModel(instance: HTMLElement, state: SelectState, prepared?: SelectState['preparedSelection']): void {
     const snapshot = state.context?.snapshot();
     if (!snapshot) return;
     const authoredValue = instance.getAttribute('value');
     const valueRequest = instance.getAttribute('value-request');
-    const valueRequested = Boolean(valueRequest && valueRequest !== state.valueRequest && authoredValue !== null);
+    const typed = prepared?.input;
+    const freshTyped = !!typed && (!state.authoredSelection || !prepared?.equal);
+    const valueRequested = Boolean(valueRequest && valueRequest !== state.valueRequest && (typed || authoredValue !== null));
     state.valueRequest = valueRequest;
     const signature = JSON.stringify(snapshot.payload.nodes);
     const payloadChanged = signature !== state.payloadSignature;
@@ -339,17 +392,26 @@ function synchronizeModel(instance: HTMLElement, state: SelectState): void {
     }
     state.mode = mode;
     state.radio = radio;
+    state.skipSelectionScroll = !!typed && !freshTyped && !valueRequested && !payloadChanged && !modeChanged
+        && state.inputEpoch === state.renderedInputEpoch;
     const authoredValueChanged = authoredValue !== state.authoredValue;
     state.authoredValue = authoredValue;
-    if (!state.initialized || payloadChanged || modeChanged || authoredValueChanged || valueRequested) {
-        const requested = (valueRequested && authoredValue !== null ? [authoredValue] : state.pendingValues)
+    if (!state.initialized || payloadChanged || modeChanged || authoredValueChanged || valueRequested || freshTyped) {
+        const requested = (typed && (freshTyped || valueRequested) ? typed.values
+            : valueRequested && authoredValue !== null ? [authoredValue] : state.pendingValues)
             ?? (authoredValue !== null && (!state.initialized || authoredValueChanged)
                 ? [authoredValue] : state.initialized ? [...state.selection] : state.defaultValues);
         state.pendingValues = undefined;
         if (valueRequested) { state.expanded = false; state.previewSelection = []; }
-        state.selection = normalizedSelection(state, requested, !state.initialized);
-        state.activeIndex = firstSelectedOrEnabledIndex(state);
-        state.rangeAnchor = state.activeIndex;
+        const selection = normalizedSelection(state, requested, !state.initialized);
+        const acknowledgement = !!typed && freshTyped && !valueRequested && state.initialized && !modeChanged
+            && selection.size === state.selection.size && [...selection].every(value => state.selection.has(value));
+        if (acknowledgement && state.inputEpoch === state.renderedInputEpoch) state.skipSelectionScroll = true;
+        state.selection = selection;
+        if (!acknowledgement) {
+            state.activeIndex = firstSelectedOrEnabledIndex(state);
+            state.rangeAnchor = state.activeIndex;
+        }
         state.initialized = true;
     }
 
@@ -638,6 +700,9 @@ function enabledOptionAt(state: SelectState, index: number): NormalizedOption | 
 }
 
 function update(instance: HTMLElement, state: SelectState, emit: boolean): void {
+    state.inputEpoch++;
+    state.pendingModel = undefined;
+    state.skipSelectionScroll = false;
     state.refocus = !state.radio && instance.contains(instance.ownerDocument.activeElement);
     state.context?.setSlices(renderSlices(instance, state));
     synchronizeForm(instance, state);
