@@ -222,10 +222,10 @@ input[slot=input]:where([data-state='loading']:enabled:focus-visible) {
         border-color: CanvasText;
         color: CanvasText;
     }
-[part~=option]:where(:not([aria-disabled='true']):hover),
-[part~=option]:where([data-active='true']) {
-        background-color: Highlight;
-        color: HighlightText;
+[part~=option]:where(:not([aria-disabled='true']):is(:hover, [data-active='true'])) {
+        background-color: var(--cem-select-option-forced-active-background);
+        color: var(--cem-select-option-forced-active-text);
+        forced-color-adjust: none;
     }
 [part~=option]:where([aria-selected='true']) {
         outline: var(--cem-stroke-selected) solid SelectedItem;

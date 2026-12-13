@@ -185,6 +185,13 @@ const PRESENTATION_PROTOCOLS = {
                 projection: [0, 1, 3, 2],
             },
             {
+                id: "cem-layering-scrim",
+                caption: "cem-layering-scrim — modal scrim opacity",
+                headers: ["Token", "Value", "Tier", "Description"],
+                sources: ["cem-layering-scrim"],
+                projection: [0, 1, 3, 2],
+            },
+            {
                 id: "cem-layering-rungs-forced",
                 caption: "cem-layering-rungs-forced — forced-colors fallback",
                 headers: ["Token", "Forced-colors value"],
@@ -701,6 +708,7 @@ async function runColorGeneratorProtocolChecks(page) {
             ["cem-progress-indicator-colors", [0, 1, 2, 3, 5, 4], ["Token", "Value type", "Formula", "Forced colors", "Tier", "Notes"]],
             ["cem-workflow-step-colors", [0, 1, 2, 3, 5, 4], ["Token", "Value type", "Formula", "Forced colors", "Tier", "Notes"]],
             ["cem-slider-colors", [0, 1, 2, 3, 5, 4], ["Token", "Value type", "Formula", "Forced colors", "Tier", "Notes"]],
+            ["cem-modal-scrim-colors", [0, 1, 2, 3, 5, 4], ["Token", "Value type", "Formula", "Forced colors", "Tier", "Notes"]],
             ["cem-resource-kind-colors", [0, 1, 2, 3, 5, 4], ["Token", "Value type", "Formula", "Forced colors", "Tier", "Notes"]],
         ];
         simpleGroups.forEach(([id, projection, headers]) => {

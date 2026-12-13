@@ -2,7 +2,9 @@
 
 Reviewed 2026-12-12. This is a diagnosis with isolated CSS candidates, not a
 production repair or accessibility acceptance claim. Canonical declarations,
-theme sources, dense originals, native selection and tooltips remain unchanged.
+theme sources, dense originals, native selection and tooltips remained unchanged
+in this diagnostic stage. The subsequent [root/timepicker repair](selection-chooser-repair.md)
+records adoption and the separate rich-label compiler-policy boundary.
 
 ## Document-root activation
 

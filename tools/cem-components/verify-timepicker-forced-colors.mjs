@@ -19,17 +19,21 @@ const themeCss = await readFile(
 const browser = await chromium.launch({ headless: true });
 
 try {
-    const context = await browser.newContext({ forcedColors: 'active', reducedMotion: 'reduce' });
+    for (const colorScheme of ['light', 'dark']) for (const density of ['normal', 'super-compact']) {
+    const context = await browser.newContext({ forcedColors: 'active', reducedMotion: 'reduce', colorScheme });
     const page = await context.newPage();
+    // This paint fixture supplies the geometry variables normally owned by the
+    // shared popup controller. Live controller coverage is separate.
     await page.setContent(`
         <style>${themeCss}\n${componentCss}</style>
-        <main class="cem-theme-light">
+        <main class="cem-theme-${colorScheme}" data-cem-density="${density}">
             <button id="focus-start" type="button">Focus start</button>
             <label for="timepicker-input">Meeting time</label>
             <cem-timepicker id="timepicker-host">
                 <span class="cem-timepicker" part="root" data-mode="valid">
                     <input
                         id="timepicker-input"
+                        style="anchor-name: --fixture-timepicker-anchor"
                         slot="input"
                         type="text"
                         value="09:30"
@@ -51,6 +55,7 @@ try {
                     >Choose</button>
                     <div
                         id="timepicker-popup"
+                        style="position-anchor: --fixture-timepicker-anchor; --_cem-surface-area: bottom span-right; --_cem-surface-tries: top span-right"
                         class="cem-timepicker__popup" part="popup"
                         role="listbox"
                         popover="manual"
@@ -132,26 +137,29 @@ try {
     assert(open.popup.zIndex === 'auto', 'top-layer timepicker must not declare numeric z-index');
     assert(open.popup.animationName === 'none', 'timepicker popup introduced component animation');
     assert(open.popup.transitionDuration === '0s', 'timepicker popup introduced component transition');
-    assert(open.popup.positionAnchor === '--_cem-timepicker-anchor', 'popup lost its input anchor');
+    assert(open.popup.positionAnchor === '--fixture-timepicker-anchor', 'popup lost its input anchor');
     assert(
-        ['block-end', 'end center'].includes(open.popup.positionArea),
+        ['bottom span-right', 'span-right bottom'].includes(open.popup.positionArea),
         `popup did not use logical block placement: ${open.popup.positionArea}`,
     );
     assert(open.popup.top >= open.input.bottom, 'popup overlapped the anchored input');
     assert(open.activeElement === 'timepicker-input', 'showing the popup moved input focus');
     assert(equalRect(open.input.rect, baseline.input.rect), 'showing the popup changed input geometry');
-    assert(open.selectedActive.backgroundColor === open.system.highlight, 'active option did not map to Highlight');
+    assert(open.selectedActive.backgroundColor === open.system.nativeBackground, 'active option did not use the Native trust background');
     assert(open.selectedActive.color === open.system.highlightText, 'active option text did not map to HighlightText');
     assert(open.selectedActive.outlineColor === open.system.selectedItem, 'selected coexistence did not map to SelectedItem');
     assert(open.selectedActive.outlineWidth === open.tokens.selected, 'selected outline width changed');
+    assert(open.selectedActive.adjust === 'none', 'active text backplate was not suppressed');
+    assert(open.disabled.adjust === 'auto', 'disabled option escaped browser adjustment');
     assert(open.disabled.color === open.system.grayText, 'disabled option did not map to GrayText');
 
     await page.locator('#hover-option').hover();
     await page.evaluate(nextFrame);
     const hovered = await page.evaluate(captureState);
-    assert(hovered.hover.backgroundColor === hovered.system.highlight, 'option hover did not map to Highlight');
+    assert(hovered.hover.backgroundColor === hovered.system.nativeBackground, 'option hover did not use the Native trust background');
+    assert(hovered.hover.adjust === 'none', 'hover text backplate was not suppressed');
     assert(hovered.hover.color === hovered.system.highlightText, 'option hover text did not map to HighlightText');
-    assert(hovered.selectedActive.backgroundColor === hovered.system.highlight, 'hover changed active option paint');
+    assert(hovered.selectedActive.backgroundColor === hovered.system.nativeBackground, 'hover changed active option paint');
     assert(hovered.selectedActive.outlineColor === hovered.system.selectedItem, 'hover removed selected coexistence');
     assert(equalRect(hovered.hover.rect, open.hover.rect), 'option hover changed geometry');
     assert(hovered.semanticState === open.semanticState, 'option hover mutated active, selected, or disabled state');
@@ -199,7 +207,23 @@ try {
         'input did not receive one trusted enter/leave pair',
     );
 
-    console.log('cem-components timepicker forced-colors/top-layer contract verified.');
+    await page.evaluate(() => document.querySelector('#disabled-option').dataset.active = 'true');
+    const disabledActive = await page.evaluate(captureState);
+    assert(disabledActive.disabled.adjust === 'auto', 'disabled active row escaped browser adjustment');
+    assert(disabledActive.disabled.color === disabledActive.system.grayText, 'disabled active row lost GrayText');
+    await page.evaluate(() => {
+        const shell = document.querySelector('main');
+        shell.style.setProperty('--cem-select-option-forced-active-background', 'CanvasText');
+        shell.style.setProperty('--cem-select-option-forced-active-text', 'Canvas');
+        document.querySelector('#timepicker-popup').showPopover();
+    });
+    const overridden = await page.evaluate(captureState);
+    assert(overridden.selectedActive.backgroundColor === overridden.system.canvasText, 'inherited background override was ignored');
+    assert(overridden.selectedActive.color === overridden.system.canvas, 'inherited foreground override was ignored');
+    assert(equalRect(overridden.selectedActive.rect, open.selectedActive.rect), 'paint override changed geometry');
+    await context.close();
+    console.log(`cem-components timepicker forced-colors/top-layer contract verified: ${colorScheme}/${density}.`);
+    }
 } finally {
     await browser.close();
 }
@@ -214,7 +238,7 @@ function captureState() {
         const probe = document.createElement('span');
         probe.style.color = color;
         probe.style.forcedColorAdjust = 'none';
-        document.body.append(probe);
+        document.querySelector('main').append(probe);
         const resolved = getComputedStyle(probe).color;
         probe.remove();
         return resolved;
@@ -223,7 +247,7 @@ function captureState() {
         const probe = document.createElement('span');
         probe.style.display = 'block';
         probe.style.inlineSize = `var(${token})`;
-        document.body.append(probe);
+        document.querySelector('main').append(probe);
         const value = getComputedStyle(probe).inlineSize;
         probe.remove();
         return value;
@@ -235,6 +259,7 @@ function captureState() {
     const optionState = (element) => {
         const style = getComputedStyle(element);
         return {
+            adjust: style.forcedColorAdjust,
             backgroundColor: style.backgroundColor,
             color: style.color,
             outlineColor: style.outlineColor,
@@ -291,6 +316,7 @@ function captureState() {
             canvasText: systemColor('CanvasText'),
             grayText: systemColor('GrayText'),
             highlight: systemColor('Highlight'),
+            nativeBackground: systemColor('color-mix(in srgb, Highlight 70%, black)'),
             highlightText: systemColor('HighlightText'),
             selectedItem: systemColor('SelectedItem'),
         },

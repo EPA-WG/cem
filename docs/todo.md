@@ -22,7 +22,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Root repair ready; forced-color policy decision pending** | The isolated normal-density alternative preserves dense originals. A separate 52-state rerun records child, shell and tool exits 0; 16 prior layout passes remain. Historical 143 outcomes stay unattributed, with capture conditional on recurrence. The [visual diagnosis](../packages/cem-components/docs/selection-chooser-visual-diagnosis.md) verifies a five-rule root candidate and a browser text-backplate failure. A canonical Native-pair/adjustment exception needs an owner decision before adoption. No sizing-policy revision or target exception is adopted. Tabs/tree, paginator, workspace and slider findings remain separate. See the [prototype](../packages/cem-components/docs/selection-chooser-prototype.md) and [canonical findings](../packages/cem-components/docs/mw10-coverage-review.md#canonical-and-contextual-findings-remain-open). |
+| Canonical target spacing and hit areas | **Root/time paint repaired; rich-select compiler decision pending** | The [repair evidence](../packages/cem-components/docs/selection-chooser-repair.md) records 48 root states, 16 live timepicker profiles and retained rich-label failures. The Native pair and rich-label color direction are approved; overriding inline rich colors now requires a shared CSS policy decision because library `!important` is suppressed. Dense originals and native owners remain. No general target-size exception is adopted; tabs/tree, paginator, workspace and slider findings stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -36,14 +36,14 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Apply the independently verified root-selector repair under the existing
-   root/container contract, then run the theme build and generated checks. Before
-   production forced-color paint changes, choose the direction in the
-   [visual diagnosis](../packages/cem-components/docs/selection-chooser-visual-diagnosis.md):
-   recommended, canonical Native trust/text endpoints with a narrow adjustment
-   exception and hovered/rich/disabled regression coverage; alternative, automatic
-   adjustment with Canvas colors and redesigned active markers. Old exit-143
-   outcomes remain unattributed; capture recurrence rather than repeating matrices.
+1. Resolve the rich-select compiler-policy boundary in the
+   [repair evidence](../packages/cem-components/docs/selection-chooser-repair.md).
+   The owner approved canonical colors for rich text/decorative backgrounds, but
+   the compiler suppresses library `!important`, preventing inline-style overrides.
+   Recommended next: investigate a narrow reusable forced-color exception with
+   native regressions before component adoption. Stop for that policy decision.
+   Root and timepicker checks are complete; do not rerun them without a relevant
+   change. Historical failures and exit-143 outcomes remain open and separate.
 2. Extend the bounded [separate chooser prototype](../packages/cem-components/docs/selection-chooser-prototype.md)
    to readonly/disabled time states, invalid drafts, custom/disabled time options
    and native form constraints. Keep dense originals and raw evidence. Then assess
@@ -186,9 +186,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the chooser visual diagnosis is committed and pushed and its paint-policy
-  decision is recorded, clear context before implementation (recommended). Do not clear during
-  a running matrix. Resume from the active checklist and the
+- [ ] After the root/timepicker repair is committed and pushed and the new
+  rich-label compiler decision is recorded, clear context before that separate
+  investigation (recommended). Do not clear during a running matrix. Resume from
+  the active checklist and the
+  [chooser repair evidence](../packages/cem-components/docs/selection-chooser-repair.md),
   [chooser visual diagnosis](../packages/cem-components/docs/selection-chooser-visual-diagnosis.md),
   [chooser process diagnosis](../packages/cem-components/docs/selection-chooser-process-diagnosis.md),
   [chooser prototype verification](../packages/cem-components/docs/selection-chooser-prototype.md),
@@ -409,16 +411,26 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       candidate restores sampled glyphs with computed pair contrast 4.52–14.59:1.
       All 226 earlier chooser artifacts and 543 historical inputs are unchanged.
       Production sources remain unchanged; fixture failures stay separate.
-    - [ ] Apply the root-selector candidate to the canonical color generator;
-      build the theme and verify generated output and inherited overrides.
-    - [ ] Choose forced-color option paint policy before implementation. Recommended:
-      promote the existing Native trust/text pair into canonical forced-color
-      endpoints and evaluate a narrow adjustment exception for enabled active
-      select and active/hovered time options. First cover hovered-only, rich and
-      disabled rows; preserve selection outlines and native editing. Alternative:
-      Canvas/CanvasText with automatic adjustment and distinct active markers.
-      Do not adopt the plain adjustment opt-out with current colors: Firefox's
-      sampled system pair measures only 2.94:1. Real OS palettes remain separate.
+    - [x] Apply the root-selector repair, build the theme and verify 48 production
+      root/container states with nested overrides. Reconcile existing color/layering
+      scrim table inventories; Phase 13 and compact-density checks pass.
+    - [x] Adopt the approved canonical Native pair for enabled active/hovered
+      timepicker options, retaining disabled automatic adjustment and selected
+      outlines. Add the rich/disabled/hover probe and update the static forced-color
+      fixture to the current popup geometry contract. Sixteen live browser profiles
+      and four scheme/density paint profiles pass; see [repair evidence](../packages/cem-components/docs/selection-chooser-repair.md).
+    - [x] Record the approved rich-label direction: canonical active colors own
+      text/decorative backgrounds even when rich children have authored colors.
+      Preserve the raw red/yellow failure and suppressed-rule candidate.
+    - [ ] Resolve the new shared compiler-policy boundary before applying select
+      paint: library `!important` is currently suppressed, so the approved override
+      cannot beat inline colors. Recommended: investigate a narrow reusable
+      forced-color exception, with native tests first and preserved general
+      specificity/important rules. Canonical select is restored; its backplate
+      failure remains open. No global demo workaround or content stripping.
+    - [ ] Separately reconcile the existing style gate's five unchanged-file
+      findings: demo.css 1200px breakpoint and chip/tabs/expansion bindings in
+      src/styles.css. Keep the raw gate failure; do not claim a full style pass.
     - [ ] Extend the same prototype fixture to readonly/disabled time states,
       invalid drafts, custom/disabled options and native form constraints. Use
       bounded new cases; retain dense originals and raw failures. Then assess

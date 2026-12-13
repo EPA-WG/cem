@@ -328,7 +328,7 @@
   /* endregion resource kind and modal scrim colors */
 
   /* region common for cem themes */
-  &.cem-theme-projector, &[data-theme="cem-theme-projector"], &.cem-theme-light[data-cem-presentation="projector"], &[data-theme="cem-theme-light"][data-cem-presentation="projector"], [data-theme*="cem-theme-"], .cem-theme-projector, .cem-theme-native, .cem-theme-contrast-light, .cem-theme-contrast-dark, .cem-theme-light, .cem-theme-dark {
+  &:is([data-theme*="cem-theme-"], .cem-theme-projector, .cem-theme-native, .cem-theme-contrast-light, .cem-theme-contrast-dark, .cem-theme-light, .cem-theme-dark), &.cem-theme-projector, &[data-theme="cem-theme-projector"], &.cem-theme-light[data-cem-presentation="projector"], &[data-theme="cem-theme-light"][data-cem-presentation="projector"], [data-theme*="cem-theme-"], .cem-theme-projector, .cem-theme-native, .cem-theme-contrast-light, .cem-theme-contrast-dark, .cem-theme-light, .cem-theme-dark {
     /* Each explicit theme root resolves its own canonical emotion palette. */```{cem:for-each @select="$datadom.slices.shift" @as="emo" |```
   ```{$emo.token}: {cem:choose |{cem:when @test='emo.dark != ""' |light-dark({cem:choose |{cem:when @test='datadom.slices.hue.token & (str:concat(("--cem-color-", emo.light)))' |var(--cem-color-{$emo.light})}{cem:otherwise |var(--cem-palette-{$emo.light})}}, {cem:choose |{cem:when @test='datadom.slices.hue.token & (str:concat(("--cem-color-", emo.dark)))' |var(--cem-color-{$emo.dark})}{cem:otherwise |var(--cem-palette-{$emo.dark})}})}{cem:otherwise |{cem:choose |{cem:when @test='datadom.slices.hue.token & (str:concat(("--cem-color-", emo.light)))' |var(--cem-color-{$emo.light})}{cem:otherwise |var(--cem-palette-{$emo.light})}}}};}```
 
@@ -366,8 +366,8 @@
   }
   /* endregion common for cem themes */
 
-  .cem-theme-projector, [data-theme="cem-theme-projector"], .cem-theme-light, [data-theme="cem-theme-light"], .cem-theme-contrast-light, [data-theme="cem-theme-contrast-light"] { color-scheme: light; }
-  .cem-theme-dark, [data-theme="cem-theme-dark"], .cem-theme-contrast-dark, [data-theme="cem-theme-contrast-dark"] { color-scheme: dark; }
+  &:is(.cem-theme-projector, [data-theme="cem-theme-projector"], .cem-theme-light, [data-theme="cem-theme-light"], .cem-theme-contrast-light, [data-theme="cem-theme-contrast-light"]), .cem-theme-projector, [data-theme="cem-theme-projector"], .cem-theme-light, [data-theme="cem-theme-light"], .cem-theme-contrast-light, [data-theme="cem-theme-contrast-light"] { color-scheme: light; }
+  &:is(.cem-theme-dark, [data-theme="cem-theme-dark"], .cem-theme-contrast-dark, [data-theme="cem-theme-contrast-dark"]), .cem-theme-dark, [data-theme="cem-theme-dark"], .cem-theme-contrast-dark, [data-theme="cem-theme-contrast-dark"] { color-scheme: dark; }
 
   /* region zebra state per theme mode (§8.2 cem-zebra-mode-mapping) */```{cem:for-each @select="$datadom.slices.zmap" @as="z" |```
   /* Explicit roots carry their own state as well as scoping descendant controls. */
@@ -388,7 +388,7 @@
   }
 
   /* region native theme overrides */
-  .cem-theme-native, [data-theme="cem-theme-native"] {
+  &:is(.cem-theme-native, [data-theme="cem-theme-native"]), .cem-theme-native, [data-theme="cem-theme-native"] {
     color-scheme: light dark;```{cem:for-each @select="$datadom.slices.shift" @as="emo" |```
     ```{$emo.token}: {cem:choose |{cem:when @test='emo.native_dark != ""' |light-dark({cem:choose |{cem:when @test='str:starts_with(emo.native_light, "--")' |var({$emo.native_light})}{cem:when @test='str:contains(emo.native_light, "-") && !str:contains(emo.native_light, "(")' |var(--cem-color-{$emo.native_light})}{cem:otherwise |{$emo.native_light}}}, {cem:choose |{cem:when @test='str:starts_with(emo.native_dark, "--")' |var({$emo.native_dark})}{cem:when @test='str:contains(emo.native_dark, "-") && !str:contains(emo.native_dark, "(")' |var(--cem-color-{$emo.native_dark})}{cem:otherwise |{$emo.native_dark}}})}{cem:otherwise |{$emo.native_light}}};}```
     ```{cem:for-each @select="$datadom.slices.nativeaction" @as="row" |```
@@ -407,7 +407,7 @@
   /* endregion native */
 
   /* Contrast action surfaces and ink come from the canonical state columns. */
-  [data-theme="cem-theme-contrast-light"], [data-theme="cem-theme-contrast-dark"], .cem-theme-contrast-light, .cem-theme-contrast-dark {```{cem:for-each @select="$datadom.slices.intent" @as="intent" |{cem:for-each @select="$datadom.slices.state" @as="state" |```
+  &:is([data-theme="cem-theme-contrast-light"], [data-theme="cem-theme-contrast-dark"], .cem-theme-contrast-light, .cem-theme-contrast-dark), [data-theme="cem-theme-contrast-light"], [data-theme="cem-theme-contrast-dark"], .cem-theme-contrast-light, .cem-theme-contrast-dark {```{cem:for-each @select="$datadom.slices.intent" @as="intent" |{cem:for-each @select="$datadom.slices.state" @as="state" |```
     --cem-action-```{$intent.action_intent}-{$state.state}-background: {$ | if intent.action_intent == "contextual" &amp;&amp; state.contextual_background { state.contextual_background } else { state.contrast_background }};```
     --cem-action-```{$intent.action_intent}-{$state.state}-text: {$ | if intent.action_intent == "contextual" &amp;&amp; state.contextual_text { state.contextual_text } else { state.contrast_text }};}}{cem:for-each @select="$datadom.slices.contrast" @as="row" |```
     ```{$row.token}: {$row.value};}```

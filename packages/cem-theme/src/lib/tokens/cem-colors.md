@@ -756,6 +756,12 @@ content. Focus and open-state geometry continue to use the input indicator/zebra
 `--cem-select-*` prefix remains stable; it names this shared choice-popup state category rather than limiting its use
 to a button-triggered select.
 
+The forced-active pair uses the canonical Native trust recipe and sRGB
+interpolation. It is a separate endpoint within this family so consumers opt in
+with the matching narrowly scoped forced-color adjustment treatment. Ordinary
+active/hover endpoints retain their existing formulas. Components must consume
+both forced-active endpoints together; they must not copy the Native recipe.
+
 ###### cem-select-state-colors
 | Token | value-type | default-formula | notes | tier |
 |---|---|---|---|---|
@@ -766,6 +772,8 @@ to a button-triggered select.
 | `--cem-select-option-hover-text` | `<color>` | `var(--cem-action-contextual-hover-text)` | Enabled option text under pointer hover | required |
 | `--cem-select-option-active-background` | `<color>` | `var(--cem-palette-trust)` | Keyboard/typeahead active descendant | required |
 | `--cem-select-option-active-text` | `<color>` | `var(--cem-palette-trust-text)` | Active-descendant text | required |
+| `--cem-select-option-forced-active-background` | `<color>` | `color-mix(in srgb, Highlight 70%, black)` | Native trust pair for enabled active/hovered option paint under forced colors | required |
+| `--cem-select-option-forced-active-text` | `<color>` | `HighlightText` | Native trust foreground paired with the forced-active background | required |
 | `--cem-select-option-selected-background` | `<color>` | `var(--cem-palette-creativity)` | Committed selection | required |
 | `--cem-select-option-selected-text` | `<color>` | `var(--cem-palette-creativity-text)` | Committed-selection text | required |
 | `--cem-select-option-disabled-background` | `<color>` | `var(--cem-action-contextual-disabled-background)` | Unavailable option fill | required |
@@ -1318,7 +1326,7 @@ from these tables using the same logic as `cem-colors.html`.
 | `cem-slider-colors`                                    | `--cem-slider-*` (8 tokens) | one token per row                     |
 | `cem-modal-scrim-colors` | `--cem-scrim-color` (1 token); native/forced-color system ink | one token per row |
 | `cem-resource-kind-colors` | `--cem-resource-{project,file,output}-color` (3 tokens) | one token per row; native/forced-color column overrides |
-| `cem-select-state-colors`                              | `--cem-select-*` (12 tokens) | one token per row                    |
+| `cem-select-state-colors`                              | `--cem-select-*` (14 tokens) | one token per row                    |
 | `cem-navigation-item-state-colors`                     | `--cem-navigation-item-*` (14 tokens) | one token per row             |
 | `cem-content-interaction-state-colors`                  | `--cem-content-interaction-*` (15 tokens) | one token per row          |
 | `cem-separator-colors`                                  | `--cem-separator-*` (1 token) | one token per row                     |
