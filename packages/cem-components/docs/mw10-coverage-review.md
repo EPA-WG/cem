@@ -21,7 +21,7 @@ is preserved separately so obsolete counts and resolved decisions are not lost.
 | Playground HTML pages | 122 | 59 property/gallery pairs, release bundle, index and LTR/RTL menu-navigation pages. |
 | Distinct native-enlargement registrations | 122 | No missing or extra pages. Existing family zoom/text-resize evidence remains separate from explicit spacing and pointer acceptance. |
 | Dedicated text-spacing/pointer interaction registrations | 122 | Twenty-one family groups plus index. Registration does not imply every width, interaction or condition passed. |
-| Original sampled pages | 4 | Bundle and action/icon-button/menu-item galleries have dedicated routes and two complete 672-condition interaction matrices. Historical geometry and earlier pilots remain separate; target ownership review stays open. |
+| Original sampled pages | 4 | Bundle and action/icon-button/menu-item galleries have dedicated routes and two complete 672-condition interaction matrices. Historical geometry and earlier pilots remain separate; demo ownership/repair is complete, while contextual and canonical acceptance stays open. |
 | Original sample states | 5 | The opened nested-menu gallery is a second state of one page, not a 123rd page. |
 
 The 122 dedicated registrations account for the full filesystem inventory,
@@ -102,10 +102,12 @@ The [demo repair](original-sample-demo-repair.md) now passes both complete
 approved container-driven external-button widths separately. All 516 historical
 hashes and eight pilot files match. Only the 210 sentence-link observations remain.
 
-1. **Prepare the canonical select/time-option row decision brief.** Use retained
-   field/choice and collection/picker evidence, separate their candidate scopes
-   and explain CEM token/density ownership. Preserve super-compact sizing and stop
-   before a shared sizing change or target-exception claim.
+1. **Choose the selection-row acceptance path.** The
+   [decision brief](canonical-selection-row-decision.md) separates 2,744 closed
+   field, 224 opened field, 224 collection and 560 time-option observations.
+   All occur in effective super-compact density. It recommends a separate opt-in
+   normal-density alternative prototype, preserving dense originals. Owner choice
+   is pending; no UI addition, policy change or exception is adopted.
 2. **Keep native/device acceptance separate.** Historical editing and selection
    failures need their own evidence; keyboard or deliberate-touch passes do not
    clear them. Completed family matrices are not a blanket rerun queue.
@@ -196,3 +198,10 @@ The demo-repair checkpoint checks **563 inputs, including 528 failure-report fil
 It reads the separately audited complete interaction and native-form matrices,
 including the approved external-button width differences. No historical failure
 is cleared and no canonical target finding is closed.
+
+The selection-row decision review checks **543 historical inputs, including 528
+failure-report files**, without a browser rerun. This is a different read-only
+scope from the 563-input ledger audit above, not a reduction in coverage. The
+[brief](canonical-selection-row-decision.md) records source ownership, measured
+geometry, alternatives and the pending owner decision. All canonical findings
+and native failures remain open.
