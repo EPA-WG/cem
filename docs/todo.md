@@ -22,7 +22,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Root/time paint repaired; rich-select compiler decision pending** | The [repair evidence](../packages/cem-components/docs/selection-chooser-repair.md) records 48 root states, 16 live timepicker profiles and retained rich-label failures. The Native pair and rich-label color direction are approved; overriding inline rich colors now requires a shared CSS policy decision because library `!important` is suppressed. Dense originals and native owners remain. No general target-size exception is adopted; tabs/tree, paginator, workspace and slider findings stay open. |
+| Canonical target spacing and hit areas | **Root/time paint repaired; bounded compiler policy approved** | The [forced-color investigation](../packages/cem-components/docs/forced-rich-label-compiler-investigation.md) records 55 native tests and eight corrected browser-candidate profiles, both densities included. Approved: permit only the complete three-property inherited-text/background reset bundle beneath a proven forced-active guard in declaration/shared CSS. Instance restrictions and explicit inline-important/user precedence remain. Native compiler implementation and compiled-select verification are next; dense originals and canonical target findings remain open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -36,14 +36,15 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Resolve the rich-select compiler-policy boundary in the
-   [repair evidence](../packages/cem-components/docs/selection-chooser-repair.md).
-   The owner approved canonical colors for rich text/decorative backgrounds, but
-   the compiler suppresses library `!important`, preventing inline-style overrides.
-   Recommended next: investigate a narrow reusable forced-color exception with
-   native regressions before component adoption. Stop for that policy decision.
-   Root and timepicker checks are complete; do not rerun them without a relevant
-   change. Historical failures and exit-143 outcomes remain open and separate.
+1. Implement the approved bounded policy from the
+   [forced-color compiler investigation](../packages/cem-components/docs/forced-rich-label-compiler-investigation.md):
+   only the complete inherited-text/transparent-background/no-image important
+   bundle under a proven exact forced-active guard in declaration/shared CSS.
+   Preserve instance restrictions, native cascade overrides and all existing
+   specificity/scope limits. Begin with failing native admission/denial tests,
+   implement typed context propagation, rebuild WASM and verify compiled select
+   output. The browser candidate is feasibility evidence, not production repair.
+   Do not repeat root/timepicker or completed family matrices without a new cause.
 2. Extend the bounded [separate chooser prototype](../packages/cem-components/docs/selection-chooser-prototype.md)
    to readonly/disabled time states, invalid drafts, custom/disabled time options
    and native form constraints. Keep dense originals and raw evidence. Then assess
@@ -186,10 +187,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the root/timepicker repair is committed and pushed and the new
-  rich-label compiler decision is recorded, clear context before that separate
-  investigation (recommended). Do not clear during a running matrix. Resume from
+- [ ] After this forced-color investigation is committed and pushed, clear context
+  before the approved bounded rich-label compiler policy's separate
+  implementation (recommended). Do not clear during a running matrix. Resume from
   the active checklist and the
+  [forced-color compiler investigation](../packages/cem-components/docs/forced-rich-label-compiler-investigation.md),
   [chooser repair evidence](../packages/cem-components/docs/selection-chooser-repair.md),
   [chooser visual diagnosis](../packages/cem-components/docs/selection-chooser-visual-diagnosis.md),
   [chooser process diagnosis](../packages/cem-components/docs/selection-chooser-process-diagnosis.md),
@@ -422,12 +424,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Record the approved rich-label direction: canonical active colors own
       text/decorative backgrounds even when rich children have authored colors.
       Preserve the raw red/yellow failure and suppressed-rule candidate.
-    - [ ] Resolve the new shared compiler-policy boundary before applying select
-      paint: library `!important` is currently suppressed, so the approved override
-      cannot beat inline colors. Recommended: investigate a narrow reusable
-      forced-color exception, with native tests first and preserved general
-      specificity/important rules. Canonical select is restored; its backplate
-      failure remains open. No global demo workaround or content stripping.
+    - [x] Investigate the narrow forced-color exception with native characterization
+      and a separate scoped browser candidate. Fifty-five native tests and eight
+      corrected browser profiles pass, with both densities, inline colors/gradient,
+      disabled/inactive rows, native input identity/selection and explicit-important
+      precedence. Retain the accessible-name timeout and first matrix's source-order
+      mismatch; [investigation evidence](../packages/cem-components/docs/forced-rich-label-compiler-investigation.md).
+    - [x] Adopt the exact three-property reset bundle under a proven forced-active
+      guard for declaration/shared CSS only, approved 2026-12-13. Preserve instance
+      suppression, inline-important/user overrides and specificity/scope limits.
+    - [ ] Implement the approved exception with failing native tests first, inspect
+      emitted WASM CSS, then
+      apply the canonical select repair and rerun its bounded rich-label matrix.
+      Production compiler/select and dense originals remain unchanged. Do not
+      strip authored styles or install a global demo workaround.
     - [ ] Separately reconcile the existing style gate's five unchanged-file
       findings: demo.css 1200px breakpoint and chip/tabs/expansion bindings in
       src/styles.css. Keep the raw gate failure; do not claim a full style pass.

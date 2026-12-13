@@ -49,6 +49,48 @@ fn subtree_preserves_native_nesting_group_context_and_declaration_runs() {
         .all(|f| f.source.origin().is_some() && f.range.length > 0));
 }
 
+// Characterize the current boundary before adopting a forced-color exception.
+// A matching media condition alone must not grant general importance privileges.
+#[test]
+fn forced_label_importance_is_suppressed_in_all_current_contexts() {
+    for condition in [
+        "(forced-colors: active)",
+        "(forced-colors: none)",
+        "not (forced-colors: active)",
+        "(forced-colors: active), screen",
+        "(forced-colors: active) or (width > 1px)",
+        "(forced-colors: active) and (width > 1px)",
+    ] {
+        for mode in [CssRuleMode::Declaration, CssRuleMode::Instance] {
+            let css = format!(
+                "@media {condition} {{ [part~=option][data-active=true]:where(:not([aria-disabled=true])) * {{ color:inherit !important; background-color:transparent !important; background-image:none !important; width:1px !important; opacity:.5; }} }}"
+            );
+            let plan = plan(&css);
+            let result = emit_css_rule_subtree(&plan, first_rule(&plan), mode).unwrap();
+            assert_eq!(result.diagnostics.len(), 4, "{condition}: {:?}", result.diagnostics);
+            for diagnostic in &result.diagnostics {
+                assert_eq!(diagnostic.code, "cem.scoped_css.important_unsupported");
+                let range = diagnostic.range;
+                let source = &css[range.offset as usize..(range.offset + range.length) as usize];
+                assert!(source.contains("!important"), "{source}");
+                assert!(diagnostic.source.origin().is_some());
+            }
+            assert!(result.css().contains("opacity:.5;"));
+            assert!(!result.css().contains("!important"));
+            assert!(!result.css().contains("color:"));
+        }
+    }
+}
+
+#[test]
+fn forced_label_importance_remains_suppressed_across_nested_declaration_runs() {
+    let plan = plan("[part~=option] { color:green; @media (forced-colors: active) { color:inherit !/**/IMPORTANT; @supports (color:inherit) { background-color:transparent !\\69mportant; } background-image:none !important; } color:blue; }");
+    let result = emit_css_rule_subtree(&plan, first_rule(&plan), CssRuleMode::Declaration).unwrap();
+    assert_eq!(result.css(), "[part~=\"option\"] {color:green;color:blue;}");
+    assert_eq!(result.diagnostics.len(), 3);
+    assert!(result.diagnostics.iter().all(|d| d.code == "cem.scoped_css.important_unsupported"));
+}
+
 #[test]
 fn subtree_suppresses_invalid_branches_and_reports_ancestors_once() {
     let plan =

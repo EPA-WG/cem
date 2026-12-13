@@ -38,13 +38,13 @@ evidence, not shipped. An earlier candidate also exceeded the selector
 specificity ceiling; the documented `:where()` form addressed that separately.
 Canonical `cem-select.xhtml` has been restored byte-for-byte.
 
-Pending decision: investigate a narrow, reusable forced-color exception to the
-shared compiler policy, or defer rich-select repair. This is a new capability
-boundary, separate from the approved Native pair and rich-label paint direction.
-Do not bypass the compiler through global demo CSS or strip projected content.
-If the exception is approved, begin with native compiler regressions and verify
-the emitted stylesheet before repeating rich-label browser checks. Preserve the
-ceiling, general important suppression and native projected-node behavior.
+The [follow-up investigation](forced-rich-label-compiler-investigation.md) is now
+complete. The owner approved a complete three-property reset bundle beneath a proven
+forced-active guard in declaration/shared CSS, retaining instance restrictions
+and explicit inline-important/user precedence. Native implementation is next;
+production compiler/select remain unchanged. See that note for native tests,
+corrected browser-candidate evidence and the implementation sequence. Do not
+bypass the compiler through global demo CSS or strip projected content.
 
 ## Verification
 
@@ -93,7 +93,7 @@ The isolated chooser prototype and all dense original demo files are unchanged.
 
 ## Next bounded work
 
-Resolve the shared compiler-policy question before applying rich-select paint.
+Implement the approved shared compiler exception before applying rich-select paint.
 Then extend the chooser prototype to readonly/disabled time states, invalid
 drafts, custom/disabled options and native form constraints. Assess multiple
 selection only after those cases; stop before a new state/commit policy.

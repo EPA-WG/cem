@@ -393,11 +393,25 @@ specificity are considered.
 - Authored declaration and shared selectors MUST NOT exceed `0-2-1` before any
   generated instance prefix.
 - IDs, selector duplication used to manufacture specificity, inline
-  presentation styles, and `!important` in library rules are forbidden.
+  presentation styles, and `!important` in library rules are forbidden, except for
+  the bounded forced-color reset bundle approved 2026-12-13 below. That exception
+  is pending native implementation; current emitted CSS still suppresses it.
 - CEM generates no cascade layer. Applications remain free to organize their
   own non-CEM styles into layers.
 - Custom properties and inherited properties are the intended cross-boundary
   theming mechanism.
+
+The [approved forced-color reset exception](../packages/cem-components/docs/forced-rich-label-compiler-investigation.md)
+permits only the complete `color: inherit !important`,
+`background-color: transparent !important`, `background-image: none !important`
+bundle in one rule with no additional important declarations, in declaration/shared
+CSS beneath a locally proven exact `@media (forced-colors: active)` guard. Instance
+CSS and context-free helpers retain suppression. Other values/properties,
+keyframes, import conditions alone and non-proven media conditions do not gain
+permission. Existing specificity, scope, recovery and source-diagnostic rules
+remain. Native inline-important and user-origin overrides retain precedence.
+The component must supply and verify its inherited foreground/background pair.
+Implementation must recognize typed conditions and values, not scan raw CSS.
 
 Scope proximity does not override a selector with greater specificity and does
 not create complete insulation. Consumers who know a public tag, `scope`,

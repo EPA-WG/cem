@@ -523,6 +523,13 @@ keyword spellings and case are already handled at import. The emitter does not
 search value text for `!important`; literal strings and nested custom-property
 values retain their meaning.
 
+The [bounded forced-color exception](../packages/cem-components/docs/forced-rich-label-compiler-investigation.md)
+was approved on 2026-12-13 but is not implemented by these helpers yet. The
+three-property reset bundle needs proven typed media context in declaration/shared
+compilation; context-free helpers and instance CSS must remain denied by default.
+Do not remove unconditional suppression from this helper without that guarded
+caller path and its native admission/denial regressions.
+
 Property names serialize as escaped identifiers, and values serialize from
 retained component tokens, including nested function/block tokens. The raw
 `value` attribute is never a fallback. Empty custom-property values are retained;
