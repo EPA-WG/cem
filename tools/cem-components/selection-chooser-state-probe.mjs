@@ -17,9 +17,8 @@ await writeFile(resolve(output, 'probe.mjs'), await readFile(new URL(import.meta
 const cases = ['readonly', 'disabled', 'drafts', 'pattern', 'custom'];
 const selectedCase = process.argv.find(s => s.startsWith('--case='))?.slice(7);
 assert.ok(!selectedCase || cases.includes(selectedCase));
-const ownershipCandidate = process.argv.includes('--ownership-candidate');
+assert.ok(!process.argv.includes('--ownership-candidate'), 'The form boundary is now adopted; use the shipped composition');
 const baselinePath = process.argv.find(s => s.startsWith('--baseline='))?.slice(11);
-assert.ok(!ownershipCandidate || baselinePath, 'Ownership candidate requires original-profile evidence');
 const baselines = baselinePath ? JSON.parse(await readFile(resolve(baselinePath, 'observations.json'), 'utf8')) : [];
 const profiles = [
     { theme: 'light', width: 1280, textSpacing: false, hasTouch: false, forcedColors: 'none' },
@@ -50,21 +49,11 @@ function variant(kind) {
             source = source.replace(toggle, toggle + choices);
         }
     }
-    if (ownershipCandidate) {
-        const boundary = source.indexOf('{section @aria-label="Time selection"');
-        let time = source.slice(boundary);
-        time = time.replace('{form @aria-label="Time form"', '{form @id=chooser-time-form @aria-label="Time form"');
-        time = time.replace('   {div @data-cem-density=normal |', '  }\n   {div @data-cem-density=normal |');
-        const tail = '    {div @class=demo-form-actions | {cem-action @type=reset | Reset time}{cem-action @type=submit | Submit time}}\n   }\n  }\n }';
-        assert.ok(time.includes(tail));
-        time = time.replace(tail, '    {div @class=demo-form-actions | {cem-action @type=reset @form=chooser-time-form | Reset time}{cem-action @type=submit @form=chooser-time-form | Submit time}}\n   }\n }');
-        source = source.slice(0, boundary) + time;
-    }
     return source;
 }
 
 for (const kind of selectedCase ? [selectedCase] : cases) await writeFile(resolve(output, `${kind}.html`), variant(kind));
-await writeFile(resolve(output, 'source.json'), JSON.stringify({ sourcePath, sha256: createHash('sha256').update(original).digest('hex'), testOnlyVariants: true, ownershipCandidate }, null, 2));
+await writeFile(resolve(output, 'source.json'), JSON.stringify({ sourcePath, sha256: createHash('sha256').update(original).digest('hex'), testOnlyVariants: true, formBoundary: 'dense-owner' }, null, 2));
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
 const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost'), file = resolve(root, '.' + url.pathname);
@@ -85,7 +74,7 @@ try {
         const page = await context.newPage(), errors = [], consoleMessages = [], steps = [], states = [], receipts = [];
         page.on('pageerror', error => errors.push(String(error)));
         page.on('console', message => { if (['warning', 'error'].includes(message.type())) consoleMessages.push({ type: message.type(), text: message.text() }); });
-        const result = { browser: browserName, version: browser.version(), profileIndex, ...profile, kind, ownershipCandidate, steps, states, receipts, errors, consoleMessages };
+        const result = { browser: browserName, version: browser.version(), profileIndex, ...profile, kind, formBoundary: 'dense-owner', steps, states, receipts, errors, consoleMessages };
         const settle = async () => {
             await page.evaluate(async () => { for (const island of document.querySelectorAll('template[data-cem-island=instance]')) await window.cemPlaygroundRuntime.whenRenderSettled(island.parentElement); });
             await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -148,7 +137,7 @@ try {
                 id: n.id, name: n.name, value: n.value, willValidate: n.willValidate, valid: n.validity.valid,
                 visible: n.checkVisibility(), dialogOpen: n.closest('dialog')?.open ?? null,
             })));
-            assert.equal(controls.length, ownershipCandidate ? 1 : 2);
+            assert.equal(controls.length, 1);
             states.push({ label: 'native submission blocked', events, controls });
             if (states.filter(s => s.label === 'native submission blocked').length === 1) {
                 await page.screenshot({ path: resolve(output, `${profileIndex}-${kind}-invalid.png`), fullPage: true });
@@ -187,13 +176,21 @@ try {
             result.initialCompositionGeometry = await page.locator('section[aria-label="Time selection"] :is(input,button)').evaluateAll(nodes => nodes.filter(n => n.checkVisibility()).map(n => ({
                 tag: n.localName, id: n.id, name: n.getAttribute('aria-label') ?? n.textContent, rect: n.getBoundingClientRect().toJSON(),
             })));
-            if (ownershipCandidate) {
+            if (baselinePath) {
                 const reference = baselines.find(s => s.kind === kind && s.profileIndex === profileIndex);
                 assert.ok(reference, 'Original profile missing');
                 assert.deepEqual(baseline, reference.initialDenseGeometry);
-                assert.deepEqual(result.initialCompositionGeometry, reference.initialCompositionGeometry, 'Form ownership candidate changed visible layout');
-                assert.equal(await alternate.evaluate(n => n.form), null);
+                assert.deepEqual(result.initialCompositionGeometry, reference.initialCompositionGeometry, 'Adopted form boundary changed visible layout');
             }
+            const association = await page.locator('section[aria-label="Time selection"]').evaluate(section => {
+                const form = section.querySelector('form');
+                return { id: form.id, inputs: [...form.elements].filter(n => n.localName === 'input').map(n => n.id),
+                    alternateOwner: section.querySelector('#larger-time').form?.id ?? null,
+                    actions: [...section.querySelectorAll('button[type=reset],button[type=submit]')].map(n => ({ type: n.type, owner: n.form?.id ?? null })) };
+            });
+            assert.deepEqual(association, { id: 'chooser-time-form', inputs: ['dense-time'], alternateOwner: null,
+                actions: [{ type: 'reset', owner: 'chooser-time-form' }, { type: 'submit', owner: 'chooser-time-form' }] });
+            result.formAssociation = association;
             assert.ok(baseline.every(n => n.zone === '0px'));
             await values('09:00'); const initial = await read('initial');
             assert.equal(initial[0].zone, '0px'); assert.equal(initial[1].zone, '3rem');
@@ -281,8 +278,8 @@ try {
             assert.deepEqual(errors, []);
             await page.screenshot({ path: resolve(output, `${profileIndex}-${kind}.png`), fullPage: true });
             result.validationFocusWarnings = consoleMessages.filter(m => /invalid form control.*not focusable/i.test(m.text)).length;
-            if (ownershipCandidate) assert.equal(result.validationFocusWarnings, 0);
-            observations.push({ ...result, outcome: result.validationFocusWarnings ? 'assertions-passed-with-validation-finding' : 'passed' });
+            assert.equal(result.validationFocusWarnings, 0);
+            observations.push({ ...result, outcome: 'passed' });
             await writeFile(resolve(output, 'observations.json'), JSON.stringify(observations, null, 2));
             console.log(`${browserName} profile=${profileIndex} ${kind}: passed`);
         } catch (error) {

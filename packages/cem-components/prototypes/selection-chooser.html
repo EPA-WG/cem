@@ -58,7 +58,7 @@
  }
  {section @aria-label="Time selection" @slice=meeting @slice-event=reset @slice-value="'09:00'" |
   {h2 | Meeting time}
-  {form @aria-label="Time form" @action=selection-chooser.html @method=get @target=_blank |
+  {form @id=chooser-time-form @aria-label="Time form" @action=selection-chooser.html @method=get @target=_blank |
    {div @data-cem-density=super-compact |
     {label @for=dense-time | Dense meeting time}
     {cem-timepicker @min="09:00" @max="10:00" @interval=30 @slice=meeting @slice-event=input @slice-value="$target.value" |
@@ -66,18 +66,18 @@
      {button @slot=toggle @type=button @aria-label="Show dense times" | Choose}
     }
    }
-   {div @data-cem-density=normal |
-    {cem-dialog @label="Larger time chooser" @slice=meeting @slice-event=input @slice-value="$target.value" @trigger="Choose time with larger controls" @close-label=Done @mode=modal |
-     {div @part=choices |
-      {label @for=larger-time | Larger meeting time}
-      {cem-timepicker @min="09:00" @max="10:00" @interval=30 |
-       {input @id=larger-time @slot=input @type=text @value="{$datadom.slices.meeting}"}
-       {button @slot=toggle @type=button @aria-label="Show larger times" | Choose}
-      }
+  }
+  {div @data-cem-density=normal |
+   {cem-dialog @label="Larger time chooser" @slice=meeting @slice-event=input @slice-value="$target.value" @trigger="Choose time with larger controls" @close-label=Done @mode=modal |
+    {div @part=choices |
+     {label @for=larger-time | Larger meeting time}
+     {cem-timepicker @min="09:00" @max="10:00" @interval=30 |
+      {input @id=larger-time @slot=input @type=text @value="{$datadom.slices.meeting}"}
+      {button @slot=toggle @type=button @aria-label="Show larger times" | Choose}
      }
     }
-    {div @class=demo-form-actions | {cem-action @type=reset | Reset time}{cem-action @type=submit | Submit time}}
    }
+   {div @class=demo-form-actions | {cem-action @type=reset @form=chooser-time-form | Reset time}{cem-action @type=submit @form=chooser-time-form | Submit time}}
   }
  }
 }

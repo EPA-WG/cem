@@ -1,6 +1,10 @@
 # Chooser states and native form constraints
 
-Reviewed 2026-12-13. This extends the
+Historical pre-adoption checkpoint, reviewed 2026-12-13. The approved boundary
+is now adopted; see [current verification](selection-chooser-form-boundary.md).
+The original findings and candidate results below remain unchanged.
+
+This extends the
 [separate chooser prototype](selection-chooser-prototype.md) through test-only
 variants. The shipped prototype, original dense demos, canonical dimensions,
 native selection behavior and supplemental tooltips remain unchanged.
@@ -117,13 +121,17 @@ new pixel floor or alternate validation timing is introduced.
 
 ## Next decision
 
-Choose the demo's validation ownership before adopting a composition repair.
-Then assess multiple-selection synchronization through existing declarative
-contracts; stop before a new shared capability or state/commit policy. Keep the
-five independent existing style-gate findings and device acceptance separate.
+The owner approved the demo-only form boundary after this checkpoint. Follow
+the [adoption verification](selection-chooser-form-boundary.md), then assess
+multiple-selection synchronization through existing declarative contracts. Stop
+before a new shared capability or state/commit policy. Keep the five independent
+existing style-gate findings and device acceptance separate.
 
 ## Reproduction
 
+These historical commands refer to the runner at commit `61ab575d`; the old
+candidate mode is no longer used by the adopted-source runner. Current commands
+are in the [adoption report](selection-chooser-form-boundary.md#reproduction).
 Use fresh output directories; existing paths are refused. Run each browser
 independently through the process observer:
 

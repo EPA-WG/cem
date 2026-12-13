@@ -22,7 +22,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Chooser state checks complete; form-ownership decision open** | The [state/form extension](../packages/cem-components/docs/selection-chooser-state-verification.md) completes 70 browser cases: 42 clean, 28 retaining hidden-alternate validation warnings. A separate form-boundary candidate passes 10 wide cases; adoption awaits a decision, then narrow/theme verification. The guarded compiler/select repair is complete. Dense originals, canonical target findings and five independent style-gate findings remain open. |
+| Canonical target spacing and hit areas | **Chooser form-boundary repair verified; broader acceptance open** | The approved [demo-owned boundary](../packages/cem-components/docs/selection-chooser-form-boundary.md) passes 70 state cases (60 narrow), zero hidden-input warnings and four unchanged base-probe cases. Exact baseline control geometry and dense dimensions are preserved. Original warnings remain retained; separate raw editing failures, canonical target findings and five independent style-gate findings remain open. Next assess multiple-selection synchronization. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -36,14 +36,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Decide the [chooser form boundary](../packages/cem-components/docs/selection-chooser-state-verification.md#next-decision):
-   retain the dense input as sole submission/validation owner, with the alternate
-   outside its form and explicit native reset/submit association (recommended).
-   The test-only candidate passes ten wide cases; do not adopt before approval.
-   Then verify the adopted composition across the existing seven profiles and
-   assess multiple-selection synchronization through existing declarative contracts.
-   Stop before a new shared capability or state/commit policy. Do not repeat the
-   completed state checks without a relevant change.
+1. Assess multiple-selection synchronization through existing declarative
+   contracts, following the verified [chooser form-boundary repair](../packages/cem-components/docs/selection-chooser-form-boundary.md).
+   Preserve dense originals, immediate synchronization and raw failures; stop
+   before a new shared capability or selection/commit policy. Do not repeat the
+   completed state/form matrices without a relevant change or failure.
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
    for a relevant change, failure or unmet acceptance condition.
@@ -181,10 +178,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the chooser state/form checks are committed and pushed and the
-  form-ownership decision is recorded, clear context before the next implementation
-  (recommended). Do not clear during running verification. Resume from the active
-  checklist, the [state/form evidence](../packages/cem-components/docs/selection-chooser-state-verification.md), and the
+- [ ] After the approved chooser form-boundary repair is committed and pushed,
+  clear context before the multiple-selection assessment (recommended). Do not
+  clear during running verification. Resume from the active checklist, the
+  [boundary verification](../packages/cem-components/docs/selection-chooser-form-boundary.md),
+  [state/form evidence](../packages/cem-components/docs/selection-chooser-state-verification.md),
   [compiled repair evidence](../packages/cem-components/docs/forced-rich-label-implementation.md),
   [forced-color compiler investigation](../packages/cem-components/docs/forced-rich-label-compiler-investigation.md),
   [chooser repair evidence](../packages/cem-components/docs/selection-chooser-repair.md),
@@ -453,12 +451,21 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       with explicit native form association for reset/submit actions. All ten wide
       Chromium/Firefox cases pass: unchanged measured layout/dense dimensions,
       synchronization, native selection, reset, 14 GET submissions and 18 blocked
-      submissions with no hidden-input warning. Shipped composition is unchanged;
-      narrow/theme candidate verification remains after an adoption decision.
-    - [ ] Decide closed-alternate form ownership: both browsers report an invalid
-      hidden alternate editor cannot receive focus on submission. The separate
-      form-boundary candidate is recommended; do not adopt without approval.
-      Keep original warning/rejection/focus evidence and candidate results separate.
+      submissions with no hidden-input warning. This test-only checkpoint preceded
+      the approved adoption and full verification below.
+    - [x] Decide closed-alternate form ownership: approved the demo-owned form
+      boundary on 2026-12-13. Keep the dense input as sole form-validation owner;
+      move the alternate outside and associate reset/submit buttons explicitly.
+      Retain original hidden-input warnings and candidate evidence separately.
+    - [x] Adopt the approved time-chooser form boundary without changing dense
+      controls, layout tokens, shared runtime, native selection or tooltips.
+    - [x] Fixture: verify the adopted boundary in both full seven-profile state
+      matrices: all 70 cases pass (60 narrow), with zero hidden-input warnings,
+      exact pre-repair geometry, native invalid focus/reset and readonly/disabled
+      behavior, 98 GET receipts and 126 blocked invalid submissions. The unchanged
+      base probe passes four additional cases; declarative verification passes.
+      All 1,851 prior chooser/paint artifacts and 543 historical inputs retain
+      their hashes; [results and limits](../packages/cem-components/docs/selection-chooser-form-boundary.md).
     - [x] Fixture: add independently observed chooser state/form checks using
       test-only variants. All 70 cases complete: 42 clean and 28 with the retained
       hidden-alternate validation finding, 98 real GET submissions and 126 blocked
@@ -469,11 +476,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Extend the same prototype fixture to readonly/disabled time states,
       invalid drafts, custom/disabled options and native form constraints. Runtime
       build and declarative verification pass; 1,581 prior chooser/forced-label
-      artifacts and 543 historical inputs retain their hashes. Form ownership and
-      broader equivalent-control acceptance remain open; do not rerun this scope
-      merely because its parent acceptance task is unfinished.
-    - [ ] After the form-ownership decision and repair verification, assess
-      multiple-selection synchronization through existing declarative contracts;
+      artifacts and 543 historical inputs retain their hashes. The form-ownership
+      repair is verified above; broader equivalent-control acceptance remains
+      open. Do not rerun this scope merely because its parent acceptance task
+      is unfinished.
+    - [ ] Assess multiple-selection synchronization through existing declarative
+      contracts;
       stop if it requires a new shared capability or state/commit policy.
     - Completed target sizing and component-family reflow checks through menu
       navigation: [archived evidence](archive/todo-completed-mw10-2026-12-06.md).

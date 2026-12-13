@@ -3,8 +3,9 @@
 Reviewed 2026-12-12. The root repair and timepicker paint are implemented.
 The rich-select boundary described below was subsequently resolved by the
 [bounded compiler/select implementation](forced-rich-label-implementation.md).
-The current [state/form checks](selection-chooser-state-verification.md) retain an
-open demo form-ownership decision. These repairs do not close canonical
+The subsequent [state/form checks](selection-chooser-state-verification.md) found
+a demo form-ownership issue; the approved [boundary repair](selection-chooser-form-boundary.md)
+now separates the alternate editor from the submitting form. These repairs do not close canonical
 target-size findings or real-device accessibility acceptance.
 
 ## Implemented scope

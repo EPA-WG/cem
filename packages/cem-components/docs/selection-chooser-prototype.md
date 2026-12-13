@@ -157,11 +157,11 @@ are implemented; the original raw evidence remains unchanged.
 The current scope does not establish a general equivalent-control exception.
 The [state/form extension](selection-chooser-state-verification.md) now records
 readonly/disabled routes, invalid drafts, custom options and native constraints.
-Next decide whether the dense editor should be the sole form-validation owner;
-the closed alternate currently remains an invalid, hidden form control. A
-separate fixture evaluates the proposed boundary without changing this sample.
-Then assess multiple-selection synchronization through existing declarative
-contracts. Stop before a new shared capability or state/commit policy. Keep
+The approved [form boundary](selection-chooser-form-boundary.md) now makes the
+dense editor the sole form-validation owner, with the alternate outside that
+form and explicit reset/submit association. Original validation warnings remain
+in their historical evidence. Next assess multiple-selection synchronization
+through existing declarative contracts. Stop before a new shared capability or state/commit policy. Keep
 historical exit-143 capture conditional on recurrence, using the process observer
 in the linked diagnosis.
 
