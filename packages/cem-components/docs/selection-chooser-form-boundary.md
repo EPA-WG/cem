@@ -78,8 +78,9 @@ target findings and the five independent style-gate findings remain open.
 
 The [multiple-selection assessment](selection-chooser-multiple-assessment.md)
 now confirms capture/write-back gaps in the existing declarative contracts.
-Decide whether to design a shared typed contract before extending the chooser;
-stop before a new capability or selection/commit policy. Completed matrices are
+The [typed contract design](../../../docs/cem-typed-multi-value-contract.md) is now
+complete and awaits adoption before native implementation or chooser extension.
+Stop before an unapproved capability or selection/commit policy. Completed matrices are
 repeated only for a relevant change or failure.
 
 ## Reproduction

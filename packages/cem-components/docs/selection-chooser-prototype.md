@@ -161,8 +161,9 @@ The approved [form boundary](selection-chooser-form-boundary.md) now makes the
 dense editor the sole form-validation owner, with the alternate outside that
 form and explicit reset/submit association. Original validation warnings remain
 in their historical evidence. The [multiple-selection assessment](selection-chooser-multiple-assessment.md)
-now confirms a missing shared capture/write-back contract; its design decision
-is the next step. Stop before a new shared capability or state/commit policy. Keep
+confirms a missing shared capture/write-back contract. The subsequent
+[typed contract proposal](../../../docs/cem-typed-multi-value-contract.md) is complete;
+adoption before native implementation is the next step. Stop before a new shared capability or state/commit policy. Keep
 historical exit-143 capture conditional on recurrence, using the process observer
 in the linked diagnosis.
 

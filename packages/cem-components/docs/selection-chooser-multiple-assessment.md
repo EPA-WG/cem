@@ -3,7 +3,9 @@
 Reviewed 2026-12-13. **The existing public declarative contracts cannot fully
 synchronize two multiple-selection controls.** Single-value event capture and
 single-value write-back are insufficient. A shared typed multi-value contract
-needs a decision before implementation; the shipped chooser is unchanged.
+needs adoption before implementation; the shipped chooser is unchanged.
+The subsequent [contract proposal](../../../docs/cem-typed-multi-value-contract.md)
+is complete and awaiting that decision.
 
 ## Existing contract and concrete findings
 
@@ -66,9 +68,10 @@ editing, form-ownership and historical process evidence remains separate.
 
 ## Decision and recommended next scope
 
-Choose whether to design a shared typed multi-value event/binding contract next,
-or defer the multiple-selection chooser. The recommended next task is **design
-and focused contract fixtures before implementation**, with these constraints:
+The owner subsequently chose design. The completed
+[shared contract proposal](../../../docs/cem-typed-multi-value-contract.md) awaits
+adoption before focused native fixtures and implementation. The assessment
+established these constraints:
 
 1. Preserve existing scalar `value` and input/change ordering. Capture the entire
    ordered selection without joining strings or losing empty/space/comma values.

@@ -22,7 +22,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Chooser boundary verified; multi-value contract decision open** | The [multiple-selection assessment](../packages/cem-components/docs/selection-chooser-multiple-assessment.md) confirms separate capture/write-back gaps in both browsers; 21 canonical select stories pass. Choose shared typed contract design or defer the multi-select chooser. The form-boundary repair remains verified; dense originals, raw evidence, canonical target findings and independent style-gate findings remain separate. |
+| Canonical target spacing and hit areas | **Typed multi-value design complete; adoption decision open** | The [shared contract proposal](cem-typed-multi-value-contract.md) defines capture, typed selection input, replay, reset/lifecycle boundaries and MV-01–MV-08 fixtures. Decide adoption before native implementation. The chooser boundary remains verified; dense originals, raw evidence, canonical target findings and independent style-gate findings remain separate. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -36,13 +36,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Decide whether to design a shared typed multi-value event/binding contract
-   (recommended) or defer the multiple-selection chooser. The
-   [completed assessment](../packages/cem-components/docs/selection-chooser-multiple-assessment.md)
-   confirms that current scalar bindings cannot synchronize full selections.
-   Keep the shipped chooser unchanged until the contract is approved; preserve
-   native reset/defaults, event ordering, immediate selection and typed CEM
-   transport. No theme rerun can resolve this missing contract.
+1. Review and adopt the [typed multi-value proposal](cem-typed-multi-value-contract.md)
+   (recommended), or revise its public semantics before coding. Design is complete;
+   implementation is not started. After approval, begin MV-01/MV-02 native fixtures
+   for exact string sequences and portable transport, then capture/write-back.
+   Keep scalar value behavior, native selection/reset, typed CEM ownership and
+   raw failures. Paired canceled-reset behavior must be proved before integration.
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
    for a relevant change, failure or unmet acceptance condition.
@@ -180,10 +179,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the multiple-selection assessment is committed and pushed and the
-  next contract-design decision is recorded, clear context before design work
+- [ ] After the typed multi-value design is committed and pushed and the
+  adoption decision is recorded, clear context before native implementation
   (recommended). Do not clear during running verification. Resume from the active
-  checklist, the [multiple-selection assessment](../packages/cem-components/docs/selection-chooser-multiple-assessment.md),
+  checklist, the [contract proposal](cem-typed-multi-value-contract.md),
+  [multiple-selection assessment](../packages/cem-components/docs/selection-chooser-multiple-assessment.md),
   [boundary verification](../packages/cem-components/docs/selection-chooser-form-boundary.md),
   [state/form evidence](../packages/cem-components/docs/selection-chooser-state-verification.md),
   [compiled repair evidence](../packages/cem-components/docs/forced-rich-label-implementation.md),
@@ -493,11 +493,27 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       collection capture is absent; authored selected flags update reset defaults,
       not live selection. The public multi-value JavaScript API works locally.
       The shipped chooser is unchanged; [evidence and limits](../packages/cem-components/docs/selection-chooser-multiple-assessment.md).
-    - [ ] Decide whether to design shared typed multi-value event capture and
-      controlled-selection input (recommended), or defer the multiple-selection
-      chooser. Stop implementation until that direction is approved. Preserve
-      scalar compatibility, native reset/defaults, event ordering, typed CEM
-      transport and selection/commit semantics; no app-local JavaScript workaround.
+    - [x] Choose shared typed multi-value contract design, approved 2026-12-13.
+      The design task does not authorize implementation or a UI workaround.
+    - [x] Design typed event capture and selection input, preserving scalar
+      compatibility, exact native string/reference values, form/default/reset
+      ownership, event batching, focus/range echoes, replay and lifecycle limits.
+      The [proposal](cem-typed-multi-value-contract.md) specifies eight acceptance
+      fixture layers; it is not implemented or yet a normative adopted contract.
+    - [ ] Adopt the proposed opt-in public contract or revise it before coding:
+      typed `selected-values`, scalar conflict refusal, change-triggered input,
+      explicit `value-request` replay and equal-selection echo preservation.
+    - [ ] After adoption, fixture MV-01/MV-02: add failing native string-reference
+      constructor/receiver and transport cases before implementation, including
+      empty-vs-empty-string, exact Unicode, type/wrapper refusal and inherited
+      limits. Keep DOM text/JS document arrays out of native transport.
+    - [ ] Then fixture MV-03/MV-04: capture/burst ordering and typed write-back;
+      follow with MV-05/MV-06 interaction/reset and MV-07 checkpoint/lifecycle.
+      Preserve fixed budgets and all unrelated raw failures. Stop if paired
+      canceled-reset support needs a separate generic reset-contract change.
+    - [ ] Only after lower layers pass, fixture MV-08: extend the separate
+      multiple-selection chooser and verify both directions, native forms,
+      explicit paired reset, narrow/theme profiles and unchanged dense originals.
     - Completed target sizing and component-family reflow checks through menu
       navigation: [archived evidence](archive/todo-completed-mw10-2026-12-06.md).
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow
