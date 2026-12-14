@@ -1570,8 +1570,16 @@ An older parent publication cannot overwrite a newer local edit.
 
 The opt-in receiver is shared runtime behavior, not native-select write-back.
 Typed checkpoints explicitly refuse pending MV-07 lifecycle support. The
-interaction/reset matrix and paired chooser integration remain separate work;
-see the [MV-04 verification record](docs/typed-selection-input-verification.md).
+bounded Chromium interaction/reset checks pass; paired chooser integration
+remains MV-08. See the [MV-04 record](docs/typed-selection-input-verification.md)
+and [MV-06 reset verification](docs/typed-selection-reset-verification.md).
+
+Explicit native-form reset bindings snapshot their event value and wait for the
+existing render task before publishing, honoring late cancellation, newer edits,
+binding retirement and scope disposal. Older typed captures cannot undo a
+completed native reset. Synthetic reset events retain explicit binding behavior
+but never prove that native controls reset. Reset emits no replacement input/change
+events, and local reset does not implicitly reset a paired control's shared state.
 
 ### Native time and range inputs
 

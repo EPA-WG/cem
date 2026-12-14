@@ -211,13 +211,23 @@ locally as it does now. A paired chooser outside the form needs an explicit
 parent-owned reset of its shared typed state; existing native constructed
 `slice-value` values are the intended building block, not a new JS listener.
 
-Chooser integration must test both uncanceled and canceled reset, including
-reset after a stale same-value binding and reset during pending conversion. It
-must not publish a paired reset merely because a cancelable reset event was
-observed. If the existing generic reset binding cannot provide that behavior,
-stop for a separate reset-contract decision; do not expand this selection API
-silently. The design does not claim that application-level pairing is solved
-by the local reset callback alone.
+The owner approved guarded shared reset handling on 2026-12-13. Explicit
+form-target reset bindings snapshot their value during dispatch and publish in
+the existing asynchronous owner render task, after bubbling and cancellation.
+Canceled proposals do not publish or supersede earlier valid edits. Connection,
+binding and declaration-scope guards retire obsolete proposals. An edit after
+`reset()` returns stays newer; a change dispatched inside that reset's listener
+precedes its native default action.
+
+Pending typed captures use actual native form association (including external
+native selects and the admitted custom control's ElementInternals form). A
+completed uncanceled native reset retires older captures, including captures
+made during its dispatch. Canceled and synthetic reset events do not prove that
+native controls reset. An uncanceled synthetic event can still invoke an explicit
+authored reset binding after dispatch; it does not acquire a browser default action.
+This is not form-wide event aggregation and does not change option defaults,
+native selection, or reset's silence. Paired chooser integration still needs
+its MV-08 application-level proof.
 
 Saved native slices/attributes retain their CEMV values under current admission
 and privacy rules. Choice-select checkpoints must additionally preserve the last
@@ -242,11 +252,12 @@ MV-03 native/WASM capture and ordered publication are verified in the
 [capture report](../packages/cem-elements/docs/typed-multivalue-capture-verification.md).
 MV-04 typed input, equality, replay and refusal are verified in the
 [input report](../packages/cem-elements/docs/typed-selection-input-verification.md).
-MV-05 passes bounded Chromium worker/fallback and canonical native-input checks;
-MV-06 retains pending-capture/reset and canceled paired-reset failures in the
-[interaction/reset report](../packages/cem-elements/docs/typed-selection-interaction-verification.md).
-Shared reset policy awaits an owner decision. MV-07/MV-08 remain pending; typed
-checkpoints explicitly refuse until MV-07. Keep failing fixtures intact.
+MV-05 passes bounded Chromium worker/fallback and canonical native-input checks.
+MV-06 guarded reset handling passes the [reset verification](../packages/cem-elements/docs/typed-selection-reset-verification.md).
+The original pending-capture/reset and canceled paired-reset failures remain in
+the [historical interaction report](../packages/cem-elements/docs/typed-selection-interaction-verification.md).
+MV-07/MV-08 remain pending; typed checkpoints explicitly refuse until MV-07.
+Keep raw failures separate from subsequent passing results.
 
 | ID | Layer | Required discriminating cases |
 | --- | --- | --- |
@@ -276,8 +287,9 @@ style failures separate. Do not extend the shipped chooser before these gates.
 
 Adopted 2026-12-13 as the basis for native fixtures and implementation, including
 strict typed input/conflict refusal, change-triggered application, explicit replay
-and echo preservation. Approval of this document does not resolve
-an unproven paired-reset behavior or authorize a new selection/commit policy.
+and echo preservation. Guarded shared reset handling was separately approved on 2026-12-13 and is
+documented above. MV-08 paired-chooser acceptance remains outstanding; no new
+selection/commit policy is implied.
 
 The [prior diagnostic outcomes](../packages/cem-components/docs/selection-chooser-multiple-assessment.md)
 remain raw evidence of current behavior. Design completion does not close the

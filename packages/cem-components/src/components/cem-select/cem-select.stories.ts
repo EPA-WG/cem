@@ -898,6 +898,13 @@ export const TypedEchoKeyboardAndReset = meta.story({
                 expect(host.selectedValues).toEqual(['a']); expect(events).toHaveLength(count);
                 expect(document.activeElement).toBe(editor); expect([editor.selectionStart, editor.selectionEnd]).toEqual([2, 7]);
                 expect(required(host, '[role=listbox]')).toBe(control);
+                host.selectedValues = ['b']; host.dispatchEvent(new Event('change', { bubbles: true })); await settle();
+                const beforeResetEvents = events.length;
+                owner.addEventListener('reset', event => event.preventDefault(), { once: true });
+                await native.click(required<HTMLButtonElement>(form, 'button[type=reset]')); await settle();
+                expect(host.selectedValues).toEqual(['b']);
+                await native.click(required<HTMLButtonElement>(form, 'button[type=reset]')); await settle();
+                expect(host.selectedValues).toEqual(['a']); expect(events).toHaveLength(beforeResetEvents);
             } finally { owner.remove(); scope.dispose(); }
         }
     },

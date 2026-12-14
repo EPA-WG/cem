@@ -1,19 +1,21 @@
+import { captureFormReset, observeNativeFormResets } from './form-reset-publication.js';
 import { isDomInstance } from './dom-realm.js';
 import type { CemValueArtifactLimits } from './native-values.js';
 
-interface SelectionProvider { read(): readonly string[]; current(): boolean }
+interface SelectionProvider { read(): readonly string[]; current(): boolean; form?(): HTMLFormElement | null }
 // Same-realm source and packaged capabilities share transient identity, not authored properties.
 const KEY = Symbol.for('cem.native-selection-providers.v1');
 const realm = globalThis as typeof globalThis & { [KEY]?: WeakMap<HTMLElement, SelectionProvider> };
 const providers = realm[KEY] ??= new WeakMap<HTMLElement, SelectionProvider>();
 export function registerNativeSelectionProvider(host: HTMLElement, provider: SelectionProvider): () => void {
+    observeNativeFormResets(host.ownerDocument);
     providers.set(host, provider);
     return () => { if (providers.get(host) === provider) providers.delete(host); };
 }
-export interface CapturedNativeStrings { scalar: string; units: Uint16Array; lengths: Uint32Array; current(): boolean }
+export interface CapturedNativeStrings { scalar: string; units: Uint16Array; lengths: Uint32Array; current(): boolean; release(): void; resetEvent?: Event }
 /** Synchronous control-value boundary. Never inspect an arbitrary selectedValues getter. */
 export function captureNativeSelectedStrings(target: Element, limits: CemValueArtifactLimits): CapturedNativeStrings {
-    let values: readonly string[], current: () => boolean;
+    let values: readonly string[], current: () => boolean, formOwner: () => HTMLFormElement | null;
     if (isDomInstance(target, 'HTMLSelectElement')) {
         const prototype = target.ownerDocument.defaultView!.HTMLSelectElement.prototype;
         const multiple = Object.getOwnPropertyDescriptor(prototype, 'multiple')!.get!;
@@ -23,11 +25,14 @@ export function captureNativeSelectedStrings(target: Element, limits: CemValueAr
         const value = Object.getOwnPropertyDescriptor(target.ownerDocument.defaultView!.HTMLOptionElement.prototype, 'value')!.get!;
         values = Array.from(selected, option => value.call(option) as string);
         current = () => !!multiple.call(target);
+        const form = Object.getOwnPropertyDescriptor(prototype, 'form')!.get!;
+        formOwner = () => form.call(target) as HTMLFormElement | null;
     } else {
         const provider = isDomInstance(target, 'HTMLElement') ? providers.get(target) : undefined;
         if (!provider?.current()) throw Error('Typed selection requires an admitted multiple choice-select');
         values = provider.read();
         current = () => providers.get(target as HTMLElement) === provider && provider.current();
+        formOwner = () => provider.form?.() ?? null;
     }
     if (values.length >= limits.maxValues) throw Error('Native CEM string capture count limit exceeded');
     let size = 0;
@@ -42,7 +47,9 @@ export function captureNativeSelectedStrings(target: Element, limits: CemValueAr
         lengths[index] = value.length;
         for (let i = 0; i < value.length; i++) units[offset++] = value.charCodeAt(i);
     });
-    return { scalar: values[0] ?? '', units, lengths, current };
+    const form = formOwner(), reset = captureFormReset(form);
+    return { scalar: values[0] ?? '', units, lengths, resetEvent: reset.resetEvent,
+        current: () => current() && formOwner() === form && reset.current(), release: reset.release };
 }
 
 /** An event keeps its original connection even if a detached node is reinserted. */

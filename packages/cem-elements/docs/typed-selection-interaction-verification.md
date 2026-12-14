@@ -2,9 +2,12 @@
 
 Verified 2026-12-13 against the
 [adopted contract](../../../docs/cem-typed-multi-value-contract.md).
-**MV-05 passes its bounded Chromium checks. MV-06 remains open:** two reset
-ordering/cancellation failures need shared-runtime follow-up. No production
-behavior or dense example has changed in this verification checkpoint.
+**Historical checkpoint:** MV-05 passed its bounded Chromium checks. MV-06
+then retained three failing stories across two reset-ordering/cancellation causes.
+The approved repair and later passing results are recorded separately in the
+[MV-06 reset verification](typed-selection-reset-verification.md). The failures
+below remain historical evidence; this initial checkpoint changed no production
+behavior or dense example.
 
 ## Passing scope
 
@@ -57,12 +60,12 @@ a later bubbling listener calls `preventDefault()`. The browser cancels local
 reset, but the declarative binding already published Alpha and both controls
 change to Alpha after settlement. Expected: both remain Beta.
 
-`writeSlicesFromEvent` currently writes explicit reset-bound values immediately,
+At this historical checkpoint, `writeSlicesFromEvent` wrote explicit reset-bound values immediately,
 before later listeners determine cancellation. This is the generic reset
 boundary that the adopted contract requires an owner decision to revise; it
 cannot be repaired by a chooser-local JavaScript listener.
 
-Recommended decision, pending approval: defer explicit form-reset binding
+Recommendation at this historical checkpoint (subsequently approved): defer explicit form-reset binding
 publication until dispatch finishes, skip canceled reset publications, and retire
 older captures only for a completed reset. Preserve event ordering, owner/scope
 lifetimes, native defaults and silence; do not add a reset-generated change event
@@ -89,7 +92,7 @@ Raw outputs: `dist/reports/typed-multivalue-interaction-01/`.
 - Earlier MV-04/native/build evidence remains separate. No Rust/WASM or runtime
   production code changed, so no new native build or native acceptance is claimed.
 
-## Next
+## Next at that checkpoint
 
 Resolve the reset contract decision, repair and rerun the failing sequences,
 then complete MV-06 reset ordering. MV-07 typed checkpoint/resume support and

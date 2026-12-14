@@ -161,3 +161,130 @@ export const PairedResetCancellation: Story = {
         } finally { f.dispose(); }
     },
 };
+
+function resetOrdering(fallback: boolean): Story {
+    return { render: () => '<section></section>', play: async ({ canvasElement }) => {
+        const f = await fixture(canvasElement, fallback, true, true);
+        try {
+            await f.seed(['b']);
+            f.form.reset();
+            f.choice.selectedValues = ['c']; f.choice.dispatchEvent(new Event('change', { bubbles: true }));
+            await f.settle(); expect(f.choice.selectedValues).toEqual(['c']); expect(f.mirror.selectedValues).toEqual(['c']);
+            // A canceled later reset must not suppress a preceding completed reset.
+            f.form.reset();
+            f.owner.addEventListener('reset', event => event.preventDefault(), { once: true });
+            f.form.reset(); await f.settle();
+            expect(f.choice.selectedValues).toEqual(['a']); expect(f.mirror.selectedValues).toEqual(['a']);
+            await f.seed(['b']);
+            f.owner.addEventListener('reset', event => event.preventDefault(), { once: true });
+            f.form.reset(); f.form.reset(); await f.settle();
+            expect(f.choice.selectedValues).toEqual(['a']); expect(f.mirror.selectedValues).toEqual(['a']);
+            for (const canceled of [true, false]) {
+                await f.seed(['b']);
+                // This nested change precedes the native reset's default action.
+                f.form.addEventListener('reset', event => {
+                    f.choice.selectedValues = ['c']; f.choice.dispatchEvent(new Event('change', { bubbles: true }));
+                    if (canceled) event.preventDefault();
+                }, { once: true });
+                f.form.reset(); await f.settle();
+                expect(f.choice.selectedValues).toEqual(canceled ? ['c'] : ['a']);
+                expect(f.mirror.selectedValues).toEqual(canceled ? ['c'] : ['a']);
+            }
+        } finally { f.dispose(); }
+    } };
+}
+export const ResetOrderingWorker = resetOrdering(false);
+export const ResetOrderingFallback = resetOrdering(true);
+
+export const RetiredResetOwner: Story = {
+    render: () => '<section></section>', play: async ({ canvasElement }) => {
+        const f = await fixture(canvasElement, false, true, true);
+        try {
+            await f.seed(['b']);
+            f.form.reset(); f.owner.remove(); canvasElement.append(f.owner); await f.settle();
+            expect(f.mirror.selectedValues).toEqual(['b']);
+            await f.seed(['c']); f.form.reset();
+            f.form.remove(); f.owner.append(f.form); await f.settle();
+            expect(f.mirror.selectedValues).toEqual(['c']);
+        } finally { f.dispose(); }
+    },
+};
+
+export const NativeResetCaptureBoundary: Story = {
+    render: () => '<section></section>', play: async ({ canvasElement }) => {
+        const { captureNativeSelectedStrings } = await import('./native-string-capture.js');
+        const { DEFAULT_CEM_VALUE_ARTIFACT_LIMITS: limits } = await import('./native-values.js');
+        const form = document.createElement('form'); form.id = `capture-form-${crypto.randomUUID()}`;
+        const other = document.createElement('form'); other.id = `other-form-${crypto.randomUUID()}`;
+        const select = document.createElement('select'); select.multiple = true; select.setAttribute('form', form.id);
+        select.append(new Option('Alpha', 'a', true, true), new Option('Beta', 'b'));
+        canvasElement.append(form, other, select);
+        const captures: ReturnType<typeof captureNativeSelectedStrings>[] = [];
+        const capture = () => { const value = captureNativeSelectedStrings(select, limits); captures.push(value); return value; };
+        try {
+            select.options[1].selected = true;
+            const before = capture(); let trusted = false;
+            form.addEventListener('reset', event => { trusted = event.isTrusted; }, { once: true });
+            form.reset(); expect(trusted).toBe(true); expect(before.current()).toBe(false);
+            const after = capture(); expect(after.current()).toBe(true);
+            form.addEventListener('reset', event => event.preventDefault(), { once: true });
+            form.reset(); expect(after.current()).toBe(true);
+            const synthetic = new Event('reset', { bubbles: true, cancelable: true });
+            form.dispatchEvent(synthetic); expect(synthetic.isTrusted).toBe(false); expect(after.current()).toBe(true);
+            let during: ReturnType<typeof capture> | undefined;
+            form.addEventListener('reset', () => { during = capture(); }, { once: true });
+            form.reset(); expect(during?.current()).toBe(false);
+            const reassociated = capture(); select.setAttribute('form', other.id); expect(reassociated.current()).toBe(false);
+        } finally { for (const capture of captures) capture.release(); form.remove(); other.remove(); select.remove(); }
+    },
+};
+
+export const SyntheticAndDisposedResetBindings: Story = {
+    render: () => '<section></section>', play: async ({ canvasElement }) => {
+        const f = await fixture(canvasElement, false, true, true);
+        try {
+            await f.seed(['b']);
+            f.owner.addEventListener('reset', event => event.preventDefault(), { once: true });
+            f.form.dispatchEvent(new Event('reset', { bubbles: true, cancelable: true })); await f.settle();
+            expect(f.choice.selectedValues).toEqual(['b']); expect(f.mirror.selectedValues).toEqual(['b']);
+            f.form.dispatchEvent(new Event('reset', { bubbles: true, cancelable: true }));
+            expect(f.choice.selectedValues).toEqual(['b']); // No browser default action.
+            await f.settle(); // The explicit authored binding still handles an uncanceled synthetic event.
+            expect(f.choice.selectedValues).toEqual(['a']); expect(f.mirror.selectedValues).toEqual(['a']);
+            await f.seed(['c']);
+            const before = f.runtime.snapshotInstance(f.owner).nativeSlices;
+            f.form.reset(); f.scope.dispose(); await f.runtime.whenRenderSettled(f.owner);
+            expect(f.runtime.snapshotInstance(f.owner).nativeSlices).toEqual(before);
+            expect(f.mirror.selectedValues).toEqual(['c']);
+        } finally { f.dispose(); }
+    },
+};
+
+export const ScalarResetBindings: Story = {
+    render: () => '<section></section>', play: async ({ canvasElement }) => {
+        const scope = createCemDeclarationScope({ document }), id = ++sequence;
+        const runtime = new CemElementRuntime({ declarationTag: `scalar-reset-declaration-${id}`, declarationScope: scope }); runtime.install(window);
+        const tag = `scalar-reset-${id}`, declaration = document.createElement('div'); declaration.setAttribute('tag', tag);
+        const template = document.createElement('template'); template.type = 'text/cem-ml';
+        template.textContent = `{form @slice="/datadom/attributes/draft" @slice-event=reset @slice-value="'reset'" |
+          {input @slice="/datadom/attributes/draft" @slice-event=input @slice-value="$target.value"}
+          {output | {$datadom.attributes.draft}}}`;
+        declaration.append(template); runtime.registerDeclaration(declaration); await runtime.whenDeclarationSettled(declaration);
+        const owner = document.createElement(tag); canvasElement.append(owner);
+        const settle = () => runtime.whenRenderSettled(owner);
+        try {
+            await settle(); const form = owner.querySelector('form')!, input = owner.querySelector('input')!;
+            const draft = () => owner.querySelector('output')!.textContent;
+            const edit = (value: string) => { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); };
+            edit('before'); await settle(); expect(draft()).toBe('before');
+            owner.addEventListener('reset', event => event.preventDefault(), { once: true });
+            form.reset(); await settle(); expect(draft()).toBe('before');
+            form.reset(); edit('after'); await settle(); expect(draft()).toBe('after');
+            for (const canceled of [true, false]) {
+                form.addEventListener('reset', event => { edit('inside'); if (canceled) event.preventDefault(); }, { once: true });
+                form.reset(); await settle(); expect(draft()).toBe(canceled ? 'inside' : 'reset');
+            }
+            expect(owner.querySelector('input')).toBe(input);
+        } finally { owner.remove(); scope.dispose(); }
+    },
+};

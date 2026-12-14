@@ -111,6 +111,7 @@ export const CEM_CHOICE_SELECT_CAPABILITY: CemProducedElementBehavior = {
         state.connected = true; state.connection = {};
         const connection = state.connection;
         state.releaseSelectionProvider = registerNativeSelectionProvider(instance, {
+            form: () => state.context?.internals?.form ?? null,
             current: () => state.connected && state.connection === connection && state.initialized
                 && state.mode === 'multiple-listbox' && instance.hasAttribute('multiple'),
             read: () => state.options.filter(option => state.selection.has(option.value)).map(option => option.value),

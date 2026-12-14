@@ -136,9 +136,12 @@ silent and preserve the existing control and document focus/text selection.
 
 See the [shared contract](../../../docs/cem-typed-multi-value-contract.md) and
 [MV-04 evidence](../../cem-elements/docs/typed-selection-input-verification.md).
-Typed checkpoint/resume explicitly refuses until MV-07. The full interaction,
-reset and paired-chooser acceptance matrices remain pending; this does not change
-the dense examples or their form ownership.
+Typed checkpoint/resume explicitly refuses until MV-07. Bounded Chromium
+interaction and guarded reset checks pass in the
+[MV-06 record](../../cem-elements/docs/typed-selection-reset-verification.md).
+Paired-chooser acceptance remains MV-08; dense examples and form ownership are
+unchanged. Local reset remains silent, and explicit shared-state reset bindings
+honor late cancellation before publication.
 
 ## Public form surface
 

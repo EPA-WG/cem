@@ -1,3 +1,4 @@
+import { FormResetPublications, observeNativeFormResets, currentNativeFormReset, nativeFormOwner } from './form-reset-publication.js';
 import { prepareSelectionPublication } from './native-selection-input.js';
 import { captureNativeSelectedStrings, captureConnection, OrderedNativeSliceCaptures } from './native-string-capture.js';
 import { CEM_FOCUS_REVEAL_CAPABILITY } from './focus-reveal-capability.js';
@@ -1956,6 +1957,7 @@ export class CemElementRuntime {
     private readonly committedRenderPlans = new WeakMap<HTMLElement, RenderPlan>();
     private readonly instanceStates = new WeakMap<HTMLElement, InstanceState>();
     private readonly selectionInputEpochs = new WeakMap<HTMLElement, Map<WeakRef<HTMLElement>, number>>();
+    private readonly formResetPublications = new WeakMap<HTMLElement, FormResetPublications>();
     private readonly nativeSliceCaptures = new WeakMap<HTMLElement, OrderedNativeSliceCaptures>();
     private readonly sliceEventBindings = new WeakMap<Element, SliceEventBinding>();
     private readonly sliceInitializationRenders = new WeakSet<HTMLElement>();
@@ -5339,6 +5341,8 @@ export class CemElementRuntime {
     }
 
     private disconnectProducedInstance(instance: HTMLElement): void {
+        this.formResetPublications.get(instance)?.stop();
+        this.formResetPublications.delete(instance);
         this.selectionInputEpochs.delete(instance);
         this.nativeSliceCaptures.get(instance)?.stop();
         this.nativeSliceCaptures.delete(instance);
@@ -5544,6 +5548,7 @@ export class CemElementRuntime {
             setTimeout(async () => {
                 try {
                     for (;;) {
+                        this.formResetPublications.get(instance)?.flush();
                         const captures = this.nativeSliceCaptures.get(instance);
                         if (captures) await captures.settled();
                         if (captures !== this.nativeSliceCaptures.get(instance) || captures?.pending) continue;
@@ -7607,6 +7612,8 @@ export class CemElementRuntime {
             return;
         }
         const expression = renderedBindingAttribute(element, 'slice-value');
+        if (expression?.trim() === '$target.selectedValues' || target.localName === 'form' && eventNames.includes('reset'))
+            observeNativeFormResets(element.ownerDocument);
         const nativeValue = renderedNativeAttributeBindings(element, ['slice-value']).find(b => b.name === 'slice-value')?.value;
         if (target.localName === 'form') {
             this.formSliceNames.set(target, sliceNames);
@@ -9752,6 +9759,7 @@ export class CemElementRuntime {
         event: Event,
         nativeValue?: NativeCemValue,
         capture?: { target: Element; signal: AbortSignal; current(): boolean },
+        preparedReset?: { value: TemplateValue; payload: SerializedEventPayload },
     ): void {
         if (isCemParameterEvent(event) || compiled.declarationScope.disposed) return;
         try { if (applicationResources(instance)?.executionEpoch().current() === false) return; }
@@ -9759,6 +9767,34 @@ export class CemElementRuntime {
         const island = this.ensureDataIsland(instance);
         const state = this.ensureInstanceState(instance, compiled, island);
         const restore = this.recreatedProviderControls.get(instance);
+        const resetKeys = [...sliceNames.map(name => `s:${name}`), ...attributeNames.map(name => `a:${name}`)];
+        if (!preparedReset && capture && event.type === 'reset' && event.target === capture.target
+            && isDomInstance(capture.target, 'HTMLFormElement')
+            && (nativeValue || expression?.trim() !== '$target.selectedValues')) {
+            let resets = this.formResetPublications.get(instance);
+            if (!resets) {
+                resets = new FormResetPublications(); this.formResetPublications.set(instance, resets);
+                const owned = resets;
+                owned.onStop = onCemDeclarationScopeDispose(compiled.declarationScope, () => owned.stop());
+            }
+            const value = nativeValue ? null : evaluateSliceEventValue(expression, event, state.slices);
+            const payload = serializeEventPayload(event, value);
+            const native = nativeValue && { ...nativeValue, artifact: nativeValue.artifact.slice(0) };
+            const lease = captureConnection([instance, capture.target], capture.signal);
+            resets.defer(event, resetKeys, () => event.eventPhase === Event.NONE && !event.defaultPrevented
+                && lease.current() && capture.current(), keys => {
+                this.writeSlicesFromEvent(instance, compiled,
+                    sliceNames.filter(name => keys.includes(`s:${name}`)), attributeNames.filter(name => keys.includes(`a:${name}`)),
+                    expression, event, native, undefined, { value, payload });
+            }, lease.release);
+            this.renderInstance(instance, compiled);
+            return;
+        }
+        const resetObservation = !preparedReset ? this.formResetPublications.get(instance)?.observe(resetKeys) : undefined;
+        if (resetObservation && capture) {
+            const form = this.elementInternals.get(capture.target as HTMLElement)?.form ?? nativeFormOwner(capture.target);
+            resetObservation.resetEvent = currentNativeFormReset(form);
+        }
         if (!nativeValue && expression?.trim() === '$target.selectedValues' && capture) {
             let captures = this.nativeSliceCaptures.get(instance);
             if (!captures) {
@@ -9782,6 +9818,7 @@ export class CemElementRuntime {
                 if (event.target !== capture.target) throw Error('Typed selection requires the exact subscribed control target');
                 if (!sliceNames.length || attributeNames.length) throw Error('Typed selection requires slice targets only');
                 captured = captureNativeSelectedStrings(capture.target, this.nativeValueLimits);
+                if (resetObservation) resetObservation.resetEvent = captured.resetEvent;
                 for (const name of sliceNames) {
                     const payload = serializeEventPayload(event, null, captured.scalar);
                     payload.revision = revisions.get(name)!; payloads.set(name, payload);
@@ -9798,12 +9835,12 @@ export class CemElementRuntime {
                 this.diagnostics.set(instance, (this.diagnostics.get(instance) ?? []).filter(d => d.code !== code));
                 this.recordDiagnostics(instance, [renderDiagnostic(code,
                     String(error instanceof Error ? error.message : error).slice(0, 512), compiled.producedTag)]);
-            }, lease.signal, () => lease.release());
+            }, lease.signal, () => { captured?.release(); lease.release(); });
             this.renderInstance(instance, compiled, 0, true);
             return;
         }
         this.nativeSliceCaptures.get(instance)?.supersede(sliceNames);
-        const sliceValue = nativeValue ? null : evaluateSliceEventValue(expression, event, state.slices);
+        const sliceValue = preparedReset ? preparedReset.value : nativeValue ? null : evaluateSliceEventValue(expression, event, state.slices);
         if (restore && sliceNames.some(name => Object.hasOwn(restore.drafts, name) &&
             (nativeValue || !resourceValuesEqual(state.slices[name], sliceValue)))) {
             const freshEdit = !nativeValue && event.isTrusted && ['input', 'change'].includes(event.type);
@@ -9816,7 +9853,7 @@ export class CemElementRuntime {
             if (nativeValue) state.nativeSlices[sliceName] = { name: sliceName, value: nativeValue, attribute: 'slice-value' };
             else delete state.nativeSlices[sliceName];
 
-            const eventPayload = serializeEventPayload(event, sliceValue);
+            const eventPayload = preparedReset ? { ...preparedReset.payload } : serializeEventPayload(event, sliceValue);
             const previousRevision = (state.eventPayloads[sliceName] as { revision?: number } | undefined)?.revision;
             const previous = typeof previousRevision === 'number' ? previousRevision : 0;
             eventPayload.revision = this.nativeSliceCaptures.get(instance)?.revision(sliceName, previous) ?? previous + 1;
