@@ -844,3 +844,61 @@ export const TypedMultipleValueReplay = meta.story({
         } finally { owner.remove(); scope.dispose(); }
     },
 });
+
+export const TypedEchoKeyboardAndReset = meta.story({
+    name: 'Typed echo keyboard and reset (browser runner)',
+    render: () => '<section></section>',
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent: native } = await import('vitest/browser');
+        for (const density of ['normal', 'super-compact']) {
+            const { runtime, declare, scope } = createCemStoryRuntime(canvasElement, false);
+            const choiceTag = `echo-choice-${crypto.randomUUID()}`, tag = `echo-parent-${crypto.randomUUID()}`;
+            await declare(declarationSource, choiceTag);
+            await declare(`<cem-element><template type="text/cem-ml">
+              {input @value="outside editor"}
+              {form | {${choiceTag} @multiple=true @name=people @label=People @size=4
+                @slice=people @slice-event=change @slice-value="$target.selectedValues"
+                @selected-values={dom:reference(datadom.slices.people.targets)} |
+                {cem-option @value=a @selected=true | Alpha}{cem-option @value=blocked @disabled=true | Blocked}
+                {cem-option @value=b | Beta}{cem-option @value=c | {strong | Charlie}}
+                {cem-option @value=d | Delta}{cem-option @value=e | Echo}}
+                {button @type=reset | Reset}}
+            </template></cem-element>`, tag);
+            const owner = document.createElement(tag); owner.setAttribute('data-cem-density', density); canvasElement.append(owner);
+            const settle = async () => { await runtime.whenRenderSettled(owner); await runtime.whenRenderSettled(required(owner, choiceTag)); };
+            try {
+                await settle();
+                const host = required<CemSelectElement>(owner, choiceTag), control = required<HTMLElement>(host, '[role=listbox]');
+                const form = required<HTMLFormElement>(owner, 'form'), editor = required<HTMLInputElement>(owner, 'input');
+                host.selectedValues = ['a']; host.dispatchEvent(new Event('change', { bubbles: true })); await settle();
+                const events: string[] = [], trusted: boolean[] = [];
+                for (const type of ['input', 'change']) host.addEventListener(type, () => events.push(type));
+                control.addEventListener('keydown', event => trusted.push(event.isTrusted));
+                control.focus({ preventScroll: true }); const documentScroll = [window.scrollX, window.scrollY];
+                await native.keyboard('{ArrowDown}{ArrowDown}'); await settle();
+                expect(required(host, `#${control.getAttribute('aria-activedescendant')}`).textContent?.trim()).toBe('Charlie');
+                await native.keyboard(' '); await settle(); expect(host.selectedValues).toEqual(['a', 'c']);
+                await native.keyboard(' '); await settle(); expect(host.selectedValues).toEqual(['a']);
+                await native.keyboard('{Shift>}{End}{/Shift}'); await settle();
+                expect(host.selectedValues).toEqual(['a', 'c', 'd', 'e']);
+                expect(events).toEqual(['input', 'change', 'input', 'change', 'input', 'change']);
+                expect(trusted.length).toBeGreaterThan(0); expect(trusted.every(Boolean)).toBe(true);
+                expect(required(host, '[role=listbox]')).toBe(control); expect(document.activeElement).toBe(control);
+                expect([window.scrollX, window.scrollY]).toEqual(documentScroll);
+                await native.keyboard('{Control>}a{/Control}'); await settle();
+                expect(host.selectedValues).toEqual(['a', 'b', 'c', 'd', 'e']);
+                await native.click(within(host).getByRole('option', { name: 'Charlie' })); await settle();
+                expect(host.selectedValues).toEqual(['a', 'b', 'd', 'e']);
+                expect(new FormData(form).getAll('people')).toEqual(['a', 'b', 'd', 'e']);
+                const count = events.length;
+                editor.focus(); editor.setSelectionRange(2, 7);
+                form.reset(); await settle(); expect(host.selectedValues).toEqual(['a']);
+                runtime.setInstanceSlices(owner, { unrelated: 'after-reset' }); await settle();
+                expect(host.selectedValues).toEqual(['a']); expect(events).toHaveLength(count);
+                expect(document.activeElement).toBe(editor); expect([editor.selectionStart, editor.selectionEnd]).toEqual([2, 7]);
+                expect(required(host, '[role=listbox]')).toBe(control);
+            } finally { owner.remove(); scope.dispose(); }
+        }
+    },
+});

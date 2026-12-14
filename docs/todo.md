@@ -22,7 +22,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Typed contract adopted; MV-01–MV-04 verified** | The [shared contract](cem-typed-multi-value-contract.md) governs MV-01–MV-08. Native transport, ordered capture and typed write-back/equality/replay are verified; MV-05/MV-06 interaction/reset checks are ready next. Typed checkpoints refuse until MV-07. The chooser boundary remains verified; dense originals, raw evidence, canonical target findings and independent style-gate findings remain separate. |
+| Canonical target spacing and hit areas | **Typed contract adopted; MV-01–MV-04 verified** | The [shared contract](cem-typed-multi-value-contract.md) governs MV-01–MV-08. Native transport, ordered capture and typed write-back/equality/replay are verified; MV-05 Chromium interaction checks pass; MV-06 has pending-capture and canceled-reset failures requiring a shared reset decision. Typed checkpoints refuse until MV-07. The chooser boundary remains verified; dense originals, raw evidence, canonical target findings and independent style-gate findings remain separate. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -36,14 +36,14 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Verify MV-05/MV-06 interaction and reset under the adopted
-   [typed multi-value contract](cem-typed-multi-value-contract.md): keyboard and
-   Shift-range parent echoes, toggle/select-all, defaults, canceled reset and
-   pending-capture ordering. MV-01–MV-04 are complete; see
-   [typed input evidence](../packages/cem-elements/docs/typed-selection-input-verification.md).
-   Then implement MV-07 typed checkpoint/lifecycle support before MV-08 chooser
-   integration. Keep scalar behavior, native selection, typed CEM ownership and
-   raw failures. Stop if paired canceled reset needs a new generic reset contract.
+1. Resolve the MV-06 shared reset decision: pending capture currently undoes a
+   completed local reset, and explicit paired-reset bindings publish before late
+   cancellation. The recommendation is post-dispatch cancellation guards and
+   retirement of older captures only on completed reset; production repair is
+   paused for approval. See the [interaction/reset evidence](../packages/cem-elements/docs/typed-selection-interaction-verification.md).
+   MV-05's bounded Chromium interaction checks pass. Finish MV-06, then MV-07
+   typed checkpoint/lifecycle support before MV-08 chooser integration. Preserve
+   scalar behavior, native selection, typed CEM ownership and all raw failures.
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
    for a relevant change, failure or unmet acceptance condition.
@@ -181,10 +181,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After MV-04 verification is committed and pushed, clear context before
-  MV-05/MV-06 interaction/reset checks (recommended). Do not clear during running
-  verification.
+- [ ] After the MV-05/MV-06 verification checkpoint is committed and pushed,
+  clear context before the shared reset follow-up (recommended). Record the
+  owner's reset decision first; do not clear during running verification.
   Resume from the active checklist, the
+  [interaction/reset verification](../packages/cem-elements/docs/typed-selection-interaction-verification.md),
   [typed input verification](../packages/cem-elements/docs/typed-selection-input-verification.md),
   [capture verification](../packages/cem-elements/docs/typed-multivalue-capture-verification.md), the adopted
   [contract](cem-typed-multi-value-contract.md),
@@ -536,10 +537,18 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       2,109 prior evidence hashes and 543 historical hashes; dense originals,
       native selection, tooltips and unrelated work remain unchanged. See
       [verification and limits](../packages/cem-elements/docs/typed-selection-input-verification.md).
-    - [ ] Fixtures MV-05/MV-06: keyboard/Shift-range parent echoes, toggle and
-      select-all, local reset/restore, defaults and pending-capture ordering.
-      Keep raw pointer failures separate. Stop if paired canceled-reset support
-      needs a separate generic reset-contract change.
+    - [x] Fixture MV-05: worker/fallback keyboard/Shift-range parent echoes,
+      toggle, disabled skip and Ctrl/Cmd+A preserve range anchors, control identity,
+      focus, scroll and native form entries. Canonical native-browser keyboard and
+      pointer journey passes at normal and super-compact density. Chromium only;
+      broader input/device acceptance remains separate. See the
+      [verification record](../packages/cem-elements/docs/typed-selection-interaction-verification.md).
+    - [ ] Fixture MV-06: settled local reset, canceled local reset, changed
+      defaults, silent setters and restore-callback cases pass in worker/fallback.
+      Pending completed reset fails in both modes; late-canceled paired reset also
+      fails. Retain all three raw failures and assertions. Decide shared guarded
+      reset publication/old-capture retirement before production repair; then
+      verify subsequent edits, lifecycle changes and paired cancellation ordering.
     - [ ] Fixture MV-07: typed request/presence/replay checkpoint storage,
       native admission, old non-opt-in compatibility, fresh-runtime resume and
       lifecycle/ownership guards; preserve refusal until this support is verified.

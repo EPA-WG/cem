@@ -242,8 +242,11 @@ MV-03 native/WASM capture and ordered publication are verified in the
 [capture report](../packages/cem-elements/docs/typed-multivalue-capture-verification.md).
 MV-04 typed input, equality, replay and refusal are verified in the
 [input report](../packages/cem-elements/docs/typed-selection-input-verification.md).
-MV-05–MV-08 remain pending. Typed checkpoints explicitly refuse until MV-07;
-add small failing fixtures before each remaining implementation.
+MV-05 passes bounded Chromium worker/fallback and canonical native-input checks;
+MV-06 retains pending-capture/reset and canceled paired-reset failures in the
+[interaction/reset report](../packages/cem-elements/docs/typed-selection-interaction-verification.md).
+Shared reset policy awaits an owner decision. MV-07/MV-08 remain pending; typed
+checkpoints explicitly refuse until MV-07. Keep failing fixtures intact.
 
 | ID | Layer | Required discriminating cases |
 | --- | --- | --- |
