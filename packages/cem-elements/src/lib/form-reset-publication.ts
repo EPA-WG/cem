@@ -76,6 +76,7 @@ export class FormResetPublications {
     private sequence = 0;
     private readonly latest = new Map<string, WriteStamp>();
     private pending: PendingReset[] = [];
+    get hasPending(): boolean { return this.pending.length > 0; }
     observe(keys: readonly string[]): WriteStamp {
         const stamp = { sequence: ++this.sequence };
         for (const key of keys) this.latest.set(key, stamp);

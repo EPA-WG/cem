@@ -461,6 +461,24 @@ Generated IDs, normalized option caches and listeners are derived again from the
 canonical payload. Pending programmatic values, composition, unaccounted provider
 leases/claims and deferred commits block capture.
 
+For a multiple `choice-select`, the optional `authoredSelection` field carries
+the last consumed `selected-values` request as an existing native capsule
+(`artifact.contentHash`, `artifact.base64`, root `index`). Omission preserves
+unbound and older controls. An empty reference is a present request. Explicit
+null, scalar conflicts and non-multiple mode refuse admission. The existing
+`valueRequest` records the consumed replay token. The original live selection,
+defaults and range anchor remain independent of the requested sequence.
+
+Native validation checks the complete CEMV artifact, content hash, provenance,
+root, exact attribute wrapper and bounded expansion to atomic strings. The
+existing 256 KiB shared source budget, 4,096-value and depth-64 ceilings apply
+alongside the runtime and whole-checkpoint limits. Pending capture or reset
+publication blocks admission. The retained controller must still match the
+sealed request, current native binding bytes, form and input revision through
+activation. The fresh generation validates the capsule again before first
+render. Equal requests preserve current edits and a changed nonempty token
+still requests replay. See the [typed selection contract](cem-typed-multi-value-contract.md).
+
 Stable non-form capture supports navigation-landmark, tree-view (roving value and
 bounded typeahead clock), tab-panels (roving index/count), and composite-menu
 (active render-node identity and typeahead). Settled submenu sessions additionally

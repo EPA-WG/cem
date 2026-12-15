@@ -3925,6 +3925,7 @@ export class CemElementRuntime {
 
     private checkpointRuntimeState(instance: HTMLElement, compiled: CompiledDeclaration, state: InstanceState, documents = false): CemCheckpointRuntimeState | undefined {
         this.checkpointNativeSources.delete(instance);
+        if (this.nativeSliceCaptures.get(instance)?.pending || this.formResetPublications.get(instance)?.hasPending) return undefined;
         let capability: CemCheckpointRuntimeState['capability'] = null;
         if (compiled.behavior === CEM_PLAINTEXT_EDITOR_CAPABILITY) capability = cemPlaintextEditorCheckpoint(instance) ?? null;
         else if (compiled.behavior === CEM_LIVE_PREVIEW_CAPABILITY) capability = cemMediaPreviewCheckpoint(instance) ?? null;

@@ -76,6 +76,17 @@ pub fn decode_strings(
     check: &mut impl FnMut() -> Result<(), String>,
 ) -> Result<Vec<String>, String> {
     let graph = CemValueGraph::decode_with_check(bytes, limits, check)?;
+    graph_strings(&graph, index, attribute, limits, check)
+}
+
+/// Reuse an already decoded, integrity-checked checkpoint graph.
+pub(crate) fn graph_strings(
+    graph: &CemValueGraph,
+    index: usize,
+    attribute: Option<&str>,
+    limits: &CemValueArtifactLimits,
+    check: &mut impl FnMut() -> Result<(), String>,
+) -> Result<Vec<String>, String> {
     let mut root = *graph
         .roots
         .get(index)

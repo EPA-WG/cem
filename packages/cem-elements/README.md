@@ -1569,10 +1569,16 @@ requests do not take focus from another control or change text selection.
 An older parent publication cannot overwrite a newer local edit.
 
 The opt-in receiver is shared runtime behavior, not native-select write-back.
-Typed checkpoints explicitly refuse pending MV-07 lifecycle support. The
-bounded Chromium interaction/reset checks pass; paired chooser integration
-remains MV-08. See the [MV-04 record](docs/typed-selection-input-verification.md)
-and [MV-06 reset verification](docs/typed-selection-reset-verification.md).
+Under explicit checkpoint consent, a typed multiple choice stores its last
+consumed native request separately from the current selection and defaults.
+The replacement native generation verifies that request against the retained
+browser owner before activation. An unchanged request preserves a newer edit.
+Changing the nonempty replay token still reapplies it once. Pending writes,
+stale bindings and credential fields prevent unsafe handoff. See the
+[MV-04 input record](docs/typed-selection-input-verification.md),
+[MV-06 reset verification](docs/typed-selection-reset-verification.md) and
+[MV-07 checkpoint verification](docs/typed-selection-checkpoint-verification.md).
+Paired chooser integration remains MV-08.
 
 Explicit native-form reset bindings snapshot their event value and wait for the
 existing render task before publishing, honoring late cancellation, newer edits,

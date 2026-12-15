@@ -21,16 +21,15 @@ pub(crate) fn sensitive(name: &str, value: &str) -> bool {
                     .any(|s| v.eq_ignore_ascii_case(s))
             })
 }
+const CHECKPOINT_LIMITS: CemValueArtifactLimits = CemValueArtifactLimits {
+    max_bytes: 256 * 1024,
+    max_values: 4096,
+    max_depth: 64,
+};
+
 impl NativeArtifact {
     pub(crate) fn decode(&self, bytes: &mut usize) -> Result<CemValueGraph, &'static str> {
-        self.decode_with_limits(
-            bytes,
-            &CemValueArtifactLimits {
-                max_bytes: 256 * 1024,
-                max_values: 4096,
-                max_depth: 64,
-            },
-        )
+        self.decode_with_limits(bytes, &CHECKPOINT_LIMITS)
     }
     fn decode_with_limits(
         &self,
@@ -94,6 +93,26 @@ pub(crate) struct Capsule {
     index: usize,
 }
 impl Capsule {
+    // Omission denotes a legacy/unbound control. Explicit null is malformed.
+    pub(crate) fn present<'de, D: serde::Deserializer<'de>>(
+        d: D,
+    ) -> Result<Option<Self>, D::Error> {
+        Self::deserialize(d).map(Some)
+    }
+
+    pub(crate) fn validate_selection(&self, bytes: &mut usize) -> Result<(), &'static str> {
+        let graph = self.artifact.decode(bytes)?;
+        crate::value::string_sequence::graph_strings(
+            &graph,
+            self.index,
+            Some("selected-values"),
+            &CHECKPOINT_LIMITS,
+            &mut || Ok(()),
+        )
+        .map(|_| ())
+        .map_err(|_| "cem.checkpoint.runtime.selection")
+    }
+
     pub(crate) fn validate(&self, bytes: &mut usize) -> Result<(), &'static str> {
         let graph = self.artifact.decode(bytes)?;
         graph

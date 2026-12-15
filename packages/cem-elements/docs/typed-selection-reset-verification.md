@@ -4,7 +4,8 @@ Verified 2026-12-13 under the separately approved guarded reset policy in the
 [typed multi-value contract](../../../docs/cem-typed-multi-value-contract.md).
 **MV-06 passes its bounded Chromium checks.** The original three failing stories
 and all intermediate failures remain retained, separate from the passing run.
-MV-07 typed checkpoint/resume and MV-08 chooser integration remain outstanding.
+At this checkpoint MV-07 and MV-08 were outstanding. See the subsequent
+[MV-07 verification](typed-selection-checkpoint-verification.md).
 
 ## Behavior and ownership
 
@@ -52,8 +53,8 @@ with and without late cancellation. It checks that reset emits no input/change.
 
 These tests do not add Firefox, Safari, physical touch, assistive-technology,
 all-theme or operating-system autofill acceptance. Direct FACE restore-callback
-invocation is distinct from a browser-history restore journey. Typed checkpoints
-still explicitly refuse pending MV-07. Paired demo acceptance remains MV-08.
+invocation is distinct from a browser-history restore journey. MV-06 still
+refused typed checkpoints. Paired demo acceptance remains MV-08.
 
 ## Evidence and verification
 
@@ -88,7 +89,7 @@ Shared behavior lives in `form-reset-publication.ts`, with scheduling in
 choice-select provider contributes only its actual form owner. CEM theme
 principles remain intact: no geometry, token defaults or density gates changed.
 
-## Next
+## Next at the MV-06 checkpoint
 
 Implement MV-07 native checkpoint admission and fresh-runtime resume for typed
 request/presence/replay state, preserving old non-opt-in compatibility and current

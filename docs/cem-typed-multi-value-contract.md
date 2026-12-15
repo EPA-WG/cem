@@ -229,15 +229,22 @@ This is not form-wide event aggregation and does not change option defaults,
 native selection, or reset's silence. Paired chooser integration still needs
 its MV-08 application-level proof.
 
-Saved native slices/attributes retain their CEMV values under current admission
-and privacy rules. Choice-select checkpoints must additionally preserve the last
-consumed request, presence/token and ownership needed to distinguish a fresh input
-from a restored one. Retain that typed request through admitted opaque native
-value storage; do not create a second JSON-array selection channel. Validate new
-fields natively and make checkpoint compatibility
-explicit; do not smuggle them into arbitrary metadata or loosen existing schemas.
-Older checkpoints with no opt-in binding retain their old meaning. An unsupported
-new checkpoint must refuse explicitly, never silently reset a selection.
+Saved native slices and attributes retain their CEMV values under the existing
+admission and privacy rules. The optional `authoredSelection` field of the
+`choice-select` capability stores its consumed native attribute capsule. This
+uses the existing checkpoint artifact and root index. The existing `valueRequest`
+holds the consumed token. Missing means unbound, including old checkpoints.
+An empty reference is a present request to clear. Explicit null is invalid.
+Older validators that do not recognize the field refuse the new typed state.
+
+The [checkpoint contract](committed-checkpoints.md) requires native validation
+at capture and on the fresh generation. A retained controller must match the
+sealed bytes, original form owner, live selection and consumed request through
+activation. This preserves edits, reset defaults, focus and active/range state
+when the first fresh render receives an equal sequence. A new replay token
+still applies the request once. The same retained-owner requirement applies
+to an empty selection. Copying markup into another document does not authorize
+recovery.
 
 Do not mark a checkpoint ready while capture/publication is pending. Disconnect,
 rebind, cancellation and scope disposal retire old captures/handles. Recovery
@@ -256,7 +263,9 @@ MV-05 passes bounded Chromium worker/fallback and canonical native-input checks.
 MV-06 guarded reset handling passes the [reset verification](../packages/cem-elements/docs/typed-selection-reset-verification.md).
 The original pending-capture/reset and canceled paired-reset failures remain in
 the [historical interaction report](../packages/cem-elements/docs/typed-selection-interaction-verification.md).
-MV-07/MV-08 remain pending; typed checkpoints explicitly refuse until MV-07.
+MV-07 passes native admission and bounded Chromium worker/fallback
+[checkpoint and resume verification](../packages/cem-elements/docs/typed-selection-checkpoint-verification.md).
+MV-08 paired chooser integration remains outstanding.
 Keep raw failures separate from subsequent passing results.
 
 | ID | Layer | Required discriminating cases |

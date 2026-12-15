@@ -1,3 +1,5 @@
+import { checkpointNativeCapsule, sameCheckpointNativeValue } from './checkpoint-interactions.js';
+import { isCemCredentialControl } from './form-control-capability.js';
 import { readSelectionInput, equalStringSequence, selectionAttributes, type SelectionInput } from './native-selection-input.js';
 import { renderedNativeAttributeBindings } from './projection.js';
 import type { NativeCemValue } from './native-values.js';
@@ -79,15 +81,28 @@ interface SelectState {
 const SELECT_STATES = new WeakMap<HTMLElement, SelectState>();
 let selectSequence = 0;
 
-/** Actual selection/preview state only; normalized options and generated DOM
- * IDs are derived from the canonical payload during explicit semantic resume. */
+/** Retain the consumed native request separately from live selection and defaults.
+ * The retained form adapter compares this receipt again before activation. */
 export function cemChoiceSelectCheckpoint(instance: HTMLElement) {
     const state = SELECT_STATES.get(instance);
-    if (!state?.connected || !state.initialized || state.authoredSelection || instance.hasAttribute('selected-values') || state.pendingModel || state.pendingValues || state.refocus || state.options.length > 1024) return undefined;
+    if (!state?.connected || !state.initialized || state.preparedSelection || state.pendingModel
+        || state.pendingValues || state.refocus || state.options.length > 1024) return undefined;
+    const consumed = state.authoredSelection;
+    let authoredSelection;
+    if (consumed || instance.hasAttribute('selected-values')) {
+        const bound = renderedNativeAttributeBindings(instance).find(binding => binding.name === 'selected-values')?.value;
+        if (!consumed || !bound || !sameCheckpointNativeValue(bound, consumed)
+            || state.mode !== 'multiple-listbox' || !instance.hasAttribute('multiple') || instance.hasAttribute('value')
+            || state.valueRequest !== instance.getAttribute('value-request') || state.inputEpoch !== state.renderedInputEpoch
+            || isCemCredentialControl(instance) || ['file', 'password'].includes(instance.getAttribute('type')?.toLowerCase() ?? '')) return undefined;
+        authoredSelection = checkpointNativeCapsule(consumed);
+        if (!authoredSelection) return undefined;
+    }
     const active = instance.ownerDocument.activeElement;
     return { kind: 'choice-select' as const, selection: [...state.selection], defaultValues: [...state.defaultValues], activeIndex: state.activeIndex,
         rangeAnchor: state.rangeAnchor, expanded: state.expanded, previewSelection: [...state.previewSelection], mode: state.mode,
         authoredValue: state.authoredValue, valueRequest: state.valueRequest, formDisabled: state.formDisabled,
+        ...(authoredSelection ? { authoredSelection } : {}),
         typeahead: state.typeahead, typeaheadAt: state.typeaheadAt,
         focusedPart: active === instance ? 'host' : active === instance.querySelector('[part~=control]') ? 'control' : null };
 }

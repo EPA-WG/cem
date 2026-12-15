@@ -1,7 +1,7 @@
 import type { CemCheckpointControlState, CemCheckpointRuntimeState } from './checkpoint-controls.js';
 import { cemFormControlCheckpoint } from './form-control-capability.js';
 import { cemCheckableControlCheckpoint } from './checkable-control.js';
-import { cemChoiceSelectCheckpoint } from './choice-select-capability.js';
+import { cemChoiceSelectCheckpoint, cemChoiceSelectInputRevision } from './choice-select-capability.js';
 import { cemEditableChoiceCheckpoint } from './editable-choice-capability.js';
 
 type Capability = NonNullable<CemCheckpointRuntimeState['capability']>;
@@ -30,8 +30,13 @@ export function equalCheckpointState(a: unknown, b: unknown): boolean {
 export function prepareCemRetainedFormResume(host: HTMLElement, kind: CemResumableFormKind,
     saved: Capability | null | undefined, controls: CemCheckpointControlState,
     readControls: () => CemCheckpointControlState | undefined, owns: (node: HTMLElement) => boolean) {
+    // A later silent write can restore the same visible set. Its epoch still
+    // belongs to a different edit and must invalidate the prepared handoff.
+    const revision = saved?.kind === 'choice-select' && saved.authoredSelection
+        ? cemChoiceSelectInputRevision(host) : undefined;
     return prepareCemRetainedWidgetResume(host, saved, controls, readControls,
-        () => cemRetainedFormCheckpoint(host, kind), owns, 'form-stale');
+        () => revision !== undefined && revision !== cemChoiceSelectInputRevision(host)
+            ? undefined : cemRetainedFormCheckpoint(host, kind), owns, 'form-stale');
 }
 
 /** Browser-owned state survives native retirement, but never supplies fresh native authority. */

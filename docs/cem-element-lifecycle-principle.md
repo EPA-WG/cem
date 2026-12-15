@@ -1008,6 +1008,13 @@ shared provider relationships require the paired handoff described below.
 New edits, changed defaults, control replacement and composition refuse stale
 preparation or activation, including between admission and explicit owner activation.
 
+For typed multiple selection, the retained owner also supplies the last
+consumed native request, separately from the live and default selections.
+Its presence distinguishes a clear request from an unbound control. Fresh
+native validation and the retained form witness must agree on the request and
+replay token. Pending writes, changed native bytes, a newer local edit or a lost
+owner prevent stale activation. See [typed selection](cem-typed-multi-value-contract.md#reset-restoration-and-recovery-boundaries).
+
 Retained tree, tab-panel, navigation, composite-menu, popup and native-surface
 owners use the same private-controller/control identity guard. Open modal surfaces
 stay in the browser top layer, including edited contents and focus. Menu/popup/surface

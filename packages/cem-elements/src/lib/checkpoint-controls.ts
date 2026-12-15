@@ -1,4 +1,4 @@
-import type { CheckpointEndpoint, CheckpointSource, CheckpointSuggestions, CheckpointPlacement, CheckpointSurface, CheckpointPopup, CheckpointMenu, CheckpointNativePublication, CheckpointManualListbox, CheckpointStandaloneDatalist } from './checkpoint-interactions.js';
+import type { CheckpointNativeCapsule, CheckpointEndpoint, CheckpointSource, CheckpointSuggestions, CheckpointPlacement, CheckpointSurface, CheckpointPopup, CheckpointMenu, CheckpointNativePublication, CheckpointManualListbox, CheckpointStandaloneDatalist } from './checkpoint-interactions.js';
 import { isCemCredentialControl } from './form-control-capability.js';
 import { cemPlaintextEditorEventValue } from './plaintext-editor-capability.js';
 
@@ -39,7 +39,7 @@ export interface CemCheckpointRuntimeState {
         | { kind: 'media-preview'; mode: 'document' | 'text' | 'media' | 'message'; disposition: 'retain-presentation'; revision: number }
         | { kind: 'plaintext-editor'; authored: string | null; selectionRequest: string | null }
         | { kind: 'checkable-control'; authoredIndeterminate: boolean }
-        | { kind: 'choice-select'; selection: string[]; defaultValues: string[]; activeIndex: number; rangeAnchor: number;
+        | { kind: 'choice-select'; authoredSelection?: CheckpointNativeCapsule; selection: string[]; defaultValues: string[]; activeIndex: number; rangeAnchor: number;
             expanded: boolean; previewSelection: string[]; mode: string; authoredValue: string | null; valueRequest: string | null;
             formDisabled: boolean; typeahead: string; typeaheadAt: number; focusedPart: string | null }
         | { kind: 'editable-choice'; activeIndex: number; authoredValue: string | null; committedOptionValue: string | null;

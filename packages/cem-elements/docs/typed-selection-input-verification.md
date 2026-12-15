@@ -43,8 +43,9 @@ frame; a newly authored request after that edit remains authoritative. Publicati
 also rechecks owner lifetime and host input changes. Diagnostics are bounded and
 ordinary settlement resolves after refusal. Child witnesses use weak references.
 
-Typed selection checkpoints deliberately refuse until MV-07 supplies the native
-request/presence/replay fields and resume acceptance. Existing non-opt-in
+At MV-04 typed selection checkpoints deliberately refused pending the native
+request/presence/replay fields and resume acceptance. See the subsequent
+[MV-07 record](typed-selection-checkpoint-verification.md). Existing non-opt-in
 checkpoint state and scalar controls retain their paths. Local reset behavior is
 unchanged; paired canceled reset remains a separate decision if generic reset
 support proves insufficient.
@@ -98,7 +99,7 @@ existing form adapter remains authoritative; no auto-submission, visual layout,
 density or native-selection policy is introduced. CEM's adopted custom-control
 and super-compact policies remain in force.
 
-## Next
+## Next at the MV-04 checkpoint
 
 MV-05/MV-06 interaction and reset coverage, followed by MV-07 typed checkpoint/
 lifecycle acceptance. MV-08 chooser integration follows those layers. Keep raw

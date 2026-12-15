@@ -1458,3 +1458,150 @@ fn form_value_request_refuses_non_scalar_and_repeated_consumption_fields() {
         "cem.checkpoint.runtime.format"
     );
 }
+
+fn typed_choice_state(name: &str, member: &str, targets: Vec<u32>, text: &str, uri: &str) -> Value {
+    use cem_ml::value::artifact::{
+        CemValueArtifactLimits, CemValueGraph, CemValueProvenance, CemValueRecord,
+    };
+    let mut records = vec![
+        CemValueRecord {
+            kind: "attribute".into(),
+            name: name.into(),
+            native_content: true,
+            values: vec![1],
+            ..Default::default()
+        },
+        CemValueRecord {
+            kind: "reference".into(),
+            targets,
+            ..Default::default()
+        },
+    ];
+    if !records[1].targets.is_empty() {
+        records.push(CemValueRecord {
+            datatype: member.into(),
+            lexical: text.into(),
+            provenance: Some(CemValueProvenance {
+                source_uri: Some(uri.into()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        });
+    }
+    let graph = CemValueGraph {
+        roots: vec![0],
+        records,
+    };
+    let artifact = graph.encode(&CemValueArtifactLimits::default()).unwrap();
+    let hash = cem_ml::content_cache::ContentHash::from_blake3(&artifact).header_value();
+    let mut s = state();
+    s["capability"] = json!({"kind":"choice-select","selection":["b"],"defaultValues":["a"],"activeIndex":1,
+        "rangeAnchor":0,"expanded":false,"previewSelection":[],"mode":"multiple-listbox","authoredValue":null,
+        "valueRequest":"consumed","formDisabled":false,"typeahead":"","typeaheadAt":0,"focusedPart":"control",
+        "authoredSelection":{"artifact":{"contentHash":hash,"base64":STANDARD.encode(artifact)},"index":0}});
+    s
+}
+
+#[test]
+fn typed_choice_preserves_request_presence_and_legacy_omission() {
+    let mut encodings = Vec::new();
+    for (targets, text) in [(vec![], ""), (vec![2], ""), (vec![2, 2], "é, 🚀\r\n")] {
+        let mut s = typed_choice_state("selected-values", "string", targets, text, "memory:choice");
+        let normalized = validate(&s.to_string()).unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&normalized).unwrap(), s);
+        encodings.push(normalized);
+        s["capability"]
+            .as_object_mut()
+            .unwrap()
+            .remove("authoredSelection");
+        assert_eq!(
+            serde_json::from_str::<Value>(&validate(&s.to_string()).unwrap()).unwrap(),
+            s
+        );
+    }
+    assert_ne!(encodings[0], encodings[1]);
+}
+
+#[test]
+fn typed_choice_refuses_invalid_authority_and_unbounded_or_sensitive_requests() {
+    let s = typed_choice_state("selected-values", "string", vec![2], "b", "memory:choice");
+    let repeated = s.to_string().replace(
+        "\"authoredSelection\":",
+        &format!(
+            "\"authoredSelection\":{},\"authoredSelection\":",
+            s["capability"]["authoredSelection"]
+        ),
+    );
+    assert_eq!(
+        validate(&repeated).unwrap_err(),
+        "cem.checkpoint.runtime.format"
+    );
+    let mut foreign = s.clone();
+    foreign["capability"]["authoredSelection"]["handle"] = json!(7);
+    assert!(validate(&foreign.to_string()).is_err());
+    for (path, value) in [
+        ("/mode", json!("dropdown")),
+        ("/valueRequest", json!(["replay"])),
+        ("/authoredValue", json!("")),
+        ("/authoredSelection", Value::Null),
+        ("/authoredSelection", json!(["a"])),
+        ("/authoredSelection/index", json!(1)),
+        ("/authoredSelection/artifact/contentHash", json!("wrong")),
+        ("/authoredSelection/artifact/base64", json!("%%%")),
+    ] {
+        let mut bad = s.clone();
+        *bad["capability"].pointer_mut(path).unwrap() = value;
+        assert!(validate(&bad.to_string()).is_err(), "{path}");
+    }
+    for bad in [
+        typed_choice_state("other", "string", vec![2], "x", "memory:choice"),
+        typed_choice_state("selected-values", "integer", vec![2], "42", "memory:choice"),
+        typed_choice_state(
+            "selected-values",
+            "string",
+            vec![2],
+            "x",
+            "https://user:secret@example.test/",
+        ),
+        typed_choice_state(
+            "selected-values",
+            "string",
+            vec![2],
+            &"x".repeat(256 * 1024),
+            "memory:choice",
+        ),
+        typed_choice_state(
+            "selected-values",
+            "string",
+            vec![2; 32],
+            &"x".repeat(9000),
+            "memory:choice",
+        ),
+    ] {
+        assert!(validate(&bad.to_string()).is_err());
+    }
+}
+
+#[test]
+fn typed_choice_shares_the_existing_checkpoint_source_budget() {
+    let mut choice = typed_choice_state(
+        "selected-values",
+        "string",
+        vec![2],
+        &"x".repeat(64 * 1024),
+        "memory:choice",
+    );
+    assert!(validate(&choice.to_string()).is_ok());
+    let mut document = state();
+    document["resources"][0] = json!({"name":"page","kind":"http","disposition":"reimport-and-read-again",
+        "revision":1,"cursor":0,"live":false,"state":"loaded","url":"https://example.test/data.xml","method":"GET",
+        "document":{"base64":STANDARD.encode(vec![b'x'; 200 * 1024]),"contentType":"text/plain",
+        "sourceUri":"https://example.test/data.xml","digest":null}});
+    assert!(validate(&document.to_string()).is_ok());
+    choice["resources"] = document["resources"].clone();
+    assert!(choice.to_string().len() < cem_ml::checkpoint_runtime_state::MAX_BYTES);
+    assert_eq!(
+        validate(&choice.to_string()).unwrap_err(),
+        "cem.checkpoint.runtime.limit"
+    );
+}

@@ -22,7 +22,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Typed contract adopted; MV-01–MV-06 verified** | The [shared contract](cem-typed-multi-value-contract.md) governs MV-01–MV-08. Native transport, ordered capture and typed write-back/equality/replay are verified; MV-05/MV-06 bounded Chromium interaction and guarded reset checks pass; original failures remain retained. Typed checkpoints refuse until MV-07. The chooser boundary remains verified; dense originals, raw evidence, canonical target findings and independent style-gate findings remain separate. |
+| Canonical target spacing and hit areas | **MV-01–MV-07 verified** | The [shared contract](cem-typed-multi-value-contract.md) covers typed values through checkpoint and resume. Native admission and bounded Chromium worker/fallback checks pass. MV-08 paired chooser integration remains open. Keep dense originals, raw failures, canonical target findings and independent style-gate findings separate. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -36,17 +36,23 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Implement MV-07 typed checkpoint/lifecycle support under the adopted contract,
-   retaining explicit refusal until native admission and fresh-runtime resume are
-   verified. MV-06 guarded shared reset handling is approved and verified: 57/57
-   focused browser stories plus type checking and the declarative gate pass. See
-   the [reset record](../packages/cem-elements/docs/typed-selection-reset-verification.md).
-   Then complete MV-08 chooser integration. Preserve dense originals, native
-   selection, tooltips, raw failures and separate device/target findings.
+1. Complete MV-08 in the separate paired chooser. Verify bidirectional selection,
+   rapid alternating edits, one dense form owner, external submission and reset,
+   both densities, narrow layouts, text spacing, themes and forced colors. Preserve
+   dense originals, native selection, supplemental tooltips and raw failures.
+   See the [MV-07 record](../packages/cem-elements/docs/typed-selection-checkpoint-verification.md).
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
    for a relevant change, failure or unmet acceptance condition.
+
+Separate checkpoint decision
+
+- [ ] Resolve the [empty password-field refusal](../packages/cem-elements/docs/typed-selection-checkpoint-verification.md#separate-empty-credential-failure)
+  reproduced before MV-07. Decide whether to admit only a `formControlId`
+  matching the runtime-generated control ID. Keep the current policy until
+  approved. Check mismatched IDs, entered values, defaults, validity and stale
+  event data on worker and fallback. Preserve the failing run.
 
 The [original-sample demo repair](../packages/cem-components/docs/original-sample-demo-repair.md)
 passes 672 text-spacing, 672 pointer and 168 native-form conditions, including
@@ -181,10 +187,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After the MV-06 guarded reset checkpoint is committed and pushed,
-  clear context before MV-07 checkpoint/lifecycle work (recommended). The shared
-  reset decision is adopted and verified; do not clear during running verification.
-  Resume from the active checklist, the
+- [ ] After the MV-07 checkpoint is committed and pushed, clear context before
+  MV-08 chooser integration (recommended). Keep the separate credential decision
+  visible. Do not clear during verification. Resume from the active checklist, the
+  [checkpoint verification](../packages/cem-elements/docs/typed-selection-checkpoint-verification.md),
   [guarded reset verification](../packages/cem-elements/docs/typed-selection-reset-verification.md),
   [interaction/reset verification](../packages/cem-elements/docs/typed-selection-interaction-verification.md),
   [typed input verification](../packages/cem-elements/docs/typed-selection-input-verification.md),
@@ -533,8 +539,8 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       replay, atomic invalid/conflicting-input refusal, normalization and stale
       parent guards. Native tests 30/30; shared runtime browser stories 22/22;
       canonical select stories 22/22; runtime type check and declarative gate pass.
-      CEM-ML 26,057,415 / CEM-QL 24,767,334 bytes retain fixed budgets. Typed
-      checkpoints refuse until MV-07. Preserve the fixture/build failures,
+      CEM-ML 26,057,415 / CEM-QL 24,767,334 bytes retain fixed budgets. MV-04
+      refused typed checkpoints pending MV-07. Preserve the fixture/build failures,
       2,109 prior evidence hashes and 543 historical hashes; dense originals,
       native selection, tooltips and unrelated work remain unchanged. See
       [verification and limits](../packages/cem-elements/docs/typed-selection-input-verification.md).
@@ -555,10 +561,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       2,168 prior evidence hashes and 543 historical hashes. No style/density,
       tooltip, native selection or dense-example changes. Chromium scope only;
       see [verification and limits](../packages/cem-elements/docs/typed-selection-reset-verification.md).
-    - [ ] Fixture MV-07: typed request/presence/replay checkpoint storage,
-      native admission, old non-opt-in compatibility, fresh-runtime resume and
-      lifecycle/ownership guards; preserve refusal until this support is verified.
-    - [ ] Only after lower layers pass, fixture MV-08: extend the separate
+    - [x] Fixture MV-07 covers typed request presence, replay, native admission,
+      old unbound controls and fresh-runtime resume. Eleven Chromium scenarios
+      check retained edits, empty requests, replay, reset, pending work and stale
+      ownership. All 54 native, seven focused checkpoint and 57 regression tests
+      pass. Both WASM builds, runtime build, type check and declarative gate pass.
+      Keep the pre-existing credential failure and prior raw evidence separate.
+      See [verification and limits](../packages/cem-elements/docs/typed-selection-checkpoint-verification.md).
+    - [ ] Fixture MV-08: extend the separate
       multiple-selection chooser and verify both directions, native forms,
       explicit paired reset, narrow/theme profiles and unchanged dense originals.
     - Completed target sizing and component-family reflow checks through menu

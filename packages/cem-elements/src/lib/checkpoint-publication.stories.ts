@@ -3387,7 +3387,212 @@ async function isolatedFormResume(base: string, load: (url: string) => Promise<a
     } catch (error) { throw Error(`${scenario}/${stage}: ${String(error)}`, { cause: error }); }
     finally { admission?.revoke(); coordinator.dispose(); scope.dispose(); document.body.replaceChildren(); }
 }
-async function formResumeStory(canvasElement: HTMLElement, scenarios: string[]) {
+/** Run against the packaged runtime in an isolated realm, including physical retirement. */
+async function isolatedTypedChoiceResume(base: string, load: (url: string) => Promise<any>, scenario: string, sources: string[]): Promise<string> {
+    const support = new URL('lib/internal/runtime-support/', base).href;
+    const binding = await load(`${support}native-runtime.js`), generation = binding.isolateCemFallbackGeneration();
+    await generation.ready();
+    const embedding = generation.claimOwnership(), fallback = scenario !== 'worker';
+    const module = (name: string) => load(new URL(`lib/${name}.js`, base).href);
+    const [{ CemElementRuntime }, { createCemDeclarationScope }, { CemCheckpointPublicationCoordinator },
+        { resumeCemCheckpointOwners }, { CemNativeGenerationGroup }, { cemChoiceSelectCheckpoint }, projection] = await Promise.all([
+        module('cem-elements'), module('declaration-scope'), module('checkpoint-publication'), module('checkpoint-resume'),
+        load(`${support}native-generation.js`), module('choice-select-capability'), module('projection'),
+    ]);
+    const scope = createCemDeclarationScope({ document });
+    const coordinator = new CemCheckpointPublicationCoordinator({ runtimeId: crypto.randomUUID(), generation: 1, policyStamp: 'private',
+        allowOwner: () => true, seal: (candidate: string, receipt: string) => binding.sealCommittedCheckpoint(candidate, receipt) });
+    const runtime = new CemElementRuntime({ declarationScope: scope, declarationTag: `typed-declaration-${crypto.randomUUID()}`,
+        checkpointPublication: coordinator, processingWorkerFactory: () => {
+            if (fallback) throw Error('owned typed fallback');
+            return new Worker(`${support}processing-worker.js`, { type: 'module' });
+        } });
+    const check = (ok: unknown, message: string) => { if (!ok) throw Error(message); };
+    const refused = async (action: () => unknown, pattern: RegExp) => {
+        try { await action(); } catch (error) { check(pattern.test(String(error)), `unexpected refusal: ${String(error)}`); return; }
+        throw Error('unsafe typed checkpoint admitted');
+    };
+    const capture = async () => {
+        for (let attempt = 0; ; attempt++) {
+            try { return await coordinator.capture(); }
+            catch (error) {
+                if (attempt >= 100 || !/unavailable|stale/.test(String(error))) throw error;
+                await new Promise(resolve => setTimeout(resolve, 10));
+            }
+        }
+    };
+    const register = async (tag: string, source: string, original?: Element) => {
+        const declaration = document.createElement('div'), template = document.createElement('template');
+        declaration.setAttribute('tag', tag);
+        for (const name of ['capability', 'payload-item', 'payload-group', 'payload-topology']) {
+            const value = original?.getAttribute(name);
+            if (value != null) declaration.setAttribute(name, value);
+        }
+        template.type = 'text/cem-ml'; template.textContent = source;
+        declaration.append(template); document.body.append(declaration);
+        runtime.registerDeclaration(declaration); await runtime.whenDeclarationSettled(declaration);
+    };
+    let admission: any, stage = 'create';
+    try {
+        const original = new DOMParser().parseFromString(sources[2], 'text/html').querySelector('cem-element')!;
+        const choiceTag = `typed-choice-${crypto.randomUUID()}`, ownerTag = `typed-owner-${crypto.randomUUID()}`;
+        await register(choiceTag, original.querySelector('template')!.content.textContent!, original);
+        await register(ownerTag, `{form @slice=people @slice-event=reset @slice-value={dom:reference(("a"))} |
+            {${choiceTag} @name=people @multiple=true @required=true @value-request="{$datadom.slices.request}"
+              @slice=people @slice-event=change @slice-value="$target.selectedValues"
+              @selected-values={if datadom.slices.bound { dom:reference(datadom.slices.people.targets) } else { null }} |
+              {cem-option @value=a @selected=true | Alpha}{cem-option @value=b | Beta}{cem-option @value=c | Gamma}}}`);
+        const owner = document.createElement(ownerTag), editor = document.createElement('input');
+        runtime.setInstanceSlices(owner, { bound: true, request: 'consumed' });
+        document.body.append(owner, editor); await runtime.whenRenderSettled(owner);
+        const choice = owner.querySelector(choiceTag) as any, form = owner.querySelector('form')!;
+        const settle = async () => { await runtime.whenRenderSettled(owner); await runtime.whenRenderSettled(choice); };
+        const set = async (data: object) => { runtime.setInstanceSlices(owner, data); await settle(); };
+        const selected = (...values: string[]) => JSON.stringify(choice.selectedValues) === JSON.stringify(values)
+            && JSON.stringify(new FormData(form).getAll('people')) === JSON.stringify(values);
+        const change = (...values: string[]) => {
+            choice.selectedValues = values;
+            choice.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        await settle();
+        const control = choice.querySelector('[part~=control]');
+        check(control && selected() && choice.validity.valueMissing, 'initial empty request missing');
+        stage = 'capture pending';
+        const empty = scenario === 'empty';
+        change(...(empty ? [] : ['b', 'c']));
+        await refused(() => coordinator.capture(), /unavailable/);
+        await settle();
+        check(selected(...(empty ? [] : ['b', 'c'])), 'parent change capture lost');
+        const focused = scenario === 'fallback';
+        const press = async (key: string) => {
+            for (const type of ['keydown', 'keyup']) control.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+            await settle();
+        };
+        if (focused) {
+            // Only a toggle establishes a new range anchor. Restore the same
+            // authored set before making a divergent silent edit.
+            control.focus();
+            for (const key of ['Home', 'ArrowDown', ' ', ' ']) await press(key);
+            check(selected('b', 'c'), 'range setup changed the authored request');
+        }
+        choice.selectedValues = ['c']; await settle();
+        if (focused) {
+            await press('Home');
+            const baseline = cemChoiceSelectCheckpoint(choice);
+            check(baseline?.focusedPart === 'control' && baseline.activeIndex === 0 && baseline.rangeAnchor === 1,
+                'missing distinct active option, range anchor and live selection before capture');
+        } else {
+            editor.value = 'outside draft'; editor.focus(); editor.setSelectionRange(2, 7, 'backward');
+        }
+        stage = 'capture edited';
+        await capture();
+        const before = coordinator.lastCommitted(), saved = cemChoiceSelectCheckpoint(choice);
+        const islands = JSON.parse(new TextDecoder().decode(before.bytes)).owners.map((item: any) => item.island);
+        check(before.receipt.owners.length === 2 && saved?.authoredSelection && saved.valueRequest === 'consumed'
+            && islands.some((island: string) => island.includes('authoredSelection') && island.includes(saved.authoredSelection.artifact.base64))
+            && islands.some((island: string) => island.includes('cem-native-slices-v1')), 'missing request or parent native slice');
+        check(selected('c'), 'checkpoint replayed consumed request');
+        let events = 0;
+        for (const type of ['input', 'change']) form.addEventListener(type, () => events++);
+        const result = `${scenario} form resume passed`;
+        const corrupt = () => {
+            const bound = projection.renderedNativeAttributeBindings(choice).find((item: any) => item.name === 'selected-values');
+            const bytes = new Uint8Array(bound.value.artifact); bytes[bytes.length - 1] ^= 1;
+        };
+        if (scenario === 'credential') {
+            choice.setAttribute('autocomplete', 'section-a one-time-code'); await settle();
+            await refused(() => coordinator.capture(), /unavailable/);
+            check(!coordinator.current() && selected('c'), 'credential change cleared value or retained authority');
+            return result;
+        }
+        stage = 'retire';
+        const group = new CemNativeGenerationGroup([coordinator.generationParticipant()]);
+        const consent = fallback ? generation.retirementConsent([embedding]) : undefined;
+        const proof = await coordinator.closeRenderingGeneration(5000, consent);
+        await capture(); const ticket = coordinator.prepareResume();
+        const retired = await coordinator.retireRenderingGeneration(proof, 5000, consent);
+        if (scenario === 'newer-bytes') corrupt();
+        admission = await group.allocate([retired]); stage = 'prepare';
+        if (scenario === 'newer-bytes') {
+            await refused(() => resumeCemCheckpointOwners(admission, [ticket]), /stale|coverage|ticket/);
+            check(selected('c') && events === 0, 'stale preparation overwrote selection'); return result;
+        }
+        const resumed = await resumeCemCheckpointOwners(admission, [ticket]);
+        const activate = async () => { for (const entry of resumed.owners) await entry.owner.resume(); };
+        stage = 'activate';
+        if (scenario.startsWith('late-')) {
+            if (scenario === 'late-token') choice.setAttribute('value-request', 'changed');
+            if (scenario === 'late-bytes') corrupt();
+            if (scenario === 'late-edit') choice.selectedValues = ['a', 'b'];
+            if (scenario === 'late-roundtrip') {
+                choice.selectedValues = ['a'];
+                check(selected('a'), 'intermediate silent edit was lost');
+                choice.selectedValues = ['c'];
+            }
+            if (scenario === 'late-disconnect') choice.remove();
+            if (scenario === 'late-scope') scope.dispose();
+            await refused(activate, /stale|inactive|revoked|unavailable/);
+            check(events === 0 && (scenario === 'late-scope' ? scope.disposed : scenario === 'late-disconnect' ? !choice.isConnected
+                : scenario === 'late-edit' ? selected('a', 'b') : selected('c')), 'failed activation overwrote live state');
+            return result;
+        }
+        await activate(); await settle(); await capture();
+        check(owner.querySelector(choiceTag) === choice && choice.querySelector('[part~=control]') === control,
+            'fresh generation replaced retained select or control');
+        check(selected('c') && !choice.validity.valueMissing && events === 0, 'resume replayed default, request or events');
+        if (focused) {
+            const current = cemChoiceSelectCheckpoint(choice);
+            check(document.activeElement === control && current.focusedPart === 'control' && current.activeIndex === 0
+                && current.rangeAnchor === 1 && document.getElementById(control.getAttribute('aria-activedescendant'))?.textContent === 'Alpha',
+                'resume changed listbox focus, active row or range anchor');
+        } else {
+            check(document.activeElement === editor && editor.selectionStart === 2 && editor.selectionEnd === 7
+                && editor.selectionDirection === 'backward', 'resume changed outside native selection');
+        }
+        check(coordinator.lastCommitted().receipt.owners.every((entry: any, index: number) =>
+            entry.acceptedEventSequence === before.receipt.owners[index].acceptedEventSequence), 'resume invented input authority');
+        stage = 'replay';
+        await set({ request: 'consumed', unrelated: true });
+        check(selected('c'), 'equal request replayed on fresh host');
+        await set({ request: 'replay' });
+        check(selected(...(empty ? [] : ['b', 'c'])) && choice.validity.valueMissing === empty, 'explicit replay lost typed request');
+        choice.selectedValues = ['a']; await settle(); await set({ request: 'replay', unrelated: false });
+        check(selected('a') && events === 0, 'same token replayed twice');
+        await set({ bound: false }); await capture();
+        check(!cemChoiceSelectCheckpoint(choice)?.authoredSelection && selected('a'), 'removal retained authority or lost live edit');
+        await set({ bound: true });
+        check(selected(...(empty ? [] : ['b', 'c'])), 'reattachment failed');
+        stage = 'fresh capture';
+        change('b'); await settle(); await capture();
+        check(selected('b') && events === 1 && runtime.snapshotInstance(owner).nativeSlices?.length === 1,
+            'post-resume native capture failed');
+        form.reset(); await refused(() => coordinator.capture(), /unavailable/);
+        await settle(); await capture();
+        check(selected('a') && events === 1, 'post-resume reset lost defaults or emitted events');
+        stage = 'second retirement';
+        const next = admission.generations[0].runtime, nextConsent = fallback ? next.retirementConsent([next.claimOwnership()]) : undefined;
+        const nextProof = await coordinator.closeRenderingGeneration(5000, nextConsent);
+        await capture(); coordinator.prepareResume(); await coordinator.retireRenderingGeneration(nextProof, 5000, nextConsent);
+        check(choice.querySelector('[part~=control]') === control, 'second retirement replaced control');
+        return result;
+    } catch (error) { throw Error(`${scenario}/${stage}: ${String(error)}`, { cause: error }); }
+    finally { admission?.revoke(); coordinator.dispose(); scope.dispose(); document.body.replaceChildren(); }
+}
+
+export const TypedChoiceFreshRuntimeResume: Story = {
+    render: () => '<section aria-label="Typed choice fresh generation"></section>',
+    play: async ({ canvasElement }) => formResumeStory(canvasElement, ['worker', 'fallback', 'empty'], isolatedTypedChoiceResume),
+};
+export const TypedChoiceFreshRuntimeRefusals: Story = {
+    render: () => '<section aria-label="Typed choice checkpoint refusals"></section>',
+    play: async ({ canvasElement }) => formResumeStory(canvasElement, ['credential', 'newer-bytes', 'late-bytes'], isolatedTypedChoiceResume),
+};
+export const TypedChoiceFreshRuntimeLateChanges: Story = {
+    render: () => '<section aria-label="Typed choice activation after late changes"></section>',
+    play: async ({ canvasElement }) => formResumeStory(canvasElement, ['late-token', 'late-edit', 'late-roundtrip', 'late-disconnect', 'late-scope'], isolatedTypedChoiceResume),
+};
+
+async function formResumeStory(canvasElement: HTMLElement, scenarios: string[], driver = isolatedFormResume) {
     const root = canvasElement.querySelector('section')!, base = new URL('../../dist/', import.meta.url).href;
     for (const scenario of scenarios) {
         const frame = document.createElement('iframe'), id = crypto.randomUUID(); frame.title = 'Isolated form recovery'; root.append(frame);
@@ -3402,7 +3607,7 @@ async function formResumeStory(canvasElement: HTMLElement, scenarios: string[]) 
                 window.addEventListener('message', receive); stop = () => { clearTimeout(timer); window.removeEventListener('message', receive); };
             });
             const hook = import.meta.env.MODE === 'test' ? 'globalThis.__vitest_browser_runner__ = { wrapDynamicImport: f => f() };' : '';
-            frame.srcdoc = `<script type="module">${hook}(${isolatedFormResume.toString()})(${JSON.stringify(base)}, url => import(url), ${JSON.stringify(scenario)}, ${JSON.stringify([fieldDeclaration, checkboxDeclaration, selectDeclaration, autocompleteDeclaration])})
+            frame.srcdoc = `<script type="module">${hook}(${driver.toString()})(${JSON.stringify(base)}, url => import(url), ${JSON.stringify(scenario)}, ${JSON.stringify([fieldDeclaration, checkboxDeclaration, selectDeclaration, autocompleteDeclaration])})
                 .then(result => parent.postMessage({ id: ${JSON.stringify(id)}, result }, '*'),
                     error => parent.postMessage({ id: ${JSON.stringify(id)}, error: error.stack || String(error) }, '*'));</script>`;
             expect(await completed).toBe(`${scenario} form resume passed`);

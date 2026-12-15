@@ -136,7 +136,11 @@ silent and preserve the existing control and document focus/text selection.
 
 See the [shared contract](../../../docs/cem-typed-multi-value-contract.md) and
 [MV-04 evidence](../../cem-elements/docs/typed-selection-input-verification.md).
-Typed checkpoint/resume explicitly refuses until MV-07. Bounded Chromium
+During explicit [checkpoint and resume](../../cem-elements/docs/typed-selection-checkpoint-verification.md),
+the original control retains its current selection, defaults, focus and range
+anchor. The fresh runtime validates the consumed native request and replay
+token independently of the current selection. An equal request preserves an
+edit, including when the original request was empty. Bounded Chromium
 interaction and guarded reset checks pass in the
 [MV-06 record](../../cem-elements/docs/typed-selection-reset-verification.md).
 Paired-chooser acceptance remains MV-08; dense examples and form ownership are

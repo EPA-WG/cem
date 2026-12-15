@@ -126,6 +126,12 @@ enum Capability {
     },
     #[serde(rename_all = "camelCase")]
     ChoiceSelect {
+        #[serde(
+            default,
+            deserialize_with = "crate::checkpoint_values::Capsule::present",
+            skip_serializing_if = "Option::is_none"
+        )]
+        authored_selection: Option<crate::checkpoint_values::Capsule>,
         selection: Vec<String>,
         default_values: Vec<String>,
         active_index: i32,
@@ -394,6 +400,8 @@ pub fn validate(input: &str) -> Result<String, &'static str> {
             }
         }
         Some(Capability::ChoiceSelect {
+            authored_selection,
+            authored_value,
             selection,
             default_values,
             active_index,
@@ -405,6 +413,12 @@ pub fn validate(input: &str) -> Result<String, &'static str> {
             focused_part,
             ..
         }) => {
+            if let Some(request) = authored_selection {
+                if mode != "multiple-listbox" || authored_value.is_some() {
+                    return Err("cem.checkpoint.runtime.selection");
+                }
+                request.validate_selection(&mut source_bytes)?;
+            }
             if !matches!(
                 mode.as_str(),
                 "dropdown" | "single-listbox" | "multiple-listbox"

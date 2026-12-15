@@ -62,7 +62,9 @@ function scenario(fallback: boolean): Story {
         const f = await fixture(canvasElement, fallback);
         try {
             expect(f.choice.selectedValues).toEqual([]);
-            expect(cemChoiceSelectCheckpoint(f.choice)).toBeUndefined();
+            const empty = cemChoiceSelectCheckpoint(f.choice);
+            expect(empty?.authoredSelection?.artifact.base64).toBeTruthy();
+            expect(empty?.selection).toEqual([]);
             await f.publish(['ada', 'grace']); expect(f.choice.selectedValues).toEqual(['ada', 'grace']);
             f.choice.selectedValues = ['grace']; await f.settle();
             await f.publish(['ada', 'grace']); expect(f.choice.selectedValues).toEqual(['grace']);
@@ -71,6 +73,7 @@ function scenario(fallback: boolean): Story {
             await f.publish(['']); expect(f.choice.selectedValues).toEqual(['']); expect(f.choice.validity.valueMissing).toBe(false);
             await f.set({ binding: 'absent' }); expect(f.choice.selectedValues).toEqual(['']);
             expect(cemChoiceSelectCheckpoint(f.choice)?.kind).toBe('choice-select');
+            expect(cemChoiceSelectCheckpoint(f.choice)).not.toHaveProperty('authoredSelection');
             f.choice.selectedValues = ['grace']; await f.settle();
             await f.set({ binding: 'typed' }); expect(f.choice.selectedValues).toEqual(['']);
         } finally { f.dispose(); }
