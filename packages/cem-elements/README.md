@@ -1578,7 +1578,9 @@ stale bindings and credential fields prevent unsafe handoff. See the
 [MV-04 input record](docs/typed-selection-input-verification.md),
 [MV-06 reset verification](docs/typed-selection-reset-verification.md) and
 [MV-07 checkpoint verification](docs/typed-selection-checkpoint-verification.md).
-Paired chooser integration remains MV-08.
+The [MV-08 paired chooser](../cem-components/docs/selection-chooser-paired-verification.md)
+uses the latest complete selection. A rapid switch can miss an earlier toggle
+when the other control still displays its previous state.
 
 Explicit native-form reset bindings snapshot their event value and wait for the
 existing render task before publishing, honoring late cancellation, newer edits,
@@ -2129,7 +2131,8 @@ Entered passwords and password/one-time-code autocomplete controls block recover
 for the complete runtime group. Recovery never clears credentials or omits their
 owners. After explicit clearing, the native-validated `credential-empty` control
 kind preserves the empty control and other consented edits without exporting a
-secret. Nonempty reset values/custom errors and file controls remain refused;
+secret. The shared provider's optional `formControlId` must be the exact runtime
+instance ID followed by `-control`. Nonempty reset values/custom errors and file controls remain refused;
 property-only changes still invalidate currentness. See the
 [credential privacy policy](../../docs/committed-checkpoints.md#credential-privacy-policy-for-live-login-recovery).
 

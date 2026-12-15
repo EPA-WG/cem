@@ -13,7 +13,7 @@ import { compiledDeclarationWork, readCompiledDeclarationAsset } from './compile
 import { type CemApplicationHttpHop, HttpResourceError, openCemHttpResource as defaultLoadHttpResource, readByteStream, streamCemHttpResponseBody as responseBody } from './http-resource-transport.js';
 import { CemRecoveryStatusObserver } from './recovery-status.js';
 import { prepareCemProviderHandoff, type CemProviderHandoff } from './checkpoint-provider-handoff.js';
-import { isCemCredentialControl, prepareCemEditorProviderHandoff } from './form-control-capability.js';
+import { credentialProviderSlicesAllowed, isCemCredentialControl, prepareCemEditorProviderHandoff } from './form-control-capability.js';
 import { CemCheckpointWriteSuppression, prepareCemCheckpointProcessing, preparedCheckpointProcessing, type CemResumedProcessingOwner } from './checkpoint-processing.js';
 import { revokeCemCheckpointResume, type CemCheckpointResumeAdapter, type CemCheckpointResumeContext } from './checkpoint-resume.js';
 import * as defaultRenderSupport from './internal/runtime-support/cem-ql-render.js';
@@ -4160,14 +4160,12 @@ export class CemElementRuntime {
         if (controls.controls.some(control => control.kind === 'credential-empty')) {
             // Arbitrary authored bindings can retain earlier credentials even
             // after a property-only clear. Only the shared provider's bounded
-            // empty value/disabled state has a reviewed private-state contract.
+            // empty state and generated label ID have a reviewed private-state contract.
             if (Object.keys(state.nativeSlices).length) return undefined;
             if (compiled.behavior !== CEM_FORM_CONTROL_CAPABILITY) {
                 if (Object.keys(state.slices).length || Object.keys(state.eventPayloads).length) return undefined;
             } else {
-                if (state.slices.value !== undefined && state.slices.value !== ''
-                    || Object.keys(state.slices).some(name => !['value', 'formDisabled'].includes(name))
-                    || state.slices.formDisabled !== undefined && typeof state.slices.formDisabled !== 'boolean'
+                if (!credentialProviderSlicesAllowed(state.slices, this.instanceId(instance))
                     || Object.keys(state.eventPayloads).some(name => name !== 'value')) return undefined;
                 const payload = state.eventPayloads.value;
                 if (payload !== undefined && (!isPlainRecord(payload) || !['input', 'change'].includes(String(payload.type))

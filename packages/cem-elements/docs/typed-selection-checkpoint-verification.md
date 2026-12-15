@@ -1,7 +1,8 @@
 # Typed selection checkpoint and resume (MV-07)
 
 Verified 2026-12-14 for native admission and Chromium worker and fallback
-resume. A separate, pre-existing empty-password-field failure remains open.
+resume. The separate empty-password-field failure recorded below was repaired
+after MV-07.
 
 This work follows the [typed selection contract](../../../docs/cem-typed-multi-value-contract.md)
 and [committed checkpoint policy](../../../docs/committed-checkpoints.md).
@@ -133,12 +134,15 @@ the pre-MV-07 browser sources at `c7ceb606` and the previous optimized
 24,767,334-byte module. The field's ID matched its instance ID plus `-control`.
 A read-only comparison omitting that single key from a copy of the provider
 slices produced a valid fingerprint. No checkpoint was published from the copy.
-This change keeps the credential allowlist intact. Admitting a verified generated
-ID requires a separate policy decision and regression coverage.
+MV-07 kept the credential allowlist intact. The subsequent
+[credential checkpoint repair](../../cem-components/docs/selection-chooser-paired-verification.md#credential-checkpoint-guards)
+admits only the exact generated ID for the same owner. These original failures
+remain part of the record.
 
 ## Remaining scope
 
-MV-08 covers the separate paired chooser, rapid alternating edits, native
+[MV-08](../../cem-components/docs/selection-chooser-paired-verification.md)
+covers the separate paired chooser, rapid alternating edits, native
 submission and reset ownership, narrow layouts, theme and forced-color profiles.
 Dense originals and supplemental tooltips retain their existing styling and
 behavior. This runtime work changes no theme token or density gate. It adds no

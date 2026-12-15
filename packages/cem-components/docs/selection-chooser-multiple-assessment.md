@@ -1,9 +1,9 @@
 # Multiple-selection chooser: declarative contract assessment
 
-Reviewed 2026-12-13. **The existing public declarative contracts cannot fully
-synchronize two multiple-selection controls.** Single-value event capture and
-single-value write-back are insufficient. A shared typed multi-value contract
-was subsequently adopted on 2026-12-13; the shipped chooser is unchanged.
+Reviewed 2026-12-13, before typed capture and write-back. Single-value event
+capture and single-value write-back were insufficient to synchronize two
+multiple-selection controls. The [MV-08 paired chooser](selection-chooser-paired-verification.md)
+now exercises the subsequent typed implementation in a separate section.
 The [shared contract](../../../docs/cem-typed-multi-value-contract.md) and
 [native verification report](../../cem-elements/docs/typed-multivalue-native-verification.md)
 track implementation separately from this retained assessment.

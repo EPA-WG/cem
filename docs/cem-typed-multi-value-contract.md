@@ -1,11 +1,10 @@
 # Shared typed multi-value selection contract
 
-Status: **adopted contract; implementation in progress**. Approved 2026-12-13.
+**Adopted 2026-12-13.** MV-01 through MV-08 have bounded verification below.
 The owner authorized design after the
 [multiple-selection assessment](../packages/cem-components/docs/selection-chooser-multiple-assessment.md).
-This document governs the new opt-in bindings. Adoption does not mean they are
-implemented; existing scalar, lifecycle, select and form behavior remains in
-place until the corresponding verified implementation is delivered.
+This document governs the opt-in bindings. Existing scalar bindings retain
+their behavior.
 
 ## Problem and scope
 
@@ -39,8 +38,7 @@ Use `change` for the ordinary committed-selection binding. `input` remains an
 allowed explicit subscription; the runtime does not add automatic listeners or
 turn input into change. Existing control dispatch order stays input then change.
 
-CEM-ML wiring for the implemented capture/input primitives (paired chooser
-acceptance remains pending):
+The following CEM-ML binds both capture and write-back.
 
 ```cem
 {cem-select @multiple=true @slice=people @slice-event=change
@@ -55,8 +53,9 @@ acceptance remains pending):
 The owner initializes `people` with a native reference, for example
 `dom:reference(("ada", "grace"))`, or uses `dom:reference(())` for an explicitly
 empty selection. `.targets` accesses its ordered members. A second chooser binds
-the same typed slice and captures its own changes. The snippet omits ownership,
-initialization and form composition; it is not a new shipped demo.
+the same typed slice and captures its own changes. See the
+[attendee prototype](../packages/cem-components/prototypes/selection-chooser.html)
+for ownership, replay and native form composition.
 
 **Receiver presence and conflicts:** a typed `selected-values` input is distinct
 from no binding. Empty means clear; absence means no request. A raw DOM string,
@@ -159,6 +158,12 @@ selections can reuse a validated native value, but may not erase an observed eve
 revision. Allocation identity/content hashes alone are insufficient for semantic
 equality when equivalent values carry different provenance.
 
+In the paired chooser the most recent complete selection is authoritative.
+The owner does not infer toggle operations or merge sets across controls.
+Before the next render, the other control can still show the previous selection.
+A change there can therefore omit an earlier toggle. Verify convergence to the
+last observed selection separately from the user's cumulative toggle intent.
+
 ## Application of a typed request
 
 The receiver validates the whole request before changing selection, validity,
@@ -226,8 +231,8 @@ made during its dispatch. Canceled and synthetic reset events do not prove that
 native controls reset. An uncanceled synthetic event can still invoke an explicit
 authored reset binding after dispatch; it does not acquire a browser default action.
 This is not form-wide event aggregation and does not change option defaults,
-native selection, or reset's silence. Paired chooser integration still needs
-its MV-08 application-level proof.
+native selection, or reset's silence. The paired chooser explicitly binds
+form reset to the shared empty default and replays it on both controls.
 
 Saved native slices and attributes retain their CEMV values under the existing
 admission and privacy rules. The optional `authoredSelection` field of the
@@ -265,7 +270,8 @@ The original pending-capture/reset and canceled paired-reset failures remain in
 the [historical interaction report](../packages/cem-elements/docs/typed-selection-interaction-verification.md).
 MV-07 passes native admission and bounded Chromium worker/fallback
 [checkpoint and resume verification](../packages/cem-elements/docs/typed-selection-checkpoint-verification.md).
-MV-08 paired chooser integration remains outstanding.
+MV-08 verifies [paired chooser integration](../packages/cem-components/docs/selection-chooser-paired-verification.md)
+in Chromium and Firefox. Rapid cumulative toggles remain a separate failure.
 Keep raw failures separate from subsequent passing results.
 
 | ID | Layer | Required discriminating cases |
@@ -287,22 +293,20 @@ the approved behavior exists. Colocated select stories verify the consumer;
 shared runtime stories verify capture/settlement. No implementation lives in the
 chooser page or its test runner.
 
-Implement MV-01/MV-02 first, then MV-03/MV-04, then interaction/reset/lifecycle
-coverage. Rebuild affected native/WASM/runtime artifacts through the known Nx
-gates only after native semantics pass. Keep fixed WASM size budgets and existing
-style failures separate. Do not extend the shipped chooser before these gates.
+Rebuild affected native/WASM/runtime artifacts through the known Nx gates
+after native semantics pass. Keep fixed WASM size budgets and existing style
+failures separate.
 
 ## Adoption decision
 
 Adopted 2026-12-13 as the basis for native fixtures and implementation, including
 strict typed input/conflict refusal, change-triggered application, explicit replay
 and echo preservation. Guarded shared reset handling was separately approved on 2026-12-13 and is
-documented above. MV-08 paired-chooser acceptance remains outstanding; no new
-selection/commit policy is implied.
+documented above. MV-08 retains the approved latest-complete-selection rule.
 
 The [prior diagnostic outcomes](../packages/cem-components/docs/selection-chooser-multiple-assessment.md)
-remain raw evidence of current behavior. Design completion does not close the
-multi-selection feature, canonical target, native editing or device acceptance.
+remain raw evidence of the earlier implementation. The chooser prototype
+leaves canonical target, native editing and device acceptance open.
 
 ## Historical design verification
 

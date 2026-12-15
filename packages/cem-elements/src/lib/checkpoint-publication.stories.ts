@@ -31,7 +31,7 @@ import { CemElementPlacementCoordinator } from './element-placement-coordinator.
 import { elementReferenceFixtureInputs, ELEMENT_REFERENCE_TEMPLATE } from './element-reference-lifecycle.fixtures.js';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- production declarative XHTML is fixture input, not a runtime dependency.
 import suggestionsDeclaration from '../../../cem-components/src/components/cem-suggestions/cem-suggestions.xhtml?raw';
-import { getCemEditorProvider } from './form-control-capability.js';
+import { credentialProviderSlicesAllowed, getCemEditorProvider } from './form-control-capability.js';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- production declarative XHTML is fixture input, not a runtime dependency.
 import selectDeclaration from '../../../cem-components/src/components/cem-select/cem-select.xhtml?raw';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- production declarative XHTML is fixture input, not a runtime dependency.
@@ -245,6 +245,21 @@ export const EmptyCredentialControlsAndEnteredValueRefusal: Story = {
                 const field = await f.create(declarationTemplate(fieldDeclaration), 'cem-ml', root, undefined, 'form-control', { type: 'password' });
                 await f.runtime.whenRenderSettled(field); await waitFor(async () => f.coordinator.capture());
                 const control = field.querySelector('input')!;
+                const { instanceId, slices } = f.runtime.readInstanceSnapshot(field);
+                expect(control.id).toBe(`${instanceId}-control`);
+                expect(slices.formControlId).toBe(control.id);
+                expect(credentialProviderSlicesAllowed(slices, instanceId)).toBe(true);
+                expect(credentialProviderSlicesAllowed({ value: '', formDisabled: false }, instanceId)).toBe(true);
+                for (const formControlId of [undefined, null, '', 0, [control.id], `${control.id} `, `cem-instance-${crypto.randomUUID()}-control`]) {
+                    expect(credentialProviderSlicesAllowed({ ...slices, formControlId }, instanceId)).toBe(false);
+                }
+                for (const extra of [{ value: 'private' }, { formDisabled: 'false' }, { privateDraft: '' }]) {
+                    expect(credentialProviderSlicesAllowed({ ...slices, ...extra }, instanceId)).toBe(false);
+                }
+                control.defaultValue = 'private-default';
+                await expect(f.coordinator.capture()).rejects.toThrow('unavailable');
+                control.defaultValue = ''; control.value = '';
+                await f.runtime.whenRenderSettled(field); await waitFor(async () => f.coordinator.capture());
                 (field as HTMLInputElement).value = 'private-bound-value'; control.value = '';
                 await expect(f.coordinator.capture()).rejects.toThrow('unavailable');
                 (field as HTMLInputElement).value = '';
@@ -258,6 +273,9 @@ export const EmptyCredentialControlsAndEnteredValueRefusal: Story = {
                 await expect(f.coordinator.capture()).rejects.toThrow('unavailable');
                 control.dispatchEvent(new InputEvent('input', { bubbles: true }));
                 await f.runtime.whenRenderSettled(field); await waitFor(async () => f.coordinator.capture());
+                const bytes = new TextDecoder().decode(f.coordinator.current()!.bytes);
+                for (const secret of ['private-default', 'private-validity', 'private-bound-value', 'private-event-value'])
+                    expect(bytes).not.toContain(secret);
                 field.remove();
                 const bound = await f.create('{slice @name=typed}{input @type=password @slice=typed @slice-event=input @slice-value="$target.value"}{output | {$typed}}');
                 await f.runtime.whenRenderSettled(bound);

@@ -413,8 +413,11 @@ Property-only/password-manager writes must invalidate currentness even without
 an input event. Raw controls with arbitrary authored slices/events and owners
 with opaque native slices remain unsupported: an empty DOM property cannot prove
 those copies are empty. The shared form provider admits only its empty `value`,
-boolean disabled state and a value-only input/change payload whose control values
-are empty. A property/API clear must not declassify an older bound/event value;
+boolean disabled state and optional generated `formControlId` slices. If present,
+the ID must equal the checkpoint owner's runtime instance ID followed by
+`-control`. Another owner's ID, a malformed value or an additional slice blocks
+capture. Only a value-only input/change payload with empty control values is
+allowed. A property/API clear must not declassify an older bound/event value;
 an unsupported owner is refused rather than redacted. Capture/currentness, preparation, retirement and fresh-generation
 admission retain their existing all-owner checks; typing after capture must make
 the old checkpoint ineligible for recovery. A previous empty checkpoint is not

@@ -19,6 +19,54 @@
     <link rel="stylesheet" href="../demo.css">
 </head>
 <body data-theme="cem-theme-light">
+<!-- One owner keeps both typed bindings on the same render plan. Replay the
+     change revision only on the peer, so the edited list keeps its range anchor. -->
+<cem-element tag="demo-attendees" capability="native-surface">
+<template type="text/cem-ml">
+{style @type="text/css" |```
+  :scope { display: grid; gap: var(--cem-gap-group); min-inline-size: 0; justify-items: start; }
+  form { min-inline-size: 0; inline-size: 100%; }
+  dialog {
+    background: var(--cem-palette-comfort); color: var(--cem-palette-comfort-text);
+    border: var(--cem-stroke-boundary) solid currentColor; border-radius: var(--cem-bend-modal);
+    box-sizing: border-box; padding: var(--cem-inset-container); box-shadow: var(--cem-elevation-4);
+  }
+  dialog:modal { overscroll-behavior: contain; }
+  dialog::backdrop {
+    background: var(--cem-scrim-color); opacity: var(--cem-scrim-opacity);
+    overflow: hidden; overscroll-behavior: contain;
+  }
+  [part=heading] { margin-block: 0 var(--cem-gap-related); font: inherit; font-weight: var(--cem-typography-ui-font-weight); }
+  [slot=close] { display: flex; inline-size: fit-content; margin-block-start: var(--cem-gap-related); }
+```}
+  {form @id=chooser-attendees-form @aria-labelledby=attendees-heading @action=selection-chooser.html @method=get @target=_blank
+        @slice=attendees @slice-event=reset @slice-value={dom:reference(())} |
+   {div @data-cem-density=super-compact |
+    {cem-select @label="Dense attendees" @name=attendee @multiple=true @size=4
+                @slice=attendees @slice-event=change @slice-value="$target.selectedValues"
+                @value-request={if (datadom.eventPayloads.attendees.currentTarget.name ?? "") == "attendee" { null } else { datadom.eventPayloads.attendees.revision }}
+                @selected-values={dom:reference(datadom.slices.attendees.targets)} |
+     {cem-option-group @label=Team | {cem-option @value=ada | Ada Lovelace}{cem-option @value=grace | Grace Hopper}{cem-option @value=blocked @disabled=true | Unavailable}}
+    }
+   }
+  }
+  {cem-action @type=button @part=trigger | Choose attendees}
+  {dialog @part=surface |
+   {h2 @part=heading | Larger attendee chooser}
+   {cem-select @label="Larger attendees" @multiple=true @size=4
+               @slice=attendees @slice-event=change @slice-value="$target.selectedValues"
+               @value-request={if (datadom.eventPayloads.attendees.currentTarget.name ?? "") == "attendee" || (datadom.eventPayloads.attendees.type ?? "") == "reset" { datadom.eventPayloads.attendees.revision } else { null }}
+               @selected-values={dom:reference(datadom.slices.attendees.targets)} |
+    {cem-option-group @label=Team | {cem-option @value=ada | Ada Lovelace}{cem-option @value=grace | Grace Hopper}{cem-option @value=blocked @disabled=true | Unavailable}}
+   }
+   {cem-action @type=button @slot=close | Done}
+  }
+  {div @class=demo-form-actions |
+   {cem-action @type=reset @form=chooser-attendees-form | Reset attendees}
+   {cem-action @type=submit @form=chooser-attendees-form | Submit attendees}
+  }
+</template>
+</cem-element>
 <cem-element>
 <template type="text/cem-ml">
 {cem-element @tag=cem-select @src="@epa-wg/cem-components/components/cem-select/cem-select.xhtml#cem-select"}
@@ -79,6 +127,11 @@
    }
    {div @class=demo-form-actions | {cem-action @type=reset @form=chooser-time-form | Reset time}{cem-action @type=submit @form=chooser-time-form | Submit time}}
   }
+ }
+ {section @aria-label="Attendee selection" |
+  {h2 @id=attendees-heading | Meeting attendees}
+  {p | Select a name or press Space to add or remove it. Use Choose attendees for larger controls. When switching lists, wait for your selections to appear before editing again.}
+  {demo-attendees @mode=modal @data-cem-density=normal}
  }
 }
 </template>

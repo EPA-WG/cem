@@ -143,9 +143,11 @@ token independently of the current selection. An equal request preserves an
 edit, including when the original request was empty. Bounded Chromium
 interaction and guarded reset checks pass in the
 [MV-06 record](../../cem-elements/docs/typed-selection-reset-verification.md).
-Paired-chooser acceptance remains MV-08; dense examples and form ownership are
-unchanged. Local reset remains silent, and explicit shared-state reset bindings
-honor late cancellation before publication.
+The [MV-08 chooser](selection-chooser-paired-verification.md) gives the dense
+control sole form ownership. It replays each change on the peer only, keeping
+the editor's ordinary echo behavior. The last complete selection wins. Switching
+before the peer updates can lose a toggle. Local reset remains silent, and
+explicit shared-state reset bindings honor late cancellation before publication.
 
 ## Public form surface
 

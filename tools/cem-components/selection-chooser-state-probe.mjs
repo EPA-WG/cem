@@ -143,7 +143,8 @@ try {
                 await page.screenshot({ path: resolve(output, `${profileIndex}-${kind}-invalid.png`), fullPage: true });
             }
         };
-        const denseGeometry = () => page.locator('[data-cem-density=super-compact] :is(input,button,[role=option])').evaluateAll(nodes => nodes.map(n => {
+        // The retained baseline predates the independent attendee example.
+        const denseGeometry = () => page.locator('section:is([aria-label="Person selection"],[aria-label="Time selection"]) [data-cem-density=super-compact] :is(input,button,[role=option])').evaluateAll(nodes => nodes.map(n => {
             const r = n.getBoundingClientRect(), s = getComputedStyle(n); return { tag: n.localName, name: n.getAttribute('aria-label') ?? n.textContent, width: r.width, height: r.height,
                 zone: s.getPropertyValue('--cem-coupling-zone-min').trim(), row: s.getPropertyValue('--cem-list-row-height').trim() };
         }));

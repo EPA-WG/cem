@@ -6,14 +6,24 @@ import { chromium, firefox, expect } from 'playwright/test';
 import { installTextSpacing, spacingSamples, assertSpacing } from './text-spacing-interactions.mjs';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
+import { verifyPairedChooser } from './selection-chooser-paired.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 assert.ok(process.argv[2], 'Supply a fresh evidence directory');
 const output = resolve(process.argv[2]), browserName = process.argv[3] ?? 'chromium';
 assert.ok(['chromium', 'firefox'].includes(browserName));
 const matrix = process.argv.includes('--matrix'), layoutOnly = process.argv.includes('--layout-only');
+const paired = process.argv.includes('--paired');
+const requireCumulative = process.argv.includes('--require-cumulative');
+assert.ok(!requireCumulative || paired);
+assert.ok(!(paired && layoutOnly));
 assert.ok(!(matrix && layoutOnly), 'Keep layout evidence separate from interaction runs');
 await mkdir(output, { recursive: false });
+if (paired) {
+    for (const path of ['tools/cem-components/selection-chooser-probe.mjs', 'tools/cem-components/selection-chooser-paired.mjs',
+        'packages/cem-components/prototypes/selection-chooser.html'])
+        await writeFile(resolve(output, path.split('/').at(-1)), await readFile(resolve(root, path)));
+}
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
 const server = createServer(async (request, response) => {
     const file = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
@@ -28,6 +38,7 @@ for (const theme of matrix || layoutOnly ? ['light', 'dark', 'contrast-light'] :
     for (const width of matrix ? [320, 1280] : layoutOnly ? [320] : [1280]) for (const hasTouch of matrix ? [false, true] : [false])
         configurations.push({ theme, width, hasTouch, forcedColors: 'none' });
 if (matrix || layoutOnly) configurations.push({ theme: 'light', width: 320, hasTouch: false, forcedColors: 'active' });
+if (matrix && paired) configurations.push({ theme: 'dark', width: 320, hasTouch: false, forcedColors: 'active' });
 try {
     for (const configuration of configurations) for (const textSpacing of [false, true]) {
         const context = await browser.newContext({ viewport: { width: configuration.width, height: 900 }, hasTouch: configuration.hasTouch,
@@ -59,7 +70,7 @@ try {
             const rect = node.getBoundingClientRect(), style = getComputedStyle(node);
             return { name: node.textContent, width: rect.width, height: rect.height, zone: style.getPropertyValue('--cem-coupling-zone-min').trim(), row: style.getPropertyValue('--cem-list-row-height').trim() };
         }));
-        const result = { browser: browserName, version: browser.version(), ...configuration, textSpacing, layoutOnly, steps, geometry };
+        const result = { browser: browserName, version: browser.version(), ...configuration, textSpacing, layoutOnly, paired, requireCumulative, steps, geometry };
         try {
             await context.route('**/selection-chooser.html?*', async route => {
                 assert.equal(route.request().method(), 'GET');
@@ -104,6 +115,15 @@ try {
                 observations.push({ ...result, outcome: 'passed' });
                 await writeFile(resolve(output, 'observations.json'), JSON.stringify(observations, null, 2));
                 console.log(`${browserName} ${configuration.theme} spacing=${textSpacing}: layout passed`);
+                continue;
+            }
+            if (paired) {
+                await verifyPairedChooser({ page, result, output, settle, activate, sample });
+                assert.deepEqual(await denseGeometry(), baseline);
+                assert.deepEqual(errors, []);
+                observations.push({ ...result, outcome: 'passed' });
+                await writeFile(resolve(output, 'observations.json'), JSON.stringify(observations, null, 2));
+                console.log(`${browserName} ${configuration.theme} ${configuration.width} touch=${configuration.hasTouch} spacing=${textSpacing} forced=${configuration.forcedColors}: paired chooser passed`);
                 continue;
             }
             await activate(dense.getByRole('option', { name: 'Grace Hopper', exact: true }));

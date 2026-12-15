@@ -131,6 +131,21 @@ export function isCemCredentialControl(control: Element): boolean {
     return (control as HTMLInputElement).type === 'password' || (control.getAttribute('autocomplete') ?? '').toLowerCase().split(/\s+/)
         .some(token => ['current-password', 'new-password', 'one-time-code'].includes(token));
 }
+
+function formControlId(instanceId: string): string { return `${instanceId}-control`; }
+
+/** Only the provider's empty state and deterministic label association are portable. */
+export function credentialProviderSlicesAllowed(slices: Readonly<Record<string, unknown>>, instanceId: string): boolean {
+    return Object.entries(slices).every(([name, value]) => {
+        switch (name) {
+            case 'value': return value === undefined || value === '';
+            case 'formDisabled': return value === undefined || typeof value === 'boolean';
+            case 'formControlId': return value === formControlId(instanceId);
+            default: return false;
+        }
+    });
+}
+
 /** Admit only standalone providers or one exactly accounted shared consumer. */
 export function cemFormControlCheckpoint(instance: HTMLElement, consumerId?: (host: HTMLElement) => string | undefined) {
     const state = states.get(instance);
@@ -276,7 +291,7 @@ export const CEM_FORM_CONTROL_CAPABILITY = {
         // Use the committed instance identity so the label still targets the
         // same control across live updates and retained runtime handoffs.
         const initial = state.controlId === undefined ? context.snapshot() : undefined;
-        if (initial) state.controlId = `${initial.instanceId}-control`;
+        if (initial) state.controlId = formControlId(initial.instanceId);
         const slices: Record<string, unknown> = {
             formDisabled: state.formDisabled || instance.hasAttribute('disabled'),
             formControlId: state.controlId,
