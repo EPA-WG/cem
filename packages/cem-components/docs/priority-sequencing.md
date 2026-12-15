@@ -86,11 +86,11 @@ synthesize change events.
 The instrumentation uses private runtime fields on a disposable page and
 knows the two Priority controls and their scalar binding. It cannot infer
 ownership safely for arbitrary expressions, forms or multiple selection.
-The next proposed step is to design an explicit opt-in contract. Require
-agreement between the live selection and the visible and accessible marker
-before accepting an edit. Preserve modal background protection, close and
-focus behavior, revision checks and event batching. Keep ordinary dialogs
-and unchanged-value event rules intact. No runtime adoption is implied.
+The [paired Priority proposal](../../../docs/cem-paired-selection-contract.md)
+requires the live value, visible marker and ARIA selection to agree before
+interaction in both directions. Its first proposed check combines immediate
+hit delivery with first-frame agreement under delayed rendering. The
+isolated handoff fails that requirement. Runtime adoption remains open.
 
 ## Reproduction and retained evidence
 
