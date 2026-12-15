@@ -6,6 +6,7 @@ import { expect } from 'playwright/test';
 import { tracePriorityChildWork, summarizeChildWork } from './priority-child-work.mjs';
 import { installSelectionOnlyProbe, verifySelectionOnlyTrace, verifySelectionReadiness } from './priority-selection-only.mjs';
 import { traceDensePriority, summarizeDensePriority } from './priority-dense-rollback.mjs';
+import { installScalarProbe, verifyScalarTrace, verifyScalarContract } from './priority-scalar-revision.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
 function instrument(demo, { mode, views = false }) {
@@ -319,13 +320,13 @@ function classify(row, pointer, mode) {
     row.failures = [...failures];
 }
 
-export async function verifyPriorityTask({ page, engine, width, pointer, revision, ps01, settle, activate, save }) {
+export async function verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, settle, activate, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const keyboard = pointer === 'keyboard';
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
     const press = name => page.keyboard.press(name);
     const drain = () => page.evaluate(() => window.ps01.settle());
-    const report = { engine, version: page.context().browser().version(), width, pointer, revision, ps01, rows: [] };
+    const report = { engine, version: page.context().browser().version(), width, pointer, revision, ps01, scalar, rows: [] };
     await trigger.waitFor();
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await settle();
@@ -335,8 +336,13 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     if (!keyboard) for (const name of values) chooser[name] = await center(option(list, name));
     const dismiss = await center(done);
     await activate(done);
+    if (ps01 === 'scalar-contract') {
+        await demo.evaluate(instrument, { mode: 'guarded' });
+        await demo.evaluate(installScalarProbe, scalar);
+        return verifyScalarContract(demo, report, save);
+    }
     const waitOpen = ps01 === 'keyboard-open';
-    const denseOrder = ps01 === 'dense-order';
+    const denseOrder = ps01 === 'dense-order' || ps01 === 'dense-joined';
     const denseTrace = denseOrder || ps01 === 'dense-reopen';
     if (denseTrace) assert.ok(engine === 'chromium' && width === 320 && pointer === 'coarse');
     const traceReopen = denseTrace || ps01 === 'trace-reopen' || ps01 === 'selection-reopen';
@@ -346,12 +352,13 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     await demo.evaluate(instrument, { mode });
     if (selectionOnly) await demo.evaluate(installSelectionOnlyProbe);
     if (selectionOnly || ps01 === 'trace-reopen') await demo.evaluate(tracePriorityChildWork);
+    if (scalar) await demo.evaluate(installScalarProbe, scalar);
     if (denseTrace) await demo.evaluate(traceDensePriority, denseOrder);
     const points = {};
     if (!keyboard) for (const name of values) points[name] = await center(option(original, name));
     const launch = await center(trigger);
     const run = async (start, first, second, pace, delay, order) => {
-        const reverse = second === 'high' ? 'low' : 'high';
+        const reverse = order === 'return' ? first : second === 'high' ? 'low' : 'high';
         const row = { start, first, second, reverse, pace, delay, order };
         report.rows.push(row);
         try {
@@ -415,7 +422,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             }
             // Fail with the partial trace if a missing close strands the
             // controlled hold. Never insert this wait in the rapid probe.
-            if (order === 'late') await page.waitForFunction(() => !window.ps01.denseHeld(), null, { timeout: 5000 });
+            if (order && order !== 'early') await page.waitForFunction(() => !window.ps01.denseHeld(), null, { timeout: 5000 });
             await drain();
             await page.evaluate(() => window.ps01.mark('settled'));
             if (!reopen) {
@@ -427,6 +434,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             classify(row, pointer, mode);
             if (traceReopen) row.childWork = summarizeChildWork(row, pointer);
             if (selectionOnly) verifySelectionOnlyTrace(row);
+            if (scalar) verifyScalarTrace(row, scalar);
             if (denseTrace) {
                 row.denseTransitions = summarizeDensePriority(row);
                 if (row.denseTransitions.some(change => change.afterPair)) row.failures.push('dense rollback');
@@ -446,7 +454,8 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     const paces = waitOpen ? ['after-open'] : reopen ? ['rapid'] : ['rapid', 'synchronized'];
     if (denseTrace) {
         for (let i = 0; i < 24; i++) {
-            const order = denseOrder ? (i % 2 ? 'late' : 'early') : undefined;
+            const order = ps01 === 'dense-joined' ? (i % 2 ? 'return' : 'joined') :
+                denseOrder ? (i % 2 ? 'late' : 'early') : undefined;
             await run('high', 'normal', 'low', 'rapid', null, order);
         }
     } else for (const pace of paces) {
@@ -466,7 +475,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
 // Separate from the timing run. Hold the author so the observable state
 // survives screenshot and accessibility inspection. This is a stationary
 // sample, never evidence of which pixels the first rapid frame painted.
-export async function verifyPriorityViews({ page, engine, mode, forced, output, save, settle }) {
+export async function verifyPriorityViews({ page, engine, mode, scalar, forced, output, save, settle }) {
     const { demo, original, trigger, dialog, list } = priorityExample(page);
     const name = mode + (forced ? '-forced' : '-light');
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
@@ -475,6 +484,7 @@ export async function verifyPriorityViews({ page, engine, mode, forced, output, 
         await demo.evaluate(instrument, { mode: 'guarded', views: true });
         await demo.evaluate(installSelectionOnlyProbe);
         await demo.evaluate(tracePriorityChildWork);
+        if (scalar) await demo.evaluate(installScalarProbe, scalar);
         return verifySelectionReadiness({ page, engine, name, output, save });
     }
     await demo.evaluate(instrument, { mode, views: true });

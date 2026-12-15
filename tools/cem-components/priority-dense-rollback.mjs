@@ -68,7 +68,7 @@ export async function traceDensePriority(demo, controlOrder) {
         try { return before.call(this, host, context); }
         finally {
             rendering = false;
-            consumed = observed;
+            consumed = window.ps01.lastConsumed?.(dense) ?? observed;
             record('after', { receipt: checkpoint(dense)?.authoredValue });
         }
     };
@@ -101,7 +101,10 @@ export async function traceDensePriority(demo, controlOrder) {
                 release = undefined;
                 resolve();
             };
-            if (schedule === 'late') surface.addEventListener('cem-close', async () => {
+            if (schedule === 'early') return;
+            const joined = schedule === 'joined' || schedule === 'return';
+            const target = joined ? dense : surface;
+            target.addEventListener(joined ? 'change' : 'cem-close', async () => {
                 await window.ps01.pairTask();
                 release();
             }, { once: true });
@@ -131,8 +134,16 @@ export function summarizeDensePriority(row) {
         if (row.order === 'early') {
             assert.ok(ends.some(e => e.request === hold.request && e.consumed === 'normal' &&
                 at(release) < at(e) && at(e) < at(downs[2])));
-        } else {
+        } else if (row.order === 'late') {
             assert.ok(closed >= 0 && task >= 0 && at(release) > Math.max(closed, task));
+        } else {
+            const joined = dense.find(e => e.action === 'request' && e.joined && e.request === hold.request &&
+                at(e) > at(downs[4]) && e.epoch > hold.epoch && e.token > hold.token);
+            const capture = trace.find(e => e.step === 'capture' && at(e) > at(downs[4]));
+            assert.ok(joined && closed >= 0 && capture?.value === row.reverse && at(joined) < at(capture) &&
+                at(capture) < at(release) && release.rev >= capture.rev &&
+                trace.some(e => e.step === 'task-end' && e.rev === release.rev && at(e) < at(release)),
+                'The reverse edit did not join the held request');
         }
     }
     const transitions = [];

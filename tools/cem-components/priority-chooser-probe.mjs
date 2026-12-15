@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve } from 'node:path';
 import { chromium, firefox, expect } from 'playwright/test';
+import { scalarProbeModule } from './priority-scalar-revision.mjs';
 import { verifyPriorityTask, verifyPriorityViews } from './priority-task.mjs';
 import { tracePriorityPreparation } from './priority-sequencing.mjs';
 import { priorityCandidate, verifyPrioritySecondEdits } from './priority-second-edits.mjs';
@@ -13,12 +14,16 @@ import { measureTextReflow } from './text-reflow-measurement.mjs';
 import { installTextSpacing, spacingSamples, assertSpacing } from './text-spacing-interactions.mjs';
 
 const ps01 = process.argv.find(arg => arg.startsWith('--ps01='))?.slice('--ps01='.length);
+const scalar = process.argv.find(arg => arg.startsWith('--scalar='))?.slice('--scalar='.length);
+assert.ok(scalar === undefined || (['observe', 'guard'].includes(scalar) &&
+    ['dense-order', 'dense-reopen', 'dense-joined', 'scalar-contract', 'selection-views'].includes(ps01)));
+if (['dense-joined', 'scalar-contract'].includes(ps01)) assert.ok(scalar);
 const immediate = process.argv.includes('--immediate');
 const secondEdit = process.argv.includes('--second-edit');
 const sameChoice = process.argv.includes('--same-choice');
 const ps01Modes = ['control', 'task', 'views', 'keyboard-open',
     'boundary', 'guarded', 'boundary-views', 'guarded-reopen', 'trace-reopen', 'selection-reopen', 'selection-only', 'selection-views',
-    'dense-reopen', 'dense-order'];
+    'dense-reopen', 'dense-order', 'dense-joined', 'scalar-contract'];
 assert.ok(ps01 === undefined || (ps01Modes.includes(ps01) && !immediate && !secondEdit));
 assert.ok(!sameChoice || secondEdit);
 assert.ok(!(immediate && secondEdit), 'Run immediate opening and second edits separately');
@@ -29,7 +34,7 @@ assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
 assert.ok(!candidate || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
     process.argv.slice(2).filter(arg => !['--immediate', '--second-edit', '--same-choice'].includes(arg)
-        && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01='));
+        && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
 assert.ok(['fine', 'coarse'].includes(pointer) || ((secondEdit || ps01) && pointer === 'keyboard'));
@@ -53,6 +58,8 @@ if (candidate) {
     pilotHtml = html.slice(0, start) + variant + html.slice(end);
     await writeFile(resolve(output, 'candidate.html'), pilotHtml);
 }
+const choiceModule = resolve(root, 'packages/cem-elements/dist/lib/choice-select-capability.js');
+const instrumented = scalar && scalarProbeModule(await readFile(choiceModule, 'utf8'));
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
 const server = createServer(async (request, response) => {
     const file = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
@@ -60,7 +67,7 @@ const server = createServer(async (request, response) => {
     try {
         const body = file === resolve(root, path)
             ? (request.url.endsWith('?original') ? originalHtml : pilotHtml)
-            : await readFile(file);
+            : instrumented && file === choiceModule ? instrumented : await readFile(file);
         response.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }).end(body);
     } catch { response.writeHead(404).end(); }
 });
@@ -279,7 +286,7 @@ try {
             for (const item of matrix.filter(m => m.theme === 'light' && m.mode !== 'text')) {
                 await load(false);
                 await profile(item);
-                await verifyPriorityViews({ page, engine, mode, forced: item.mode === 'forced', output, save, settle });
+                await verifyPriorityViews({ page, engine, mode, scalar, forced: item.mode === 'forced', output, save, settle });
             }
         }
         assert.deepEqual(errors, []);
@@ -287,7 +294,7 @@ try {
         assert.ok(ps01 !== 'keyboard-open' || pointer === 'keyboard');
         await load(false);
         await profile(matrix[0]);
-        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, settle, activate, save });
+        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, settle, activate, save });
         assert.deepEqual(errors, []);
     } else if (secondEdit) {
         assert.ok(candidate !== 'conditional' || pointer !== 'keyboard');

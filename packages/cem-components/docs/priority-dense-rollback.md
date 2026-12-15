@@ -95,17 +95,12 @@ in agreement and all 384 native child waits completed. Participant identity
 was retained with no diagnostics. The ordinary batching policy, original
 density, native selection and supplemental tooltips were unchanged.
 
-## Recommended next experiment
+## Follow-up experiment
 
-Test a **paired scalar revision check at consumption** in isolation.
-Associate the authored scalar with its owner revision when published.
-Check whether it has been superseded when the retained list synchronizes
-its model, including when another edit joined the same queued request.
-Keep legitimate later owner changes, including a return to an earlier
-value, observable. Preserve unpaired controls and explicit requests.
-Do not discard an entire render, bypass child waits or change batching.
-Stop before production adoption. Keep metadata waits and Firefox focus
-separate.
+The [isolated scalar revision check](priority-scalar-revision.md) retained
+the early and late schedules and added joined requests and intentional
+returns to an earlier choice. Ten guarded presses still arrived during
+chooser waits. Production adoption remains blocked.
 
 ## Reproduction and evidence
 

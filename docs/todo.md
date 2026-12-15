@@ -23,7 +23,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | Autocomplete forced colors | **Verified in emulation** | The [compiled repair](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification) passed Firefox and Chromium checks. Chromium dark measured 4.5367:1. Physical high-contrast palettes remain unverified. |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Priority experiment improved reopening, acceptance blocked** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). The [selection-only fixture](../packages/cem-components/docs/priority-selection-only.md) passed 195/212 immediate reopens. The [dense rollback trace](../packages/cem-components/docs/priority-dense-rollback.md) identified late consumption of an older scalar. Repair, metadata waits, Firefox focus and 12 unreached delays remain open. One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
+| Canonical target spacing and hit areas | **Priority rollback avoided in isolation, reopening still blocked** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). The [scalar revision experiment](../packages/cem-components/docs/priority-scalar-revision.md) avoided dense rollbacks across 216 guarded sequences. Ten controlled presses missed during child waits. Firefox focus, 12 earlier unreached delays and production acceptance remain open. One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -37,11 +37,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Test a [paired scalar revision check at consumption](../packages/cem-components/docs/priority-dense-rollback.md#recommended-next-experiment)
-   in isolation. Cover queued requests joined by a new edit and legitimate
-   returns to a previous value. Preserve ordinary batching, queued pair
-   updates and native readiness. Keep metadata waits and Firefox focus
-   separate. Stop before production changes or PS-02.
+1. Trace [chooser mutation work](../packages/cem-components/docs/priority-scalar-revision.md#remaining-misses)
+   for metadata-only changes and batches that include a value. Compare
+   actual payload, output and pending work. Keep native readiness, queued
+   pair updates and ordinary batching. Stop before suppressing work or
+   adopting a production change. Keep Firefox focus separate.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -156,7 +156,7 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After pushing the Priority dense rollback trace, clear context before
+- [ ] After pushing the Priority scalar revision experiment, clear context before
   the next isolated experiment (recommended). Do not clear during verification.
   Resume from [Ready next](#ready-next-without-reopening-completed-work),
   the active checklist, the [paired chooser and credential results](../packages/cem-components/docs/selection-chooser-paired-verification.md),
@@ -337,11 +337,15 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Trace the [Chromium dense rollback](../packages/cem-components/docs/priority-dense-rollback.md).
       The scalar model consumed an older value after the queued task. Late
       release reproduced 12/12 rollbacks and four next-press mismatches.
-    - [ ] Test a revision check when consuming the paired scalar. Retain the
-      early and late controls, ordinary batching and legitimate author changes.
-    - [ ] Investigate the four earlier host-mutation misses, three metadata
-      misses from the selection-only matrix and one more in the dense trace.
-      Keep child settlement and queued updates intact.
+    - [x] Test the [paired scalar revision check](../packages/cem-components/docs/priority-scalar-revision.md)
+      at consumption. No dense rollbacks in 216 guarded sequences. All
+      168 rapid sequences passed. Ten controlled reopening misses remain.
+    - [x] Verify joined edits, equal-value returns, direct author changes,
+      explicit requests, unpaired controls and four native readiness checks.
+    - [ ] Trace the ten remaining chooser waits, seven from metadata alone
+      and three with value changes. Retain the earlier four host-mutation
+      misses, three selection-only metadata misses and one dense-trace miss.
+      Preserve child settlement and queued updates.
     - [ ] Isolate the unexpected Firefox focus move after Escape and before
       Shift+Tab. Preserve ordinary batching, native selection, supplemental
       tooltips, dense originals and raw failures. Keep the original 24 stale
