@@ -9,8 +9,8 @@ immediately. Done and Escape keep the choice and return focus to the launcher.
 opening followed each other without waiting, the chooser still marked the
 previous option at the first animation-frame callback in 24 of 24 openings.
 It subsequently showed the requested option in all 24. These are DOM
-observations before paint. They do not establish what reached the display
-or whether a second edit during that interval can be lost.
+observations before paint. The [second-edit tests](priority-second-edits.md)
+subsequently confirmed that a rapid return to the starting option can be lost.
 
 ## Scope
 
@@ -64,9 +64,9 @@ records the change, dialog opening and first frame before checking
 convergence. All four runs failed the first-frame assertion in Light at
 320 CSS pixels, six openings per run. Keep these failures separate from
 the [multiple-selection lost toggles](selection-chooser-paired-verification.md).
-The next proposed check is a rapid second selection before deciding on
-any shared policy. Canonical target findings, physical input and spoken
-accessibility remain open. No target-size exception is claimed.
+The [demo-owned alternatives](priority-second-edits.md#demo-owned-alternatives)
+did not preserve rapid edits and both controls. Canonical target findings,
+physical input and spoken accessibility remain open. No target-size exception is claimed.
 
 ## Reproduction
 

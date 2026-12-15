@@ -23,7 +23,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | Autocomplete forced colors | **Verified in emulation** | The [compiled repair](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification) passed Firefox and Chromium checks. Chromium dark measured 4.5367:1. Physical high-contrast palettes remain unverified. |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Four examples have larger choices. Priority timing remains open** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-chooser-pilot.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
+| Canonical target spacing and hit areas | **Four examples have larger choices. Priority can lose rapid edits** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-second-edits.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -37,10 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Decide whether to [test a rapid second Priority edit](../packages/cem-components/docs/priority-chooser-pilot.md#evidence)
-   before changing behavior (recommended). The new chooser marked the previous
-   choice at the first animation-frame callback in all 24 immediate openings.
-   All caught up. Keep these failures separate from the 68 settled passes.
+1. Decide whether to investigate shared dialog preparation and owner updates
+   for [lost Priority edits](../packages/cem-components/docs/priority-second-edits.md)
+   (recommended). All 40 rapid returns to the starting choice were lost.
+   Three demo-owned variants failed to preserve rapid input and both controls.
+   Keep the underlying page protected and preserve asynchronous event batching,
+   native selection, focus return and the existing no-change behavior.
    Stop before changing shared behavior, expanding the pilot or claiming
    a target-size exception.
 
@@ -157,7 +159,7 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After pushing the Priority pilot, clear context before the next
+- [ ] After pushing the Priority second-edit findings, clear context before the next
   investigation (recommended). Do not clear during verification.
   Resume from [Ready next](#ready-next-without-reopening-completed-work),
   the active checklist, the [paired chooser and credential results](../packages/cem-components/docs/selection-chooser-paired-verification.md),
@@ -296,8 +298,17 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       spacing candidates and the initial Firefox selected-state failure.
     - [x] Fixture recorded 24 stale first-frame selections on immediate opening
       separately from the settled checks. Both engines eventually caught up.
-    - [ ] Decide how to follow up on Priority timing. Recommend testing whether
-      a rapid second selection can be lost before deciding on a repair.
+    - [x] Fixture reproduced [rapid second Priority losses](../packages/cem-components/docs/priority-second-edits.md#shipped-pilot)
+      on 36/36 mouse and emulated-touch returns to the starting value. All
+      36 rapid third choices and 72 synchronized sequences passed.
+    - [x] Fixture confirmed 4/4 rapid Home/End returns lost despite trusted
+      key delivery. Four rapid third choices and eight synchronized cases passed.
+    - [x] Fixture evaluated [demo-owned synchronization](../packages/cem-components/docs/priority-second-edits.md#demo-owned-alternatives).
+      Input and revision replay still lost edits. Conditional creation missed
+      all eight immediate chooser hits. Keep raw and settled evidence separate.
+    - [ ] Decide whether to investigate shared sequencing for Priority.
+      Keep the 24 stale openings, 40 lost edits and 56 separate multiple-selection
+      lost toggles open. No production repair or exception is approved.
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow
       across themes/densities.
       - [ ] Resolve field/choice native-editing acceptance after the MW-11

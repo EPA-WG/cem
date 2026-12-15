@@ -4,24 +4,42 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve } from 'node:path';
 import { chromium, firefox, expect } from 'playwright/test';
+import { priorityCandidate, verifyPrioritySecondEdits } from './priority-second-edits.mjs';
 import { priorityExample, verifyPriorityKeyboard } from './priority-page-checks.mjs';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
 import { installTextSpacing, spacingSamples, assertSpacing } from './text-spacing-interactions.mjs';
 
 const immediate = process.argv.includes('--immediate');
+const secondEdit = process.argv.includes('--second-edit');
+assert.ok(!(immediate && secondEdit), 'Run immediate opening and second edits separately');
+const candidate = process.argv.find(arg => arg.startsWith('--candidate='))?.slice('--candidate='.length);
+assert.ok(!candidate || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
-    process.argv.slice(2).filter(arg => arg !== '--immediate');
+    process.argv.slice(2).filter(arg => !['--immediate', '--second-edit'].includes(arg) && !arg.startsWith('--candidate='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
-assert.ok(['fine', 'coarse'].includes(pointer));
+assert.ok(['fine', 'coarse'].includes(pointer) || (secondEdit && pointer === 'keyboard'));
 await mkdir(output);
 const root = resolve(import.meta.dirname, '../..');
 const fixture = 'cem-select';
 const path = 'packages/cem-components/playgrounds/cem-select.html';
 // Compare the original and pilot HTML with identical built dependencies.
 const source = ref => execFileSync('git', ['show', ref + ':' + path], { cwd: root });
-const originalHtml = immediate ? null : source(baseline), pilotHtml = source(revision);
+const originalHtml = immediate || secondEdit ? null : source(baseline);
+let pilotHtml = source(revision);
+if (candidate) {
+    // Change only the Priority demo on the probe server, never the working tree.
+    const html = pilotHtml.toString();
+    const start = html.indexOf('{slice @name=priority | normal}');
+    const end = html.indexOf('</template>', start);
+    assert.ok(start >= 0 && end > start);
+    const demo = html.slice(start, end);
+    const variant = priorityCandidate(demo, candidate);
+    assert.notEqual(variant, demo);
+    pilotHtml = html.slice(0, start) + variant + html.slice(end);
+    await writeFile(resolve(output, 'candidate.html'), pilotHtml);
+}
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
 const server = createServer(async (request, response) => {
     const file = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
@@ -235,7 +253,13 @@ async function verifyMatrix() {
 
 try {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
-    if (immediate) await immediateOpen();
+    if (secondEdit) {
+        assert.ok(candidate !== 'conditional' || pointer !== 'keyboard');
+        await load(false);
+        await profile(matrix[0]);
+        await verifyPrioritySecondEdits({ page, engine, width, pointer, revision, candidate, settle, activate, save });
+        assert.deepEqual(errors, []);
+    } else if (immediate) await immediateOpen();
     else await verifyMatrix();
 } catch (error) {
     await save('failure', { current, errors, error: error.stack });
