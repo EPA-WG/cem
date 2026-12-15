@@ -1,5 +1,5 @@
-// Compare shipped autocomplete with an in-memory declaration on a separate browser page.
-// Only the candidate page intercepts the declaration. No production source is written.
+// Verify the compiled autocomplete declaration. An optional pre-repair revision
+// supplies a separate comparison page without intercepting production requests.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -8,37 +8,21 @@ import { extname, resolve } from 'node:path';
 import { chromium, firefox, expect } from 'playwright/test';
 import { PNG } from 'pngjs';
 
-const [output, engine] = process.argv.slice(2);
+const [output, engine, baselineRef] = process.argv.slice(2);
 assert.ok(output && ['chromium', 'firefox'].includes(engine));
 await mkdir(output);
 const root = resolve(import.meta.dirname, '../..');
 const gallery = '/packages/cem-components/playgrounds/cem-autocomplete-gallery.html';
 const declaration = '/packages/cem-components/src/components/cem-autocomplete/cem-autocomplete.xhtml';
 const html = execFileSync('git', ['show', 'HEAD:' + gallery.slice(1)], { cwd: root });
-const original = await readFile(root + declaration, 'utf8');
-const start = original.indexOf("[part~=option]:where(:not([aria-disabled='true']):hover)", original.indexOf('@media (forced-colors: active)'));
-const end = original.indexOf("[part~=option]:where([aria-selected='true'])", start);
-assert.ok(start > 0 && end > start && original.slice(start, end).includes('background-color: Highlight;'));
-const enabled = "[part~=option]:where(:not([aria-disabled='true'])):is([data-active='true'], :hover)";
-const candidate = original.slice(0, start) + `${enabled} {
-              background-color: var(--cem-select-option-forced-active-background);
-              color: var(--cem-select-option-forced-active-text);
-              forced-color-adjust: none;
-          }
-          ${enabled} * {
-              color: inherit !important;
-              background-color: transparent !important;
-              background-image: none !important;
-          }
-          ` + original.slice(end);
-await writeFile(resolve(output, 'candidate.xhtml'), candidate);
+const baselineSource = baselineRef && execFileSync('git', ['show', baselineRef + ':' + declaration.slice(1)], { cwd: root });
 const types = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
 const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
     const file = resolve(root, '.' + path);
     if (!file.startsWith(root + '/')) return res.writeHead(403).end();
     try {
-        const data = path === gallery ? html : path === declaration ? original : await readFile(file);
+        const data = path === gallery ? html : await readFile(file);
         res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }).end(data);
     } catch { res.writeHead(404).end(); }
 });
@@ -135,6 +119,25 @@ const settle = page => page.evaluate(async () => {
     await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
 });
 
+// Exercise author paint on an actual formatted label without changing the gallery.
+function richPaint(label) {
+    const saved = label.getAttribute('style');
+    const read = () => {
+        const style = getComputedStyle(label);
+        return { color: style.color, background: style.backgroundColor, image: style.backgroundImage };
+    };
+    try {
+        const rowColor = getComputedStyle(label.closest('[role=option]')).color;
+        label.style.cssText = 'color:red;background-color:yellow;background-image:linear-gradient(red,yellow)';
+        const ordinary = read();
+        label.style.cssText = 'color:red!important;background-color:yellow!important;background-image:linear-gradient(red,yellow)!important';
+        return { rowColor, ordinary, explicit: read() };
+    } finally {
+        if (saved === null) label.removeAttribute('style');
+        else label.setAttribute('style', saved);
+    }
+}
+
 async function exercise(page, run) {
     const { density, colorScheme, forcedColors, variant } = run;
     const example = legend => page.locator('cem-demo-element[legend="' + legend + '"] [slot=demo] cem-autocomplete');
@@ -175,8 +178,12 @@ async function exercise(page, run) {
         assert.deepEqual(rows.filter(r => r.hover).map(r => r.name), hovered ? [hovered] : []);
         for (const row of rows) {
             assert.equal(row.zone, density === 'normal' ? '3rem' : '0px');
-            const treated = variant === 'candidate' && forcedColors === 'active' && !row.disabled && (row.active || row.hover);
+            const treated = variant === 'production' && forcedColors === 'active' && !row.disabled && (row.active || row.hover);
             assert.equal(row.adjustment, treated ? 'none' : 'auto');
+            if (forcedColors === 'active' && row.selected) {
+                assert.equal(row.outline[0], 'solid');
+                assert.ok(parseFloat(row.outline[1]) > 0);
+            }
             if (treated) {
                 assert.ok(row.ratio >= 4.5, JSON.stringify(row));
                 assert.ok(row.ink.every(run => run.fill && run.ink && run.colors > 2), JSON.stringify(row.ink));
@@ -233,11 +240,26 @@ async function exercise(page, run) {
     const ada = rich.getByRole('option').filter({ has: page.locator('strong') });
     const name = (await ada.textContent()).trim();
     assert.match(name, /^Ada\s*Lovelace$/);
+    const checkOverrides = async state => {
+        if (variant !== 'production') return;
+        const paint = await ada.locator('strong').evaluate(richPaint);
+        run.overrides[state] = paint;
+        assert.equal(paint.explicit.color, 'rgb(255, 0, 0)');
+        assert.equal(paint.explicit.background, 'rgb(255, 255, 0)');
+        assert.match(paint.explicit.image, /^linear-gradient/);
+        if (forcedColors === 'active') {
+            assert.deepEqual(paint.ordinary, { color: paint.rowColor, background: 'rgba(0, 0, 0, 0)', image: 'none' });
+        } else {
+            assert.deepEqual(paint.ordinary, paint.explicit);
+        }
+    };
     await capture('rich-active', rich, name);
+    await checkOverrides('active');
     await page.keyboard.press('ArrowDown');
     await settle(page);
     await hover(ada);
     await capture('rich-hover', rich, 'Grace Hopper', name);
+    await checkOverrides('hover');
     await page.keyboard.press('Escape');
     await expect(rich.getByRole('listbox')).toBeHidden();
     await expect(editor).toBeFocused();
@@ -251,13 +273,13 @@ try {
     const refs = {};
     for (const colorScheme of ['light', 'dark']) refs[colorScheme] = await reference({ forcedColors: 'active', colorScheme });
     await save('system', refs);
-    for (const variant of ['shipped', 'candidate']) {
+    for (const variant of baselineSource ? ['baseline', 'production'] : ['production']) {
         const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
         page.setDefaultTimeout(12000);
         page.on('pageerror', error => errors.push(error.message));
         try {
-            if (variant === 'candidate') await page.route('**' + declaration, route =>
-                route.fulfill({ body: candidate, contentType: types['.xhtml'] }));
+            if (variant === 'baseline') await page.route('**' + declaration, route =>
+                route.fulfill({ body: baselineSource, contentType: types['.xhtml'] }));
             await page.goto('http://127.0.0.1:' + server.address().port + gallery);
             await page.getByRole('combobox', { name: 'Native choices', exact: true }).waitFor({ timeout: 45000 });
             await page.waitForLoadState('networkidle');
@@ -265,12 +287,21 @@ try {
                 n.dataset.cemDensity = 'normal';
                 await window.cemPlaygroundRuntime.whenRenderSettled(n);
             });
+            if (variant === 'production') {
+                const css = await page.locator('style').evaluateAll(styles =>
+                    styles.map(node => node.textContent).find(text => text.startsWith('@scope (cem-autocomplete)')));
+                assert.ok(css, 'Missing compiled autocomplete scope');
+                await writeFile(resolve(output, 'compiled.css'), css);
+                assert.equal(css.match(/!important/g)?.length, 3);
+                for (const declaration of ['color:inherit', 'background-color:transparent', 'background-image:none'])
+                    assert.ok(css.includes(declaration + ' !important;'), declaration);
+            }
             for (const forcedColors of ['active', 'none']) for (const colorScheme of ['light', 'dark']) for (const density of ['super-compact', 'normal']) {
-                current = { engine, version: browser.version(), variant, forcedColors, colorScheme, density, states: {} };
+                current = { engine, version: browser.version(), variant, forcedColors, colorScheme, density, states: {}, overrides: {} };
                 await exercise(page, current);
                 assert.deepEqual(errors, []);
-                if (variant === 'candidate') {
-                    const baseline = results.find(r => r.variant === 'shipped' && r.forcedColors === forcedColors
+                if (variant === 'production' && baselineSource) {
+                    const baseline = results.find(r => r.variant === 'baseline' && r.forcedColors === forcedColors
                         && r.density === density && r.colorScheme === colorScheme);
                     for (const [state, sample] of Object.entries(current.states)) {
                         const before = baseline.states[state];

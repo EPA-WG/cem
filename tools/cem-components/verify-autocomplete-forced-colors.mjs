@@ -53,7 +53,7 @@ try {
                             role="option"
                             aria-selected="false"
                             aria-disabled="false"
-                        >Grace Hopper</div>
+                        ><strong style="color:red;background:yellow linear-gradient(red,yellow)">Grace</strong> Hopper</div>
                         <div
                             id="disabled-option"
                             class="cem-autocomplete__option" part="option"
@@ -98,14 +98,13 @@ try {
     assert(baseline.popup.borderColor === baseline.system.canvasText, 'autocomplete popup border did not map to CanvasText');
     assert(baseline.popup.color === baseline.system.canvasText, 'autocomplete popup text did not map to CanvasText');
     assert(baseline.popup.zIndex === '1', 'autocomplete popup lost its bounded physical stacking value');
-    assert(
-        baseline.selectedActive.backgroundColor === baseline.system.highlight,
-        'active selected option did not map to Highlight',
-    );
-    assert(
-        baseline.selectedActive.color === baseline.system.highlightText,
-        'active selected option text did not map to HighlightText',
-    );
+    const assertActivePaint = (row, tokens) => {
+        assert(row.forcedColorAdjust === 'none', 'enabled highlight lost its adjustment boundary');
+        assert(row.backgroundColor === tokens.activeBackground, 'highlight lost its forced-active background');
+        assert(row.color === tokens.activeText, 'highlight lost its forced-active text');
+    };
+    assertActivePaint(baseline.selectedActive, baseline.tokens);
+    assert(baseline.hover.forcedColorAdjust === 'auto', 'idle option lost automatic color adjustment');
     assert(baseline.selectedActive.outlineStyle === 'solid', 'selected option lost its inset outline');
     assert(
         baseline.selectedActive.outlineWidth === baseline.tokens.selected,
@@ -120,17 +119,16 @@ try {
     await page.locator('#hover-option').hover();
     await page.evaluate(nextFrame);
     const hovered = await page.evaluate(captureAutocompleteForcedColorState);
-    assert(hovered.hover.backgroundColor === hovered.system.highlight, 'option hover did not map to Highlight');
-    assert(hovered.hover.color === hovered.system.highlightText, 'option hover text did not map to HighlightText');
+    assertActivePaint(hovered.hover, hovered.tokens);
+    assert(hovered.rich.color === hovered.hover.color, 'formatted text did not inherit hover color');
+    assert(hovered.rich.backgroundColor === 'rgba(0, 0, 0, 0)', 'formatted text kept a decorative fill');
+    assert(hovered.rich.backgroundImage === 'none', 'formatted text kept a decorative gradient');
     assert(!hovered.laterLabelHover, 'later structural content intercepted popup hover');
     assert(equalRect(hovered.hover.rect, baseline.hover.rect), 'option hover changed option geometry');
     assert(equalRect(hovered.hostRect, baseline.hostRect), 'option hover changed host geometry');
     assert(hovered.hostHtml === baseline.hostHtml, 'option hover changed autocomplete DOM or ARIA');
     assert(hovered.semanticState === baseline.semanticState, 'option hover changed selected or active state');
-    assert(
-        hovered.selectedActive.backgroundColor === hovered.system.highlight,
-        'hover on another option changed active selected paint',
-    );
+    assertActivePaint(hovered.selectedActive, hovered.tokens);
     assert(
         hovered.selectedActive.outlineColor === hovered.system.selectedItem,
         'hover on another option removed selected coexistence',
@@ -146,6 +144,7 @@ try {
         disabledHover.disabled.backgroundColor === disabledBaseline.disabled.backgroundColor,
         'disabled option acquired hover fill',
     );
+    assert(disabledHover.disabled.forcedColorAdjust === 'auto', 'disabled hover lost automatic color adjustment');
     assert(disabledHover.disabled.color === disabledBaseline.disabled.color, 'disabled option acquired hover text');
     assert(equalRect(disabledHover.disabled.rect, disabledBaseline.disabled.rect), 'disabled hover changed geometry');
     assert(disabledHover.semanticState === baseline.semanticState, 'disabled hover changed component state');
@@ -191,6 +190,26 @@ try {
     assert(finalState.hostHtml === baseline.hostHtml, 'hover or focus changed autocomplete DOM or ARIA');
     assert(finalState.semanticState === baseline.semanticState, 'hover or focus changed selected or active state');
 
+    await page.locator('main').evaluate(theme => {
+        theme.style.setProperty('--cem-select-option-forced-active-background', 'rgb(11, 25, 37)');
+        theme.style.setProperty('--cem-select-option-forced-active-text', 'rgb(252, 240, 218)');
+    });
+    await page.locator('#hover-option').hover();
+    await page.evaluate(nextFrame);
+    const inherited = await page.evaluate(captureAutocompleteForcedColorState);
+    assert(inherited.tokens.activeBackground === 'rgb(11, 25, 37)', 'background override did not reach the host');
+    assert(inherited.tokens.activeText === 'rgb(252, 240, 218)', 'text override did not reach the host');
+    assertActivePaint(inherited.selectedActive, inherited.tokens);
+    assertActivePaint(inherited.hover, inherited.tokens);
+    assert(inherited.rich.color === inherited.tokens.activeText, 'formatted label lost the inherited foreground');
+
+    // Simulate stale activity during a disabled transition, after the trusted-input checks.
+    await page.locator('#disabled-option').evaluate(option => { option.dataset.active = 'true'; });
+    const stale = await page.evaluate(captureAutocompleteForcedColorState);
+    assert(stale.disabled.forcedColorAdjust === 'auto', 'disabled activity suppressed automatic adjustment');
+    assert(stale.disabled.color === baseline.system.grayText, 'disabled activity lost GrayText');
+    assert(stale.disabled.backgroundColor === baseline.disabled.backgroundColor, 'disabled activity acquired fill');
+
     await context.close();
     console.log('cem-components autocomplete forced-colors contract verified.');
 } finally {
@@ -220,7 +239,9 @@ function captureAutocompleteForcedColorState() {
         const styles = getComputedStyle(element);
         return {
             backgroundColor: styles.backgroundColor,
+            backgroundImage: styles.backgroundImage,
             color: styles.color,
+            forcedColorAdjust: styles.forcedColorAdjust,
             hover: element.matches(':hover'),
             outlineColor: styles.outlineColor,
             outlineStyle: styles.outlineStyle,
@@ -229,6 +250,12 @@ function captureAutocompleteForcedColorState() {
         };
     };
     const host = required('#autocomplete-host');
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;forced-color-adjust:none;' +
+        'background-color:var(--cem-select-option-forced-active-background);color:var(--cem-select-option-forced-active-text)';
+    host.append(probe);
+    const active = readOption(probe);
+    probe.remove();
     const input = required('#autocomplete-input');
     const popup = required('#autocomplete-popup');
     const selectedActive = required('#selected-active-option');
@@ -256,6 +283,7 @@ function captureAutocompleteForcedColorState() {
             rect: readRect(input),
         },
         hover: readOption(hover),
+        rich: readOption(required('#hover-option strong')),
         laterLabelHover: required('#later-label').matches(':hover'),
         mutationEvents: [...window.__autocompleteMutationEvents],
         pointerEvents: structuredClone(window.__autocompletePointerEvents),
@@ -280,10 +308,11 @@ function captureAutocompleteForcedColorState() {
             canvasText: readSystemColor('CanvasText'),
             grayText: readSystemColor('GrayText'),
             highlight: readSystemColor('Highlight'),
-            highlightText: readSystemColor('HighlightText'),
             selectedItem: readSystemColor('SelectedItem'),
         },
         tokens: {
+            activeBackground: active.backgroundColor,
+            activeText: active.color,
             focus: rootStyles.getPropertyValue('--cem-stroke-focus').trim(),
             selected: rootStyles.getPropertyValue('--cem-stroke-selected').trim(),
         },

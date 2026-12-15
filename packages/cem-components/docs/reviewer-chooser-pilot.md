@@ -111,13 +111,14 @@ The corrected keyboard fixture waits for the launcher and select settlement.
 
 ## Follow-up
 
-The Firefox forced-color profiles expose a separate contrast concern in
-autocomplete. The active option Two uses the system HighlightText and
+The Firefox forced-color profiles exposed a separate contrast concern in
+autocomplete. The active option Two used the system HighlightText and
 Highlight colors. White on RGB(51, 153, 255) measured 2.94:1 in emulation.
 The group headings use different colors. The subsequent
 [autocomplete investigation](autocomplete-forced-contrast.md) reproduced
 the pair without CEM and found a separate Chromium visibility failure.
-Changing the active and hover treatment still requires a decision.
+The [compiled repair](autocomplete-forced-contrast.md#compiled-verification)
+now covers enabled active and hovered autocomplete options, including rich labels.
 
 The [original review](selection-row-alternatives.md) counted 30 controls.
 The two [Channel examples](fieldset-channel-pilot.md) and this Reviewer

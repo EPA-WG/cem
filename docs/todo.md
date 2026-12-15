@@ -21,7 +21,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Category | Readiness state | Next action or acceptance boundary |
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
-| Autocomplete forced colors | **Decision needed** | The [investigation](../packages/cem-components/docs/autocomplete-forced-contrast.md) reproduced low contrast in Firefox and hidden lettering in Chromium. The isolated select-token candidate passed in both browsers. Production styling remains unchanged. |
+| Autocomplete forced colors | **Verified in emulation** | The [compiled repair](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification) passed Firefox and Chromium checks. Chromium dark measured 4.5367:1. Physical high-contrast palettes remain unverified. |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
 | Canonical target spacing and hit areas | **Three examples have larger choices. Further rollout needs a decision** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md) and [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) pilots cover three of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). One radio presentation and two time inputs remain candidates. The 24 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
@@ -37,17 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Decide whether to [use the select forced-active treatment for autocomplete](../packages/cem-components/docs/autocomplete-forced-contrast.md#decision-needed).
-   The recommendation covers enabled keyboard-active and hovered options,
-   including formatted labels. If approved, verify the compiled rules, rich
-   overrides and disabled and selected-only states. Preserve native selection,
-   supplemental tooltips, super-compact sizing and raw failures.
+1. Decide whether to pilot a separate normal-density chooser for the Priority
+   single listbox on the [select property page](../packages/cem-components/playgrounds/cem-select.html).
+   Preserve the dense original and native selection. Stop before expanding
+   the pilot or claiming a target-size exception.
 
-2. The next same-page pilot candidate is the Priority single listbox on the
-   select property page. Stop for a decision before expanding the pilot or
-   claiming an exception.
-
-3. Keep native editing and physical-device/spoken accessibility acceptance
+2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
    for a relevant change, failure or unmet acceptance condition.
 
@@ -160,9 +155,9 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After committing and pushing the autocomplete investigation, clear context before
-  the next implementation (recommended). Do not clear during verification.
-  Resume from the [autocomplete decision](../packages/cem-components/docs/autocomplete-forced-contrast.md#decision-needed),
+- [ ] After pushing the autocomplete repair, clear context before the next
+  pilot (recommended). Do not clear during verification.
+  Resume from [Ready next](#ready-next-without-reopening-completed-work),
   the active checklist, the [paired chooser and credential results](../packages/cem-components/docs/selection-chooser-paired-verification.md),
   the [selection-row decision](../packages/cem-components/docs/canonical-selection-row-decision.md),
   [checkpoint verification](../packages/cem-elements/docs/typed-selection-checkpoint-verification.md),
@@ -281,9 +276,15 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       in 32 profiles. Browser-only samples reproduced Firefox's 2.94:1 pair
       and Chromium's solid text blocks. The isolated candidate preserved
       all 288 paired option geometries, native selection and commit behavior.
-    - [ ] Decide whether to adopt the select tokens and guarded rich-label
-      treatment on enabled active and hovered autocomplete options. Stop
-      before changing shared paint without approval.
+    - [x] Adopt the select forced-active treatment for enabled active and
+      hovered autocomplete options, including formatted labels.
+    - [x] Fixture verified [compiled autocomplete paint](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification)
+      in 32 Firefox and Chromium profiles. All 80 highlighted text runs
+      remained visible. The D0 pair inherited overrides, rich labels respected
+      explicit overrides, and disabled and selected-only rows kept automatic
+      adjustment. All 288 paired geometries and outlines matched, including
+      super-compact. Native selection and 48 focused tests passed. Preserve
+      the original failures and verify physical palettes separately.
     - [ ] Decide whether to pilot larger choices for the Priority single
       listbox. Keep canonical findings and rapid lost-toggle failures open.
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow

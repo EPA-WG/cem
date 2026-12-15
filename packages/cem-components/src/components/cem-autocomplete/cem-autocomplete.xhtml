@@ -228,10 +228,16 @@
                   color: CanvasText;
               }
 
-              [part~=option]:where(:not([aria-disabled='true']):hover),
-          [part~=option]:where([data-active='true']) {
-                  background-color: Highlight;
-                  color: HighlightText;
+              [part~=option]:where(:not([aria-disabled='true'])):is([data-active='true'], :hover) {
+                  background-color: var(--cem-select-option-forced-active-background);
+                  color: var(--cem-select-option-forced-active-text);
+                  forced-color-adjust: none;
+              }
+
+              [part~=option]:where(:not([aria-disabled='true'])):is([data-active='true'], :hover) * {
+                  color: inherit !important;
+                  background-color: transparent !important;
+                  background-image: none !important;
               }
 
               [part~=option]:where([aria-selected='true']) {

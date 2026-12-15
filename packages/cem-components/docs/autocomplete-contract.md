@@ -204,16 +204,20 @@ stacking uses `--cem-select-popup-z-index`, as recorded in
 
 ## Forced-colors boundary
 
-The focused Chromium fixture must prove:
+The focused Chromium fixture verifies these rules.
 
-- input shadows collapse; hover uses `Highlight`; pending and focus retain
-  their D5 widths with `CanvasText`;
-- popup surface/border/text use `Canvas`/`CanvasText`;
-- active and pointer-hover options use `Highlight`/`HighlightText`;
-- selected options retain an inset `SelectedItem` outline even when also active
-  or hovered; disabled options use `GrayText`; and
-- focus, expanded, invalid, selected, active, hover, and disabled precedence
-  does not change geometry or component state.
+- Input shadows collapse. Hover uses `Highlight`. Pending and focus retain
+  their D5 widths with `CanvasText`.
+- The popup uses `Canvas` for its surface and `CanvasText` for its border and text.
+- Enabled keyboard-active and hovered options use the shared
+  [forced-active token pair](../../cem-theme/src/lib/tokens/cem-colors.md#78-choice-popup-and-option-state-colors)
+  and inherit theme overrides. Only those highlights disable automatic color
+  adjustment. The [compiled gallery checks](autocomplete-forced-contrast.md#compiled-verification)
+  cover rich foregrounds, decorative backgrounds and explicit inline overrides.
+- Selected options retain an inset `SelectedItem` outline even when active
+  or hovered. Disabled options use `GrayText`.
+- Focus, expanded, invalid, selected, active, hover and disabled styles
+  preserve geometry and component state.
 
 ## Focused fixture and assertion matrix
 
