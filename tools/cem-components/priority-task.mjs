@@ -6,6 +6,7 @@ import { expect } from 'playwright/test';
 import { priorityExample } from './priority-page-checks.mjs';
 
 function instrument(demo, { mode, views = false }) {
+    const boundary = mode === 'boundary' || mode === 'guarded';
     const runtime = window.cemPlaygroundRuntime;
     const hosts = [...demo.querySelectorAll('cem-select')];
     const [dense, peer] = hosts;
@@ -60,27 +61,51 @@ function instrument(demo, { mode, views = false }) {
             setTimeout(() => run('timer'), 0);
         });
     }
+    function reconcile(i) {
+        const current = value(), index = values.indexOf(current), host = hosts[i];
+        if (!retained() || index < 0) throw Error('Invalid retained pair');
+        if (host.value !== current) {
+            applying = host;
+            try { host.value = current; } finally { applying = undefined; }
+        }
+        rows[i].forEach((node, j) => {
+            for (const attr of ['aria-selected', 'data-active']) {
+                if (selected(node, attr) !== (j === index)) node.setAttribute(attr, String(j === index));
+            }
+        });
+        const id = rows[i][index].id;
+        if (lists[i].getAttribute('aria-activedescendant') !== id)
+            lists[i].setAttribute('aria-activedescendant', id);
+    }
     function apply(source) {
         mark('task-start', { source });
-        if (mode === 'task') {
-            const current = value(), index = values.indexOf(current);
-            if (!retained() || index < 0) throw Error('Invalid retained pair');
-            hosts.forEach((host, i) => {
-                if (host.value !== current) {
-                    applying = host;
-                    try { host.value = current; } finally { applying = undefined; }
-                }
-                rows[i].forEach((node, j) => {
-                    for (const attr of ['aria-selected', 'data-active']) {
-                        if (selected(node, attr) !== (j === index)) node.setAttribute(attr, String(j === index));
-                    }
-                });
-                const id = rows[i][index].id;
-                if (lists[i].getAttribute('aria-activedescendant') !== id)
-                    lists[i].setAttribute('aria-activedescendant', id);
-            });
+        if (mode !== 'control') {
+            reconcile(0);
+            reconcile(1);
         }
         mark('task-end');
+    }
+    // Simulate rejection at publication for this known scalar and its static
+    // option IDs only. Never patch the prototype, user input or other hosts.
+    // The real adapter would need revision and ownership checks.
+    if (mode === 'guarded') {
+        const guard = (node, expected) => {
+            const write = node.setAttribute;
+            node.setAttribute = function (name, next) {
+                const required = expected(name, values.indexOf(value()));
+                if (required !== undefined && String(next) !== required) {
+                    mark('stale-write', { route: route(node), name, next, required });
+                    return;
+                }
+                return write.call(this, name, next);
+            };
+        };
+        hosts.forEach((host, i) => {
+            guard(host, name => name === 'value' ? value() : undefined);
+            guard(lists[i], (name, index) => name === 'aria-activedescendant' ? rows[i][index].id : undefined);
+            rows[i].forEach((node, j) => guard(node, (name, index) =>
+                name === 'aria-selected' || name === 'data-active' ? String(j === index) : undefined));
+        });
     }
     // Capture has updated the owner revision just before it requests a render.
     // Schedule one minimal task for the pair ahead of the normal owner task.
@@ -133,6 +158,10 @@ function instrument(demo, { mode, views = false }) {
     };
     const show = modal.showModal;
     modal.showModal = function (...args) {
+        if (boundary) {
+            mark('entry');
+            reconcile(1);
+        }
         mark('before-show');
         const id = session;
         requestAnimationFrame(() => {
@@ -140,7 +169,16 @@ function instrument(demo, { mode, views = false }) {
         });
         return show.apply(this, args);
     };
-    surface.addEventListener('cem-before-close', () => mark('before-close'));
+    if (boundary) {
+        // Closing beforetoggle follows cancelable close admission and still
+        // precedes the browser exposing the page and restoring focus.
+        modal.addEventListener('beforetoggle', event => {
+            if (event.newState !== 'closed') return;
+            mark('return');
+            reconcile(0);
+            mark('before-close');
+        });
+    } else surface.addEventListener('cem-before-close', () => mark('before-close'));
     for (const step of ['cem-open', 'cem-close']) surface.addEventListener(step, () => mark(step));
     for (const type of ['pointerdown', 'click', 'keydown', 'focusin', 'input', 'change']) {
         document.addEventListener(type, e => mark(type, { trusted: e.isTrusted, key: e.key, pointer: e.pointerType,
@@ -182,8 +220,8 @@ const center = target => target.evaluate(node => {
 const agrees = (list, value) => list.live === value && values[list.index] === value &&
     list.values.length === 1 && list.values[0] === value && list.selected.length === 1 && list.selected[0] === value;
 
-function classify(row, pointer) {
-    const { first, second, reverse, trace, delay } = row;
+function classify(row, pointer, mode) {
+    const { first, second, reverse, again, trace, delay } = row;
     const failures = new Set();
     const check = (ok, reason) => { if (!ok) failures.add(reason); };
     const all = step => trace.filter(e => e.step === step);
@@ -201,17 +239,19 @@ function classify(row, pointer) {
     if (!keyboard) {
         const down = all('pointerdown');
         const path = [[0, first], [-1, launcher], [1, second], [-1, 'Done'], [0, reverse]];
+        if (again) path.push([-1, launcher], [1, again]);
         for (const type of ['pointerdown', 'click']) {
             const events = all(type);
             check(path.every(([route, label], i) => {
                 const e = events[i];
                 return e?.trusted && e.route === route && e.label?.toLowerCase() === label.toLowerCase() &&
-                    e.modal === (i === 2 || i === 3) && (type !== 'pointerdown' ||
+                    e.modal === (i === 2 || i === 3 || i === 6) && (type !== 'pointerdown' ||
                         e.pointer === (pointer === 'coarse' ? 'touch' : 'mouse'));
             }), type + ' delivery');
         }
         check(ready(down[2], 1, first), 'before chooser pointerdown');
         check(ready(down[4], 0, second), 'before reverse pointerdown');
+        if (again) check(ready(down[6], 1, reverse), 'before reopened pointerdown');
     } else {
         check(keys.some(e => e.trusted && e.key === 'Enter' && e.label === launcher) &&
             keys.some(e => e.trusted && e.key === 'Escape' && e.modal), 'keyboard routing');
@@ -224,11 +264,19 @@ function classify(row, pointer) {
     check(trace.some(e => e.step === 'focusin' && e.label === launcher && !e.modal &&
         e.at >= close?.at && e.at <= c?.at && ready(e, 0, second)), 'focus return');
     check(all('before-show').length === 2 && ready(all('before-show')[1], 1, reverse), 'reopen entry');
+    if (again) {
+        check(intended(edits[3], 1, again) && ready(edits[3], 1, reverse), 'immediate reopened edit');
+        const next = all('cem-open')[1];
+        check(next?.modal && ready(next, 1, reverse), 'immediate reopening');
+    }
     for (const step of ['settled', 'reopened']) {
         const e = all(step)[0];
-        check(e?.modal === (step === 'reopened') && ready(e, 0, reverse) && ready(e, 1, reverse), step);
+        check(e?.modal === (Boolean(again) || step === 'reopened') &&
+            ready(e, 0, again ?? reverse) && ready(e, 1, again ?? reverse), step);
     }
-    const expected = [[0, first], ...(second === first ? [] : [[1, second]]), [0, reverse]]
+    const changes = [[0, first], ...(second === first ? [] : [[1, second]]), [0, reverse]];
+    if (again) changes.push([1, again]);
+    const expected = changes
         .flatMap(([route, name]) => ['input', 'change'].map(type => [route, type, name]));
     const events = trace.filter(e => ['input', 'change'].includes(e.step)).map(e => [e.route, e.step, e.lists[e.route]?.live]);
     check(JSON.stringify(events) === JSON.stringify(expected), 'publications');
@@ -243,6 +291,23 @@ function classify(row, pointer) {
     const task = all('task-start')[0];
     check(task && incoming, 'missing timing');
     row.beforeTask = !!(task && incoming && trace.indexOf(incoming) < trace.indexOf(task));
+    if (mode === 'boundary' || mode === 'guarded') {
+        const entries = all('entry'), returns = all('return');
+        const turn = (before, after, unchanged) => before && after && before.rev === after.rev &&
+            before.value === after.value && before.modal === after.modal &&
+            JSON.stringify(before.lists[unchanged]) === JSON.stringify(after.lists[unchanged]);
+        check(entries.length === 2 && entries.every((e, i) => !e.modal &&
+            turn(e, all('before-show')[i], 0)), 'entry scope');
+        check(returns.length === 1 && returns[0].modal && turn(returns[0], close, 1) &&
+            trace.indexOf(close) < trace.indexOf(all('settled')[0]), 'return scope');
+        check(all('cem-close').length === 1 && all('cem-open').length === 2, 'modal lifecycle');
+        check(JSON.stringify(all('capture').map(e => e.value)) ===
+            JSON.stringify(changes.map(([, name]) => name)), 'owner captures');
+        const opening = all('focusin').find(e => e.modal);
+        check(ready(opening, 1, first), 'initial modal focus');
+        const restored = all('focusin').find(e => !e.modal && trace.indexOf(e) > trace.indexOf(close));
+        check(ready(restored, 0, second), 'first outside focus');
+    }
     row.failures = [...failures];
 }
 
@@ -263,7 +328,9 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     const dismiss = await center(done);
     await activate(done);
     const waitOpen = ps01 === 'keyboard-open';
-    await demo.evaluate(instrument, { mode: waitOpen ? 'task' : ps01 });
+    const reopen = ps01 === 'guarded-reopen';
+    const mode = waitOpen ? 'task' : reopen ? 'guarded' : ps01;
+    await demo.evaluate(instrument, { mode });
     const points = {};
     if (!keyboard) for (const name of values) points[name] = await center(option(original, name));
     const launch = await center(trigger);
@@ -313,15 +380,31 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
                 await hit(dismiss);
                 await hit(points[reverse]);
             }
+            if (reopen) {
+                row.again = reverse === 'high' ? 'low' : 'high';
+                if (keyboard) {
+                    await press('Tab');
+                    await press('Enter');
+                    if (onDone) await press('Shift+Tab');
+                    await press(key(row.again));
+                } else {
+                    await hit(launch);
+                    await hit(chooser[row.again]);
+                }
+            }
             await drain();
             await page.evaluate(() => window.ps01.mark('settled'));
-            if (await dialog.isVisible()) await activate(done);
-            await activate(trigger);
-            await drain();
+            if (!reopen) {
+                if (await dialog.isVisible()) await activate(done);
+                await activate(trigger);
+                await drain();
+            }
             Object.assign(row, await page.evaluate(() => window.ps01.finish()));
-            classify(row, pointer);
-            await activate(done);
-            await expect(trigger).toBeFocused();
+            classify(row, pointer, mode);
+            if (!reopen || await dialog.isVisible()) {
+                await activate(done);
+                await expect(trigger).toBeFocused();
+            }
             console.log(start, first, second, pace, delay, row.frame, row.failures.join(', '));
         } catch (error) {
             row.partial = await page.evaluate(() => window.ps01.finish()).catch(() => null);
@@ -330,7 +413,8 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             await save('ps01', report);
         }
     };
-    for (const pace of waitOpen ? ['after-open'] : ['rapid', 'synchronized']) {
+    const paces = waitOpen ? ['after-open'] : reopen ? ['rapid'] : ['rapid', 'synchronized'];
+    for (const pace of paces) {
         for (const delay of [null, 'owner', 'surface', 'peer']) {
             for (const start of values) for (const first of values) for (const second of values) {
                 if (first === start || (keyboard && (!key(first) || !key(second)))) continue;
@@ -339,7 +423,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             }
         }
     }
-    assert.equal(report.rows.length, waitOpen ? 11 : keyboard ? 22 : 42);
+    assert.equal(report.rows.length, paces.length * (keyboard ? 11 : 21));
     const failures = report.rows.filter(r => r.failures.length);
     assert.equal(failures.length, 0, failures.length + ' failing PS-01 sequences of ' + report.rows.length);
 }
@@ -360,7 +444,7 @@ export async function verifyPriorityViews({ page, engine, mode, forced, output, 
     await expect(dialog).toBeVisible();
     const snapshot = await list.ariaSnapshot();
     const state = await page.evaluate(() => window.ps01.snapshot());
-    const selected = mode === 'task' ? 'high' : 'normal';
+    const selected = mode === 'control' ? 'normal' : 'high';
     const report = { engine, mode, forced, snapshot, state };
     if (engine === 'chromium') {
         const client = await page.context().newCDPSession(page);

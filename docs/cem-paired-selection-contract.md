@@ -4,7 +4,9 @@
 either list accepts an interaction, its live selection, visible marker and
 ARIA selection must agree with the owner's latest choice. The opt-in syntax
 and implementation remain unapproved. [PS-01 failed](../packages/cem-components/docs/priority-task-feasibility.md)
-when trusted input arrived before the queued update. PS-02 is blocked.
+when trusted input arrived before the queued update. The [isolated
+exception](../packages/cem-components/docs/priority-modal-boundaries.md)
+still missed rapid input on reopening. PS-02 is blocked.
 The [Priority pilot](../packages/cem-components/docs/priority-chooser-pilot.md)
 still runs with ordinary bindings.
 

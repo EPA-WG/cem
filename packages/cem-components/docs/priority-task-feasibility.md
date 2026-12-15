@@ -112,15 +112,12 @@ cannot establish first rapid-frame paint or spoken screen reader output.
 The timing runs sampled DOM state with an animation-frame callback. A frame
 after the next edit or after closure gives no opening sample.
 
-## Decision needed
+## Isolated test decision
 
-I recommend a separate feasibility test of a narrow exception for
-selection state at native entry and return. Reconcile only prevalidated
-retained selections and their markers immediately before exposure, and
-guard against later stale renders. Keep all other rendering task-batched.
-This would permit observable selection writes outside the queued render,
-so it needs explicit approval. No change to native modality, replay of
-missed input or relaxation of the agreement requirement is proposed.
+The owner approved an isolated [modal entry and return test](priority-modal-boundaries.md).
+It kept ordinary batching and compared two approaches to late writes.
+Immediate reopening and focus remain unresolved. No production exception
+was approved.
 
 Keep the original 24 stale openings, [40 lost edits](priority-second-edits.md),
 [isolated sequencing failures](priority-sequencing.md), 192 original spacing

@@ -16,7 +16,9 @@ const ps01 = process.argv.find(arg => arg.startsWith('--ps01='))?.slice('--ps01=
 const immediate = process.argv.includes('--immediate');
 const secondEdit = process.argv.includes('--second-edit');
 const sameChoice = process.argv.includes('--same-choice');
-assert.ok(ps01 === undefined || (['control', 'task', 'views', 'keyboard-open'].includes(ps01) && !immediate && !secondEdit));
+const ps01Modes = ['control', 'task', 'views', 'keyboard-open',
+    'boundary', 'guarded', 'boundary-views', 'guarded-reopen'];
+assert.ok(ps01 === undefined || (ps01Modes.includes(ps01) && !immediate && !secondEdit));
 assert.ok(!sameChoice || secondEdit);
 assert.ok(!(immediate && secondEdit), 'Run immediate opening and second edits separately');
 const sequence = process.argv.find(arg => arg.startsWith('--sequence='))?.slice('--sequence='.length);
@@ -265,9 +267,9 @@ async function verifyMatrix() {
 
 try {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
-    if (ps01 === 'views') {
+    if (ps01 === 'views' || ps01 === 'boundary-views') {
         assert.ok(width === 320 && pointer === 'fine');
-        for (const mode of ['control', 'task']) {
+        for (const mode of ps01 === 'views' ? ['control', 'task'] : ['boundary', 'guarded']) {
             for (const item of matrix.filter(m => m.theme === 'light' && m.mode !== 'text')) {
                 await load(false);
                 await profile(item);
