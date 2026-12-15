@@ -22,7 +22,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | --- | --- | --- |
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Fieldset pilot verified. Further rollout needs a decision** | The [Channel pilot](../packages/cem-components/docs/fieldset-channel-pilot.md) covers two of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). One radio presentation and two time inputs remain candidates. The remaining 25 lack an identified alternative. All canonical findings and the separate [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
+| Canonical target spacing and hit areas | **Three examples have larger choices. Further rollout needs a decision** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md) and [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) pilots cover three of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). One radio presentation and two time inputs remain candidates. The 24 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -36,14 +36,17 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Decide whether to extend the [Channel pilot](../packages/cem-components/docs/fieldset-channel-pilot.md#decision-boundary)
-   to the select gallery's Grouped rich choices example only. Preserve the
-   dense Reviewer dropdown, formatted and grouped labels, disabled option,
-   native selection, supplemental tooltips and raw failures. Verify forced
-   colors, keyboard and pointer interaction. Stop before broader rollout,
-   shared behavior or sizing changes, or an exception claim.
+1. Investigate the [Firefox forced-color active autocomplete option](../packages/cem-components/docs/reviewer-chooser-pilot.md#follow-up).
+   Separate the system Highlight pair from the repaired group-heading token.
+   Check keyboard and pointer states in both browsers before deciding on any
+   shared paint change. Preserve native selection, supplemental tooltips,
+   super-compact sizing and raw failures.
 
-2. Keep native editing and physical-device/spoken accessibility acceptance
+2. The next same-page pilot candidate is the Priority single listbox on the
+   select property page. Stop for a decision before expanding the pilot or
+   claiming an exception.
+
+3. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
    for a relevant change, failure or unmet acceptance condition.
 
@@ -189,9 +192,9 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After committing and pushing the fieldset pilot, clear context before
+- [ ] After committing and pushing the Reviewer pilot, clear context before
   the next implementation (recommended). Do not clear during verification.
-  Resume from the [pilot decision boundary](../packages/cem-components/docs/fieldset-channel-pilot.md#decision-boundary),
+  Resume from the [Reviewer follow-up](../packages/cem-components/docs/reviewer-chooser-pilot.md#follow-up),
   the active checklist, the [paired chooser and credential results](../packages/cem-components/docs/selection-chooser-paired-verification.md),
   the [selection-row decision](../packages/cem-components/docs/canonical-selection-row-decision.md),
   [checkpoint verification](../packages/cem-elements/docs/typed-selection-checkpoint-verification.md),
@@ -594,9 +597,19 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       channel, reset, dismissal and focus. All 112 matrix and eight narrow
       text-spacing conditions passed. All 224 dense option dimensions and
       spacing conflicts persisted. Retain both incomplete Firefox runs.
-    - [ ] Decide whether to add a larger Reviewer chooser only to Grouped rich
-      choices. Keep canonical findings, native editing limits and rapid
-      lost-toggle failures open. No exception claimed.
+    - [x] Approve the larger Reviewer chooser for Grouped rich choices only.
+    - [x] Approve shared theme repair for unreadable option-group headings.
+    - [x] Fixture verified group-heading contrast on select and autocomplete
+      across themes, forced colors and narrow text spacing. The minimum was
+      12.63:1 across the 68 profiles.
+    - [x] Fixture verified [both Reviewer routes](../packages/cem-components/docs/reviewer-chooser-pilot.md),
+      formatted labels, disabled options, keyboard and pointer commits,
+      dismissal and focus return. All 112 original dense option dimensions
+      and spacing conflicts persisted.
+    - [ ] Investigate the separate 2.94:1 active autocomplete option in
+      Firefox forced colors. Stop before changing the shared paint contract.
+    - [ ] Decide whether to pilot larger choices for the Priority single
+      listbox. Keep canonical findings and rapid lost-toggle failures open.
     - Completed target sizing and component-family reflow checks through menu
       navigation: [archived evidence](archive/todo-completed-mw10-2026-12-06.md).
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow

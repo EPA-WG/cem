@@ -769,7 +769,7 @@ export async function verifyFamilyInteractions(page, fixture, nativePointer, obs
         await scope.getByRole('button', { name: gallery ? name === 'radio' ? 'Reset plan' : 'Reset choices' : 'Reset choice', exact: true }).focus();
         await page.keyboard.press('Enter'); await settle(); assert.equal(await control.isChecked(), initial); checks.push('native form reset');
     } else if (name === 'select') {
-        const host = gallery ? demo('Grouped rich choices').locator('cem-select') : page.getByRole('region', { name: 'Select preview' }).locator('cem-select');
+        const host = gallery ? demo('Grouped rich choices').locator('cem-select[label=Reviewer]:not([size])') : page.getByRole('region', { name: 'Select preview' }).locator('cem-select');
         const control = host.getByRole('combobox'); await tabTo(control);
         const original = await control.evaluate(node => node.value);
         assert.equal(typeof original, 'string');

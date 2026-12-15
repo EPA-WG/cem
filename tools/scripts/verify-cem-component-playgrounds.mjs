@@ -7,6 +7,7 @@ import { tmpdir, release } from 'node:os';
 import { chromium, firefox, webkit } from 'playwright';
 import { canonicalSourcesInPage, verifyCanonicalSources } from '../cem-components/canonical-source-checks.mjs';
 import { verifyFieldsetPage } from '../cem-components/fieldset-page-checks.mjs';
+import { verifyReviewerKeyboard } from '../cem-components/reviewer-page-checks.mjs';
 import { verifyDialogPresentations } from '../cem-components/dialog-presentation-checks.mjs';
 import { verifyNativeControls } from '../cem-components/native-control-checks.mjs';
 import { verifySupplementalTooltips } from '../cem-components/tooltip-supplemental-checks.mjs';
@@ -1372,6 +1373,7 @@ async function verifyGalleries(baseUrl, tags) {
                 await page.waitForFunction(value => document.querySelector('cem-demo-element form :is(cem-field, cem-text-field, cem-textarea)[required] [part=control]')?.value === value, tag === 'cem-textarea' ? 'First line\nSecond line' : 'reader@example.com');
             }
             if (tag === 'cem-select') {
+                await verifyReviewerKeyboard(page);
                 const outline = page.locator(`${sampleSelector}[indicator="outline"]`).first().locator('[part="control"]');
                 assert.equal(await outline.evaluate(node => getComputedStyle(node).getPropertyValue('--_cem-input-indicator-appearance').trim()),
                     await outline.evaluate(node => getComputedStyle(node).getPropertyValue('--cem-indicator-appearance-outline').trim()));

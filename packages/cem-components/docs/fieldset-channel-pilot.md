@@ -111,17 +111,15 @@ all 543 and 2,286 recorded hashes respectively. Their scopes overlap.
 
 ## Decision boundary
 
-Two of the 30 original controls now have the pilot. The Person radio
-presentation and two editable time inputs remain candidates. The 24
-persistent listboxes and the gallery's grouped Reviewer dropdown still
-lack an identified alternative. All canonical findings remain open.
+This pilot covered two of the 30 original controls. The Person radio
+presentation and two editable time inputs remain candidates. At this stage, the
+24 persistent listboxes and the grouped Reviewer dropdown lacked an
+identified alternative. All canonical findings remain open.
 This pilot establishes neither a WCAG exception nor physical-device,
 spoken-accessibility, rapid cross-route or OS text-scaling acceptance.
 The [56 rapid lost-toggle findings](selection-chooser-paired-verification.md)
 and prior native editing failures remain open.
 
-The next bounded candidate is **Grouped rich choices** in the
-[select gallery](../playgrounds/cem-select-gallery.html). A separate decision
-is needed before adding a larger Reviewer chooser. Preserve the original
-dropdown, the formatted Ada label, group labels and the disabled Former
-reviewer option. Include forced colors and keyboard and pointer checks.
+The subsequent [Reviewer pilot](reviewer-chooser-pilot.md) covers
+**Grouped rich choices** in the select gallery. It retains the dense
+dropdown, formatted Ada label, group labels and disabled Former reviewer.

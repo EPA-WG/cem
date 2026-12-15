@@ -127,7 +127,7 @@ export async function verifyPointerInteractions(page, fixture, hasTouch) {
         await activate(scope.getByRole('button', { name: gallery ? name === 'radio' ? 'Reset plan' : 'Reset choices' : 'Reset choice', exact: true }));
         assert.equal(await control.isChecked(), initial); checks.push('label-only activation and native form reset');
     } else {
-        const scope = name === 'select' ? gallery ? demo('Grouped rich choices').locator('cem-select') : page.getByRole('region', { name: 'Select preview' }).locator('cem-select')
+        const scope = name === 'select' ? gallery ? demo('Grouped rich choices').locator('cem-select[label=Reviewer]:not([size])') : page.getByRole('region', { name: 'Select preview' }).locator('cem-select')
             : gallery ? demo('Native forms and reset') : page.locator('main cem-element.properties form').last();
         const control = scope.getByRole('combobox');
         const original = await control.evaluate(node => node.value);

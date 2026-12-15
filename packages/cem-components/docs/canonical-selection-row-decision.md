@@ -8,7 +8,9 @@ sizing or historical failures, and it does not rerun browser matrices.
 The subsequent [same-page review](selection-row-alternatives.md) identifies
 30 original owners. The Person preview and two editable time inputs had
 candidate routes at review time. The later [Channel pilot](fieldset-channel-pilot.md)
-adds a chooser to two fieldset examples. All canonical findings remain open.
+adds a chooser to two fieldset examples. The [Reviewer pilot](reviewer-chooser-pilot.md)
+adds a third route for grouped rich choices in the select gallery.
+All canonical findings remain open.
 
 ## Recommendation and decision
 

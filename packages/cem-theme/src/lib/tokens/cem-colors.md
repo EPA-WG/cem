@@ -778,7 +778,7 @@ both forced-active endpoints together; they must not copy the Native recipe.
 | `--cem-select-option-selected-text` | `<color>` | `var(--cem-palette-creativity-text)` | Committed-selection text | required |
 | `--cem-select-option-disabled-background` | `<color>` | `var(--cem-action-contextual-disabled-background)` | Unavailable option fill | required |
 | `--cem-select-option-disabled-text` | `<color>` | `var(--cem-action-contextual-disabled-text)` | Unavailable option text | required |
-| `--cem-select-group-text` | `<color>` | `var(--cem-palette-conservative-text-x)` | Option-group heading | recommended |
+| `--cem-select-group-text` | `<color>` | `var(--cem-select-popup-text)` | Option-group heading on the popup surface | recommended |
 
 ### 7.9 Navigation item state colors
 

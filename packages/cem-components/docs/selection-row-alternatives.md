@@ -7,8 +7,10 @@ values through typing. These are candidates for review. All canonical target
 findings remain open.
 
 The subsequent [Channel pilot](fieldset-channel-pilot.md) added larger
-choices to the two fieldset examples. The tables below describe the original
-pages. After the pilot, 25 controls still lack an identified alternative.
+choices to two fieldset examples. The [Reviewer pilot](reviewer-chooser-pilot.md)
+covers Grouped rich choices in the select gallery. The 24 persistent
+listboxes still lack an identified alternative. The tables below describe
+the original pages.
 
 [WCAG 2.2 SC 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum)
 requires an alternative to perform the same function on that page and meet
@@ -100,8 +102,10 @@ results separate.
 The approved [Channel pilot](fieldset-channel-pilot.md) covers only the
 fieldset property example and the gallery's Native form ownership example.
 The property example has no enclosing form. The gallery exercises native
-submission and reset. Extending the pilot, changing canonical sizing or
-shared behavior, and claiming an exception require separate decisions.
+submission and reset. The [Reviewer chooser](reviewer-chooser-pilot.md)
+adds one separate example with grouped, formatted options. Further rollout,
+canonical sizing or shared behavior changes and any exception claim require
+separate decisions.
 
 ## Evidence and reproduction
 
