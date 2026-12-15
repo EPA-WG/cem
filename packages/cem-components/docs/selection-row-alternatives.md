@@ -6,6 +6,10 @@ a working radio presentation. Two time inputs can produce the same form
 values through typing. These are candidates for review. All canonical target
 findings remain open.
 
+The subsequent [Channel pilot](fieldset-channel-pilot.md) added larger
+choices to the two fieldset examples. The tables below describe the original
+pages. After the pilot, 25 controls still lack an identified alternative.
+
 [WCAG 2.2 SC 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum)
 requires an alternative to perform the same function on that page and meet
 the criterion itself. The [target-size explanation](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)
@@ -93,15 +97,11 @@ loses toggles in the multiple chooser even though the latest complete
 selection survives. Keep that failure, native-editing failures and keyboard
 results separate.
 
-**Recommended next decision** is whether to pilot a normal-density Channel
-chooser on just the two fieldset pages. Both use a short single-selection
-list with no alternate route. The property example has no enclosing form,
-while the gallery has native submission and reset. A pilot would need to
-preserve the dense select, entered Email text and selection, fieldset
-disabled state, one submitted channel, focus return and reset. It would
-require explicit approval before changing either page. No deployment,
-canonical sizing change, shared behavior change or exception is approved
-by this review.
+The approved [Channel pilot](fieldset-channel-pilot.md) covers only the
+fieldset property example and the gallery's Native form ownership example.
+The property example has no enclosing form. The gallery exercises native
+submission and reset. Extending the pilot, changing canonical sizing or
+shared behavior, and claiming an exception require separate decisions.
 
 ## Evidence and reproduction
 

@@ -1,5 +1,20 @@
 import assert from 'node:assert/strict';
 
+async function verifyChannelChooser(page, group) {
+    const trigger = group.getByRole('button', { name: 'Larger channel choices', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Choose a channel', exact: true });
+    await trigger.click();
+    const list = dialog.getByRole('listbox', { name: 'Contact channel', exact: true });
+    await list.focus();
+    await page.keyboard.press('End');
+    await list.getByRole('option', { name: 'Post', selected: true }).waitFor();
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    await group.locator('cem-select[name=channel][value=post]').waitFor();
+    assert.equal(await trigger.evaluate(node => node === document.activeElement), true);
+    assert.equal(await group.getByRole('textbox', { name: 'Email', exact: true }).inputValue(), 'edited@example.test');
+}
+
 // Integration checks shared by repository and isolated-package gallery previews.
 export async function verifyFieldsetPage(page, path) {
     let group;
@@ -9,6 +24,7 @@ export async function verifyFieldsetPage(page, path) {
         const input = host.getByRole('textbox', { name: 'Email', exact: true });
         await input.fill('edited@example.test');
         const retained = await input.elementHandle();
+        await verifyChannelChooser(page, group);
         await page.getByRole('textbox', { name: 'Group label', exact: true }).fill('Delivery preferences');
         await page.getByRole('group', { name: 'Delivery preferences', exact: true }).waitFor();
         assert.equal(await input.evaluate((node, previous) => node === previous, retained), true, `${path}: label update replaced an edited field`);
@@ -17,9 +33,11 @@ export async function verifyFieldsetPage(page, path) {
         await disabled.getByRole('radio', { name: 'present', exact: true }).check();
         await page.waitForFunction(() => document.querySelector('cem-text-field[name=email] input')?.matches(':disabled'));
         assert.equal(await group.getAttribute('disabled') !== null, true, `${path}: disabled presence`);
+        assert.equal(await group.getByRole('button', { name: 'Larger channel choices' }).isDisabled(), true);
         await disabled.getByRole('radio', { name: 'absent', exact: true }).check();
         await page.waitForFunction(() => document.querySelector('cem-text-field[name=email] input')?.matches(':enabled'));
         assert.equal(await input.inputValue(), 'edited@example.test');
+        assert.equal(await group.locator('cem-select[name=channel]').evaluate(node => node.value), 'post');
         await page.getByRole('group', { name: 'External label reference', exact: true }).getByRole('radio', { name: 'present', exact: true }).check();
         await page.getByRole('group', { name: 'Live field group', exact: true }).waitFor();
         await page.getByRole('group', { name: 'External description reference', exact: true }).getByRole('radio', { name: 'present', exact: true }).check();
@@ -32,8 +50,12 @@ export async function verifyFieldsetPage(page, path) {
         await group.getByRole('combobox', { name: 'Channel', exact: true }).waitFor();
         await group.getByRole('textbox', { name: 'Email', exact: true }).fill('edited@example.test');
         assert.deepEqual(await form.evaluate(node => [...new FormData(node)]), [['email', 'edited@example.test'], ['channel', 'email']]);
+        await verifyChannelChooser(page, group);
+        assert.deepEqual(await form.evaluate(node => [...new FormData(node)]), [['email', 'edited@example.test'], ['channel', 'post']]);
         await form.getByRole('button', { name: 'Reset contact', exact: true }).click();
         await page.waitForFunction(() => document.querySelector('cem-demo-element[legend="Native form ownership"] input')?.value === 'reader@example.test');
+        await form.locator('cem-select[name=channel][value=email]').waitFor();
+        assert.deepEqual(await form.evaluate(node => [...new FormData(node)]), [['email', 'reader@example.test'], ['channel', 'email']]);
         for (const mode of ['light', 'dark', 'contrast-light', 'contrast-dark', 'native']) {
             const row = page.locator(`[data-gallery-theme="${mode}"]`);
             await row.getByRole('textbox', { name: 'Email', exact: true }).last().waitFor();

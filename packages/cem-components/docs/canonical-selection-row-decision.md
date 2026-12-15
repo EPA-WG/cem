@@ -6,8 +6,9 @@ components, native selection, supplemental tooltips, explicit super-compact
 sizing or historical failures, and it does not rerun browser matrices.
 
 The subsequent [same-page review](selection-row-alternatives.md) identifies
-30 original owners. Only the Person preview and two editable time inputs
-have candidate routes. No exception or deployment has been approved.
+30 original owners. The Person preview and two editable time inputs had
+candidate routes at review time. The later [Channel pilot](fieldset-channel-pilot.md)
+adds a chooser to two fieldset examples. All canonical findings remain open.
 
 ## Recommendation and decision
 

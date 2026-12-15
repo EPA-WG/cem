@@ -36,6 +36,7 @@
 <cem-element hidden><template type="text/cem-ml">
 {cem-element @tag=cem-fieldset @src="@epa-wg/cem-components/components/cem-fieldset/cem-fieldset.xhtml#cem-fieldset"}
 {cem-element @tag=cem-text-field @src="@epa-wg/cem-components/components/cem-text-field/cem-text-field.xhtml#cem-text-field"}
+{cem-element @tag=cem-dialog @src="@epa-wg/cem-components/components/cem-dialog/cem-dialog.xhtml#cem-dialog"}
 {cem-element @tag=cem-select @src="@epa-wg/cem-components/components/cem-select/cem-select.xhtml#cem-select"}
 {cem-element @tag=cem-radio @src="@epa-wg/cem-components/components/cem-radio/cem-radio.xhtml#cem-radio"}
 {cem-element @tag=cem-action @src="@epa-wg/cem-components/components/cem-action/cem-action.xhtml#cem-action"}
@@ -46,6 +47,7 @@
 <p class="demo-link-group"><a href="./cem-fieldset-gallery.html">Full examples and variation matrix</a> <a href="./cem-fieldset.html">Property playground</a> <a href="https://github.com/EPA-WG/cem/blob/develop/packages/cem-components/src/components/cem-fieldset/cem-fieldset.stories.ts">Automated stories</a></p>
 <main>
 <cem-element class="properties property-fields-host"><template type="text/cem-ml">
+{slice @name=channel | email}
 {slice @name=label | Contact details}
 {slice @name=description | Choose where to receive updates.}
 {slice @name=disabled | absent}
@@ -86,7 +88,17 @@
   @aria-labelledby={if datadom.slices.externalLabel == "present" { "fieldset-preview-label" } else { null }}
   @aria-describedby={if datadom.slices.externalDescription == "present" { "fieldset-preview-help" } else { null }} |
   {cem-text-field @label=Email @name=email @value=reader@example.test}
-  {cem-select @label=Channel @name=channel @value=email | {option @value=email | Email}{option @value=post | Post}}
+  {cem-select @label=Channel @name=channel @value="{$datadom.slices.channel}" @slice=channel @slice-event=change @slice-value="$target.value" |
+    {option @value=email @selected=true | Email}{option @value=post | Post}
+  }
+  {div @data-cem-density=normal |
+    {cem-dialog @label="Choose a channel" @trigger="Larger channel choices" @close-label=Done @mode=modal
+      @slice=channel @slice-event=change @slice-value="$target.value" |
+      {cem-select @label="Contact channel" @size=2 @value="{$datadom.slices.channel}" |
+        {option @value=email @selected=true | Email}{option @value=post | Post}
+      }
+    }
+  }
   {cem-action @variant=primary | Save contact}
 }
 </template></cem-element>

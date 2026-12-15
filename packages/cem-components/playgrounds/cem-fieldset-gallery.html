@@ -36,6 +36,7 @@
 <cem-element hidden><template type="text/cem-ml">
 {cem-element @tag=cem-fieldset @src="@epa-wg/cem-components/components/cem-fieldset/cem-fieldset.xhtml#cem-fieldset"}
 {cem-element @tag=cem-text-field @src="@epa-wg/cem-components/components/cem-text-field/cem-text-field.xhtml#cem-text-field"}
+{cem-element @tag=cem-dialog @src="@epa-wg/cem-components/components/cem-dialog/cem-dialog.xhtml#cem-dialog"}
 {cem-element @tag=cem-select @src="@epa-wg/cem-components/components/cem-select/cem-select.xhtml#cem-select"}
 {cem-element @tag=cem-radio @src="@epa-wg/cem-components/components/cem-radio/cem-radio.xhtml#cem-radio"}
 {cem-element @tag=cem-action @src="@epa-wg/cem-components/components/cem-action/cem-action.xhtml#cem-action"}
@@ -59,14 +60,27 @@
 </tbody></table>
 <p>Slots: <code>label</code> names the group visibly, <code>help</code> supplies its description, and the default slot contains controls. Fieldsets are not values or validators; they preserve each control's own name, required state, value and errors. Use native form submission or the existing declarative host-service bridge.</p>
 <cem-demo-element legend="Native form ownership" description="Submit and reset through the native form. Disabled groups omit their controls from submission while retaining edited values."><template slot="source">
-<form action="#" method="get">
-<cem-fieldset label="Contact details" description="Choose where to receive updates.">
-  <cem-text-field label="Email" name="email" value="reader@example.test" required></cem-text-field>
-  <cem-select label="Channel" name="channel" value="email"><option value="email">Email</option><option value="post">Post</option></cem-select>
-  <cem-action type="submit" variant="primary">Save contact</cem-action>
-</cem-fieldset>
-<cem-action type="reset" variant="contextual">Reset contact</cem-action>
-</form>
+<cem-element><template type="text/cem-ml">
+{attribute @name=channel | email}
+{form @action="#" @method=get @slice="/datadom/attributes/channel" @slice-event=reset @slice-value="'email'" |
+  {cem-fieldset @label="Contact details" @description="Choose where to receive updates." |
+    {cem-text-field @label=Email @name=email @value=reader@example.test @required=true}
+    {cem-select @label=Channel @name=channel @value="{$datadom.attributes.channel}" @slice="/datadom/attributes/channel" @slice-event=change @slice-value="$target.value" |
+      {option @value=email @selected=true | Email}{option @value=post | Post}
+    }
+    {div @data-cem-density=normal |
+      {cem-dialog @label="Choose a channel" @trigger="Larger channel choices" @close-label=Done @mode=modal
+        @slice="/datadom/attributes/channel" @slice-event=change @slice-value="$target.value" |
+        {cem-select @label="Contact channel" @size=2 @value="{$datadom.attributes.channel}" |
+          {option @value=email @selected=true | Email}{option @value=post | Post}
+        }
+      }
+    }
+    {cem-action @type=submit @variant=primary | Save contact}
+  }
+  {cem-action @type=reset @variant=contextual | Reset contact}
+}
+</template></cem-element>
 </template></cem-demo-element>
 <cem-demo-element legend="Projected label and help" description="Markup overrides fallback text; a separate aria-label can override the accessible name while the visible legend remains."><template slot="source">
 <cem-fieldset label="Fallback group" description="Fallback help" aria-label="Account preferences">
