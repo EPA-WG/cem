@@ -3,7 +3,9 @@
 **Design proposal, 2026-12-15.** The required behavior is decided. Before
 either list accepts an interaction, its live selection, visible marker and
 ARIA selection must agree with the owner's latest choice. The opt-in syntax
-and implementation below await review. The [Priority pilot](../packages/cem-components/docs/priority-chooser-pilot.md)
+and implementation remain unapproved. [PS-01 failed](../packages/cem-components/docs/priority-task-feasibility.md)
+when trusted input arrived before the queued update. PS-02 is blocked.
+The [Priority pilot](../packages/cem-components/docs/priority-chooser-pilot.md)
 still runs with ordinary bindings.
 
 ## What counts as ready

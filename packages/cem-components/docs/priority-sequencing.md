@@ -88,9 +88,10 @@ knows the two Priority controls and their scalar binding. It cannot infer
 ownership safely for arbitrary expressions, forms or multiple selection.
 The [paired Priority proposal](../../../docs/cem-paired-selection-contract.md)
 requires the live value, visible marker and ARIA selection to agree before
-interaction in both directions. Its first proposed check combines immediate
-hit delivery with first-frame agreement under delayed rendering. The
-isolated handoff fails that requirement. Runtime adoption remains open.
+interaction in both directions. The [PS-01 timing probe](priority-task-feasibility.md)
+combined immediate hit delivery with first-frame checks under delayed
+rendering. Input reached the background before the queued update. Runtime
+adoption remains blocked.
 
 ## Reproduction and retained evidence
 

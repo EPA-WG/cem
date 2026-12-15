@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve } from 'node:path';
 import { chromium, firefox, expect } from 'playwright/test';
+import { verifyPriorityTask, verifyPriorityViews } from './priority-task.mjs';
 import { tracePriorityPreparation } from './priority-sequencing.mjs';
 import { priorityCandidate, verifyPrioritySecondEdits } from './priority-second-edits.mjs';
 import { priorityExample, verifyPriorityKeyboard } from './priority-page-checks.mjs';
@@ -11,9 +12,11 @@ import { measureTargetSpacing } from './target-spacing-measurement.mjs';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
 import { installTextSpacing, spacingSamples, assertSpacing } from './text-spacing-interactions.mjs';
 
+const ps01 = process.argv.find(arg => arg.startsWith('--ps01='))?.slice('--ps01='.length);
 const immediate = process.argv.includes('--immediate');
 const secondEdit = process.argv.includes('--second-edit');
 const sameChoice = process.argv.includes('--same-choice');
+assert.ok(ps01 === undefined || (['control', 'task', 'views', 'keyboard-open'].includes(ps01) && !immediate && !secondEdit));
 assert.ok(!sameChoice || secondEdit);
 assert.ok(!(immediate && secondEdit), 'Run immediate opening and second edits separately');
 const sequence = process.argv.find(arg => arg.startsWith('--sequence='))?.slice('--sequence='.length);
@@ -23,17 +26,17 @@ assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
 assert.ok(!candidate || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
     process.argv.slice(2).filter(arg => !['--immediate', '--second-edit', '--same-choice'].includes(arg)
-        && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence='));
+        && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
-assert.ok(['fine', 'coarse'].includes(pointer) || (secondEdit && pointer === 'keyboard'));
+assert.ok(['fine', 'coarse'].includes(pointer) || ((secondEdit || ps01) && pointer === 'keyboard'));
 await mkdir(output);
 const root = resolve(import.meta.dirname, '../..');
 const fixture = 'cem-select';
 const path = 'packages/cem-components/playgrounds/cem-select.html';
 // Compare the original and pilot HTML with identical built dependencies.
 const source = ref => execFileSync('git', ['show', ref + ':' + path], { cwd: root });
-const originalHtml = immediate || secondEdit ? null : source(baseline);
+const originalHtml = immediate || secondEdit || ps01 ? null : source(baseline);
 let pilotHtml = source(revision);
 if (candidate) {
     // Change only the Priority demo on the probe server, never the working tree.
@@ -262,7 +265,23 @@ async function verifyMatrix() {
 
 try {
     await new Promise(done => server.listen(0, '127.0.0.1', done));
-    if (secondEdit) {
+    if (ps01 === 'views') {
+        assert.ok(width === 320 && pointer === 'fine');
+        for (const mode of ['control', 'task']) {
+            for (const item of matrix.filter(m => m.theme === 'light' && m.mode !== 'text')) {
+                await load(false);
+                await profile(item);
+                await verifyPriorityViews({ page, engine, mode, forced: item.mode === 'forced', output, save, settle });
+            }
+        }
+        assert.deepEqual(errors, []);
+    } else if (ps01) {
+        assert.ok(ps01 !== 'keyboard-open' || pointer === 'keyboard');
+        await load(false);
+        await profile(matrix[0]);
+        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, settle, activate, save });
+        assert.deepEqual(errors, []);
+    } else if (secondEdit) {
         assert.ok(candidate !== 'conditional' || pointer !== 'keyboard');
         await load(false);
         await profile(matrix[0]);

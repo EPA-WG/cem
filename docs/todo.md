@@ -23,7 +23,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | Autocomplete forced colors | **Verified in emulation** | The [compiled repair](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification) passed Firefox and Chromium checks. Chromium dark measured 4.5367:1. Physical high-contrast palettes remain unverified. |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Priority can lose rapid edits. Pairing design awaits review** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). The [Priority proposal](cem-paired-selection-contract.md) is unimplemented. One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
+| Canonical target spacing and hit areas | **Priority timing blocked at PS-01** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). The [PS-01 probe](../packages/cem-components/docs/priority-task-feasibility.md) found input arriving before a queued update could protect the background. One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -37,11 +37,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Review the [Priority opt-in boundary](cem-paired-selection-contract.md#proposed-author-opt-in).
-   I recommend testing it in [PS-01](cem-paired-selection-contract.md#verification-and-adoption)
-   before adopting new syntax. Prove first-frame agreement and immediate
-   input delivery together under delayed rendering. Stop before any change
-   to event batching, native modality, shared implementation or rollout.
+1. Decide whether to [test a narrow exception for Priority](../packages/cem-components/docs/priority-task-feasibility.md#decision-needed).
+   I recommend an isolated test of selection and marker updates at native
+   entry and return, with protection against stale renders. This would allow
+   selection updates outside the queued render. Preserve ordinary batching.
+   PS-02, production changes and rollout remain blocked.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -156,8 +156,8 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After pushing the Priority contract design, clear context before the
-  feasibility probe (recommended). Do not clear during verification.
+- [ ] After pushing the PS-01 findings, clear context before the next
+  Priority experiment (recommended). Do not clear during verification.
   Resume from [Ready next](#ready-next-without-reopening-completed-work),
   the active checklist, the [paired chooser and credential results](../packages/cem-components/docs/selection-chooser-paired-verification.md),
   the [selection-row decision](../packages/cem-components/docs/canonical-selection-row-decision.md),
@@ -313,13 +313,17 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Require live, visible and ARIA selection to agree before interaction.
       Document the [paired Priority design](cem-paired-selection-contract.md),
       including reverse edits, unchanged choices, focus and revision guards.
-    - [ ] Review the proposed owner-scoped opt-in for a test-only probe.
-    - [ ] PS-01 fixture, after review, must verify rapid hits and selection
-      agreement in both directions with owner, dialog and child work delayed
-      independently. Preserve native selection, supplemental tooltips, dense
-      originals and raw failures. Keep the original 24 stale openings, 40
-      lost edits and 56 separate multiple-selection lost toggles open.
-      Stop before production adoption or any target-size exception.
+    - [x] Review the proposed owner-scoped opt-in for an isolated probe.
+    - [x] Run the [PS-01 fixture](../packages/cem-components/docs/priority-task-feasibility.md)
+      with owner, dialog and child work delayed independently. Rapid input
+      can arrive before the first update task. Later renders can also undo
+      agreement. Keep the 44 passing wait-for-open keyboard comparisons and
+      eight stationary presentation samples separate from timing failures.
+    - [ ] Decide whether to test selection updates at native entry and
+      return outside the queued render. Preserve native selection, supplemental
+      tooltips, dense originals and raw failures. Keep the original 24 stale
+      openings, 40 lost edits and 56 separate multiple-selection lost toggles
+      open. No production adoption or target-size exception is approved.
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow
       across themes/densities.
       - [ ] Resolve field/choice native-editing acceptance after the MW-11
