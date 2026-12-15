@@ -95,15 +95,12 @@ all four Chromium and Firefox Light and forced-color samples. The launcher
 stayed busy and focused while the update was held. Native opening waited
 for settlement. Payload and slice equality alone would miss this change.
 
-## Recommended next experiment
+## Fixture result
 
-Test a fixture-only exception for an otherwise unchanged retained Priority
-chooser when a stale value write was rejected and the only remaining
-records are the two projection markers. Keep the markers themselves,
-queued pair update and native wait. Check that changed labels, changed
-payloads, accepted value writes and unrelated controls still render.
-Treat value-bearing work separately because it can advance the consumed
-scalar. Stop before changing shared invalidation or readiness policy.
+The [metadata-only experiment](priority-metadata-exception.md) avoided
+19 requests after stale rejection. Seven controlled presses still missed
+during value-bearing work, including one before the queued pair task.
+Shared invalidation and native readiness remain unchanged.
 
 ## Reproduction
 

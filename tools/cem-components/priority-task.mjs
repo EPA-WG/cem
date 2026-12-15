@@ -8,6 +8,7 @@ import { installSelectionOnlyProbe, verifySelectionOnlyTrace, verifySelectionRea
 import { traceDensePriority, summarizeDensePriority } from './priority-dense-rollback.mjs';
 import { installScalarProbe, verifyScalarTrace, verifyScalarContract } from './priority-scalar-revision.mjs';
 import { traceChooserMutations } from './priority-chooser-mutations.mjs';
+import { installMetadataProbe, verifyMetadataTrace, verifyMetadataContract } from './priority-metadata-exception.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
 function instrument(demo, { mode, views = false }) {
@@ -100,6 +101,7 @@ function instrument(demo, { mode, views = false }) {
                 const required = expected(name, values.indexOf(value()));
                 if (required !== undefined && String(next) !== required) {
                     mark('stale-write', { route: route(node), name, next, required });
+                    if (node === peer && name === 'value') window.ps01.rejectedValue?.();
                     return;
                 }
                 return write.call(this, name, next);
@@ -321,13 +323,13 @@ function classify(row, pointer, mode) {
     row.failures = [...failures];
 }
 
-export async function verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, settle, activate, save }) {
+export async function verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, metadata, settle, activate, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const keyboard = pointer === 'keyboard';
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
     const press = name => page.keyboard.press(name);
     const drain = () => page.evaluate(() => window.ps01.settle());
-    const report = { engine, version: page.context().browser().version(), width, pointer, revision, ps01, scalar, traceChooser, rows: [] };
+    const report = { engine, version: page.context().browser().version(), width, pointer, revision, ps01, scalar, traceChooser, metadata, rows: [] };
     await trigger.waitFor();
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await settle();
@@ -341,6 +343,14 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
         await demo.evaluate(instrument, { mode: 'guarded' });
         await demo.evaluate(installScalarProbe, scalar);
         return verifyScalarContract(demo, report, save);
+    }
+    if (ps01 === 'metadata-contract') {
+        await demo.evaluate(instrument, { mode: 'guarded', views: true });
+        await demo.evaluate(tracePriorityChildWork);
+        await demo.evaluate(installScalarProbe, scalar);
+        await demo.evaluate(traceChooserMutations);
+        await demo.evaluate(installMetadataProbe, { mode: metadata, controls: true });
+        return verifyMetadataContract({ demo, page, trigger, dialog, report, save });
     }
     const waitOpen = ps01 === 'keyboard-open';
     const denseOrder = ps01 === 'dense-order' || ps01 === 'dense-joined';
@@ -356,6 +366,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     if (scalar) await demo.evaluate(installScalarProbe, scalar);
     if (denseTrace) await demo.evaluate(traceDensePriority, denseOrder);
     if (traceChooser) await demo.evaluate(traceChooserMutations);
+    if (metadata) await demo.evaluate(installMetadataProbe, { mode: metadata });
     const points = {};
     if (!keyboard) for (const name of values) points[name] = await center(option(original, name));
     const launch = await center(trigger);
@@ -437,6 +448,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             if (traceReopen) row.childWork = summarizeChildWork(row, pointer);
             if (selectionOnly) verifySelectionOnlyTrace(row);
             if (scalar) verifyScalarTrace(row, scalar);
+            if (metadata) verifyMetadataTrace(row, metadata);
             if (denseTrace) {
                 row.denseTransitions = summarizeDensePriority(row);
                 if (row.denseTransitions.some(change => change.afterPair)) row.failures.push('dense rollback');
@@ -477,7 +489,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
 // Separate from the timing run. Hold the author so the observable state
 // survives screenshot and accessibility inspection. This is a stationary
 // sample, never evidence of which pixels the first rapid frame painted.
-export async function verifyPriorityViews({ page, engine, mode, scalar, traceChooser, forced, output, save, settle }) {
+export async function verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, forced, output, save, settle }) {
     const { demo, original, trigger, dialog, list } = priorityExample(page);
     const name = mode + (forced ? '-forced' : '-light');
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
@@ -488,6 +500,7 @@ export async function verifyPriorityViews({ page, engine, mode, scalar, traceCho
         await demo.evaluate(tracePriorityChildWork);
         if (scalar) await demo.evaluate(installScalarProbe, scalar);
         if (traceChooser) await demo.evaluate(traceChooserMutations);
+        if (metadata) await demo.evaluate(installMetadataProbe, { mode: metadata });
         return verifySelectionReadiness({ page, engine, name, output, save });
     }
     await demo.evaluate(instrument, { mode, views: true });
