@@ -71,7 +71,8 @@ matrices left the pending chooser request and render token unchanged.
   focus and at the end of the queued task (163.6 ms), the original was
   Low in both live and selected state. At the next pointerdown (172.9 ms)
   and click, its live value was Normal while Low remained selected.
-  The High edit still succeeded. Trace the writer in that interval next.
+  The High edit still succeeded. A [follow-up trace](priority-dense-rollback.md)
+  reproduced the rollback inside scalar model synchronization.
 - **Three pending child waits.** Chromium 1280px touch, Firefox 320px
   mouse and Firefox 320px keyboard missed the fourth action after an
   unchanged modal choice. Each pending request came from

@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { expect } from 'playwright/test';
 import { tracePriorityChildWork, summarizeChildWork } from './priority-child-work.mjs';
 import { installSelectionOnlyProbe, verifySelectionOnlyTrace, verifySelectionReadiness } from './priority-selection-only.mjs';
+import { traceDensePriority, summarizeDensePriority } from './priority-dense-rollback.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
 function instrument(demo, { mode, views = false }) {
@@ -201,6 +202,7 @@ function instrument(demo, { mode, views = false }) {
         work(op, detail) {
             trace?.push({ step: 'work', op, at: performance.now(), session, rev: revision(), ...detail });
         },
+        pairTask: () => pending,
         held: () => Boolean(releaseView),
         release: () => releaseView(),
         mark, snapshot: () => ({ value: value(), lists: read() }),
@@ -334,18 +336,23 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     const dismiss = await center(done);
     await activate(done);
     const waitOpen = ps01 === 'keyboard-open';
-    const selectionOnly = ps01 === 'selection-reopen' || ps01 === 'selection-only';
-    const reopen = ['guarded-reopen', 'trace-reopen', 'selection-reopen'].includes(ps01);
+    const denseOrder = ps01 === 'dense-order';
+    const denseTrace = denseOrder || ps01 === 'dense-reopen';
+    if (denseTrace) assert.ok(engine === 'chromium' && width === 320 && pointer === 'coarse');
+    const traceReopen = denseTrace || ps01 === 'trace-reopen' || ps01 === 'selection-reopen';
+    const selectionOnly = denseTrace || ps01 === 'selection-reopen' || ps01 === 'selection-only';
+    const reopen = traceReopen || ps01 === 'guarded-reopen';
     const mode = waitOpen ? 'task' : reopen || selectionOnly ? 'guarded' : ps01;
     await demo.evaluate(instrument, { mode });
     if (selectionOnly) await demo.evaluate(installSelectionOnlyProbe);
     if (selectionOnly || ps01 === 'trace-reopen') await demo.evaluate(tracePriorityChildWork);
+    if (denseTrace) await demo.evaluate(traceDensePriority, denseOrder);
     const points = {};
     if (!keyboard) for (const name of values) points[name] = await center(option(original, name));
     const launch = await center(trigger);
-    const run = async (start, first, second, pace, delay) => {
+    const run = async (start, first, second, pace, delay, order) => {
         const reverse = second === 'high' ? 'low' : 'high';
-        const row = { start, first, second, reverse, pace, delay };
+        const row = { start, first, second, reverse, pace, delay, order };
         report.rows.push(row);
         try {
             await activate(option(original, start));
@@ -364,6 +371,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
                 assert.ok(ready(await snapshot()), 'Could not establish the next starting selection');
             }
             if (keyboard) await original.focus();
+            if (order) await page.evaluate(value => window.ps01.armDense(value), order);
             await page.evaluate(delay => window.ps01.start(delay), delay);
             if (keyboard) {
                 await press(key(first));
@@ -376,6 +384,10 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             } else {
                 await hit(points[first]);
                 await hit(launch);
+                if (order) {
+                    await page.waitForFunction(() => window.ps01.denseHeld(), null, { timeout: 5000 });
+                    if (order === 'early') await page.evaluate(() => window.ps01.consumeDense());
+                }
             }
             if (pace !== 'rapid') await drain();
             if (keyboard) await press(key(second));
@@ -401,6 +413,9 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
                     await hit(chooser[row.again]);
                 }
             }
+            // Fail with the partial trace if a missing close strands the
+            // controlled hold. Never insert this wait in the rapid probe.
+            if (order === 'late') await page.waitForFunction(() => !window.ps01.denseHeld(), null, { timeout: 5000 });
             await drain();
             await page.evaluate(() => window.ps01.mark('settled'));
             if (!reopen) {
@@ -410,13 +425,17 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             }
             Object.assign(row, await page.evaluate(() => window.ps01.finish()));
             classify(row, pointer, mode);
-            if (ps01 === 'trace-reopen' || ps01 === 'selection-reopen') row.childWork = summarizeChildWork(row, pointer);
+            if (traceReopen) row.childWork = summarizeChildWork(row, pointer);
             if (selectionOnly) verifySelectionOnlyTrace(row);
+            if (denseTrace) {
+                row.denseTransitions = summarizeDensePriority(row);
+                if (row.denseTransitions.some(change => change.afterPair)) row.failures.push('dense rollback');
+            }
             if (!reopen || await dialog.isVisible()) {
                 await activate(done);
                 await expect(trigger).toBeFocused();
             }
-            console.log(start, first, second, pace, delay, row.frame, row.failures.join(', '));
+            console.log(start, first, second, pace, order ?? delay, row.frame, row.failures.join(', '));
         } catch (error) {
             row.partial = await page.evaluate(() => window.ps01.finish()).catch(() => null);
             throw error;
@@ -425,7 +444,12 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
         }
     };
     const paces = waitOpen ? ['after-open'] : reopen ? ['rapid'] : ['rapid', 'synchronized'];
-    for (const pace of paces) {
+    if (denseTrace) {
+        for (let i = 0; i < 24; i++) {
+            const order = denseOrder ? (i % 2 ? 'late' : 'early') : undefined;
+            await run('high', 'normal', 'low', 'rapid', null, order);
+        }
+    } else for (const pace of paces) {
         for (const delay of [null, 'owner', 'surface', 'peer']) {
             for (const start of values) for (const first of values) for (const second of values) {
                 if (first === start || (keyboard && (!key(first) || !key(second)))) continue;
@@ -434,7 +458,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             }
         }
     }
-    assert.equal(report.rows.length, paces.length * (keyboard ? 11 : 21));
+    assert.equal(report.rows.length, denseTrace ? 24 : paces.length * (keyboard ? 11 : 21));
     const failures = report.rows.filter(r => r.failures.length);
     assert.equal(failures.length, 0, failures.length + ' failing PS-01 sequences of ' + report.rows.length);
 }
