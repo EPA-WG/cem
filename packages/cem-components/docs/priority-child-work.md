@@ -84,16 +84,12 @@ that its child finished.
 4. With the same starting choice and an unchanged modal choice, the second
    wait took 0.1 ms. The fourth action reached the chooser.
 
-## Next decision
+## Selection-only follow-up
 
-I recommend testing whether this static, explicitly paired chooser can
-avoid requesting an extra full render for a selection-only edit while
-keeping the queued pair update and every native preparation check.
-This requires a separate experiment. A change to selection can also
-affect active state, focus, scrolling and form state. Do not assume the
-entire render can be dropped or treat runtime attribute changes as safe
-to ignore. Keep the [Firefox focus issue](priority-modal-boundaries.md#original-ps-01-routes)
-separate.
+The [isolated comparison](priority-selection-only.md) tested the extra
+chooser render while retaining the queued pair update and child waits.
+The dense list's live value, metadata requests and Firefox focus still
+need separate investigation. Keep the results below as the earlier baseline.
 
 ## Reproduction and limits
 

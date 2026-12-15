@@ -23,7 +23,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | Autocomplete forced colors | **Verified in emulation** | The [compiled repair](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification) passed Firefox and Chromium checks. Chromium dark measured 4.5367:1. Physical high-contrast palettes remain unverified. |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Priority blocked by pending chooser renders** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). The [child-work trace](../packages/cem-components/docs/priority-child-work.md) links 150 background hits to pending chooser renders. The Firefox focus issue remains separate. One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
+| Canonical target spacing and hit areas | **Priority experiment improved reopening, acceptance blocked** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). The [selection-only fixture](../packages/cem-components/docs/priority-selection-only.md) passed 195/212 immediate reopens. Live-value rollback, pending metadata, Firefox focus and 12 unreached delays remain open. One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -37,11 +37,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Decide whether to [test avoiding the extra chooser render](../packages/cem-components/docs/priority-child-work.md#next-decision)
-   for selection-only Priority edits in isolation. Preserve the queued pair
-   update and all dialog readiness checks. Keep the four host-mutation
-   misses and Firefox focus movement separate. Stop before changes to
-   ordinary batching, native preparation, focus policy or PS-02.
+1. Trace the [dense Priority value rollback](../packages/cem-components/docs/priority-selection-only.md#remaining-failures)
+   between the queued update and the next Chromium touch. Identify which
+   write changed the live value while Low stayed selected. Keep the pending
+   metadata and Firefox focus investigations separate. Stop before changing
+   ordinary batching, native preparation, selection, focus policy or PS-02.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -156,7 +156,7 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After pushing the Priority child-work trace, clear context before
+- [ ] After pushing the Priority selection-only experiment, clear context before
   the next isolated experiment (recommended). Do not clear during verification.
   Resume from [Ready next](#ready-next-without-reopening-completed-work),
   the active checklist, the [paired chooser and credential results](../packages/cem-components/docs/selection-chooser-paired-verification.md),
@@ -330,10 +330,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       in the immediate-reopen fixture. All 150 missed actions arrived inside
       a chooser wait. Changed choices queued 146 of those renders. Host
       mutations triggered four others. All 73 focused tests passed.
-    - [ ] Decide whether to test avoiding the extra selection-only chooser
-      render in isolation. Preserve the queued pair update and native waits.
-    - [ ] Investigate the four unchanged-choice misses caused by host
-      mutation batches, including two with only runtime metadata.
+    - [x] Test the [selection-only Priority fixture](../packages/cem-components/docs/priority-selection-only.md)
+      against the traced control. Immediate reopening passed 195/212 versus
+      63/212. All 424 settled-reopen routes, four separate readiness checks
+      and 73 focused tests passed. Keep the 12 unreached delays open.
+    - [ ] Trace the Chromium 320px coarse-input rollback on the dense
+      original after the queued task. Preserve both the live and ARIA evidence.
+    - [ ] Investigate the four earlier host-mutation misses and the three
+      new metadata-only misses. Keep child settlement and queued updates intact.
     - [ ] Isolate the unexpected Firefox focus move after Escape and before
       Shift+Tab. Preserve ordinary batching, native selection, supplemental
       tooltips, dense originals and raw failures. Keep the original 24 stale

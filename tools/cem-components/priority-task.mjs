@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { expect } from 'playwright/test';
 import { tracePriorityChildWork, summarizeChildWork } from './priority-child-work.mjs';
+import { installSelectionOnlyProbe, verifySelectionOnlyTrace, verifySelectionReadiness } from './priority-selection-only.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
 function instrument(demo, { mode, views = false }) {
@@ -200,6 +201,7 @@ function instrument(demo, { mode, views = false }) {
         work(op, detail) {
             trace?.push({ step: 'work', op, at: performance.now(), session, rev: revision(), ...detail });
         },
+        held: () => Boolean(releaseView),
         release: () => releaseView(),
         mark, snapshot: () => ({ value: value(), lists: read() }),
         finish() {
@@ -332,11 +334,12 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     const dismiss = await center(done);
     await activate(done);
     const waitOpen = ps01 === 'keyboard-open';
-    const traceChildren = ps01 === 'trace-reopen';
-    const reopen = ps01 === 'guarded-reopen' || traceChildren;
-    const mode = waitOpen ? 'task' : reopen ? 'guarded' : ps01;
+    const selectionOnly = ps01 === 'selection-reopen' || ps01 === 'selection-only';
+    const reopen = ['guarded-reopen', 'trace-reopen', 'selection-reopen'].includes(ps01);
+    const mode = waitOpen ? 'task' : reopen || selectionOnly ? 'guarded' : ps01;
     await demo.evaluate(instrument, { mode });
-    if (traceChildren) await demo.evaluate(tracePriorityChildWork);
+    if (selectionOnly) await demo.evaluate(installSelectionOnlyProbe);
+    if (selectionOnly || ps01 === 'trace-reopen') await demo.evaluate(tracePriorityChildWork);
     const points = {};
     if (!keyboard) for (const name of values) points[name] = await center(option(original, name));
     const launch = await center(trigger);
@@ -407,7 +410,8 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             }
             Object.assign(row, await page.evaluate(() => window.ps01.finish()));
             classify(row, pointer, mode);
-            if (traceChildren) row.childWork = summarizeChildWork(row, pointer);
+            if (ps01 === 'trace-reopen' || ps01 === 'selection-reopen') row.childWork = summarizeChildWork(row, pointer);
+            if (selectionOnly) verifySelectionOnlyTrace(row);
             if (!reopen || await dialog.isVisible()) {
                 await activate(done);
                 await expect(trigger).toBeFocused();
@@ -443,6 +447,12 @@ export async function verifyPriorityViews({ page, engine, mode, forced, output, 
     const name = mode + (forced ? '-forced' : '-light');
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await settle();
+    if (mode === 'selection-only') {
+        await demo.evaluate(instrument, { mode: 'guarded', views: true });
+        await demo.evaluate(installSelectionOnlyProbe);
+        await demo.evaluate(tracePriorityChildWork);
+        return verifySelectionReadiness({ page, engine, name, output, save });
+    }
     await demo.evaluate(instrument, { mode, views: true });
     const first = await center(option(original, 'high')), launch = await center(trigger);
     await page.evaluate(() => window.ps01.start('owner'));
