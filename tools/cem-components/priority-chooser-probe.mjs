@@ -18,6 +18,8 @@ const scalar = process.argv.find(arg => arg.startsWith('--scalar='))?.slice('--s
 assert.ok(scalar === undefined || (['observe', 'guard'].includes(scalar) &&
     ['dense-order', 'dense-reopen', 'dense-joined', 'scalar-contract', 'selection-views'].includes(ps01)));
 if (['dense-joined', 'scalar-contract'].includes(ps01)) assert.ok(scalar);
+const traceChooser = process.argv.includes('--trace-chooser');
+if (traceChooser) assert.ok(scalar === 'guard' && ['dense-order', 'dense-joined', 'selection-views'].includes(ps01));
 const immediate = process.argv.includes('--immediate');
 const secondEdit = process.argv.includes('--second-edit');
 const sameChoice = process.argv.includes('--same-choice');
@@ -33,7 +35,7 @@ assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
     ['trace', 'wait', 'chain', 'prime', 'pair', 'handoff'].includes(sequence)));
 assert.ok(!candidate || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
-    process.argv.slice(2).filter(arg => !['--immediate', '--second-edit', '--same-choice'].includes(arg)
+    process.argv.slice(2).filter(arg => !['--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
         && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
@@ -286,7 +288,7 @@ try {
             for (const item of matrix.filter(m => m.theme === 'light' && m.mode !== 'text')) {
                 await load(false);
                 await profile(item);
-                await verifyPriorityViews({ page, engine, mode, scalar, forced: item.mode === 'forced', output, save, settle });
+                await verifyPriorityViews({ page, engine, mode, scalar, traceChooser, forced: item.mode === 'forced', output, save, settle });
             }
         }
         assert.deepEqual(errors, []);
@@ -294,7 +296,7 @@ try {
         assert.ok(ps01 !== 'keyboard-open' || pointer === 'keyboard');
         await load(false);
         await profile(matrix[0]);
-        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, settle, activate, save });
+        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, settle, activate, save });
         assert.deepEqual(errors, []);
     } else if (secondEdit) {
         assert.ok(candidate !== 'conditional' || pointer !== 'keyboard');

@@ -76,11 +76,9 @@ returning to Normal. The controlled schedules deliberately shift render
 order. Counts from concurrent headless browsers are timing evidence,
 not estimates of failure rates or proof the guard caused the misses.
 
-**Next, trace which changes actually require a chooser render.** Compare
-the retained payload, value, rendered output and pending work for metadata
-alone versus metadata with a value. Keep the native wait, real child
-changes and queued pair updates intact. Stop before suppressing mutation
-work or adopting the probe in production. Firefox focus remains separate.
+The [chooser mutation trace](priority-chooser-mutations.md) follows
+the original ten requests and compares fresh payload and DOM observations.
+All ten misses remain open. Firefox focus stays separate.
 
 ## Independent checks
 
