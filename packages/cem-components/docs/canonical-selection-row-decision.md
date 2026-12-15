@@ -5,6 +5,10 @@ uses retained evidence and current canonical declarations. It does not change
 components, native selection, supplemental tooltips, explicit super-compact
 sizing or historical failures, and it does not rerun browser matrices.
 
+The subsequent [same-page review](selection-row-alternatives.md) identifies
+30 original owners. Only the Person preview and two editable time inputs
+have candidate routes. No exception or deployment has been approved.
+
 ## Recommendation and decision
 
 Preserve the existing content-sized super-compact profile. If equivalent pointer
