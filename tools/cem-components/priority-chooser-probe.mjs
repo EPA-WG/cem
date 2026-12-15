@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve } from 'node:path';
 import { chromium, firefox, expect } from 'playwright/test';
+import { tracePriorityPreparation } from './priority-sequencing.mjs';
 import { priorityCandidate, verifyPrioritySecondEdits } from './priority-second-edits.mjs';
 import { priorityExample, verifyPriorityKeyboard } from './priority-page-checks.mjs';
 import { measureTargetSpacing } from './target-spacing-measurement.mjs';
@@ -12,11 +13,17 @@ import { installTextSpacing, spacingSamples, assertSpacing } from './text-spacin
 
 const immediate = process.argv.includes('--immediate');
 const secondEdit = process.argv.includes('--second-edit');
+const sameChoice = process.argv.includes('--same-choice');
+assert.ok(!sameChoice || secondEdit);
 assert.ok(!(immediate && secondEdit), 'Run immediate opening and second edits separately');
+const sequence = process.argv.find(arg => arg.startsWith('--sequence='))?.slice('--sequence='.length);
 const candidate = process.argv.find(arg => arg.startsWith('--candidate='))?.slice('--candidate='.length);
+assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
+    ['trace', 'wait', 'chain', 'prime', 'pair', 'handoff'].includes(sequence)));
 assert.ok(!candidate || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
-    process.argv.slice(2).filter(arg => !['--immediate', '--second-edit'].includes(arg) && !arg.startsWith('--candidate='));
+    process.argv.slice(2).filter(arg => !['--immediate', '--second-edit', '--same-choice'].includes(arg)
+        && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
 assert.ok(['fine', 'coarse'].includes(pointer) || (secondEdit && pointer === 'keyboard'));
@@ -179,6 +186,7 @@ async function immediateOpen() {
     await profile(matrix[0]);
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     await trigger.waitFor();
+    if (sequence) await demo.evaluate(tracePriorityPreparation, sequence);
     await demo.evaluate(node => {
         const surface = node.querySelector('dialog');
         const samples = window.priorityOpenings = [];
@@ -213,6 +221,7 @@ async function immediateOpen() {
         assert.ok(sample.firstFrame);
         results.push({ name, ...sample });
         await save('openings', results);
+        if (sequence) await save('trace', await page.evaluate(() => window.prioritySequence));
         await activate(done);
         await expect(trigger).toBeFocused();
     }
@@ -257,7 +266,7 @@ try {
         assert.ok(candidate !== 'conditional' || pointer !== 'keyboard');
         await load(false);
         await profile(matrix[0]);
-        await verifyPrioritySecondEdits({ page, engine, width, pointer, revision, candidate, settle, activate, save });
+        await verifyPrioritySecondEdits({ page, engine, width, pointer, revision, candidate, sequence, sameChoice, settle, activate, save });
         assert.deepEqual(errors, []);
     } else if (immediate) await immediateOpen();
     else await verifyMatrix();

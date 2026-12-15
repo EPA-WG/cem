@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
+import { tracePriorityPreparation } from './priority-sequencing.mjs';
 import { priorityExample, verifyPriorityKeyboard } from './priority-page-checks.mjs';
 
 const choices = ['Normal', 'High', 'Low'];
@@ -84,6 +85,10 @@ function classify(row, pointer) {
         .map(e => [e.route, e.type, e.state[e.route]?.value]);
     const pair = (route, name) => ['input', 'change'].map(type => [route, type, name.toLowerCase()]);
     assert.deepEqual(published.slice(0, 2), pair(0, row.first));
+    if (row.first === row.second) {
+        return published.length === 2 && agrees(row.settled, row.first) && agrees(row.reopened, row.first)
+            ? 'no change' : 'unexpected same-choice outcome';
+    }
     if (published.length === 2 && agrees(row.settled, row.first) && agrees(row.reopened, row.first))
         return 'second choice lost without publication';
     assert.deepEqual(published.slice(2), pair(1, row.second));
@@ -91,7 +96,7 @@ function classify(row, pointer) {
         ? 'second choice retained' : 'published choice did not persist';
 }
 
-export async function verifyPrioritySecondEdits({ page, engine, width, pointer, revision, candidate, settle, activate, save }) {
+export async function verifyPrioritySecondEdits({ page, engine, width, pointer, revision, candidate, sequence, sameChoice, settle, activate, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
     const read = () => page.evaluate(() => window.priorityEdits.read());
@@ -105,6 +110,7 @@ export async function verifyPrioritySecondEdits({ page, engine, width, pointer, 
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await settle();
     await demo.evaluate(observePriority);
+    if (sequence) await demo.evaluate(tracePriorityPreparation, sequence);
     if (candidate === 'conditional') {
         return verifyConditional({ page, demo, original, trigger, dialog, list, close, activate, settle, hit, read, save });
     }
@@ -120,10 +126,10 @@ export async function verifyPrioritySecondEdits({ page, engine, width, pointer, 
     if (!keyboard) for (const name of choices) points[name] = await center(option(list, name));
     await close();
 
-    const report = { engine, version: page.context().browser().version(), width, pointer, revision, candidate, rows: [] };
+    const report = { engine, version: page.context().browser().version(), width, pointer, revision, candidate, sequence, sameChoice, rows: [] };
     for (const start of choices) for (const first of choices.filter(name => name !== start)) {
         const third = choices.find(name => name !== start && name !== first);
-        for (const second of [start, third]) for (const pace of ['rapid', 'synchronized']) {
+        for (const second of sameChoice ? [first] : [start, third]) for (const pace of ['rapid', 'synchronized']) {
             // Home and End name absolute destinations, independent of the
             // chooser's active index. Normal has no corresponding absolute key.
             if (keyboard && (!key(first) || !key(second))) continue;
@@ -135,7 +141,10 @@ export async function verifyPrioritySecondEdits({ page, engine, width, pointer, 
                 if (keyboard) await original.focus();
                 const firstPoint = keyboard ? null : await center(option(original, first));
                 const launch = keyboard ? null : await center(trigger);
-                await page.evaluate(() => { window.priorityEdits.events.length = 0; });
+                await page.evaluate(() => {
+                    window.priorityEdits.events.length = 0;
+                    if (window.prioritySequence) window.prioritySequence.length = 0;
+                });
                 if (keyboard) {
                     await page.keyboard.press(key(first));
                     await page.keyboard.press('Tab');
@@ -159,6 +168,7 @@ export async function verifyPrioritySecondEdits({ page, engine, width, pointer, 
                 await settle();
                 row.settled = await read();
                 row.events = await page.evaluate(() => window.priorityEdits.events.slice());
+                if (sequence) row.trace = await page.evaluate(() => window.prioritySequence.slice());
                 if (await dialog.isVisible()) await close();
                 await activate(trigger);
                 await expect(dialog).toBeVisible();
@@ -177,8 +187,9 @@ export async function verifyPrioritySecondEdits({ page, engine, width, pointer, 
             }
         }
     }
-    assert.equal(report.rows.length, keyboard ? 8 : 24);
-    const failures = report.rows.filter(row => row.outcome !== 'second choice retained');
+    const expected = sameChoice ? 'no change' : 'second choice retained';
+    assert.equal(report.rows.length, keyboard ? 8 : sameChoice ? 12 : 24);
+    const failures = report.rows.filter(row => row.outcome !== expected);
     assert.equal(failures.length, 0, JSON.stringify(failures.map(({ start, first, second, pace, outcome }) =>
         ({ start, first, second, pace, outcome }))));
 }

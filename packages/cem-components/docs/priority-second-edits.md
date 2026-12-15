@@ -65,10 +65,9 @@ runtime, theme, native selection or tooltip behavior changed.
   happened to be Normal. This variant also replaces the chooser on close.
 
 None of these variants preserved the existing controls and delivered
-every rapid edit. Keep the pilot flagged and pause rollout. The next
-question is whether shared preparation can protect the underlying page
-and make the pending owner selection available before the chooser accepts
-input, while preserving the established event batching and focus contract.
+every rapid edit. Keep the pilot flagged and pause rollout. The [shared preparation investigation](priority-sequencing.md)
+subsequently retained rapid edits in isolation. The first-frame selection
+marker remained stale.
 
 ## How to reproduce
 
