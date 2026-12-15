@@ -8,9 +8,10 @@ findings remain open.
 
 The subsequent [Channel pilot](fieldset-channel-pilot.md) added larger
 choices to two fieldset examples. The [Reviewer pilot](reviewer-chooser-pilot.md)
-covers Grouped rich choices in the select gallery. The 24 persistent
-listboxes still lack an identified alternative. The tables below describe
-the original pages.
+covers Grouped rich choices in the select gallery. The [Priority pilot](priority-chooser-pilot.md)
+covers one persistent property-page listbox with an open timing finding.
+The other 23 persistent listboxes still lack an identified alternative.
+The tables below describe the original pages.
 
 [WCAG 2.2 SC 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum)
 requires an alternative to perform the same function on that page and meet
@@ -103,9 +104,10 @@ The approved [Channel pilot](fieldset-channel-pilot.md) covers only the
 fieldset property example and the gallery's Native form ownership example.
 The property example has no enclosing form. The gallery exercises native
 submission and reset. The [Reviewer chooser](reviewer-chooser-pilot.md)
-adds one separate example with grouped, formatted options. Further rollout,
-canonical sizing or shared behavior changes and any exception claim require
-separate decisions.
+adds one separate example with grouped, formatted options. The Priority
+pilot retains [immediate opening failures](priority-chooser-pilot.md#evidence).
+Further rollout, canonical sizing or shared behavior changes and any
+exception claim require separate decisions.
 
 ## Evidence and reproduction
 

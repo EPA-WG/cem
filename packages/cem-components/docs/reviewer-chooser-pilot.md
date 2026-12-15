@@ -123,9 +123,10 @@ now covers enabled active and hovered autocomplete options, including rich label
 The [original review](selection-row-alternatives.md) counted 30 controls.
 The two [Channel examples](fieldset-channel-pilot.md) and this Reviewer
 example have larger routes. The Person radios and two time inputs remain
-candidates. The remaining 24 persistent listboxes lack an identified
-alternative. The next single-select candidate is Priority on the select
-property page. Stop before expanding the pilot or claiming an exception.
+candidates. The subsequent [Priority pilot](priority-chooser-pilot.md)
+covers one persistent listbox on the select property page. Immediate
+opening remains unresolved. The other 23 persistent listboxes lack an
+identified alternative. Stop before expanding the pilot or claiming an exception.
 
 All canonical spacing findings remain open, along with the [rapid multiple
 selection failures](selection-chooser-paired-verification.md) and prior

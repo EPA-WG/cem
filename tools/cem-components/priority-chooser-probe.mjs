@@ -1,0 +1,247 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, resolve } from 'node:path';
+import { chromium, firefox, expect } from 'playwright/test';
+import { priorityExample, verifyPriorityKeyboard } from './priority-page-checks.mjs';
+import { measureTargetSpacing } from './target-spacing-measurement.mjs';
+import { measureTextReflow } from './text-reflow-measurement.mjs';
+import { installTextSpacing, spacingSamples, assertSpacing } from './text-spacing-interactions.mjs';
+
+const immediate = process.argv.includes('--immediate');
+const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
+    process.argv.slice(2).filter(arg => arg !== '--immediate');
+const width = Number(pixels), hasTouch = pointer === 'coarse';
+assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
+assert.ok(['fine', 'coarse'].includes(pointer));
+await mkdir(output);
+const root = resolve(import.meta.dirname, '../..');
+const fixture = 'cem-select';
+const path = 'packages/cem-components/playgrounds/cem-select.html';
+// Compare the original and pilot HTML with identical built dependencies.
+const source = ref => execFileSync('git', ['show', ref + ':' + path], { cwd: root });
+const originalHtml = immediate ? null : source(baseline), pilotHtml = source(revision);
+const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
+const server = createServer(async (request, response) => {
+    const file = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
+    if (!file.startsWith(root + '/')) { response.writeHead(403).end(); return; }
+    try {
+        const body = file === resolve(root, path)
+            ? (request.url.endsWith('?original') ? originalHtml : pilotHtml)
+            : await readFile(file);
+        response.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }).end(body);
+    } catch { response.writeHead(404).end(); }
+});
+const save = (name, data) => writeFile(resolve(output, name + '.json'), JSON.stringify(data, null, 2) + '\n');
+const matrix = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'].flatMap(theme =>
+    (theme === 'native' ? ['light', 'dark'] : [theme.includes('dark') ? 'dark' : 'light'])
+        .map(colorScheme => ({ theme, colorScheme, mode: 'matrix' })));
+if (width === 320) matrix.push({ theme: 'light', colorScheme: 'light', mode: 'forced' },
+    { theme: 'dark', colorScheme: 'dark', mode: 'forced' }, { theme: 'light', colorScheme: 'light', mode: 'text' });
+const results = [], errors = [];
+const browser = await ({ chromium, firefox })[engine].launch();
+const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch, reducedMotion: 'reduce' });
+page.on('pageerror', error => errors.push(error.message));
+page.setDefaultTimeout(10000);
+const content = page.locator('cem-gallery-page > [part=content]');
+const settle = () => page.evaluate(async () => {
+    await Promise.all([...document.querySelectorAll('template[data-cem-island=instance]')]
+        .map(n => window.cemPlaygroundRuntime.whenRenderSettled(n.parentElement)));
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+});
+const activate = async target => {
+    await target.scrollIntoViewIfNeeded();
+    await target[hasTouch ? 'tap' : 'click']();
+    await settle();
+};
+async function load(original) {
+    await page.goto('http://127.0.0.1:' + server.address().port + '/' + path + (original ? '?original' : ''));
+    await page.locator('#example-single [role=listbox]').waitFor({ timeout: 45000 });
+    await page.waitForLoadState('networkidle');
+    await page.locator('cem-gallery-page').evaluate(async node => {
+        node.dataset.cemDensity = 'normal';
+        await window.cemPlaygroundRuntime.whenRenderSettled(node);
+    });
+    await settle();
+}
+async function profile({ theme, colorScheme, mode }) {
+    // The text-spacing case runs last on each fresh page.
+    if (mode === 'text') await page.evaluate(installTextSpacing);
+    await page.emulateMedia({ colorScheme, forcedColors: mode === 'forced' ? 'active' : 'none', reducedMotion: 'reduce' });
+    await content.evaluate((node, name) => {
+        node.dataset.theme = 'cem-theme-' + name;
+        node.dataset.cemDensity = 'super-compact';
+    }, theme);
+    await settle();
+    assert.equal(await page.evaluate(() => matchMedia('(forced-colors: active)').matches), mode === 'forced');
+}
+
+const names = ['Low', 'Normal', 'High'];
+const launcher = 'Larger priority choices';
+async function geometry(labels, density, popupId = null) {
+    const data = await page.evaluate(measureTargetSpacing, { fixture, allContent: true, popupId });
+    assert.equal(data.media['pointer: coarse'], hasTouch);
+    assert.ok(data.pageWidth <= width + 1);
+    const targets = data.targets.filter(t => labels.includes(t.name) && (t.part === 'option' || t.element === 'button'));
+    assert.deepEqual(targets.map(t => t.name), labels);
+    for (const target of targets) {
+        assert.equal(target.densityBoundary, density);
+        if (density === 'normal') {
+            assert.equal(target.zone, '3rem');
+            assert.equal(target.guard, '0.5rem');
+            assert.ok(target.sizeCandidate);
+        } else assert.equal(target.zone, '0px');
+    }
+    return targets;
+}
+
+async function checkReflow() {
+    assertSpacing(await page.evaluate(spacingSamples));
+    const layout = await page.evaluate(measureTextReflow, { fixture, mode: 'text' });
+    assert.equal(layout.clippedTextCount, 0, JSON.stringify(layout.clippedText));
+    assert.equal(layout.textEdgeCount, 0, JSON.stringify(layout.textEdges));
+}
+
+async function exercise(row) {
+    const { demo, original, trigger, dialog, list, done } = priorityExample(page);
+    const check = async (value, source = null) => {
+        await settle();
+        const name = names.find(label => label.toLowerCase() === value);
+        // A host value can arrive before the peer's projected option state.
+        // Keep that first sample separate from convergence and never retry the edit.
+        const read = consume => demo.evaluate((node, consume) => {
+            const { controls, events } = window.priorityProbe;
+            return { values: controls.map(c => c.value), retained: controls.every(c => node.contains(c)),
+                selected: controls.map(c => [...c.querySelectorAll('[role=option][aria-selected=true]')].map(n => n.textContent.trim())),
+                events: consume ? events.splice(0) : events.slice(),
+                diagnostics: controls.flatMap(c => window.cemPlaygroundRuntime.diagnosticsFor(c)) };
+        }, consume);
+        const sample = { value, first: await read(false) };
+        row.states.push(sample);
+        await expect(demo.locator('cem-select [role=option][aria-selected=true]')).toHaveText([name, name]);
+        const state = await read(true);
+        sample.settled = state;
+        assert.deepEqual(state, { values: [value, value], selected: [[name], [name]], retained: true,
+            events: source === null ? [] : [[source, 'input', value], [source, 'change', value]], diagnostics: [] });
+    };
+    await check('normal');
+    row.dense = await geometry(names, 'super-compact');
+    for (const [i, option] of row.dense.entries()) {
+        const before = row.before[i];
+        for (const key of ['height', 'width']) assert.ok(Math.abs(option.rect[key] - before.rect[key]) < .001,
+            JSON.stringify({ before, option }));
+        assert.equal(option.spacingConflicts.length, before.spacingConflicts.length);
+    }
+    row.launcher = await geometry([launcher], 'normal');
+    if (row.mode === 'text') await checkReflow();
+    await activate(original.getByRole('option', { name: 'High', exact: true }));
+    await check('high', 0);
+    await activate(trigger);
+    await expect(dialog).toBeVisible();
+    await check('high');
+    row.large = await geometry([...names, 'Done'], 'normal', await dialog.getAttribute('id'));
+    for (const name of ['Low', 'High', 'Normal']) {
+        await activate(list.getByRole('option', { name, exact: true }));
+        await check(name.toLowerCase(), 1);
+    }
+    if (row.mode === 'text') await checkReflow();
+    if (row.theme === 'light' || row.mode === 'forced')
+        await page.screenshot({ path: resolve(output, row.mode + '-' + row.theme + '.png') });
+    await activate(done);
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await check('normal');
+}
+
+// Deliberately skip settlement between the two trusted hits. An animation
+// frame samples DOM state before paint, not pixels from a displayed frame.
+async function immediateOpen() {
+    await load(false);
+    await profile(matrix[0]);
+    const { demo, original, trigger, dialog, list, done } = priorityExample(page);
+    await trigger.waitFor();
+    await demo.evaluate(node => {
+        const surface = node.querySelector('dialog');
+        const samples = window.priorityOpenings = [];
+        const read = () => [...node.querySelectorAll('cem-select')].map(host => ({
+            value: host.value, selected: host.querySelector('[role=option][aria-selected=true]')?.textContent.trim(),
+        }));
+        node.addEventListener('change', () => samples.push({ change: read() }));
+        new MutationObserver(() => {
+            if (!surface.open) return;
+            const sample = samples.at(-1);
+            sample.open = read();
+            requestAnimationFrame(() => { sample.firstFrame = read(); });
+        }).observe(surface, { attributes: true, attributeFilter: ['open'] });
+    });
+    await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
+    await settle();
+    const center = target => target.evaluate(node => {
+        const r = node.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+        if (!node.contains(document.elementFromPoint(x, y))) throw new Error('Obscured target');
+        return [x, y];
+    });
+    const hit = (x, y) => hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+    for (const name of ['High', 'Low', 'Normal', 'High', 'Low', 'Normal']) {
+        const option = await center(original.getByRole('option', { name, exact: true }));
+        const launch = await center(trigger);
+        await hit(...option);
+        await hit(...launch);
+        await expect(dialog).toBeVisible();
+        await expect(list.getByRole('option', { selected: true })).toHaveText(name);
+        await settle();
+        const sample = await page.evaluate(() => window.priorityOpenings.at(-1));
+        assert.ok(sample.firstFrame);
+        results.push({ name, ...sample });
+        await save('openings', results);
+        await activate(done);
+        await expect(trigger).toBeFocused();
+    }
+    assert.deepEqual(errors, []);
+    const stale = results.filter(r => r.firstFrame[1].selected !== r.name);
+    assert.equal(stale.length, 0, stale.length + ' stale first-frame selections in ' + results.length + ' openings');
+}
+
+let current;
+async function verifyMatrix() {
+    await load(true);
+    for (const item of matrix) {
+        await profile(item);
+        item.before = await geometry(names, 'super-compact');
+    }
+    await save('original', matrix);
+    await load(false);
+    await profile(matrix[0]);
+    await verifyPriorityKeyboard(page);
+    await settle();
+    await priorityExample(page).demo.evaluate(node => {
+        const controls = [...node.querySelectorAll('cem-select')], events = [];
+        window.priorityProbe = { controls, events };
+        for (const type of ['input', 'change']) node.addEventListener(type, event => {
+            if (controls.includes(event.target)) events.push([controls.indexOf(event.target), type, event.target.value]);
+        });
+    });
+    for (const item of matrix) {
+        current = { engine, version: browser.version(), width, pointer, ...item, states: [] };
+        await profile(item);
+        await exercise(current);
+        assert.deepEqual(errors, []);
+        results.push(current);
+        await save('observations', results);
+        console.log(item.mode, item.theme, item.colorScheme);
+    }
+}
+
+try {
+    await new Promise(done => server.listen(0, '127.0.0.1', done));
+    if (immediate) await immediateOpen();
+    else await verifyMatrix();
+} catch (error) {
+    await save('failure', { current, errors, error: error.stack });
+    await page.screenshot({ path: resolve(output, 'failure.png') });
+    throw error;
+} finally {
+    await browser.close();
+    server.close();
+}
