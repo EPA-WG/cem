@@ -135,13 +135,12 @@ originals nor native text selection, supplemental tooltips or theme
 dimensions changed. No physical touch or spoken screen reader acceptance
 is claimed.
 
-## Next investigation
+## Follow-up trace
 
-I recommend tracing which child render or settlement promise delays rapid
-reopening, using the existing preparation policy. Keep the Firefox focus
-trace as a separate investigation. Do not bypass pending child work, change
-event batching, relax the first-interaction requirement or adopt a shared
-runtime exception without review.
+The [child-work trace](priority-child-work.md) identified the retained
+chooser's queued or active render as the pending child work. It records
+changed choices separately from new requests triggered by host mutations.
+The Firefox focus issue remains open.
 
 ## Reproduction
 

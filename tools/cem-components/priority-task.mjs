@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { expect } from 'playwright/test';
+import { tracePriorityChildWork, summarizeChildWork } from './priority-child-work.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
 function instrument(demo, { mode, views = false }) {
@@ -182,7 +183,7 @@ function instrument(demo, { mode, views = false }) {
     for (const step of ['cem-open', 'cem-close']) surface.addEventListener(step, () => mark(step));
     for (const type of ['pointerdown', 'click', 'keydown', 'focusin', 'input', 'change']) {
         document.addEventListener(type, e => mark(type, { trusted: e.isTrusted, key: e.key, pointer: e.pointerType,
-            route: route(e.target), label: label(e.target) }), true);
+            route: route(e.target), label: label(e.target), childStatus: window.ps01.childStatus?.() }), true);
     }
     window.ps01 = {
         start(delay) {
@@ -195,6 +196,9 @@ function instrument(demo, { mode, views = false }) {
             if (pending) await pending;
             for (const node of [owner, surface, dense, peer]) await runtime.whenRenderSettled(node);
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        },
+        work(op, detail) {
+            trace?.push({ step: 'work', op, at: performance.now(), session, rev: revision(), ...detail });
         },
         release: () => releaseView(),
         mark, snapshot: () => ({ value: value(), lists: read() }),
@@ -328,9 +332,11 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     const dismiss = await center(done);
     await activate(done);
     const waitOpen = ps01 === 'keyboard-open';
-    const reopen = ps01 === 'guarded-reopen';
+    const traceChildren = ps01 === 'trace-reopen';
+    const reopen = ps01 === 'guarded-reopen' || traceChildren;
     const mode = waitOpen ? 'task' : reopen ? 'guarded' : ps01;
     await demo.evaluate(instrument, { mode });
+    if (traceChildren) await demo.evaluate(tracePriorityChildWork);
     const points = {};
     if (!keyboard) for (const name of values) points[name] = await center(option(original, name));
     const launch = await center(trigger);
@@ -401,6 +407,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             }
             Object.assign(row, await page.evaluate(() => window.ps01.finish()));
             classify(row, pointer, mode);
+            if (traceChildren) row.childWork = summarizeChildWork(row, pointer);
             if (!reopen || await dialog.isVisible()) {
                 await activate(done);
                 await expect(trigger).toBeFocused();
