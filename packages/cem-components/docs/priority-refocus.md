@@ -129,7 +129,8 @@ run disables it. The two gallery profiles serve the built module unchanged.
   the modal opened. Eight sent Home or End and Escape to the original list,
   leaving the dialog open. One sent End and Escape to Done after opening.
   That return succeeded, but the edit missed the chooser. Keep all nine
-  failures. Trace the gap between launcher Enter and native opening next.
+  failures. The [entry trace](priority-entry.md)
+  reproduced these routes during a pending chooser update for Normal.
 - **Reopening** — All 44 sequences that settled before reopening passed.
   Immediate reopening passed 8/22. The fourth edit reached the original
   list 13 times and Done once. The selection-only fixture passed 20/22.

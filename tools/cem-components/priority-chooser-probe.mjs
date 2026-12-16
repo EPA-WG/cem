@@ -34,6 +34,10 @@ const refocus = process.argv.find(arg => arg.startsWith('--refocus='))?.slice('-
 if (refocus !== undefined) assert.ok(['observe', 'guard'].includes(refocus) &&
     (galleryFocusModes.includes(ps01) || focusRoutes.includes(ps01) || (ps01 === 'selection-views' && !scalar)));
 if (ps01 === 'focus-contract') assert.ok(refocus);
+const settleNormal = process.argv.includes('--settle-normal');
+const traceEntry = process.argv.includes('--trace-entry');
+if (settleNormal) assert.ok(traceEntry && ps01 === 'focus-page');
+if (traceEntry) assert.ok(!refocus && ['focus-page', 'focus-page-ready'].includes(ps01));
 const traceFocus = process.argv.includes('--trace-focus') || focusModes.includes(ps01) ||
     (!!refocus && focusRoutes.includes(ps01));
 if (traceFocus) assert.ok(focusRoutes.includes(ps01));
@@ -52,7 +56,7 @@ assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
     ['trace', 'wait', 'chain', 'prime', 'pair', 'handoff'].includes(sequence)));
 assert.ok(!candidate || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
-    process.argv.slice(2).filter(arg => !['--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
+    process.argv.slice(2).filter(arg => !['--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
         && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
         && !arg.startsWith('--processing=') && !arg.startsWith('--refocus='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
@@ -316,7 +320,8 @@ try {
         assert.ok(ps01 !== 'keyboard-open' || pointer === 'keyboard');
         await load(false);
         await profile(matrix[0]);
-        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, traceFocus, refocus, settle, activate, save });
+        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser,
+            metadata, processing, traceFocus, traceEntry, settleNormal, refocus, settle, activate, save });
         assert.deepEqual(errors, []);
     } else if (secondEdit) {
         assert.ok(candidate !== 'conditional' || pointer !== 'keyboard');

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
+import { tracePriorityChildWork } from './priority-child-work.mjs';
+import { tracePriorityEntry, settlePriorityNormal, summarizePriorityEntry } from './priority-entry.mjs';
 
 // Instrument only the copy served by the disposable PS-01 page. Only
 // observe disables the shared guard to reproduce the pre-fix behavior.
@@ -177,12 +179,22 @@ export async function verifyGalleryFocus({ page, demo, original, dialog, done, o
             if (step === 'keydown' && reviewer.contains(e.target)) trace.push({ step: 'reviewer-key', key: e.key });
         }, true);
     });
+    if (report.traceEntry) {
+        await demo.evaluate(tracePriorityEntry);
+        await demo.evaluate(tracePriorityChildWork);
+    }
     const press = key => page.keyboard.press(key);
     for (let i = 0; i < 12; i++) {
         const edit = i % 2 ? 'End' : 'Home';
         await activate(original.getByRole('option', { name: 'Normal', exact: true }));
+        if (report.settleNormal) await demo.evaluate(settlePriorityNormal);
         await original.focus();
-        await page.evaluate(() => { window.priorityFocusEvents.length = 0; });
+        await page.evaluate(() => {
+            // A chooser update triggered by Normal can outlive the page's
+            // setup settlement. Keep its start separate from the scored keys.
+            if (window.priorityEntry) window.priorityEntry.setup = window.priorityFocusEvents.splice(0);
+            else window.priorityFocusEvents.length = 0;
+        });
         await press(edit);
         await press('Tab');
         await press('Enter');
@@ -194,10 +206,18 @@ export async function verifyGalleryFocus({ page, demo, original, dialog, done, o
         await settle();
         await press('Shift+Tab');
         await press(i % 2 ? 'Home' : 'End');
-        const trace = await page.evaluate(() => window.priorityFocusEvents);
-        const row = { edit, trace, failures: [] };
+        const events = await page.evaluate(() => window.priorityEntry
+            ? { setup: window.priorityEntry.setup, trace: window.priorityFocusEvents.splice(0) }
+            : { trace: window.priorityFocusEvents });
+        const { trace } = events;
+        const row = { edit, ...events, failures: [] };
         report.rows.push(row);
         const focus = row.focusReturn = summarizePriorityFocus(row);
+        if (report.traceEntry) {
+            // Save the raw event order even if an attribution invariant fails.
+            await save('ps01', report);
+            row.entry = summarizePriorityEntry(row);
+        }
         const edits = trace.filter(e => e.step === 'keydown' && e.key === edit);
         if (edits.length !== 2 || edits[0].route !== 0 || edits[1].route !== 1 || !edits[1].modal)
             row.failures.push('initial key delivery');
