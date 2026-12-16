@@ -26,12 +26,17 @@ export function installMetadataProbe(demo, { mode, controls }) {
         if (host !== surface) return publish.call(this, host, ...args);
         return within('dialog', () => publish.call(this, host, ...args));
     };
-    if (controls) probe.fixtureMarkers = (change, stale = true) => within('fixture', () => {
-        if (stale) peer.setAttribute('value', 'low');
-        change?.(peer);
-        peer.setAttribute(artifact, peer.getAttribute(artifact));
-        peer.setAttribute(revision, String(Number(peer.getAttribute(revision)) + 1));
-    });
+    if (controls) probe.fixtureMarkers = (change, scenario) => {
+        const reject = () => peer.setAttribute('value', 'low');
+        if (scenario === 'separate publication') within('fixture', reject);
+        within('fixture', () => {
+            if (scenario !== 'unrelated markers' && scenario !== 'separate publication') reject();
+            change?.(peer);
+            peer.setAttribute(artifact, peer.getAttribute(artifact));
+            const current = peer.getAttribute(revision);
+            peer.setAttribute(revision, scenario === 'same revision' ? current : String(Number(current) + 1));
+        });
+    };
     probe.rejectedValue = () => {
         if (publishing) publishing.rejected = true;
     };
@@ -117,12 +122,13 @@ export async function verifyMetadataContract({ demo, page, trigger, dialog, repo
         const owner = runtime.sliceEventBindings.get(dense).instance.deref();
         const other = document.querySelector('cem-select[label="Reviewer"]');
         const results = [];
-        for (const name of ['owner', 'skip', 'unrelated markers', 'accepted value', 'other control']) {
+        const markers = ['skip', 'unrelated markers', 'separate publication', 'same revision', 'coalesced markers'];
+        for (const name of ['owner', ...markers, 'accepted value', 'other control']) {
             probe.start();
             const before = runtime.renderTokens.get(other);
             if (name === 'owner') runtime.setInstanceSlices(owner, { priority: 'high' });
-            if (name === 'skip') probe.fixtureMarkers();
-            if (name === 'unrelated markers') probe.fixtureMarkers(undefined, false);
+            if (markers.includes(name)) probe.fixtureMarkers(undefined, name);
+            if (name === 'coalesced markers') probe.fixtureMarkers();
             if (name === 'accepted value') probe.fixtureMarkers(host => host.setAttribute('value', 'high'));
             if (name === 'other control') other.setAttribute('value', 'grace');
             await probe.settle();
@@ -151,6 +157,26 @@ export async function verifyMetadataContract({ demo, page, trigger, dialog, repo
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
     report.rows.push({ name: 'held label', ...await page.evaluate(() => window.ps01.finish()) });
+    await save('ps01', report);
+
+    // Deliver a second publication during the observer checkpoint, after
+    // the accepted write but before its queued render can consume it.
+    report.rows.push(await demo.evaluate(async node => {
+        const probe = window.ps01, runtime = window.cemPlaygroundRuntime;
+        const [dense, peer] = node.querySelectorAll('cem-select');
+        const owner = runtime.sliceEventBindings.get(dense).instance.deref();
+        const observer = new MutationObserver(() => {
+            observer.disconnect();
+            probe.fixtureMarkers();
+        });
+        probe.start();
+        observer.observe(peer, { attributeFilter: ['value'] });
+        try {
+            runtime.setInstanceSlices(owner, { priority: 'normal' });
+            await probe.settle();
+            return { name: 'unconsumed value', ...probe.finish(), consumed: probe.lastConsumed(peer) };
+        } finally { observer.disconnect(); }
+    }));
     await save('ps01', report);
 
     const payload = await demo.evaluate(async node => {
@@ -183,9 +209,39 @@ export async function verifyMetadataContract({ demo, page, trigger, dialog, repo
         assert.deepEqual(row.failures, [], row.name);
         assert.ok(row.retained && !row.diagnostics.length, row.name);
         const requests = row.trace.filter(e => e.op === 'request');
-        const skips = row.trace.filter(e => e.op === 'metadata-batch' && e.skip);
+        const batches = row.trace.filter(e => e.op === 'metadata-batch');
+        const skips = batches.filter(e => e.skip);
         assert.equal(skips.length, ['skip', 'held label'].includes(row.name) ? 1 : 0, row.name);
-        assert.equal(requests.length, ['skip', 'other control'].includes(row.name) ? 0 : 1, row.name);
+        const expected = { skip: 0, 'other control': 0, 'unconsumed value': 2 }[row.name] ?? 1;
+        assert.equal(requests.length, expected, row.name);
+        const markers = ['data-cem-template-artifact-id', 'data-cem-data-revision'];
+        if (['separate publication', 'same revision', 'coalesced markers'].includes(row.name)) {
+            const writes = row.trace.filter(e => e.op === 'host-write' && e.name === markers[1]);
+            const count = row.name === 'coalesced markers' ? 2 : 1;
+            assert.equal(row.trace.filter(e => e.step === 'stale-write' && e.route === 1 && e.name === 'value').length, count);
+            assert.deepEqual(batches[0].names, count === 2 ? [...markers, ...markers] : markers);
+            assert.equal(writes.length, count);
+            for (const write of writes) assert.equal(write.from === write.to, row.name === 'same revision');
+        }
+        if (row.name === 'unconsumed value') {
+            assert.deepEqual(batches[0].names, ['value', ...markers]);
+            assert.deepEqual(batches[1].names, markers);
+            assert.equal(batches[1].source, 'fixture');
+            assert.equal(batches[1].raw, 'normal');
+            assert.equal(batches[1].consumed, 'high');
+            const id = requests[0].requestId;
+            assert.ok(id && requests[1].requestId === id);
+            const commits = row.trace.filter(e => e.op === 'chooser-commit');
+            assert.equal(commits.length, 1);
+            assert.equal(commits[0].requestId, id);
+            assert.equal(commits[0].status, 'applied');
+            assert.equal(row.consumed, 'normal');
+            const final = row.trace.at(-1);
+            assert.equal(final.value, 'normal');
+            for (const list of final.lists) assert.deepEqual(list, {
+                live: 'normal', index: 1, values: ['normal'], selected: ['normal'], active: ['normal'], descendant: 'normal',
+            });
+        }
         if (row.name === 'held label') {
             const wait = row.trace.find(e => e.op === 'wait');
             assert.ok(requests[0].mutations.includes('label') && wait.requestId === requests[0].requestId);

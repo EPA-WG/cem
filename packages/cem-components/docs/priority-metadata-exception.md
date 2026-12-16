@@ -103,6 +103,30 @@ earlier verdicts. All failures remain recorded. The six focused suites
 passed 73 tests. Nx flagged cached prerequisites `@epa-wg/cem-ml:build`
 and `cem_ql:build:wasm` as flaky.
 
+## Additional publication boundaries
+
+The expanded `metadata-contract` run passed **12/12 controls in each of
+Chromium and Firefox** at 320 CSS pixels with fine input. Four additional
+cases check when the exception must leave the ordinary request in place.
+
+| Delivery after stale rejection | Observed behavior in both browsers |
+| --- | --- |
+| Markers in a separate publication in the same turn | The earlier rejection did not authorize a skip. |
+| Same revision written again | Both marker records arrived and triggered a request. |
+| Two publications delivered together | All four marker records reached one ordinary request. |
+| Accepted Normal pending, then stale Low rejected | Two deliveries shared one queued request and produced one applied commit. |
+
+In the last case a fixture observer publishes the second batch before
+the scheduled render. The attribute already says Normal while the chooser
+last consumed High. Both lists finish on Normal, including the live value,
+selected values, selected option, active row and active descendant.
+
+The [fixture](../../../tools/cem-components/priority-metadata-exception.mjs)
+keeps these controls separate from timing runs. Local reports are under
+`dist/reports/priority-metadata-boundaries-01/verified-*` using the gallery
+at `5ea63ff7`. Rechecking the saved 600 timing traces preserved all 56
+failed sequences, including 17 pilot failures. No rapid result was replaced.
+
 ## Next decision
 
 Decide whether to test a fixture-only shortcut **after** real scalar

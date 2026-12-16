@@ -350,6 +350,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       after stale rejection. Both browsers preserved label, payload,
       accepted-value and unrelated-control updates with native settlement.
       Keep all 32 observation and seven skip-arm misses and pilots open.
+    - [x] Verify [rejection and delivery boundaries](../packages/cem-components/docs/priority-metadata-exception.md#additional-publication-boundaries)
+      for separate publications, unchanged revisions, coalesced markers
+      and an unconsumed value. Both browsers passed all 12 controls.
+      The two pending deliveries shared one render and both lists agreed.
     - [ ] Decide whether to test a fixture-only processing shortcut after
       scalar consumption. Four missed presses involved an advanced scalar
       and three a superseded write. Preserve the separate [pre-task failure](../packages/cem-components/docs/priority-metadata-exception.md#seven-remaining-presses)
