@@ -10,6 +10,7 @@ import { installScalarProbe, verifyScalarTrace, verifyScalarContract } from './p
 import { traceChooserMutations } from './priority-chooser-mutations.mjs';
 import { installMetadataProbe, verifyMetadataTrace, verifyMetadataContract } from './priority-metadata-exception.mjs';
 import { installProcessingProbe, verifyProcessingTrace, verifyProcessingControl, verifySupersededValue, checkReopeningTask } from './priority-processing.mjs';
+import { tracePriorityFocus, summarizePriorityFocus, verifyPriorityFocus, verifyGalleryFocus } from './priority-focus.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
 function instrument(demo, { mode, views = false }) {
@@ -325,13 +326,13 @@ function classify(row, pointer, mode) {
     row.failures = [...failures];
 }
 
-export async function verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, settle, activate, save }) {
+export async function verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, traceFocus, settle, activate, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const keyboard = pointer === 'keyboard';
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
     const press = name => page.keyboard.press(name);
     const drain = () => page.evaluate(() => window.ps01.settle());
-    const report = { engine, version: page.context().browser().version(), width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, rows: [] };
+    const report = { engine, version: page.context().browser().version(), width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, traceFocus: traceFocus || undefined, rows: [] };
     await trigger.waitFor();
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await settle();
@@ -341,6 +342,13 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     if (!keyboard) for (const name of values) chooser[name] = await center(option(list, name));
     const dismiss = await center(done);
     await activate(done);
+    if (ps01 === 'focus-page')
+        return verifyGalleryFocus({ page, demo, original, onDone, activate, settle, report, save });
+    if (ps01 === 'focus-return' || ps01 === 'focus-guarded') {
+        await demo.evaluate(instrument, { mode: ps01 === 'focus-guarded' ? 'guarded' : 'control', views: true });
+        await demo.evaluate(tracePriorityFocus);
+        return verifyPriorityFocus({ page, original, trigger, dialog, list, done, activate, report, save });
+    }
     if (ps01 === 'scalar-contract') {
         await demo.evaluate(instrument, { mode: 'guarded' });
         await demo.evaluate(installScalarProbe, scalar);
@@ -367,8 +375,10 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     const traceReopen = denseTrace || ps01 === 'trace-reopen' || ps01 === 'selection-reopen';
     const selectionOnly = denseTrace || ps01 === 'selection-reopen' || ps01 === 'selection-only';
     const reopen = traceReopen || ps01 === 'guarded-reopen';
-    const mode = waitOpen ? 'task' : reopen || selectionOnly ? 'guarded' : ps01;
+    const focusRepeat = ps01 === 'focus-rapid' || ps01 === 'focus-after-close';
+    const mode = waitOpen ? 'task' : reopen || selectionOnly || focusRepeat ? 'guarded' : ps01;
     await demo.evaluate(instrument, { mode });
+    if (traceFocus) await demo.evaluate(tracePriorityFocus);
     if (selectionOnly) await demo.evaluate(installSelectionOnlyProbe);
     if (selectionOnly || ps01 === 'trace-reopen') await demo.evaluate(tracePriorityChildWork);
     if (scalar) await demo.evaluate(installScalarProbe, scalar);
@@ -424,6 +434,9 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             if (pace !== 'rapid') await drain();
             if (keyboard) {
                 await press('Escape');
+                // Separate keyboard pacing control. No render is held and
+                // no event or focus call is intercepted during this wait.
+                if (ps01 === 'focus-after-close') await drain();
                 await press('Shift+Tab');
                 await press(key(reverse));
             } else {
@@ -454,6 +467,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             }
             Object.assign(row, await page.evaluate(() => window.ps01.finish()));
             classify(row, pointer, mode);
+            if (traceFocus) row.focusReturn = summarizePriorityFocus(row);
             if (traceReopen) row.childWork = summarizeChildWork(row, pointer);
             if (selectionOnly) verifySelectionOnlyTrace(row);
             if (scalar) verifyScalarTrace(row, scalar);
@@ -479,7 +493,12 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
         }
     };
     const paces = waitOpen ? ['after-open'] : reopen ? ['rapid'] : ['rapid', 'synchronized'];
-    if (denseTrace) {
+    if (focusRepeat) {
+        for (let i = 0; i < 24; i++) {
+            const choice = i % 2 ? 'high' : 'low';
+            await run('normal', choice, choice, 'rapid', null);
+        }
+    } else if (denseTrace) {
         for (let i = 0; i < 24; i++) {
             const order = ps01 === 'dense-joined' ? (i % 2 ? 'return' : 'joined') :
                 denseOrder ? (i % 2 ? 'late' : 'early') : undefined;
@@ -494,7 +513,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             }
         }
     }
-    assert.equal(report.rows.length, denseTrace ? 24 : paces.length * (keyboard ? 11 : 21));
+    assert.equal(report.rows.length, denseTrace || focusRepeat ? 24 : paces.length * (keyboard ? 11 : 21));
     const failures = report.rows.filter(r => r.failures.length);
     assert.equal(failures.length, 0, failures.length + ' failing PS-01 sequences of ' + report.rows.length);
 }

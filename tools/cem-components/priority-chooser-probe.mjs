@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve } from 'node:path';
 import { chromium, firefox, expect } from 'playwright/test';
+import { focusProbeModule } from './priority-focus.mjs';
 import { scalarProbeModule } from './priority-scalar-revision.mjs';
 import { verifyPriorityTask, verifyPriorityViews } from './priority-task.mjs';
 import { tracePriorityPreparation } from './priority-sequencing.mjs';
@@ -26,11 +27,14 @@ if (ps01 === 'processing-contract') assert.ok(processing);
 if (processing !== undefined) assert.ok(metadata === 'skip' && ['observe', 'skip'].includes(processing));
 const traceChooser = !!metadata || process.argv.includes('--trace-chooser');
 if (traceChooser) assert.ok(scalar === 'guard' && ['dense-order', 'dense-reopen', 'dense-joined', 'metadata-contract', 'processing-contract', 'selection-views'].includes(ps01));
+const focusModes = ['focus-return', 'focus-guarded', 'focus-rapid', 'focus-after-close'];
+const traceFocus = process.argv.includes('--trace-focus') || focusModes.includes(ps01);
+if (traceFocus) assert.ok(['guarded', 'guarded-reopen', 'selection-reopen', ...focusModes].includes(ps01));
 const immediate = process.argv.includes('--immediate');
 const secondEdit = process.argv.includes('--second-edit');
 const sameChoice = process.argv.includes('--same-choice');
 const ps01Modes = ['control', 'task', 'views', 'keyboard-open',
-    'boundary', 'guarded', 'boundary-views', 'guarded-reopen', 'trace-reopen', 'selection-reopen', 'selection-only', 'selection-views',
+    ...focusModes, 'focus-page', 'boundary', 'guarded', 'boundary-views', 'guarded-reopen', 'trace-reopen', 'selection-reopen', 'selection-only', 'selection-views',
     'dense-reopen', 'dense-order', 'dense-joined', 'scalar-contract', 'metadata-contract', 'processing-contract'];
 assert.ok(ps01 === undefined || (ps01Modes.includes(ps01) && !immediate && !secondEdit));
 assert.ok(!sameChoice || secondEdit);
@@ -41,12 +45,13 @@ assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
     ['trace', 'wait', 'chain', 'prime', 'pair', 'handoff'].includes(sequence)));
 assert.ok(!candidate || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
-    process.argv.slice(2).filter(arg => !['--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
+    process.argv.slice(2).filter(arg => !['--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
         && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
         && !arg.startsWith('--processing='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
 assert.ok(['fine', 'coarse'].includes(pointer) || ((secondEdit || ps01) && pointer === 'keyboard'));
+if (traceFocus || ps01 === 'focus-page') assert.equal(pointer, 'keyboard');
 await mkdir(output);
 const root = resolve(import.meta.dirname, '../..');
 const fixture = 'cem-select';
@@ -68,7 +73,8 @@ if (candidate) {
     await writeFile(resolve(output, 'candidate.html'), pilotHtml);
 }
 const choiceModule = resolve(root, 'packages/cem-elements/dist/lib/choice-select-capability.js');
-const instrumented = scalar && scalarProbeModule(await readFile(choiceModule, 'utf8'));
+const instrumented = traceFocus ? focusProbeModule(await readFile(choiceModule, 'utf8')) :
+    scalar && scalarProbeModule(await readFile(choiceModule, 'utf8'));
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
 const server = createServer(async (request, response) => {
     const file = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
@@ -303,7 +309,7 @@ try {
         assert.ok(ps01 !== 'keyboard-open' || pointer === 'keyboard');
         await load(false);
         await profile(matrix[0]);
-        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, settle, activate, save });
+        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, traceFocus, settle, activate, save });
         assert.deepEqual(errors, []);
     } else if (secondEdit) {
         assert.ok(candidate !== 'conditional' || pointer !== 'keyboard');

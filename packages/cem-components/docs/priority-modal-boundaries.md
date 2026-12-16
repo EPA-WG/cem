@@ -140,7 +140,8 @@ is claimed.
 The [child-work trace](priority-child-work.md) identified the retained
 chooser's queued or active render as the pending child work. It records
 changed choices separately from new requests triggered by host mutations.
-The Firefox focus issue remains open.
+The [follow-up focus trace](priority-focus.md) identified a late select
+focus call in both browsers. The repair remains open.
 
 ## Reproduction
 

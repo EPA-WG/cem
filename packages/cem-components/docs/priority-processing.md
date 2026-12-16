@@ -4,7 +4,7 @@
 and 257/264 with ordinary processing.** Seven observation presses arrived
 during a wait for a chooser update. The shortcut preserved the queued
 pair task and native readiness. PS-01 remains open because earlier input
-can still outrun that task and the Firefox focus issue remains unresolved.
+can still outrun that task and the [late select focus call](priority-focus.md) remains unrepaired.
 
 ## Comparison
 
@@ -93,9 +93,9 @@ Observation joined row 14 reached the chooser 0.4 ms before task completion.
 Keep its original passing delivery verdict separate from the timing finding.
 
 Keep the [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
-and all earlier failures open. Next, trace the [Firefox focus move](priority-modal-boundaries.md#original-ps-01-routes)
-between Escape and Shift+Tab independently. Stop before changing focus,
-batching, native admission or production behavior.
+and all earlier failures open. The [follow-up trace](priority-focus.md)
+isolated the separate focus loss between Escape and Shift+Tab in both
+browsers. Focus, batching and native admission remain unchanged.
 
 ## Reproduction
 
