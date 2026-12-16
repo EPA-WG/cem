@@ -23,7 +23,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | Autocomplete forced colors | **Verified in emulation** | The [compiled repair](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification) passed Firefox and Chromium checks. Chromium dark measured 4.5367:1. Physical high-contrast palettes remain unverified. |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Priority focus cause identified, repair and scheduling open** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). The [scalar revision experiment](../packages/cem-components/docs/priority-scalar-revision.md) avoided dense rollbacks across 216 guarded sequences. The [processing shortcut](../packages/cem-components/docs/priority-processing.md) passed 264/264 Chromium timing sequences in isolation. Ordinary processing missed seven. Earlier presses before the queued task remain open. The [focus trace](../packages/cem-components/docs/priority-focus.md) identified a late select focus call in Firefox and Chromium. The repair, 12 earlier unreached delays and production acceptance remain open. One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
+| Canonical target spacing and hit areas | **Priority focus guard verified in isolation, adoption and scheduling open** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). The [scalar revision experiment](../packages/cem-components/docs/priority-scalar-revision.md) avoided dense rollbacks across 216 guarded sequences. The [processing shortcut](../packages/cem-components/docs/priority-processing.md) passed 264/264 Chromium timing sequences in isolation. Ordinary processing missed seven. Earlier presses before the queued task remain open. The [focus guard](../packages/cem-components/docs/priority-refocus.md) preserved 252 launcher returns and ten control replacements. Four early opening failures prevented a valid return. Shared adoption, 12 earlier unreached delays and production acceptance remain open. One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -37,10 +37,10 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Decide whether to [test a fixture-only select focus guard](../packages/cem-components/docs/priority-focus.md#next-decision)
-   when another live control has focus. Verify legitimate replacement
-   and keyboard focus, native return and rapid reopening separately.
-   Keep the scheduling stop. Stop before production focus changes.
+1. Decide whether to [adopt the select focus guard](../packages/cem-components/docs/priority-refocus.md#next-decision)
+   in the shared capability with permanent tests for outside transfers,
+   replacement and native dialog return. Keep early input and the
+   scheduling stop separate. No production change has been approved.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -155,7 +155,7 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After pushing the Priority focus trace, clear context before
+- [ ] After pushing the Priority focus guard experiment, clear context before
   the next isolated experiment (recommended). Do not clear during verification.
   Resume from [Ready next](#ready-next-without-reopening-completed-work),
   the active checklist, the [paired chooser and credential results](../packages/cem-components/docs/selection-chooser-paired-verification.md),
@@ -362,12 +362,16 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       The original select's rendered hook takes focus back from the launcher.
       With the gallery runtime unchanged and a wait after Escape, focus
       moved in 12/12 Firefox checks and 12/12 Chromium checks.
-    - [ ] Decide whether to test discarding a pending select focus request
-      when another live control now owns focus. Preserve legitimate control
-      replacement, batching, queued pair updates, native readiness and
-      selection, supplemental tooltips, dense originals and raw failures.
+    - [x] Test the [fixture-only stale refocus guard](../packages/cem-components/docs/priority-refocus.md).
+      Both browsers preserved outside focus and genuine replacement.
+      Keep all raw failures, including early opening and reopening,
+      separate from successful returns.
+    - [ ] Decide whether to adopt the guard in the shared select capability.
+      Preserve replacement focus, batching, queued pair updates, native
+      readiness and selection, supplemental tooltips and dense originals.
       Keep the original 24 stale openings, 40 lost edits and 56 separate
-      multiple-selection lost toggles open. No production adoption or target-size exception is approved.
+      multiple-selection lost toggles open. No production adoption or
+      target-size exception is approved.
     - [ ] Complete MW-10 text-spacing overrides, 200% text resize and 320px reflow
       across themes/densities.
       - [ ] Resolve field/choice native-editing acceptance after the MW-11

@@ -76,15 +76,12 @@ before the pair task and all other failures remain open. The six focused
 regression suites passed 73 tests. Nx flagged cached prerequisites
 `@epa-wg/cem-ml:build` and `cem_ql:build:wasm` as flaky.
 
-## Next decision
+## Fixture result
 
-Test a fixture-only guard before adopting any shared change. When another
-live control owns focus at completion, discard the select's old request.
-Verify genuine control replacement, continued keyboard use inside the
-select, outside pointer and keyboard transfers, radio and dropdown focus,
-native modal return and rapid reopening. Preserve native selection,
-supplemental tooltips, dense sizing, normal batching, queued pair updates
-and native readiness. No change to production focus policy is approved.
+The [fixture-only guard](priority-refocus.md) kept focus on the launcher
+in all 252 sequences that returned to it. Four early opening failures
+remain separate. All ten guarded control replacements restored focus.
+Shared adoption remains a decision.
 
 ## Reproduction
 

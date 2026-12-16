@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 
-// Instrument only the copy served by the disposable PS-01 page. Preserve
-// the actual flag assignments, native focus call, options and return path.
-export function focusProbeModule(source) {
+// Instrument only the copy served by the disposable PS-01 page. Both
+// arms keep the native focus paths. Only guard clears a stale request.
+export function focusProbeModule(source, refocus) {
     function replace(needle, replacement) {
         assert.equal(source.split(needle).length, 2, 'Unexpected select focus implementation');
         source = source.replace(needle, replacement);
@@ -11,7 +11,16 @@ export function focusProbeModule(source) {
     const update = 'state.refocus = !state.radio && instance.contains(instance.ownerDocument.activeElement);';
     replace(update, update + "\n    globalThis.ps01?.choiceFocus?.(instance, state, 'update');");
     const rendered = 'if (state.refocus) {';
-    replace(rendered, "globalThis.ps01?.choiceFocus?.(instance, state, 'rendered');\n        " + rendered);
+    const guard = refocus ? `
+        if (state.refocus) {
+            const doc = instance.ownerDocument, active = doc.activeElement;
+            if (active?.isConnected && active !== doc.body && active !== doc.documentElement && !instance.contains(active)) {
+                ${refocus === 'guard' ? 'state.refocus = false;' : ''}
+                globalThis.ps01?.choiceFocus?.(instance, state, '${refocus === 'guard' ? 'discard' : 'outside'}', listbox);
+            }
+        }` : '';
+    replace(rendered, `globalThis.ps01?.choiceFocus?.(instance, state, 'rendered');${guard}
+        ${rendered}`);
     const focus = 'control.focus({ preventScroll: true });';
     replace(focus, `{
                     globalThis.ps01?.choiceFocus?.(instance, state, 'before', control);
@@ -123,7 +132,12 @@ export async function verifyPriorityFocus({ page, original, trigger, dialog, lis
                 row.focusReturn = summarizePriorityFocus(row);
                 const { trace, failures, focusReturn: focus } = row;
                 const resumed = trace.find(e => e.step === 'release' && e.name === 'dense');
-                const called = trace.find(e => e.step === 'choice-focus' && e.route === 0 && e.action === 'before');
+                const guarded = report.refocus === 'guard';
+                const called = trace.find(e => e.step === 'choice-focus' && e.route === 0 &&
+                    e.action === (guarded ? 'discard' : 'before'));
+                if (guarded && called && (called.refocus || trace.some(e => e.step === 'choice-focus' &&
+                    e.route === 0 && e.action === 'before' && e.token === called.token)))
+                    failures.push('stale refocus executed');
                 const escape = trace.find(e => e.step === 'keydown' && e.key === 'Escape');
                 if (!resumed || !called || !called.retainedControl || trace.indexOf(called) <= trace.indexOf(resumed) ||
                     called.modal !== (schedule === 'open') || (trace.indexOf(called) < trace.indexOf(escape)) !== called.modal)
@@ -151,9 +165,9 @@ export async function verifyPriorityFocus({ page, original, trigger, dialog, lis
     assert.equal(failed.length, 0, failed.length + ' failing focus sequences of ' + report.rows.length);
 }
 
-// Independent control on the served gallery. No instrumented module,
+// Independent gallery comparison. Only --refocus changes the served module. No
 // pair hooks, render holds, selection guards or focus method wrappers.
-export async function verifyGalleryFocus({ page, demo, original, onDone, activate, settle, report, save }) {
+export async function verifyGalleryFocus({ page, demo, original, dialog, done, onDone, activate, settle, report, save }) {
     await demo.evaluate(node => {
         const hosts = [...node.querySelectorAll('cem-select')];
         const reviewer = document.querySelector('cem-select[label="Reviewer"]');
@@ -176,6 +190,8 @@ export async function verifyGalleryFocus({ page, demo, original, onDone, activat
         await press(edit);
         await press('Tab');
         await press('Enter');
+        // Separate return-focus control. Never delay the rapid profile.
+        if (report.ps01 === 'focus-page-ready') await expect(dialog).toBeVisible();
         if (onDone) await press('Shift+Tab');
         await press(edit);
         await press('Escape');
@@ -192,7 +208,11 @@ export async function verifyGalleryFocus({ page, demo, original, onDone, activat
         if (!focus.returned) row.failures.push('focus return');
         if (focus.moved || !focus.tabFromLauncher) row.failures.push('launcher focus lost');
         if (!focus.reverseOnOriginal) row.failures.push('reverse key delivery');
+        // Escape can precede a delayed opening. Keep the raw failure, then
+        // close any stranded modal before calibrating the next sequence.
+        if (await dialog.isVisible()) row.failures.push('still open');
         await save('ps01', report);
+        if (row.failures.includes('still open')) await activate(done);
     }
     const failed = report.rows.filter(row => row.failures.length);
     assert.equal(failed.length, 0, failed.length + ' failing gallery focus sequences of ' + report.rows.length);

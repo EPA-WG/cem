@@ -10,6 +10,7 @@ import { installScalarProbe, verifyScalarTrace, verifyScalarContract } from './p
 import { traceChooserMutations } from './priority-chooser-mutations.mjs';
 import { installMetadataProbe, verifyMetadataTrace, verifyMetadataContract } from './priority-metadata-exception.mjs';
 import { installProcessingProbe, verifyProcessingTrace, verifyProcessingControl, verifySupersededValue, checkReopeningTask } from './priority-processing.mjs';
+import { verifyRefocusControls } from './priority-refocus-contract.mjs';
 import { tracePriorityFocus, summarizePriorityFocus, verifyPriorityFocus, verifyGalleryFocus } from './priority-focus.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
@@ -326,13 +327,13 @@ function classify(row, pointer, mode) {
     row.failures = [...failures];
 }
 
-export async function verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, traceFocus, settle, activate, save }) {
+export async function verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, traceFocus, refocus, settle, activate, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const keyboard = pointer === 'keyboard';
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
     const press = name => page.keyboard.press(name);
     const drain = () => page.evaluate(() => window.ps01.settle());
-    const report = { engine, version: page.context().browser().version(), width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, traceFocus: traceFocus || undefined, rows: [] };
+    const report = { engine, version: page.context().browser().version(), width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, refocus, traceFocus: traceFocus || undefined, rows: [] };
     await trigger.waitFor();
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await settle();
@@ -342,8 +343,9 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     if (!keyboard) for (const name of values) chooser[name] = await center(option(list, name));
     const dismiss = await center(done);
     await activate(done);
-    if (ps01 === 'focus-page')
-        return verifyGalleryFocus({ page, demo, original, onDone, activate, settle, report, save });
+    if (ps01 === 'focus-contract') return verifyRefocusControls({ page, report, settle, save });
+    if (ps01 === 'focus-page' || ps01 === 'focus-page-ready')
+        return verifyGalleryFocus({ page, demo, original, dialog, done, onDone, activate, settle, report, save });
     if (ps01 === 'focus-return' || ps01 === 'focus-guarded') {
         await demo.evaluate(instrument, { mode: ps01 === 'focus-guarded' ? 'guarded' : 'control', views: true });
         await demo.evaluate(tracePriorityFocus);
@@ -467,7 +469,12 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
             }
             Object.assign(row, await page.evaluate(() => window.ps01.finish()));
             classify(row, pointer, mode);
-            if (traceFocus) row.focusReturn = summarizePriorityFocus(row);
+            if (traceFocus) {
+                row.focusReturn = summarizePriorityFocus(row);
+                if (refocus === 'guard' && (!row.focusReturn.returned || row.focusReturn.moved ||
+                    !row.focusReturn.tabFromLauncher || !row.focusReturn.reverseOnOriginal))
+                    row.failures.push('focus route');
+            }
             if (traceReopen) row.childWork = summarizeChildWork(row, pointer);
             if (selectionOnly) verifySelectionOnlyTrace(row);
             if (scalar) verifyScalarTrace(row, scalar);
@@ -521,7 +528,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
 // Separate from the timing run. Hold the author so the observable state
 // survives screenshot and accessibility inspection. This is a stationary
 // sample, never evidence of which pixels the first rapid frame painted.
-export async function verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, processing, forced, output, save, settle }) {
+export async function verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, processing, refocus, forced, output, save, settle }) {
     const { demo, original, trigger, dialog, list } = priorityExample(page);
     const name = mode + (forced ? '-forced' : '-light');
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
@@ -529,6 +536,7 @@ export async function verifyPriorityViews({ page, engine, mode, scalar, traceCho
     if (mode === 'selection-only') {
         await demo.evaluate(instrument, { mode: 'guarded', views: true });
         await demo.evaluate(installSelectionOnlyProbe);
+        if (refocus) await demo.evaluate(tracePriorityFocus);
         await demo.evaluate(tracePriorityChildWork);
         if (scalar) await demo.evaluate(installScalarProbe, scalar);
         if (processing) await demo.evaluate(installProcessingProbe, processing);

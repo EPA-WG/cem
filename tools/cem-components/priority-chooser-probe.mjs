@@ -28,13 +28,20 @@ if (processing !== undefined) assert.ok(metadata === 'skip' && ['observe', 'skip
 const traceChooser = !!metadata || process.argv.includes('--trace-chooser');
 if (traceChooser) assert.ok(scalar === 'guard' && ['dense-order', 'dense-reopen', 'dense-joined', 'metadata-contract', 'processing-contract', 'selection-views'].includes(ps01));
 const focusModes = ['focus-return', 'focus-guarded', 'focus-rapid', 'focus-after-close'];
-const traceFocus = process.argv.includes('--trace-focus') || focusModes.includes(ps01);
-if (traceFocus) assert.ok(['guarded', 'guarded-reopen', 'selection-reopen', ...focusModes].includes(ps01));
+const galleryFocusModes = ['focus-page', 'focus-page-ready', 'focus-contract'];
+const focusRoutes = ['guarded', 'guarded-reopen', 'selection-reopen', ...focusModes];
+const refocus = process.argv.find(arg => arg.startsWith('--refocus='))?.slice('--refocus='.length);
+if (refocus !== undefined) assert.ok(['observe', 'guard'].includes(refocus) &&
+    (galleryFocusModes.includes(ps01) || focusRoutes.includes(ps01) || (ps01 === 'selection-views' && !scalar)));
+if (ps01 === 'focus-contract') assert.ok(refocus);
+const traceFocus = process.argv.includes('--trace-focus') || focusModes.includes(ps01) ||
+    (!!refocus && focusRoutes.includes(ps01));
+if (traceFocus) assert.ok(focusRoutes.includes(ps01));
 const immediate = process.argv.includes('--immediate');
 const secondEdit = process.argv.includes('--second-edit');
 const sameChoice = process.argv.includes('--same-choice');
 const ps01Modes = ['control', 'task', 'views', 'keyboard-open',
-    ...focusModes, 'focus-page', 'boundary', 'guarded', 'boundary-views', 'guarded-reopen', 'trace-reopen', 'selection-reopen', 'selection-only', 'selection-views',
+    ...focusModes, ...galleryFocusModes, 'boundary', 'guarded', 'boundary-views', 'guarded-reopen', 'trace-reopen', 'selection-reopen', 'selection-only', 'selection-views',
     'dense-reopen', 'dense-order', 'dense-joined', 'scalar-contract', 'metadata-contract', 'processing-contract'];
 assert.ok(ps01 === undefined || (ps01Modes.includes(ps01) && !immediate && !secondEdit));
 assert.ok(!sameChoice || secondEdit);
@@ -47,11 +54,11 @@ assert.ok(!candidate || (secondEdit && ['input', 'replay', 'conditional'].includ
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
     process.argv.slice(2).filter(arg => !['--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
         && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
-        && !arg.startsWith('--processing='));
+        && !arg.startsWith('--processing=') && !arg.startsWith('--refocus='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
 assert.ok(['fine', 'coarse'].includes(pointer) || ((secondEdit || ps01) && pointer === 'keyboard'));
-if (traceFocus || ps01 === 'focus-page') assert.equal(pointer, 'keyboard');
+if (traceFocus || galleryFocusModes.includes(ps01)) assert.equal(pointer, 'keyboard');
 await mkdir(output);
 const root = resolve(import.meta.dirname, '../..');
 const fixture = 'cem-select';
@@ -73,7 +80,7 @@ if (candidate) {
     await writeFile(resolve(output, 'candidate.html'), pilotHtml);
 }
 const choiceModule = resolve(root, 'packages/cem-elements/dist/lib/choice-select-capability.js');
-const instrumented = traceFocus ? focusProbeModule(await readFile(choiceModule, 'utf8')) :
+const instrumented = traceFocus || refocus ? focusProbeModule(await readFile(choiceModule, 'utf8'), refocus) :
     scalar && scalarProbeModule(await readFile(choiceModule, 'utf8'));
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
 const server = createServer(async (request, response) => {
@@ -301,7 +308,7 @@ try {
             for (const item of matrix.filter(m => m.theme === 'light' && m.mode !== 'text')) {
                 await load(false);
                 await profile(item);
-                await verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, processing, forced: item.mode === 'forced', output, save, settle });
+                await verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, processing, refocus, forced: item.mode === 'forced', output, save, settle });
             }
         }
         assert.deepEqual(errors, []);
@@ -309,7 +316,7 @@ try {
         assert.ok(ps01 !== 'keyboard-open' || pointer === 'keyboard');
         await load(false);
         await profile(matrix[0]);
-        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, traceFocus, settle, activate, save });
+        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, traceFocus, refocus, settle, activate, save });
         assert.deepEqual(errors, []);
     } else if (secondEdit) {
         assert.ok(candidate !== 'conditional' || pointer !== 'keyboard');
