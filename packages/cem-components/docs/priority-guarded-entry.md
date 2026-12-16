@@ -99,14 +99,12 @@ The launcher stayed busy and focused until release, then the updated
 label and selected High were accessible. Escape returned focus. All 48
 metadata and eight superseded-value controls also passed.
 
-## Next comparison
+## Selected-row follow-up
 
-Test a fixture-only reveal of the selected row as the modal becomes
-measurable. Use the existing [select scroll calculation](../../cem-elements/src/lib/choice-select-capability.ts)
-and change only the chooser's own scroll position. Check the first
-focus, visible frame, edit, ancestor scroll positions and return.
-Keep the no-reveal control, both timing schedules and the scheduling
-stop. No shared scrolling, sizing or timing policy is approved here.
+The [fixture-only reveal](priority-entry-scroll.md) kept the selected
+row visible at first focus in all 96 reveal openings. Keep the earlier
+clipping evidence, late Firefox page shifts and scheduling stop separate.
+No shared scrolling, sizing or timing change was made.
 
 ## Reproduction
 

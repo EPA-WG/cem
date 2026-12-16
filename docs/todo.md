@@ -23,7 +23,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | Autocomplete forced colors | **Verified in emulation** | The [compiled repair](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification) passed Firefox and Chromium checks. Chromium dark measured 4.5367:1. Physical high-contrast palettes remain unverified. |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Guarded Priority entry tested, row visibility and scheduling open** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). The [scalar revision experiment](../packages/cem-components/docs/priority-scalar-revision.md) avoided dense rollbacks across 216 guarded sequences. The [processing shortcut](../packages/cem-components/docs/priority-processing.md) passed 264/264 Chromium timing sequences in isolation. Ordinary processing missed seven. Earlier presses before the queued task remain open. The [shared focus guard](../packages/cem-components/docs/priority-refocus.md#shared-runtime) preserves outside focus and replacement focus. The [entry trace](../packages/cem-components/docs/priority-entry.md) found 23 missed edits during a pending Normal render. Separately settling Normal preserved 48/48 keyboard routes but left the opening values out of sync. The [guarded entry comparison](../packages/cem-components/docs/priority-guarded-entry.md) delivered all 48 rapid shortcut edits but clipped High by 2 CSS pixels. Keep the 12 earlier unreached delays and paired-selection acceptance open. One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
+| Canonical target spacing and hit areas | **Priority row reveal verified in isolation, Firefox scrolling and scheduling open** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). The [scalar revision experiment](../packages/cem-components/docs/priority-scalar-revision.md) avoided dense rollbacks across 216 guarded sequences. The [processing shortcut](../packages/cem-components/docs/priority-processing.md) passed 264/264 Chromium timing sequences in isolation. Ordinary processing missed seven. Earlier presses before the queued task remain open. The [shared focus guard](../packages/cem-components/docs/priority-refocus.md#shared-runtime) preserves outside focus and replacement focus. The [entry trace](../packages/cem-components/docs/priority-entry.md) found 23 missed edits during a pending Normal render. Separately settling Normal preserved 48/48 keyboard routes but left the opening values out of sync. The [guarded entry comparison](../packages/cem-components/docs/priority-guarded-entry.md) delivered all 48 rapid shortcut edits but clipped High by 2 CSS pixels. The [fixture-only reveal](../packages/cem-components/docs/priority-entry-scroll.md) cleared clipping in 96/96 entries. Six later Firefox page shifts, the 12 earlier unreached delays and paired-selection acceptance remain open. One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -37,11 +37,10 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. Test [revealing the selected Priority row](../packages/cem-components/docs/priority-guarded-entry.md#next-comparison)
-   in the fixture only when the modal becomes measurable. Compare the
-   chooser's own scroll position, first focus, visible frame, input and
-   ancestor scroll positions. Preserve both timing schedules and the
-   scheduling stop. No shared scrolling or sizing change is approved.
+1. Isolate the [six late Firefox page shifts](../packages/cem-components/docs/priority-entry-scroll.md#next-investigation)
+   in a minimal native dialog. Compare Home and End on Done and the listbox
+   before and after Escape. Preserve native defaults. Stop before changing
+   keyboard handling, shared scrolling or scheduling.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -156,7 +155,7 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After pushing the guarded Priority entry comparison, clear context before
+- [ ] After pushing the Priority row reveal experiment, clear context before
   the next isolated experiment (recommended). Do not clear during verification.
   Resume from [Ready next](#ready-next-without-reopening-completed-work),
   the active checklist, the [paired chooser and credential results](../packages/cem-components/docs/selection-chooser-paired-verification.md),
@@ -381,8 +380,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       delivered 24/48. All 192 entry selections agreed. High was clipped
       by 2 CSS pixels in all 48 shortcut High cases. Six Chromium edits
       preceded task completion, including one with the shortcut.
-    - [ ] Test a fixture-only selected-row reveal inside the chooser.
-      Verify both timing schedules and retain all raw failures.
+    - [x] Test the [fixture-only selected-row reveal](../packages/cem-components/docs/priority-entry-scroll.md).
+      All 96 reveal entries and 24 bottom-start controls showed the row at
+      first focus. The reveal moved only the chooser. Keep all raw failures.
+    - [ ] Isolate the six Firefox page shifts after focus returned. All
+      followed Home or End on Done and none involved a chooser scroll write.
       Preserve dense originals, selection, supplemental tooltips, batching,
       queued pair updates and native readiness. Keep the [scheduling stop](cem-paired-selection-contract.md#scheduling-constraint),
       24 stale openings, 40 lost edits and 56 separate multiple-selection

@@ -12,7 +12,7 @@ import { installMetadataProbe, verifyMetadataTrace, verifyMetadataContract } fro
 import { installProcessingProbe, verifyProcessingTrace, verifyProcessingControl, verifySupersededValue, checkReopeningTask } from './priority-processing.mjs';
 import { verifyRefocusControls } from './priority-refocus-contract.mjs';
 import { tracePriorityFocus, summarizePriorityFocus, verifyPriorityFocus, verifyGalleryFocus } from './priority-focus.mjs';
-import { verifyGuardedEntry } from './priority-guarded-entry.mjs';
+import { installEntryMeasurements, verifyGuardedEntry, verifyScrollReadiness } from './priority-guarded-entry.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
 function instrument(demo, { mode, views = false, entry = false }) {
@@ -53,7 +53,9 @@ function instrument(demo, { mode, views = false, entry = false }) {
             (step === 'keydown' && ['Home', 'End'].includes(extra.key)));
         trace.push({ step, at: performance.now(), rev: revision(), value: value(), session,
             modal: modalOpen, focus: route(document.activeElement),
-            focusedButton: label(document.activeElement), lists: read(), ...extra, ...(sample && { paint: window.ps01.paint() }) });
+            focusedButton: label(document.activeElement), lists: read(), ...extra,
+            ...(sample && { paint: window.ps01.paint() }),
+            ...(entry && window.ps01.entryScroll?.(step, extra, modalOpen)) });
     };
     // Use the setter's real selection and silent slice update, omitting only
     // the redundant full render it would request for this retained-row patch.
@@ -332,7 +334,7 @@ function classify(row, pointer, mode) {
 }
 
 export async function verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser,
-    metadata, processing, traceFocus, traceEntry, settleNormal, refocus, settle, activate, save }) {
+    metadata, processing, traceFocus, traceEntry, settleNormal, entryScroll, startAtEnd, refocus, settle, activate, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const keyboard = pointer === 'keyboard';
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
@@ -340,7 +342,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     const drain = () => page.evaluate(() => window.ps01.settle());
     const report = { engine, version: page.context().browser().version(), width, pointer, revision, ps01, scalar,
         traceChooser, metadata, processing, refocus, traceFocus: traceFocus || undefined, traceEntry: traceEntry || undefined,
-        settleNormal: settleNormal || undefined, rows: [] };
+        settleNormal: settleNormal || undefined, entryScroll, rows: [] };
     await trigger.waitFor();
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await settle();
@@ -349,6 +351,11 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     const chooser = {};
     if (!keyboard) for (const name of values) chooser[name] = await center(option(list, name));
     const dismiss = await center(done);
+    // Seed only the warm-up opening. No synthetic scroll during a scored row.
+    if (startAtEnd) report.startOffset = await list.evaluate(node => {
+        node.scrollTop = node.scrollHeight;
+        return node.scrollTop;
+    });
     await activate(done);
     if (ps01 === 'focus-contract') return verifyRefocusControls({ page, report, settle, save });
     if (ps01 === 'focus-page' || ps01 === 'focus-page-ready')
@@ -539,13 +546,13 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
 // Separate from the timing run. Hold the author so the observable state
 // survives screenshot and accessibility inspection. This is a stationary
 // sample, never evidence of which pixels the first rapid frame painted.
-export async function verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, processing, refocus, forced, output, save, settle }) {
+export async function verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, processing, refocus, entryScroll, forced, output, save, settle }) {
     const { demo, original, trigger, dialog, list } = priorityExample(page);
     const name = mode + (forced ? '-forced' : '-light');
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await settle();
     if (mode === 'selection-only') {
-        await demo.evaluate(instrument, { mode: 'guarded', views: true });
+        await demo.evaluate(instrument, { mode: 'guarded', views: true, entry: !!entryScroll });
         await demo.evaluate(installSelectionOnlyProbe);
         if (refocus) await demo.evaluate(tracePriorityFocus);
         await demo.evaluate(tracePriorityChildWork);
@@ -553,7 +560,9 @@ export async function verifyPriorityViews({ page, engine, mode, scalar, traceCho
         if (processing) await demo.evaluate(installProcessingProbe, processing);
         if (traceChooser) await demo.evaluate(traceChooserMutations);
         if (metadata) await demo.evaluate(installMetadataProbe, { mode: metadata });
+        if (entryScroll) await installEntryMeasurements(demo, entryScroll);
         const report = await verifySelectionReadiness({ page, engine, name, output, save });
+        if (entryScroll) verifyScrollReadiness(report, entryScroll);
         if (processing) {
             verifyProcessingControl(report.edit, processing, ['low', 'high']);
             verifyProcessingControl(report.readiness, processing);

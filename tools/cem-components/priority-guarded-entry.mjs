@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { installEntryScroll, verifyEntryScroll } from './priority-entry-scroll.mjs';
 import { summarizePriorityFocus } from './priority-focus.mjs';
 import { verifySelectionOnlyTrace } from './priority-selection-only.mjs';
 import { verifyScalarTrace } from './priority-scalar-revision.mjs';
@@ -97,14 +98,30 @@ export function classifyGuardedEntry(row, report) {
     verifyScalarTrace(row, report.scalar);
     verifyMetadataTrace(row, report.metadata);
     verifyProcessingTrace(row, report.processing);
+    if (report.entryScroll) verifyEntryScroll(row, report.entryScroll);
+}
+
+export async function installEntryMeasurements(demo, mode) {
+    await demo.evaluate(installPaintSample);
+    if (mode) await demo.evaluate(installEntryScroll, mode);
+}
+
+export function verifyScrollReadiness(report, mode) {
+    for (const [sample, first] of [[report.edit, 'low'], [report.readiness, 'high']]) {
+        const row = { trace: sample.trace, failures: [], first };
+        verifyEntryScroll(row, mode);
+        assert.deepEqual(row.failures, []);
+        assert.equal(row.scroll.onReturn, false);
+    }
 }
 
 export async function verifyGuardedEntry({ page, demo, original, dialog, done, onDone, activate, settle, report, save }) {
-    await demo.evaluate(installPaintSample);
+    await installEntryMeasurements(demo, report.entryScroll);
     const press = key => page.keyboard.press(key);
     for (let i = 0; i < 12; i++) {
         const first = i % 2 ? 'high' : 'low', reverse = i % 2 ? 'low' : 'high';
         const row = { first, reverse, failures: [] };
+        if (i === 0 && report.startOffset !== undefined) row.startOffset = report.startOffset;
         report.rows.push(row);
         try {
             // Processing eligibility needs the publication and request that
