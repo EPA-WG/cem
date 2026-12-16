@@ -155,4 +155,5 @@ export async function verifySelectionReadiness({ page, engine, name, output, sav
         assert.ok(sample.retained);
         assert.deepEqual(sample.diagnostics, []);
     }
+    return report;
 }

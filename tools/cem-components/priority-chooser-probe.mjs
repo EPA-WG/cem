@@ -16,19 +16,22 @@ import { installTextSpacing, spacingSamples, assertSpacing } from './text-spacin
 const ps01 = process.argv.find(arg => arg.startsWith('--ps01='))?.slice('--ps01='.length);
 const scalar = process.argv.find(arg => arg.startsWith('--scalar='))?.slice('--scalar='.length);
 assert.ok(scalar === undefined || (['observe', 'guard'].includes(scalar) &&
-    ['dense-order', 'dense-reopen', 'dense-joined', 'scalar-contract', 'metadata-contract', 'selection-views'].includes(ps01)));
+    ['dense-order', 'dense-reopen', 'dense-joined', 'scalar-contract', 'metadata-contract', 'processing-contract', 'selection-views'].includes(ps01)));
 if (['dense-joined', 'scalar-contract'].includes(ps01)) assert.ok(scalar);
 const metadata = process.argv.find(arg => arg.startsWith('--metadata='))?.slice('--metadata='.length);
 if (ps01 === 'metadata-contract') assert.equal(metadata, 'skip');
 if (metadata !== undefined) assert.ok(['observe', 'skip'].includes(metadata));
+const processing = process.argv.find(arg => arg.startsWith('--processing='))?.slice('--processing='.length);
+if (ps01 === 'processing-contract') assert.ok(processing);
+if (processing !== undefined) assert.ok(metadata === 'skip' && ['observe', 'skip'].includes(processing));
 const traceChooser = !!metadata || process.argv.includes('--trace-chooser');
-if (traceChooser) assert.ok(scalar === 'guard' && ['dense-order', 'dense-reopen', 'dense-joined', 'metadata-contract', 'selection-views'].includes(ps01));
+if (traceChooser) assert.ok(scalar === 'guard' && ['dense-order', 'dense-reopen', 'dense-joined', 'metadata-contract', 'processing-contract', 'selection-views'].includes(ps01));
 const immediate = process.argv.includes('--immediate');
 const secondEdit = process.argv.includes('--second-edit');
 const sameChoice = process.argv.includes('--same-choice');
 const ps01Modes = ['control', 'task', 'views', 'keyboard-open',
     'boundary', 'guarded', 'boundary-views', 'guarded-reopen', 'trace-reopen', 'selection-reopen', 'selection-only', 'selection-views',
-    'dense-reopen', 'dense-order', 'dense-joined', 'scalar-contract', 'metadata-contract'];
+    'dense-reopen', 'dense-order', 'dense-joined', 'scalar-contract', 'metadata-contract', 'processing-contract'];
 assert.ok(ps01 === undefined || (ps01Modes.includes(ps01) && !immediate && !secondEdit));
 assert.ok(!sameChoice || secondEdit);
 assert.ok(!(immediate && secondEdit), 'Run immediate opening and second edits separately');
@@ -39,7 +42,8 @@ assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
 assert.ok(!candidate || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
     process.argv.slice(2).filter(arg => !['--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
-        && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata='));
+        && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
+        && !arg.startsWith('--processing='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
 assert.ok(['fine', 'coarse'].includes(pointer) || ((secondEdit || ps01) && pointer === 'keyboard'));
@@ -291,7 +295,7 @@ try {
             for (const item of matrix.filter(m => m.theme === 'light' && m.mode !== 'text')) {
                 await load(false);
                 await profile(item);
-                await verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, forced: item.mode === 'forced', output, save, settle });
+                await verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, processing, forced: item.mode === 'forced', output, save, settle });
             }
         }
         assert.deepEqual(errors, []);
@@ -299,7 +303,7 @@ try {
         assert.ok(ps01 !== 'keyboard-open' || pointer === 'keyboard');
         await load(false);
         await profile(matrix[0]);
-        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, metadata, settle, activate, save });
+        await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser, metadata, processing, settle, activate, save });
         assert.deepEqual(errors, []);
     } else if (secondEdit) {
         assert.ok(candidate !== 'conditional' || pointer !== 'keyboard');

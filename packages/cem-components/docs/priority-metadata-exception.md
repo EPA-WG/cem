@@ -127,15 +127,12 @@ keeps these controls separate from timing runs. Local reports are under
 at `5ea63ff7`. Rechecking the saved 600 timing traces preserved all 56
 failed sequences, including 17 pilot failures. No rapid result was replaced.
 
-## Next decision
+## Follow-up result
 
-Decide whether to test a fixture-only shortcut **after** real scalar
-synchronization, before submitting unchanged chooser output for processing.
-Require agreement with the current owner and retain real label, payload
-and unrelated updates. Keep the queued task and native waits. Score presses
-that outrun the task separately and keep them failing. This would measure
-the cost of processing after consumption. It cannot authorize a scheduling
-change or production adoption.
+The [post-synchronization fixture](priority-processing.md) passed all
+264 Chromium timing sequences with the shortcut. Ordinary processing
+missed seven presses. The scheduling stop and all raw failures remain
+open, including the press that preceded the queued pair task.
 
 ## Reproduction
 
