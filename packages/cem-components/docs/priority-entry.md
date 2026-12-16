@@ -69,15 +69,12 @@ first-frame paint measurements. Keep the earlier stale frames, lost
 edits and [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
 open. No production behavior or acceptance criteria changed.
 
-## Next comparison
+## Guarded comparison
 
-Test the existing [guarded boundary](priority-modal-boundaries.md) and
-[processing shortcut](priority-processing.md) together on this initial
-entry sequence. Prior processing checks targeted reopening. Compare with
-ordinary processing under the same fixture, including both overlapping
-and settled Normal updates. Score keyboard delivery and live, visible
-and ARIA selection independently. Preserve the queued pair task and
-the native wait. Stop before changes to scheduling or input policy.
+The [guarded comparison](priority-guarded-entry.md) delivered all 48
+rapid edits with the shortcut and 24/48 with ordinary processing. The
+chooser still clipped High, and six Chromium edits arrived before pair
+task completion. Keep the unpaired results above separate.
 
 ## Reproduction
 

@@ -12,9 +12,10 @@ import { installMetadataProbe, verifyMetadataTrace, verifyMetadataContract } fro
 import { installProcessingProbe, verifyProcessingTrace, verifyProcessingControl, verifySupersededValue, checkReopeningTask } from './priority-processing.mjs';
 import { verifyRefocusControls } from './priority-refocus-contract.mjs';
 import { tracePriorityFocus, summarizePriorityFocus, verifyPriorityFocus, verifyGalleryFocus } from './priority-focus.mjs';
+import { verifyGuardedEntry } from './priority-guarded-entry.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
-function instrument(demo, { mode, views = false }) {
+function instrument(demo, { mode, views = false, entry = false }) {
     const boundary = mode === 'boundary' || mode === 'guarded';
     const runtime = window.cemPlaygroundRuntime;
     const hosts = [...demo.querySelectorAll('cem-select')];
@@ -47,9 +48,12 @@ function instrument(demo, { mode, views = false }) {
     let releaseView;
     const mark = (step, extra) => {
         if (!trace) return;
+        const modalOpen = modal.matches(':modal');
+        const sample = entry && modalOpen && (step === 'focusin' || step === 'frame' ||
+            (step === 'keydown' && ['Home', 'End'].includes(extra.key)));
         trace.push({ step, at: performance.now(), rev: revision(), value: value(), session,
-            modal: modal.matches(':modal'), focus: route(document.activeElement),
-            focusedButton: label(document.activeElement), lists: read(), ...extra });
+            modal: modalOpen, focus: route(document.activeElement),
+            focusedButton: label(document.activeElement), lists: read(), ...extra, ...(sample && { paint: window.ps01.paint() }) });
     };
     // Use the setter's real selection and silent slice update, omitting only
     // the redundant full render it would request for this retained-row patch.
@@ -359,14 +363,18 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
         await demo.evaluate(installScalarProbe, scalar);
         return verifyScalarContract(demo, report, save);
     }
-    if (ps01 === 'metadata-contract' || ps01 === 'processing-contract') {
-        await demo.evaluate(instrument, { mode: 'guarded', views: true });
-        if (ps01 === 'processing-contract') await demo.evaluate(installSelectionOnlyProbe);
+    const entry = ps01 === 'guarded-entry';
+    if (ps01 === 'metadata-contract' || ps01 === 'processing-contract' || entry) {
+        await demo.evaluate(instrument, { mode: 'guarded', views: true, entry });
+        if (ps01 === 'processing-contract' || entry) await demo.evaluate(installSelectionOnlyProbe);
         await demo.evaluate(tracePriorityChildWork);
         await demo.evaluate(installScalarProbe, scalar);
+        if (entry) await demo.evaluate(traceDensePriority, false);
         if (processing) await demo.evaluate(installProcessingProbe, processing);
         await demo.evaluate(traceChooserMutations);
         await demo.evaluate(installMetadataProbe, { mode: metadata, controls: ps01 === 'metadata-contract' });
+        if (entry)
+            return verifyGuardedEntry({ page, demo, original, dialog, done, onDone, activate, settle, report, save });
         if (ps01 === 'processing-contract')
             return verifySupersededValue({ page, original, trigger, list, dialog, report, save });
         await verifyMetadataContract({ demo, page, trigger, dialog, report, save });
