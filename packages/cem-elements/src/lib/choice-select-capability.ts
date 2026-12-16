@@ -236,6 +236,9 @@ export const CEM_CHOICE_SELECT_CAPABILITY: CemProducedElementBehavior = {
             if (listbox.style.getPropertyValue('--_cem-choice-visible-rows') !== rows)
                 listbox.style.setProperty('--_cem-choice-visible-rows', rows);
         }
+        // Focus may have moved since the edit queued this render. A removed
+        // control can leave focus on the document while its replacement mounts.
+        if (state.refocus && hasExternalFocus(instance)) state.refocus = false;
         if (state.refocus) {
             state.refocus = false;
             const focus = () => state.radio
@@ -772,6 +775,12 @@ function requiredValidationMessage(document: Document, multiple: boolean): strin
 
 function isDisabled(instance: HTMLElement, state: SelectState): boolean {
     return instance.hasAttribute('disabled') || state.formDisabled;
+}
+
+function hasExternalFocus(instance: HTMLElement): boolean {
+    const doc = instance.ownerDocument;
+    const active = doc.activeElement;
+    return !!active?.isConnected && active !== doc.body && active !== doc.documentElement && !instance.contains(active);
 }
 
 function controlFor(instance: HTMLElement): HTMLElement | null {

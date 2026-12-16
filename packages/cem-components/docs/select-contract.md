@@ -101,6 +101,14 @@ In dropdown/listbox presentation, focus remains on the combobox/listbox and opti
 truthful `aria-expanded="true"`, `aria-controls`, and active-descendant target;
 closed dropdowns omit references to the absent popup.
 
+A queued select render respects a later focus transfer to a connected
+element outside the select, including a dialog's return to its launcher.
+It discards the pending focus request without changing the selected value.
+Focus inside the select, missing focus, or focus on the document body or
+root still permits restoration after a control replacement. When native
+radios mount later, restoration still requires the same group, connection
+and unchanged focus. See the [focus regressions](priority-refocus.md#shared-runtime).
+
 The active option is revealed within its popup or persistent listbox. Initial
 selection and keyboard navigation scroll that option container; mounting an
 offscreen select preserves the document and ancestor scroll positions.

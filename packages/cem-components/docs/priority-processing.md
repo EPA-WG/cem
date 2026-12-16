@@ -4,7 +4,8 @@
 and 257/264 with ordinary processing.** Seven observation presses arrived
 during a wait for a chooser update. The shortcut preserved the queued
 pair task and native readiness. PS-01 remains open because earlier input
-can still outrun that task and the [late select focus call](priority-focus.md) remains unrepaired.
+can still outrun that task. The [shared focus repair](priority-refocus.md#shared-runtime)
+addresses the separate late select focus call.
 
 ## Comparison
 

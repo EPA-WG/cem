@@ -688,6 +688,83 @@ export const NativeMouseSelection = meta.story({
     },
 });
 
+export const PendingSelectFocusTransfer = meta.story({
+    render: () => `<cem-select label="Priority" size="3"><option value="low">Low</option><option value="high">High</option></cem-select>
+        <input aria-label="Notes" value="Native selection">`,
+    play: async ({ canvasElement }) => {
+        const host = required<CemSelectElement>(canvasElement, 'cem-select');
+        const notes = required<HTMLInputElement>(canvasElement, 'input');
+        await whenCemRendered(host);
+        const list = required(host, '[role=listbox]');
+        list.focus();
+        // Keep both operations in one task so focus moves before the queued render.
+        host.value = 'high';
+        notes.focus();
+        notes.setSelectionRange(2, 8, 'backward');
+        await whenCemRendered(host);
+        await expect(required(host, '[role=listbox]')).toBe(list);
+        await expect(required(host, '[aria-selected=true]')).toHaveTextContent('High');
+        await expect(notes).toHaveFocus();
+        await expect([notes.selectionStart, notes.selectionEnd, notes.selectionDirection]).toEqual([2, 8, 'backward']);
+    },
+});
+
+export const PendingSelectDialogReturn = meta.story({
+    render: () => `<cem-select label="Priority" size="3"><option value="low" selected>Low</option><option value="high">High</option></cem-select>
+        <button type="button">Choose priority</button>
+        <dialog aria-label="Priority choices"><button type="button">Done</button></dialog>`,
+    play: async ({ canvasElement }) => {
+        const host = required<CemSelectElement>(canvasElement, 'cem-select');
+        const trigger = required<HTMLButtonElement>(canvasElement, 'button');
+        const dialog = required<HTMLDialogElement>(canvasElement, 'dialog');
+        await whenCemRendered(host);
+        const list = required(host, '[role=listbox]');
+        list.focus();
+        // Native close must restore the launcher before the select consumes its old request.
+        list.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+        trigger.focus();
+        dialog.showModal();
+        dialog.close();
+        const returned = document.activeElement;
+        await whenCemRendered(host);
+        await expect(host.value).toBe('high');
+        await expect(returned).toBe(trigger);
+        await expect(trigger).toHaveFocus();
+        await userEvent.tab({ shift: true });
+        await expect(list).toHaveFocus();
+        await userEvent.keyboard('{Home}');
+        await whenCemRendered(host);
+        await expect(host.value).toBe('low');
+        await expect(list).toHaveFocus();
+    },
+});
+
+export const SelectReplacementFocus = meta.story({
+    render: () => '<cem-select label="Priority"><option value="low">Low</option><option value="high" selected>High</option></cem-select>',
+    play: async ({ canvasElement }) => {
+        const host = required<CemSelectElement>(canvasElement, 'cem-select');
+        await whenCemRendered(host);
+        const dropdown = '[role=combobox]';
+        let current = required(host, dropdown);
+        current.focus();
+        for (const [attribute, value, selector] of [
+            ['size', '3', '[role=listbox]'],
+            ['size', '1', dropdown],
+            ['radio-threshold', '2', 'input[type=radio]:checked'],
+            ['radio-threshold', '0', dropdown],
+        ] as const) {
+            host.setAttribute(attribute, value);
+            await whenCemRendered(host);
+            for (const radio of host.querySelectorAll<HTMLElement>('cem-radio')) await whenCemRendered(radio);
+            await expect(current.isConnected).toBe(false);
+            current = required(host, selector);
+            // The radio restoration callback also waits for its projected items.
+            await waitFor(() => expect(current).toHaveFocus());
+            await expect(host.value).toBe('high');
+        }
+    },
+});
+
 export const ControlledValueReplay = meta.story({
     render: () => '<cem-select value="alpha" value-request="initial"><span slot="label">Controlled choice</span><option value="alpha">Alpha</option><option value="beta">Beta</option></cem-select>',
     play: async ({ canvasElement }) => {

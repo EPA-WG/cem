@@ -81,11 +81,13 @@ regression suites passed 73 tests. Nx flagged cached prerequisites
 The [fixture-only guard](priority-refocus.md) kept focus on the launcher
 in all 252 sequences that returned to it. Four early opening failures
 remain separate. All ten guarded control replacements restored focus.
-Shared adoption remains a decision.
+The [shared guard](priority-refocus.md#shared-runtime) now covers this case.
 
 ## Reproduction
 
-Use built dependencies and fresh output directories. The probes write
+For the historical baseline, use the runtime and probes at `dc60c790`.
+The revision argument selects only the gallery source. Use built
+dependencies and fresh output directories. The probes write
 raw rows and exit nonzero for failed sequences. Collect each profile
 independently. The `focus-page` control uses no select module rewrite.
 

@@ -1,11 +1,14 @@
 # Testing a pending select focus request at render completion
 
-**The launcher kept focus in all 252 guarded sequences where focus
-returned to it.** Without the guard, the select took focus back in 115
+**The shared guard preserved all 248 observed launcher returns.**
+Eight of 256 sequences never reached a return. See the
+[shared runtime results](#shared-runtime) for the remaining failures.
+
+The original fixture kept launcher focus in all 252 guarded sequences
+where focus returned to it. Without the guard, the select took focus back in 115
 of 256 returns. Four additional guarded sequences missed the opening
 and never reached a valid return. They remain failures. All ten guarded
-control replacements restored focus. No shared runtime or component
-changed.
+control replacements restored focus.
 
 ## Test boundary
 
@@ -91,16 +94,80 @@ and Escape returned focus. All 73 focused regression tests passed.
 Nx flagged the cached `@epa-wg/cem-ml:build` and `cem_ql:build:wasm`
 prerequisites as flaky.
 
-## Next decision
+## Shared runtime
 
-Decide whether to adopt the narrow outside-focus check in the
-[shared select capability](../../cem-elements/src/lib/choice-select-capability.ts)
-with permanent regression tests for outside transfers and real control
-replacement. Keep early keyboard delivery, the pre-task finding and
-native readiness separate. The fixture grants no production approval.
+The [shared select capability](../../cem-elements/src/lib/choice-select-capability.ts)
+now checks focus when consuming a queued request. A connected destination
+outside the select keeps focus. The document body and root remain eligible
+for replacement focus. The deferred native radio check still waits for
+the owned items and checks that focus has stayed put.
+
+Three [permanent stories](../src/components/cem-select/cem-select.stories.ts)
+cover a backward text selection in another field, native dialog return
+followed by Shift+Tab and Home, and four replacements through dropdown,
+listbox and checked radio presentations. Before the change the two
+transfer tests failed. The replacement test passed after waiting for the
+radio focus callback. All 76 tests across six focused suites passed with
+the change. Nx flagged the same two cached build prerequisites as flaky.
+
+The browser probes used the Priority page from `b902e648` with the
+rebuilt runtime, Light at 320 CSS pixels and the same density boundaries.
+The instrumented guard run keeps the compiled check. Only the observation
+run disables it. The two gallery profiles serve the built module unchanged.
+
+- **Return and replacement** — All 24 controlled release sequences,
+  48 immediate Shift+Tab sequences and 48 sequences with queued work
+  settled after Escape passed. Both browsers also passed all 24 Reviewer
+  controls, including ten replacements and four transfers to a text field.
+  Disabling the guard in the paired comparison reproduced eight focus
+  losses in 12 sequences, all after native close.
+- **Native readiness** — All four Light and forced-color checks passed.
+  The held label still prevented opening until ready. The separate gallery
+  wait for native opening passed 24/24.
+- **Rapid gallery entry** — Chromium passed 12/12 and Firefox passed 3/12.
+  In all nine Firefox misses, Shift+Tab was already on the launcher before
+  the modal opened. Eight sent Home or End and Escape to the original list,
+  leaving the dialog open. One sent End and Escape to Done after opening.
+  That return succeeded, but the edit missed the chooser. Keep all nine
+  failures. Trace the gap between launcher Enter and native opening next.
+- **Reopening** — All 44 sequences that settled before reopening passed.
+  Immediate reopening passed 8/22. The fourth edit reached the original
+  list 13 times and Done once. The selection-only fixture passed 20/22.
+  Both failures missed the requested peer delay. Retain the prior misses
+  and the [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint).
+
+Replay checked 292 new rows, including 12 with the guard disabled, plus
+808 earlier rows. The 248 returns count only the interval from native
+close to Shift+Tab. A later missed edit still fails the whole sequence.
+
+### Reproduce the shared check
+
+Build `cem-elements` first. Run each profile independently and retain
+nonzero results alongside the passing controls. The saved reports use
+`dist/reports/priority-shared-refocus-01/shared-*`.
+
+```sh
+out=$(mktemp -d)
+probe=tools/cem-components/priority-chooser-probe.mjs
+for browser in firefox chromium
+do
+  for mode in focus-contract focus-guarded focus-return focus-rapid focus-after-close guarded guarded-reopen selection-reopen
+  do
+    node "$probe" "$out/$browser-$mode-guard" "$browser" 320 keyboard b902e648 --ps01="$mode" --refocus=guard
+  done
+  for mode in focus-page focus-page-ready
+  do
+    node "$probe" "$out/$browser-$mode-raw" "$browser" 320 keyboard b902e648 --ps01="$mode"
+  done
+  node "$probe" "$out/$browser-views" "$browser" 320 fine b902e648 --ps01=selection-views --refocus=guard
+  node "$probe" "$out/$browser-observe" "$browser" 320 keyboard b902e648 --ps01=focus-guarded --refocus=observe
+done
+```
 
 ## Reproduction and retained evidence
 
+For the original fixture use the probes and runtime at `b902e648`. The
+gallery revision argument alone does not pin the runtime.
 Use built dependencies and fresh directories. Collect failed profiles
 independently. The probe saves the rows and exits nonzero on failures.
 

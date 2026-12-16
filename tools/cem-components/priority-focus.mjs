@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 
-// Instrument only the copy served by the disposable PS-01 page. Both
-// arms keep the native focus paths. Only guard clears a stale request.
+// Instrument only the copy served by the disposable PS-01 page. Only
+// observe disables the shared guard to reproduce the pre-fix behavior.
 export function focusProbeModule(source, refocus) {
     function replace(needle, replacement) {
         assert.equal(source.split(needle).length, 2, 'Unexpected select focus implementation');
@@ -10,17 +10,13 @@ export function focusProbeModule(source, refocus) {
     }
     const update = 'state.refocus = !state.radio && instance.contains(instance.ownerDocument.activeElement);';
     replace(update, update + "\n    globalThis.ps01?.choiceFocus?.(instance, state, 'update');");
-    const rendered = 'if (state.refocus) {';
-    const guard = refocus ? `
-        if (state.refocus) {
-            const doc = instance.ownerDocument, active = doc.activeElement;
-            if (active?.isConnected && active !== doc.body && active !== doc.documentElement && !instance.contains(active)) {
-                ${refocus === 'guard' ? 'state.refocus = false;' : ''}
-                globalThis.ps01?.choiceFocus?.(instance, state, '${refocus === 'guard' ? 'discard' : 'outside'}', listbox);
-            }
-        }` : '';
-    replace(rendered, `globalThis.ps01?.choiceFocus?.(instance, state, 'rendered');${guard}
-        ${rendered}`);
+    const guard = `if (state.refocus && hasExternalFocus(instance))
+            state.refocus = false;`;
+    const observed = guard.replace('state.refocus = false;', "globalThis.ps01?.choiceFocus?.(instance, state, 'outside', listbox);");
+    replace(guard, `globalThis.ps01?.choiceFocus?.(instance, state, 'rendered');
+        const requested = state.refocus;
+        ${refocus === 'observe' ? observed : guard}
+        if (requested && !state.refocus) globalThis.ps01?.choiceFocus?.(instance, state, 'discard', listbox);`);
     const focus = 'control.focus({ preventScroll: true });';
     replace(focus, `{
                     globalThis.ps01?.choiceFocus?.(instance, state, 'before', control);
@@ -132,7 +128,7 @@ export async function verifyPriorityFocus({ page, original, trigger, dialog, lis
                 row.focusReturn = summarizePriorityFocus(row);
                 const { trace, failures, focusReturn: focus } = row;
                 const resumed = trace.find(e => e.step === 'release' && e.name === 'dense');
-                const guarded = report.refocus === 'guard';
+                const guarded = report.refocus !== 'observe';
                 const called = trace.find(e => e.step === 'choice-focus' && e.route === 0 &&
                     e.action === (guarded ? 'discard' : 'before'));
                 if (guarded && called && (called.refocus || trace.some(e => e.step === 'choice-focus' &&
