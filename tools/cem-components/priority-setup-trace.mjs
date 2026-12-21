@@ -34,12 +34,13 @@ export function installSetupTrace(demo, observer) {
         sample('plan', { token: batch.token });
     };
     const passive = { capture: true, passive: true };
+    observer.beginSetup = () => {
+        setup = { ids, plan: plan(), publications: [], events: [] };
+        observer.setupActive = true;
+    };
     document.addEventListener('keydown', e => {
         const endpoint = e.isTrusted && ['Home', 'End'].includes(e.key);
-        if (!setup && endpoint && dense.contains(e.target)) {
-            setup = { ids, plan: plan(), publications: [], events: [] };
-            observer.setupActive = true;
-        }
+        if (!setup && endpoint && dense.contains(e.target)) observer.beginSetup();
         sample('keydown', { key: e.key, list: e.target === list,
             ...(observer.initialDense && { trusted: e.isTrusted, shift: e.shiftKey, target: e.target === document.activeElement }) });
         if (observer.setupActive && endpoint && e.target === list) {

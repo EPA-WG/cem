@@ -48,13 +48,11 @@ files matched their hashes. Keep all earlier failures, including the
 [hidden selection lag](priority-initial-local.md). This initial launch
 sample cannot clear the scheduling stop or establish first-frame agreement.
 
-## Next check
+## Follow-up
 
-Test uninterrupted mouse and emulated touch activation on the same
-guarded fixture at both widths. Prepare coordinates before the burst
-and compare trusted hit targets, native opening and owner publication
-against observed controls. Stop before scheduling or input changes.
-PS-02 remains blocked.
+The [mouse and emulated touch comparison](priority-launch-pointer.md)
+tracks hit targets and owner publication separately from selection
+marker lag. The keyboard results above remain a separate control.
 
 ## Reproduction
 

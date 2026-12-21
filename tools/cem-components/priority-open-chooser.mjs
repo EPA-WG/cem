@@ -16,6 +16,7 @@ import { installOwnerMarkers } from './priority-owner-markers.mjs';
 import { installSetupTrace } from './priority-setup-trace.mjs';
 import { installChooserGeometry } from './priority-chooser-geometry.mjs';
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
+import { runLaunchPointer } from './priority-launch-pointer.mjs';
 import { runLaunchKeys } from './priority-launch-keys.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
@@ -336,7 +337,7 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
@@ -379,6 +380,8 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         if (homeResponse) await demo.evaluate(installHomeResponse, { observer, mode: homeResponse });
         return observer;
     };
+    if (launchPointer) return runLaunchPointer({ page, demo, original, trigger, dialog, list, install,
+        pointer, prepareFresh, settle, save, report });
     if (launchKeys) return runLaunchKeys({ page, demo, original, trigger, dialog, done, install,
         prepareFresh, settle, save, report });
     let observer = await install();

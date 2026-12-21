@@ -37,9 +37,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Check rapid Priority mouse and emulated touch delivery](../packages/cem-components/docs/priority-launch-keys.md#next-check)
-   at both widths. Compare trusted targets and publication against observed
-   controls. Keep the scheduling stop and PS-02 block.
+1. [Decide whether to test local markers on trusted Priority option clicks](../packages/cem-components/docs/priority-launch-pointer.md#decision)
+   in the disposable fixture. Verify both lists, silent repeats and newer
+   edits. Keep the scheduling stop and PS-02 block.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -298,9 +298,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Test [uninterrupted Tab, Enter, Shift+Tab and Home](../packages/cem-components/docs/priority-launch-keys.md)
       at 320 and 1280 CSS px. All 48 rapid launches and 48 controls
       delivered Home and published Low once.
-    - [ ] Check mouse and emulated touch activation on the guarded fixture
-      in both engines at both widths. Prepare hit coordinates in advance,
-      then compare trusted targets, native opening and owner captures.
+    - [x] Compare [mouse and emulated touch launch hits](../packages/cem-components/docs/priority-launch-pointer.md)
+      against owner publication. All 96 delivered. Keep the 48 exposed
+      rapid launcher marker failures open.
+    - [ ] Decide whether to test fixture-only marker updates on trusted
+      option clicks before input and change. Check the launcher boundary,
+      same-choice silence and protection of newer edits on both lists.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.

@@ -98,6 +98,7 @@ assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
 const reconcileEntry = process.argv.includes('--reconcile-entry');
 const rapidEndpoints = process.argv.includes('--rapid-endpoints');
 const ownerMarkers = process.argv.includes('--owner-markers');
+const launchPointer = process.argv.includes('--launch-pointer');
 const launchKeys = process.argv.includes('--launch-keys');
 const initialLocalMarkers = process.argv.includes('--initial-local-markers');
 const traceInitialDense = process.argv.includes('--trace-initial-dense');
@@ -129,7 +130,7 @@ if (originalReplay !== undefined) assert.ok(['observe', 'guard'].includes(origin
     candidate === 'dense-replay' && (denseReturn === 'newer' || (denseReturn === 'single' && correctMarkers)));
 if (rapidEndpoints) assert.ok(correctRepeatMarkers && closeReconcile === 'apply', 'Endpoint burst requires the guarded ordinary close');
 if (ownerMarkers) assert.ok(traceSetup, 'Owner marker fixture requires setup tracing');
-if (launchKeys) assert.ok(initialLocalMarkers && initialHome === 'rapid-immediate' && guardDenseEdits &&
+if (launchKeys || launchPointer) assert.ok(initialLocalMarkers && initialHome === 'rapid-immediate' && guardDenseEdits &&
     lateChooser === 'guard' && originalReplay === 'guard' && denseScalar === 'guard');
 if (initialLocalMarkers) assert.ok(traceInitialDense && activeMarkers, 'Initial local markers require dense setup trace and active markers');
 if (traceInitialDense) assert.ok(initialAdmission, 'Dense setup trace requires initial admission');
@@ -159,13 +160,14 @@ if (lateChooser !== undefined) assert.ok(['observe', 'guard'].includes(lateChoos
 const replay = openChooser && (reopen || fourthEdit || originalReplay) && candidate === 'dense-replay';
 assert.ok(!candidate || replay || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
-    process.argv.slice(2).filter(arg => !['--launch-keys', '--initial-local-markers', '--trace-initial-dense', '--initial-admission', '--owner-markers', '--trace-setup', '--reveal-chooser', '--trace-chooser-geometry', '--protect-silent-repeat', '--rapid-endpoints', '--active-markers', '--correct-repeat-markers', '--protect-late-markers', '--correct-dense-markers', '--trace-dense-markers', '--guard-dense-edits', '--second-return', '--newer-frame', '--inspect-open', '--correct-markers', '--trace-markers', '--fresh-reopen', '--reconcile-entry', '--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
+    process.argv.slice(2).filter(arg => !['--launch-pointer', '--launch-keys', '--initial-local-markers', '--trace-initial-dense', '--initial-admission', '--owner-markers', '--trace-setup', '--reveal-chooser', '--trace-chooser-geometry', '--protect-silent-repeat', '--rapid-endpoints', '--active-markers', '--correct-repeat-markers', '--protect-late-markers', '--correct-dense-markers', '--trace-dense-markers', '--guard-dense-edits', '--second-return', '--newer-frame', '--inspect-open', '--correct-markers', '--trace-markers', '--fresh-reopen', '--reconcile-entry', '--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
         && !arg.startsWith('--initial-home=') && !arg.startsWith('--home-response=') && !arg.startsWith('--dense-scalar=') && !arg.startsWith('--close-reconcile=') && !arg.startsWith('--reopen-scroll=') && !arg.startsWith('--late-chooser=') && !arg.startsWith('--original-replay=') && !arg.startsWith('--dense-return=') && !arg.startsWith('--consumption=') && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
         && !arg.startsWith('--entry-edit=') && !arg.startsWith('--initial-focus=') && !arg.startsWith('--entry-scroll=') && !arg.startsWith('--processing=') && !arg.startsWith('--refocus='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
 assert.ok(['fine', 'coarse'].includes(pointer) || ((secondEdit || ps01) && pointer === 'keyboard'));
-if (openChooser || traceFocus || ps01 === 'guarded-entry' || galleryFocusModes.includes(ps01)) assert.equal(pointer, 'keyboard');
+if (launchPointer) assert.ok(openChooser && !launchKeys && pointer !== 'keyboard');
+else if (openChooser || traceFocus || ps01 === 'guarded-entry' || galleryFocusModes.includes(ps01)) assert.equal(pointer, 'keyboard');
 await mkdir(output);
 const root = resolve(import.meta.dirname, '../..');
 const fixture = 'cem-select';
@@ -430,7 +432,7 @@ try {
         };
         await prepare();
         await verifyOpenChooser({ page, engine, width, revision, pace: openModes[ps01], candidate, reopen, immediateReopen,
-            reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh: freshReopen || launchKeys ? prepare : undefined, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
+            reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh: freshReopen || launchKeys || launchPointer ? prepare : undefined, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
         assert.deepEqual(errors, []);
     } else if (viewModes[ps01]) {
         assert.ok(width === 320 && pointer === 'fine');
