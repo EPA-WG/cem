@@ -3,7 +3,7 @@ import { markerHistory } from './priority-marker-report.mjs';
 
 // Replay in event order. A close can change the DOM without advancing
 // the retained plan, even when no worker publication separates two closes.
-export function auditDenseMarkers(row, group, trial, correct = false) {
+export function auditDenseMarkers(row, group, trial, correct = false, protect = false) {
     const { denseMarkers: markers, trace } = row.reopened;
     assert.ok(markers, 'Missing original marker trace');
     const { expected, readPlan, apply, replay } = markerHistory(markers);
@@ -16,6 +16,10 @@ export function auditDenseMarkers(row, group, trial, correct = false) {
         staleFromFirstClose: [], staleFromSecondClose: [], aligned: 0,
     };
     if (correct) counts.corrections ??= { fromFirst: 0, fromSecond: 0, afterFirst: 0, afterSecond: 0, mutations: 0 };
+    if (protect) {
+        counts.protections ??= 0;
+        counts.staleFromProtection ??= [];
+    }
     assert.deepEqual(markers.outside, []);
     assert.equal(markers.closes.length, 2);
     const snapshots = new Map();
@@ -26,7 +30,22 @@ export function auditDenseMarkers(row, group, trial, correct = false) {
         divergence = 'staleFromStart';
         counts.staleStart++;
     }
+    function inverse(source, receipt) {
+        assert.deepEqual(dom, source.after);
+        assert.deepEqual(source.before, expected(receipt.value));
+        // Compare by target and attribute. Full patches also write unchanged attributes.
+        const changes = source.writes.filter(w => w.from !== w.to);
+        const reversed = changes.map(({ id, name, from, to }) => ({ id, name, from: to, to: from }));
+        assert.equal(changes.length, 5);
+        assert.equal(receipt.writes.length, 5);
+        assert.deepEqual(new Set(receipt.writes), new Set(reversed));
+        dom = replay(dom, receipt.writes);
+        assert.deepEqual(dom, receipt.after);
+        assert.deepEqual(dom, expected(receipt.value));
+    }
+    let admitted, protectedPatch;
     for (const e of history) {
+        if (e.step === 'keydown' && e.route === 0) admitted = undefined;
         if (e.op === 'capture') capture = e;
         if (e.op === 'snapshot' && e.host === 'original') {
             assert.ok(!snapshots.has(e.renderToken));
@@ -54,11 +73,47 @@ export function auditDenseMarkers(row, group, trial, correct = false) {
             }
             prior = p.next;
             dom = after;
+            if (p.protection) {
+                const { rev, value, close } = p.protection;
+                assert.ok(protect && admitted && closed && !p.correction);
+                assert.equal(close, closed - 1);
+                assert.equal(markers.closes[close].published, published - 1);
+                assert.deepEqual(p.before, markers.closes[close].after);
+                assert.equal(p.ops.length, 7);
+                assert.equal(capture.sourceTag, 'cem-dialog');
+                const previous = history.slice(0, history.indexOf(capture)).findLast(h => h.op === 'capture');
+                assert.equal(previous.sourceTag, 'cem-select');
+                assert.ok(history.indexOf(previous) < history.indexOf(snapshot) &&
+                    history.indexOf(snapshot) < history.indexOf(capture) && history.indexOf(capture) < history.indexOf(admitted));
+                assert.equal(previous.rev, rev - 1);
+                assert.equal(snapshot.rev, previous.rev);
+                assert.equal(previous.value, to);
+                assert.equal(snapshot.value, to);
+                for (const step of [capture, admitted, e]) {
+                    assert.equal(step.rev, rev);
+                    assert.equal(step.value, value);
+                }
+                inverse(p, p.protection);
+                protectedPatch = p;
+                divergence = 'staleFromProtection';
+                counts.protections++;
+            }
             if (p.correction) {
-                const { rev, value, close, writes, after: corrected } = p.correction;
-                assert.ok(correct && !p.ops.length && closed && (close === 0 || close === 1));
-                assert.equal(divergence, close === 0 ? 'staleFromFirstClose' : 'staleFromSecondClose');
-                const source = markers.closes[close];
+                const { rev, value, close, protection, writes } = p.correction;
+                assert.ok(correct && !p.ops.length && closed);
+                let source;
+                if (protection !== undefined) {
+                    assert.ok(protect && protectedPatch && close === undefined);
+                    assert.equal(divergence, 'staleFromProtection');
+                    assert.equal(protection, protectedPatch.token);
+                    source = { ...protectedPatch.protection, before: protectedPatch.after };
+                    counts.corrections.fromProtection = (counts.corrections.fromProtection ?? 0) + 1;
+                } else {
+                    assert.ok(close === 0 || close === 1);
+                    assert.equal(divergence, close === 0 ? 'staleFromFirstClose' : 'staleFromSecondClose');
+                    source = markers.closes[close];
+                    counts.corrections[close ? 'fromSecond' : 'fromFirst']++;
+                }
                 assert.equal(rev, markers.closes[closed - 1].rev + 1);
                 assert.ok(capture?.sourceTag === 'cem-select' && history.indexOf(capture) < history.indexOf(snapshot));
                 assert.equal(to, value);
@@ -66,18 +121,8 @@ export function auditDenseMarkers(row, group, trial, correct = false) {
                     assert.equal(step.rev, rev);
                     assert.equal(step.value, value);
                 }
-                assert.deepEqual(dom, source.after);
-                assert.deepEqual(source.before, expected(value));
-                // The DOM observer records the list attribute first on
-                // correction. Compare by target and attribute, not order.
-                const inverse = source.writes.map(({ id, name, from, to }) => ({ id, name, from: to, to: from }));
-                assert.equal(writes.length, 5);
-                assert.deepEqual(new Set(writes), new Set(inverse));
-                dom = replay(dom, writes);
-                assert.deepEqual(dom, corrected);
-                assert.deepEqual(dom, expected(value));
+                inverse(source, p.correction);
                 divergence = undefined;
-                counts.corrections[close ? 'fromSecond' : 'fromFirst']++;
                 counts.corrections[closed === 1 ? 'afterFirst' : 'afterSecond']++;
                 counts.corrections.mutations += writes.length;
             }
@@ -89,6 +134,7 @@ export function auditDenseMarkers(row, group, trial, correct = false) {
             assert.deepEqual(close.before, dom);
         }
         if (e.step === 'close-ready') {
+            admitted = e;
             const close = markers.closes[closed++];
             if (correct) assert.equal(close.rev, e.rev);
             if (closed === 2) secondClose = e;

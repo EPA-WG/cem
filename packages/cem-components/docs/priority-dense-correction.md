@@ -112,10 +112,8 @@ replay is independent of this check.
 
 Local evidence is under `dist/reports/priority-dense-correction-01/`.
 
-## Next step
+## Follow-up
 
-Test a fixture-only response to a patch that was prepared before close
-and published afterward, before the next dense key. Check whether the
-newer close selection can stay visible without overwriting a later edit
-or preventing the final publication correction. Keep chooser findings
-separate. Stop before shared behavior or [scheduling changes](../../../docs/cem-paired-selection-contract.md#scheduling-constraint).
+The [late patch fixture](priority-late-patch.md) tests the interval
+between the second admitted close and the next dense key. It checks the
+following change or repeat independently of the protection.

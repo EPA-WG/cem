@@ -90,7 +90,10 @@ export function installMarkerTrace(demo, { observer, original = false }) {
         event.after = read();
         const correct = original ? observer.correctDenseMarkers : observer.correctMarkers;
         const correction = correct?.(trace, event, nodes);
-        if (correction) event.correction = { ...correction, writes: writes(changes.takeRecords()), after: read() };
+        if (correction) {
+            const { late, ...receipt } = correction;
+            event[late ? 'protection' : 'correction'] = { ...receipt, writes: writes(changes.takeRecords()), after: read() };
+        }
         trace.publications.push(event);
         return result;
     };
