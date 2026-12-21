@@ -2,6 +2,7 @@
 // runtime replacements, focus overrides or selected-row scrolling.
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
+import { traceChooserWrites } from './priority-chooser-writes.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
 function observe(demo) {
@@ -56,6 +57,8 @@ function observe(demo) {
         if (event.newState === 'closed') sample('closing', event);
     }, passive);
     return {
+        get recording() { return !!trace; },
+        write(detail) { trace?.push({ step: 'write', at: performance.now(), ...detail }); },
         start() { trace = []; sample('ready'); },
         async drain(step) {
             // A simultaneous page wait can miss work queued by a parent
@@ -145,10 +148,11 @@ export function classifyOpenChooser(row) {
     return { atSecond, atThird, atEscape, published, denseAtClose, denseAtReturn, pageFinal, final, failures };
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, settle, save }) {
+export async function verifyOpenChooser({ page, engine, width, revision, pace, traceWrites, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
-    const report = { engine, version: page.context().browser().version(), width, revision, pace, rows: [] };
+    const report = { engine, version: page.context().browser().version(), width, revision, pace, traceWrites: traceWrites || undefined, rows: [] };
     const observer = await demo.evaluateHandle(observe);
+    if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
     const press = key => page.keyboard.press(key);
     for (let i = 0; i < 24; i++) {
         const row = sequence(i);

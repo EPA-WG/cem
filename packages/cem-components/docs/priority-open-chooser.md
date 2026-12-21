@@ -81,12 +81,10 @@ paint or spoken output.
 
 ## Next step
 
-Trace the temporary live-value rollback in the unpaired chooser. Follow
-one changed revision from its input and change through owner publication,
-dialog projection and chooser model consumption. Identify which write
-restores the previous choice and when it recovers. Keep original-list
-return lag, High clipping, rapid entry and the [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
-separate. Stop before changing synchronization, native input or rendering.
+The [follow-up write trace](priority-chooser-writes.md) identified
+the chooser's scalar model assignment and two different orderings of
+the preceding dialog write. Preserve the original uninstrumented results
+and the scheduling stop.
 
 ## Reproduction and evidence
 
