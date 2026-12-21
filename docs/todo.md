@@ -23,7 +23,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | Autocomplete forced colors | **Verified in emulation** | The [compiled repair](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification) passed Firefox and Chromium checks. Chromium dark measured 4.5367:1. Physical high-contrast palettes remain unverified. |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Chooser repeat tested, PS-01 review next** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). The [scalar revision experiment](../packages/cem-components/docs/priority-scalar-revision.md) avoided dense rollbacks across 216 guarded sequences. The [processing shortcut](../packages/cem-components/docs/priority-processing.md) passed 264/264 Chromium timing sequences in isolation. Ordinary processing missed seven. Earlier presses before the queued task remain open. The [shared focus guard](../packages/cem-components/docs/priority-refocus.md#shared-runtime) preserves outside focus and replacement focus. The [entry trace](../packages/cem-components/docs/priority-entry.md) found 23 missed edits during a pending Normal render. Separately settling Normal preserved 48/48 keyboard routes but left the opening values out of sync. The [guarded entry comparison](../packages/cem-components/docs/priority-guarded-entry.md) delivered all 48 rapid shortcut edits but clipped High by 2 CSS pixels. The [fixture-only reveal](../packages/cem-components/docs/priority-entry-scroll.md) cleared clipping in 96/96 entries. A [native dialog](../packages/cem-components/docs/priority-native-scroll.md) reproduced the late shifts on Done in both browsers. Preserve all six Firefox failures. The [focus comparison](../packages/cem-components/docs/priority-initial-focus.md) found 13 direct edits on the launcher and three delivered edits before the queued task. The [rapid second-choice fixture](../packages/cem-components/docs/priority-keyboard-changes.md) found 37 missed chooser edits that still produced the requested value on the original. The [consecutive-key comparison](../packages/cem-components/docs/priority-consecutive.md) reproduced stale markers before the third key. The [unmodified chooser](../packages/cem-components/docs/priority-open-chooser.md) reproduced marker lag, High clipping and 58 temporary live-value reversions. The [write trace](../packages/cem-components/docs/priority-chooser-writes.md) isolated 60 late dialog writes and two late reads of previously current values. The [fourth-key comparison](../packages/cem-components/docs/priority-fourth-edit.md) found 17 lost edits and 18 redundant repeats in 96 page-paced sequences without write tracing. The [consumption guard](../packages/cem-components/docs/priority-consumption.md) preserved 288/288 final selections in isolation. The [dense return check](../packages/cem-components/docs/priority-dense-return.md) lost 47/48 rapid changes in each setup. After successful dense edits, [native reopening](../packages/cem-components/docs/priority-native-reopen.md) preserved stale selections in 67/96 unmodified page-paced runs. The [dense-only replay fixture](../packages/cem-components/docs/priority-value-request.md) aligned 288/288 settled reopenings, but 283 early samples lagged. All 288 [immediate replay openings](../packages/cem-components/docs/priority-immediate-reopen.md) were stale, losing 120/144 changes and duplicating 125/144 repeats. With [fixture-only entry reconciliation](../packages/cem-components/docs/priority-entry-replay.md), all 96 fresh openings aligned. Five changes temporarily reversed and 41 ended with stale chooser markers. The [retained marker trace](../packages/cem-components/docs/priority-retained-markers.md) found zero marker operations in 61 publications across 33 reused changes with no request write. The [fixture correction](../packages/cem-components/docs/priority-marker-correction.md) aligned chooser markers in 144/144 rapid trials. Four originals stayed stale and eight late requests temporarily reversed the chooser. [Original replay](../packages/cem-components/docs/priority-original-replay.md) repaired eight unchanged-value cases and guarded two newer dense edits. All 528 main trials settled correctly. The [late chooser guard](../packages/cem-components/docs/priority-late-chooser.md) protected 28 newer edits. The [reopening reveal](../packages/cem-components/docs/priority-reopen-scroll.md) kept 240/240 selections visible. All 120 rapid changes still exposed a stale original on return. The [close fixture](../packages/cem-components/docs/priority-close-reconcile.md) aligned 672/672 launcher returns and respected 192 vetoes. Two older plain scalars temporarily reversed the original afterward. The [dense scalar guard](../packages/cem-components/docs/priority-dense-scalar.md) protected one live conflict and both historical model replays. The [second return](../packages/cem-components/docs/priority-second-return.md) published 240/240 changes and kept 239/240 repeats silent. Four dense-to-dense reversals recovered. Stale markers persisted in 133/480 trials. The [isolated replay](../packages/cem-components/docs/priority-dense-edit.md) prevented all four recorded dense reversals in both engines. The [live comparison](../packages/cem-components/docs/priority-dense-live.md) caught one guarded conflict and two unguarded reversals. All 480 final keys behaved as intended, with 157 settled marker mismatches. The [original marker trace](../packages/cem-components/docs/priority-dense-markers.md) linked 54 stale original selections to close-time DOM writes followed by current plans with no marker operations. Eleven late patches before the key recovered separately. The [fixture correction](../packages/cem-components/docs/priority-dense-correction.md) aligned 240/240 settled original lists. Keep its nine pre-key and 18 settled chooser mismatches. The [late patch fixture](../packages/cem-components/docs/priority-late-patch.md) protected all nine recorded cases in both browsers. All 240 originals agreed at focus, the final key and settlement. Twenty closed choosers retained entry markers after a repeat and dense change. The [chooser repeat fixture](../packages/cem-components/docs/priority-chooser-repeat.md) corrected all 20 in replay. Both lists settled correctly in 240/240 live trials. The closed chooser lagged in 53 early samples. Keep previous reversals, strict failures and clipping evidence open. The 12 earlier unreached delays and paired-selection acceptance remain open. One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
+| Canonical target spacing and hit areas | **PS-01 failed, active-list timing decision pending** | The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). The [scalar revision experiment](../packages/cem-components/docs/priority-scalar-revision.md) avoided dense rollbacks across 216 guarded sequences. The [processing shortcut](../packages/cem-components/docs/priority-processing.md) passed 264/264 Chromium timing sequences in isolation. Ordinary processing missed seven. Earlier presses before the queued task remain open. The [shared focus guard](../packages/cem-components/docs/priority-refocus.md#shared-runtime) preserves outside focus and replacement focus. The [entry trace](../packages/cem-components/docs/priority-entry.md) found 23 missed edits during a pending Normal render. Separately settling Normal preserved 48/48 keyboard routes but left the opening values out of sync. The [guarded entry comparison](../packages/cem-components/docs/priority-guarded-entry.md) delivered all 48 rapid shortcut edits but clipped High by 2 CSS pixels. The [fixture-only reveal](../packages/cem-components/docs/priority-entry-scroll.md) cleared clipping in 96/96 entries. A [native dialog](../packages/cem-components/docs/priority-native-scroll.md) reproduced the late shifts on Done in both browsers. Preserve all six Firefox failures. The [focus comparison](../packages/cem-components/docs/priority-initial-focus.md) found 13 direct edits on the launcher and three delivered edits before the queued task. The [rapid second-choice fixture](../packages/cem-components/docs/priority-keyboard-changes.md) found 37 missed chooser edits that still produced the requested value on the original. The [consecutive-key comparison](../packages/cem-components/docs/priority-consecutive.md) reproduced stale markers before the third key. The [unmodified chooser](../packages/cem-components/docs/priority-open-chooser.md) reproduced marker lag, High clipping and 58 temporary live-value reversions. The [write trace](../packages/cem-components/docs/priority-chooser-writes.md) isolated 60 late dialog writes and two late reads of previously current values. The [fourth-key comparison](../packages/cem-components/docs/priority-fourth-edit.md) found 17 lost edits and 18 redundant repeats in 96 page-paced sequences without write tracing. The [consumption guard](../packages/cem-components/docs/priority-consumption.md) preserved 288/288 final selections in isolation. The [dense return check](../packages/cem-components/docs/priority-dense-return.md) lost 47/48 rapid changes in each setup. After successful dense edits, [native reopening](../packages/cem-components/docs/priority-native-reopen.md) preserved stale selections in 67/96 unmodified page-paced runs. The [dense-only replay fixture](../packages/cem-components/docs/priority-value-request.md) aligned 288/288 settled reopenings, but 283 early samples lagged. All 288 [immediate replay openings](../packages/cem-components/docs/priority-immediate-reopen.md) were stale, losing 120/144 changes and duplicating 125/144 repeats. With [fixture-only entry reconciliation](../packages/cem-components/docs/priority-entry-replay.md), all 96 fresh openings aligned. Five changes temporarily reversed and 41 ended with stale chooser markers. The [retained marker trace](../packages/cem-components/docs/priority-retained-markers.md) found zero marker operations in 61 publications across 33 reused changes with no request write. The [fixture correction](../packages/cem-components/docs/priority-marker-correction.md) aligned chooser markers in 144/144 rapid trials. Four originals stayed stale and eight late requests temporarily reversed the chooser. [Original replay](../packages/cem-components/docs/priority-original-replay.md) repaired eight unchanged-value cases and guarded two newer dense edits. All 528 main trials settled correctly. The [late chooser guard](../packages/cem-components/docs/priority-late-chooser.md) protected 28 newer edits. The [reopening reveal](../packages/cem-components/docs/priority-reopen-scroll.md) kept 240/240 selections visible. All 120 rapid changes still exposed a stale original on return. The [close fixture](../packages/cem-components/docs/priority-close-reconcile.md) aligned 672/672 launcher returns and respected 192 vetoes. Two older plain scalars temporarily reversed the original afterward. The [dense scalar guard](../packages/cem-components/docs/priority-dense-scalar.md) protected one live conflict and both historical model replays. The [second return](../packages/cem-components/docs/priority-second-return.md) published 240/240 changes and kept 239/240 repeats silent. Four dense-to-dense reversals recovered. Stale markers persisted in 133/480 trials. The [isolated replay](../packages/cem-components/docs/priority-dense-edit.md) prevented all four recorded dense reversals in both engines. The [live comparison](../packages/cem-components/docs/priority-dense-live.md) caught one guarded conflict and two unguarded reversals. All 480 final keys behaved as intended, with 157 settled marker mismatches. The [original marker trace](../packages/cem-components/docs/priority-dense-markers.md) linked 54 stale original selections to close-time DOM writes followed by current plans with no marker operations. Eleven late patches before the key recovered separately. The [fixture correction](../packages/cem-components/docs/priority-dense-correction.md) aligned 240/240 settled original lists. Keep its nine pre-key and 18 settled chooser mismatches. The [late patch fixture](../packages/cem-components/docs/priority-late-patch.md) protected all nine recorded cases in both browsers. All 240 originals agreed at focus, the final key and settlement. Twenty closed choosers retained entry markers after a repeat and dense change. The [chooser repeat fixture](../packages/cem-components/docs/priority-chooser-repeat.md) corrected all 20 in replay. Both lists settled correctly in 240/240 live trials. The closed chooser lagged in 53 early samples. Keep previous reversals, strict failures and clipping evidence open. The 12 earlier unreached delays and paired-selection acceptance remain open. One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -37,11 +37,10 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Reconcile PS-01 evidence](../packages/cem-components/docs/priority-chooser-repeat.md#next-step)
-   against the paired-selection contract. Separate initial activation,
-   immediate reopening, return and settlement. Identify remaining failures
-   on exposed controls and gaps in keyboard, pointer and delayed-work checks.
-   Stop before shared behavior or scheduling decisions.
+1. Decide whether to [test active-list marker timing in isolation](../packages/cem-components/docs/priority-ps01-review.md#decision-before-further-experiments).
+   The original still showed the previous selection at Tab in 240/240
+   trials. All 48 post-veto keys following a chooser change had the same
+   failure. Keep hidden chooser lag separate. PS-02 remains blocked.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -63,6 +62,9 @@ requires a request. Do not restart completed component-family matrices merely
 because the umbrella acceptance checkbox remains open.
 
 ## Evidence and standing constraints
+
+The [2026-12-21 archive](archive/todo-completed-audit-and-acceptance-2026-12-21.md)
+preserves the autocomplete forced-color and Priority chooser checks.
 
 The [2026-12-15 archive](archive/todo-completed-audit-and-acceptance-2026-12-15.md)
 preserves completed audit and acceptance items, including the chooser pilots,
@@ -156,8 +158,7 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Session handoff reminder
 
-- [ ] After pushing the Priority chooser repeat fixture, clear context before
-  the next isolated experiment (recommended). Do not clear during verification.
+- Clear context between isolated experiments after verification and push.
   Resume from [Ready next](#ready-next-without-reopening-completed-work),
   the active checklist, the [paired chooser and credential results](../packages/cem-components/docs/selection-chooser-paired-verification.md),
   the [selection-row decision](../packages/cem-components/docs/canonical-selection-row-decision.md),
@@ -273,199 +274,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       src/styles.css. The final audit repeats exactly those five findings after
       all build dependencies and nine verifier unit tests pass. Keep the raw
       gate failure; do not claim a full style pass.
-    - [x] Fixture verified [autocomplete forced-color behavior](../packages/cem-components/docs/autocomplete-forced-contrast.md)
-      in 32 profiles. Browser-only samples reproduced Firefox's 2.94:1 pair
-      and Chromium's solid text blocks. The isolated candidate preserved
-      all 288 paired option geometries, native selection and commit behavior.
-    - [x] Adopt the select forced-active treatment for enabled active and
-      hovered autocomplete options, including formatted labels.
-    - [x] Fixture verified [compiled autocomplete paint](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification)
-      in 32 Firefox and Chromium profiles. All 80 highlighted text runs
-      remained visible. The D0 pair inherited overrides, rich labels respected
-      explicit overrides, and disabled and selected-only rows kept automatic
-      adjustment. All 288 paired geometries and outlines matched, including
-      super-compact. Native selection and 48 focused tests passed. Preserve
-      the original failures and verify physical palettes separately.
-    - [x] Pilot [larger Priority choices](../packages/cem-components/docs/priority-chooser-pilot.md)
-      on the select property page. The nested normal-density boundary kept
-      the original listbox at page density. No shared changes or exceptions.
-    - [x] Fixture verified keyboard synchronization, Escape, Done, return focus
-      and 68 settled profiles including pointer, text-spacing and forced-color
-      checks. All 204 original option dimensions matched. Preserve the 192
-      spacing candidates and the initial Firefox selected-state failure.
-    - [x] Fixture recorded 24 stale first-frame selections on immediate opening
-      separately from the settled checks. Both engines eventually caught up.
-    - [x] Fixture reproduced [rapid second Priority losses](../packages/cem-components/docs/priority-second-edits.md#shipped-pilot)
-      on 36/36 mouse and emulated-touch returns to the starting value. All
-      36 rapid third choices and 72 synchronized sequences passed.
-    - [x] Fixture confirmed 4/4 rapid Home/End returns lost despite trusted
-      key delivery. Four rapid third choices and eight synchronized cases passed.
-    - [x] Fixture evaluated [demo-owned synchronization](../packages/cem-components/docs/priority-second-edits.md#demo-owned-alternatives).
-      Input and revision replay still lost edits. Conditional creation missed
-      all eight immediate chooser hits. Keep raw and settled evidence separate.
-    - [x] Fixture traced [Priority dialog preparation and owner updates](../packages/cem-components/docs/priority-sequencing.md)
-      in Chromium and Firefox. Waiting for owner, surface and child missed
-      all 24 rapid mouse hits. The isolated two-way handoff preserved 56
-      rapid and 56 synchronized second edits with both controls retained.
-    - [x] Fixture verified 64 unchanged choices without extra events. The
-      live value was current in 24 first-frame samples, but the rendered
-      selection remained stale in all 24. The 71 focused tests passed.
-    - [x] Require live, visible and ARIA selection to agree before interaction.
-      Document the [paired Priority design](cem-paired-selection-contract.md),
-      including reverse edits, unchanged choices, focus and revision guards.
-    - [x] Review the proposed owner-scoped opt-in for an isolated probe.
-    - [x] Run the [PS-01 fixture](../packages/cem-components/docs/priority-task-feasibility.md)
-      with owner, dialog and child work delayed independently. Rapid input
-      can arrive before the first update task. Later renders can also undo
-      agreement. Keep the 44 passing wait-for-open keyboard comparisons and
-      eight stationary presentation samples separate from timing failures.
-    - [x] Authorize an isolated test of selection updates at native entry
-      and return outside the queued render.
-    - [x] Run the [Priority boundary fixture](../packages/cem-components/docs/priority-modal-boundaries.md)
-      with and without stale-write protection. The guarded variant passed
-      211/212 rapid sequences with a settled reopen and 66/212 with immediate
-      reopening. All 73 ordinary regression tests passed. Keep the eight
-      stationary samples and earlier raw failures separate.
-    - [x] Trace [pending child work](../packages/cem-components/docs/priority-child-work.md)
-      in the immediate-reopen fixture. All 150 missed actions arrived inside
-      a chooser wait. Changed choices queued 146 of those renders. Host
-      mutations triggered four others. All 73 focused tests passed.
-    - [x] Test the [selection-only Priority fixture](../packages/cem-components/docs/priority-selection-only.md)
-      against the traced control. Immediate reopening passed 195/212 versus
-      63/212. All 424 settled-reopen routes, four separate readiness checks
-      and 73 focused tests passed. Keep the 12 unreached delays open.
-    - [x] Trace the [Chromium dense rollback](../packages/cem-components/docs/priority-dense-rollback.md).
-      The scalar model consumed an older value after the queued task. Late
-      release reproduced 12/12 rollbacks and four next-press mismatches.
-    - [x] Test the [paired scalar revision check](../packages/cem-components/docs/priority-scalar-revision.md)
-      at consumption. No dense rollbacks in 216 guarded sequences. All
-      168 rapid sequences passed. Ten controlled reopening misses remain.
-    - [x] Verify joined edits, equal-value returns, direct author changes,
-      explicit requests, unpaired controls and four native readiness checks.
-    - [x] Trace the [ten remaining chooser waits](../packages/cem-components/docs/priority-chooser-mutations.md).
-      Seven metadata-only batches followed rejected writes. Two of three
-      value-bearing batches advanced the consumed scalar. Keep all ten
-      original misses, eight new misses and earlier failures open.
-    - [x] Test the [fixture-only metadata exception](../packages/cem-components/docs/priority-metadata-exception.md)
-      after stale rejection. Both browsers preserved label, payload,
-      accepted-value and unrelated-control updates with native settlement.
-      Keep all 32 observation and seven skip-arm misses and pilots open.
-    - [x] Verify [rejection and delivery boundaries](../packages/cem-components/docs/priority-metadata-exception.md#additional-publication-boundaries)
-      for separate publications, unchanged revisions, coalesced markers
-      and an unconsumed value. Both browsers passed all 12 controls.
-      The two pending deliveries shared one render and both lists agreed.
-    - [x] Test the [fixture-only processing shortcut](../packages/cem-components/docs/priority-processing.md)
-      after scalar synchronization. Chromium passed 264/264 with the
-      shortcut and 257/264 with ordinary processing. Retain the seven
-      misses, the pilot, the [earlier pre-task failure](../packages/cem-components/docs/priority-metadata-exception.md#seven-remaining-presses)
-      and the scheduling stop. No shared implementation is approved.
-    - [x] Trace the [focus move after Escape](../packages/cem-components/docs/priority-focus.md).
-      The original select's rendered hook takes focus back from the launcher.
-      With the gallery runtime unchanged and a wait after Escape, focus
-      moved in 12/12 Firefox checks and 12/12 Chromium checks.
-    - [x] Test the [fixture-only stale refocus guard](../packages/cem-components/docs/priority-refocus.md).
-      Both browsers preserved outside focus and genuine replacement.
-      Keep all raw failures, including early opening and reopening,
-      separate from successful returns.
-    - [x] Adopt the [shared select refocus guard](../packages/cem-components/docs/priority-refocus.md#shared-runtime).
-      All 76 focused tests and 24 browser controls passed, including native
-      text selection, genuine replacements and dialog return. Preserve all
-      raw failures and separate keyboard evidence.
-    - [x] Trace [rapid Priority keyboard entry](../packages/cem-components/docs/priority-entry.md).
-      All 20 Firefox and three Chromium traced misses overlapped chooser
-      work for Normal. The separate settled-Normal control passed 48/48
-      keyboard routes. All 144 live-value samples disagreed at native entry.
-      Keep the earlier nine Firefox failures and all new raw evidence.
-    - [x] Compare [guarded initial entry](../packages/cem-components/docs/priority-guarded-entry.md).
-      The shortcut delivered 48/48 rapid edits and ordinary processing
-      delivered 24/48. All 192 entry selections agreed. High was clipped
-      by 2 CSS pixels in all 48 shortcut High cases. Six Chromium edits
-      preceded task completion, including one with the shortcut.
-    - [x] Test the [fixture-only selected-row reveal](../packages/cem-components/docs/priority-entry-scroll.md).
-      All 96 reveal entries and 24 bottom-start controls showed the row at
-      first focus. The reveal moved only the chooser. Keep all raw failures.
-    - [x] Isolate [native dialog page shifts](../packages/cem-components/docs/priority-native-scroll.md).
-      All 48 Home/End edits on Done moved the page. All 48 native listbox
-      edits and 12 Escape-only controls kept it still. Retain the six
-      historical Firefox failures and all raw timing evidence.
-    - [x] Compare [initial Priority focus targets](../packages/cem-components/docs/priority-initial-focus.md)
-      in the fixture. Rapid ordinary delivery was 19/24 unchanged, 18/24
-      on Done and 11/24 with direct listbox focus. Retain all 27 failed
-      sequences, partial runs and the separate page-load timeout.
-    - [x] Test [rapid second choices and returns to Normal](../packages/cem-components/docs/priority-keyboard-changes.md)
-      and replay the saved profiles. Keep delivery, publications, close
-      markers and settlement separate. Preserve all raw failures.
-    - [x] Test [consecutive edits in the open Priority chooser](../packages/cem-components/docs/priority-consecutive.md).
-      Compare relative arrows with absolute Home/End, trace each actual
-      target and replay the three-key results separately from two-key runs.
-    - [x] Isolate [marker lag and clipping in the shipped chooser](../packages/cem-components/docs/priority-open-chooser.md).
-      Replay rapid, page and ordered controls separately. The 288 comparison
-      sequences converged after ordered settlement. Keep all earlier failures.
-    - [x] Trace [temporary chooser rollback and recovery](../packages/cem-components/docs/priority-chooser-writes.md)
-      across owner, dialog and chooser. Keep the 62 traced rollbacks
-      separate from the earlier 58 observed at Escape.
-    - [x] Test [fourth edits and same-choice presses during rollback](../packages/cem-components/docs/priority-fourth-edit.md).
-      Check actual key targets, publications and final selection. Keep the
-      288 passive and 288 traced sequences separate from the 48 pilot rows.
-    - [x] Compare the [scalar revision guard at consumption](../packages/cem-components/docs/priority-consumption.md)
-      with the unguarded chooser. Verify current writes separately. Keep the
-      576 comparison rows, 32 current controls and 48 pilot rows distinct.
-    - [x] Test [dense edits after Escape and Shift+Tab](../packages/cem-components/docs/priority-dense-return.md)
-      against same-choice controls. Keep the 576 comparison sequences, 96
-      additional traced cases and 48 pilot rows separate.
-    - [x] Verify [native reopening after a successful dense edit](../packages/cem-components/docs/priority-native-reopen.md)
-      at admission, first focus and the next key. Keep 384 comparison rows,
-      96 traced rows and 48 pilot rows separate.
-    - [x] Test [fixture-only dense revision replay](../packages/cem-components/docs/priority-value-request.md).
-      Keep the 960 comparison rows separate from the two 48-row pilots.
-      Replay fixed settled reopening. Consecutive edits still need the guard.
-    - [x] Test [immediate reopening after a published dense edit](../packages/cem-components/docs/priority-immediate-reopen.md).
-      All 576 main openings were stale at admission and first focus.
-      Keep the 48 pilots and earlier settled controls separate.
-    - [x] Compare [fixture-only entry reconciliation with queued dense replay](../packages/cem-components/docs/priority-entry-replay.md).
-      Keep reused documents, fresh documents and pilots separate. Retain
-      late request reversals, stale original values and marker failures.
-    - [x] Trace [retained marker publication in the entry fixture](../packages/cem-components/docs/priority-retained-markers.md).
-      Confirmed that a return to the previous plan can omit all marker
-      writes. Preserve the incomplete pilots and strict failures.
-    - [x] Verify [fixture-only marker correction after publication](../packages/cem-components/docs/priority-marker-correction.md).
-      Keep the 144 rapid trials separate from 48 open-dialog controls and
-      48 pilots. Check rejected writes and retained node identity in both browsers.
-    - [x] Test [fixture-only chooser replay on the dense original](../packages/cem-components/docs/priority-original-replay.md).
-      Verify unchanged-value repairs and newer dense edits with rapid,
-      one-frame and controlled checks. Keep 96 pilots and all raw failures.
-    - [x] Verify the [fixture-only late chooser guard](../packages/cem-components/docs/priority-late-chooser.md).
-      Trace both render tokens and payload revisions. Keep 240 immediate
-      trials separate from 96 open-dialog controls and 153 prior reads.
-    - [x] Verify [list-only reveal on immediate reopening](../packages/cem-components/docs/priority-reopen-scroll.md).
-      Compare 96 observation and 240 reveal routes plus four bottom-start
-      controls. Preserve all raw failures and previous clipping evidence.
-    - [x] Verify [fixture-only reconciliation of the original on close](../packages/cem-components/docs/priority-close-reconcile.md).
-      Check both native returns, immediate reverse navigation, cancelled
-      closes and post-return scalar reversals. Retain the observation arm.
-    - [x] Test the [fixture-only dense scalar revision guard](../packages/cem-components/docs/priority-dense-scalar.md).
-      Keep 432 browser trials separate from 416 prior model reads. Retain
-      the unguarded reversals, clipping and all earlier raw failures.
-    - [x] Test [changes and repeats after the second Escape](../packages/cem-components/docs/priority-second-return.md).
-      Retain strict failures, duplicate publication and stale marker evidence.
-    - [x] Replay the [four dense-to-dense reversals](../packages/cem-components/docs/priority-dense-edit.md)
-      with the fixture guard off and on. Verify the next current write and
-      a controlled return to the older endpoint on the same model.
-    - [x] Compare the [dense edit guard with live keyboard input](../packages/cem-components/docs/priority-dense-live.md).
-      Keep observed conflicts separate from trials without a conflicting read.
-    - [x] Trace [original list markers](../packages/cem-components/docs/priority-dense-markers.md)
-      across both closes, retained plans, published patches and DOM mutations.
-    - [x] Test the [original marker correction](../packages/cem-components/docs/priority-dense-correction.md)
-      after successful current publication with no marker operations.
-    - [x] Test [late original patch protection](../packages/cem-components/docs/priority-late-patch.md)
-      before the next dense key, including subsequent changes and repeats.
-    - [x] Test [chooser correction after a silent repeat](../packages/cem-components/docs/priority-chooser-repeat.md)
-      and a dense change. Check the current publication against the dense
-      capture and entry writes, then verify both lists at settlement.
-    - [ ] Reconcile [PS-01 coverage](cem-paired-selection-contract.md#verification-and-adoption)
-      for initial activation, reopening and return. Distinguish hidden-peer
-      lag from exposed failures. Identify the next unmet check before
-      expanding the fixture.
+    - [ ] Decide whether to extend the fixture-only timing exception to
+      [active-list selection markers](../packages/cem-components/docs/priority-ps01-review.md).
+      Stop before testing a timing change. Keep rapid launcher delivery,
+      initial clipping and the 12 unreached chooser holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.
       Keep the unpaired chooser and native timing. Stop before shared changes.
@@ -531,6 +343,8 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Stop for any canonical policy change or new exception claim.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit
         on a supported host and physical keyboard/touch plus NVDA/VoiceOver checks.
+        Verify [autocomplete contrast](../packages/cem-components/docs/autocomplete-forced-contrast.md)
+        with physical forced-color palettes and retain the original failures.
         Include the layout-sensitive Chromium center-tap editing reproduction;
         confirm physical-device behavior before deciding on shared caret recovery.
         Preserve the native assertion and the

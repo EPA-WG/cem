@@ -7,6 +7,9 @@ and implementation remain unapproved. [PS-01 failed](../packages/cem-components/
 when trusted input arrived before the queued update. The [isolated
 exception](../packages/cem-components/docs/priority-modal-boundaries.md)
 still missed rapid input on reopening. PS-02 is blocked.
+The [PS-01 evidence review](../packages/cem-components/docs/priority-ps01-review.md)
+separates hidden chooser lag from exposed selection failures at Tab,
+Escape and continued interaction after a veto.
 The [Priority pilot](../packages/cem-components/docs/priority-chooser-pilot.md)
 still runs with ordinary bindings.
 

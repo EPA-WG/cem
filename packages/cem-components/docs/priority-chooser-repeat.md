@@ -110,11 +110,8 @@ chooser edits. The optional scalar replay is independent.
 
 Local evidence is under `dist/reports/priority-chooser-repeat-01/`.
 
-## Next step
+## Follow-up
 
-Reconcile the [PS-01 checks](../../../docs/cem-paired-selection-contract.md#verification-and-adoption)
-against the accumulated evidence before extending the fixture. Separate
-initial activation, immediate reopening, native return and settlement.
-Identify which failures affect an exposed control and which concern a
-hidden peer. Keep keyboard, pointer, delayed work and visual evidence
-distinct. Stop before shared implementation or scheduling changes.
+The [PS-01 review](priority-ps01-review.md) found stale markers on the
+active list at Tab, Escape and after a veto. It separates those failures
+from closed-chooser lag and retains all strict verdicts.
