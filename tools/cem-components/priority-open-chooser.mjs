@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { inspectKey, publications, publishedBetween, selection } from './priority-list-state.mjs';
 import { classifyReopen, runReopen } from './priority-native-reopen.mjs';
+import { installReopenScroll } from './priority-reopen-scroll.mjs';
 import { installLateChooser } from './priority-late-chooser.mjs';
 import { installOriginalReplay } from './priority-original-replay.mjs';
 import { installConsumption } from './priority-consumption.mjs';
@@ -50,6 +51,7 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
     const sample = (step, event) => {
         if (!trace) return;
         const state = runtime.instanceStates.get(owner), modal = dialog.matches(':modal');
+        const scroll = reopening ? observer.reopenScroll?.(step, event, modal) : undefined;
         trace.push({ step, at: performance.now(), key: event?.key, trusted: event?.isTrusted,
             shift: denseReturn ? event?.shiftKey : undefined,
             listTarget: denseReturn ? lists.indexOf(event?.target) : undefined,
@@ -57,7 +59,8 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
             button: label(document.activeElement), value: state.slices.priority,
             rev: state.eventPayloads.priority?.revision ?? 0, lists: hosts.map(read),
             pageY: scrollY, scrollTop: lists[1].scrollTop,
-            paint: modal && step === 'keydown' ? paint() : undefined });
+            scroll, paint: modal && (step === 'keydown' || scroll && ['focus', 'focusin', 'shown'].includes(step)) ?
+                paint() : undefined });
     };
     const passive = { capture: true, passive: true };
     for (const type of ['keydown', 'input', 'change', 'focusin'])
@@ -270,11 +273,11 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
-        candidate, originalReplay, lateChooser, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
+        candidate, originalReplay, lateChooser, reopenScroll, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
         traceMarkers: traceMarkers || undefined, correctMarkers: correctMarkers || undefined, inspectOpen: inspectOpen || undefined,
         freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
         consumption, traceWrites: traceWrites || undefined, rows: [] };
@@ -283,6 +286,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
         if (originalReplay) await demo.evaluate(installOriginalReplay, { observer, mode: originalReplay });
         if (lateChooser) await demo.evaluate(installLateChooser, { observer, mode: lateChooser });
+        if (reopenScroll) await demo.evaluate(installReopenScroll, { observer, mode: reopenScroll });
         if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
         if (correctMarkers) await demo.evaluate(installMarkerCorrection, observer);
         if (traceMarkers) await demo.evaluate(installMarkerTrace, observer);

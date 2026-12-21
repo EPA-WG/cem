@@ -130,10 +130,8 @@ node tools/cem-components/priority-native-reopen-report.mjs "$out"/*/immediate-r
 Local evidence is under `dist/reports/priority-late-chooser-01/`. All
 earlier evidence and reports remain unchanged.
 
-## Next step
+## Follow-up
 
-Test the [list-only reveal](priority-entry-scroll.md) at first native focus
-on immediate reopening after entry reconciliation. The earlier test covered
-initial entry. Verify High and Low at the next key and record ancestor
-scroll positions. Retain both request guards, marker checks and native
-timing. Stop before shared changes or a scrolling policy decision.
+The [reopening reveal comparison](priority-reopen-scroll.md) kept High and
+Low fully visible through the next edit in all 240 reveal trials. The
+dense selection could still lag when native focus returned to the launcher.
