@@ -337,7 +337,7 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
@@ -364,8 +364,8 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
         if (correctMarkers) await demo.evaluate(installMarkerCorrection, observer);
         if (correctDenseMarkers) await demo.evaluate(installDenseMarkerCorrection, { observer, protectLateMarkers, protectSilentRepeat });
-        if (traceMarkers) await demo.evaluate(installMarkerTrace, { observer, activeMarkers });
-        if (traceDenseMarkers) await demo.evaluate(installMarkerTrace, { observer, original: true, activeMarkers, initialLocalMarkers });
+        if (traceMarkers) await demo.evaluate(installMarkerTrace, { observer, activeMarkers, clickMarkers });
+        if (traceDenseMarkers) await demo.evaluate(installMarkerTrace, { observer, original: true, activeMarkers, initialLocalMarkers, clickMarkers });
         if (chooserGeometry) await demo.evaluate(installChooserGeometry, { observer, revealChooser });
         if (traceSetup) await demo.evaluate(installSetupTrace, observer);
         if (ownerMarkers) await demo.evaluate(installOwnerMarkers, observer);
@@ -381,7 +381,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         return observer;
     };
     if (launchPointer) return runLaunchPointer({ page, demo, original, trigger, dialog, list, install,
-        pointer, prepareFresh, settle, save, report });
+        pointer, clickMarkers, prepareFresh, settle, save, report });
     if (launchKeys) return runLaunchKeys({ page, demo, original, trigger, dialog, done, install,
         prepareFresh, settle, save, report });
     let observer = await install();

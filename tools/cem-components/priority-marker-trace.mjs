@@ -11,7 +11,7 @@ export function traceMarkerPlans(source, correctDenseMarkers = false) {
     return source.replace(store, store + '\n            globalThis.priorityPlans = this.renderPlans;' + proof);
 }
 
-export function installMarkerTrace(demo, { observer, original = false, activeMarkers, initialLocalMarkers }) {
+export function installMarkerTrace(demo, { observer, original = false, activeMarkers, initialLocalMarkers, clickMarkers }) {
     const runtime = window.cemPlaygroundRuntime;
     const target = demo.querySelector(original ? 'cem-select' : 'cem-dialog cem-select');
     const list = target.querySelector('[role=listbox]');
@@ -35,22 +35,30 @@ export function installMarkerTrace(demo, { observer, original = false, activeMar
     }
     const changes = new MutationObserver(outside);
     if (activeMarkers) {
-        // A real endpoint key may commit one local selection. Never project
+        // A trusted endpoint key or opt-in option click may commit one local selection. Never project
         // a silent setter, a model echo, or a change on the inactive peer.
         const values = ['low', 'normal', 'high'];
         const dialog = demo.querySelector('dialog');
-        let key, previous;
+        let activation, previous;
         list.addEventListener('keydown', e => {
-            key = e.isTrusted && e.target === list && ['Home', 'End'].includes(e.key) ? e : undefined;
-            if (key && initialLocalMarkers && original && observer.setupActive) previous = target.value;
+            activation = e.isTrusted && e.target === list && ['Home', 'End'].includes(e.key) ? e : undefined;
+            if (activation && initialLocalMarkers && original && observer.setupActive) previous = target.value;
+        }, { capture: true, passive: true });
+        if (clickMarkers) list.addEventListener('click', e => {
+            const row = e.target.closest('[role=option]');
+            activation = e.isTrusted && e.button === 0 && nodes.indexOf(row) > 0 &&
+                row.getAttribute('aria-disabled') !== 'true' ? e : undefined;
+            if (activation) previous = target.value;
         }, { capture: true, passive: true });
         const set = runtime.setInstanceSlices;
         runtime.setInstanceSlices = function (host, slices, options) {
             const result = set.apply(this, arguments);
             const initial = initialLocalMarkers && original && observer.setupActive && !observer.recording;
-            if (host !== target || (!initial && !observer.recording) || options?.render === false || !key?.eventPhase) return result;
-            const index = key.key === 'Home' ? 0 : 2;
-            key = undefined;
+            if (host !== target || (!initial && !observer.recording) || options?.render === false || !activation?.eventPhase) return result;
+            const click = activation.type === 'click';
+            const index = click ? nodes.indexOf(activation.target.closest('[role=option]')) - 1 :
+                activation.key === 'Home' ? 0 : 2;
+            activation = undefined;
             const rows = [...list.querySelectorAll('[role=option]')];
             if (document.activeElement !== list || dialog.matches(':modal') === original ||
                 !demo.contains(target) || !target.contains(list) || target.multiple || target.form ||
@@ -65,7 +73,7 @@ export function installMarkerTrace(demo, { observer, original = false, activeMar
             else outside(changes.takeRecords());
             const before = read();
             // Observe a same-choice setter without repairing or rewriting its markers.
-            const update = !initial || previous !== slices.value;
+            const update = (!initial && !click) || previous !== slices.value;
             if (update) for (const [i, row] of rows.entries()) {
                 for (const name of names.slice(1)) {
                     const value = String(i === index);
@@ -77,6 +85,7 @@ export function installMarkerTrace(demo, { observer, original = false, activeMar
             if (!trace) changes.disconnect();
             const local = { op: 'local-markers', host: original ? 'original' : 'chooser',
                 value: slices.value, ids, rowIds: rows.map(row => row.id), before, writes: mutations, after: read() };
+            if (click) observer.launchSample('local', undefined, { previous, local });
             if (initial) observer.setupSample('initial-local', { previous, local });
             else observer.write(local);
             return result;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 
-function listen(demo, probe) {
+function listen(demo, { probe, repeat }) {
     const [original, chooser] = demo.querySelectorAll('cem-select');
     const modal = demo.querySelector('dialog');
     const name = node => {
@@ -19,7 +19,8 @@ function listen(demo, probe) {
         descendant: document.getElementById(host.querySelector('[role=listbox]').getAttribute('aria-activedescendant'))?.textContent.trim()
     });
     probe.launch = [];
-    probe.launchSample = (step, e) => probe.launch.push({
+    probe.launchSample = (step, e, detail) => probe.launch.push({
+        ...detail,
         step, at: performance.now(), trusted: e?.isTrusted, pointer: e?.pointerType,
         target: name(e?.target), x: e?.clientX, y: e?.clientY, modal: modal.matches(':modal'),
         focus: name(document.activeElement), original: read(original), chooser: read(chooser)
@@ -31,7 +32,7 @@ function listen(demo, probe) {
             if (type !== 'pointerdown' || !event.isTrusted) return;
             downs++;
             if (downs === 1) probe.beginSetup();
-            if (downs === 3) {
+            if (downs === (repeat ? 4 : 3)) {
                 // Start on the attempted edit even if it hits the background.
                 // Keep initial admission armed if the dialog has yet to open.
                 probe.start();
@@ -49,7 +50,7 @@ const center = locator => locator.evaluate(node => {
 });
 
 export async function runLaunchPointer({ page, demo, original, trigger, dialog, list, install,
-    pointer, prepareFresh, settle, save, report }) {
+    pointer, clickMarkers, prepareFresh, settle, save, report }) {
     report.pointer = pointer;
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
     const position = async () => {
@@ -65,16 +66,24 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
     await expect(dialog).toBeVisible();
     await settle();
     report.low = await center(list.getByRole('option', { name: 'Low', exact: true }));
-    for (let i = 0; i < 12; i++) {
+    if (clickMarkers) {
+        report.clickMarkers = true;
+        report.normal = await center(list.getByRole('option', { name: 'Normal', exact: true }));
+    }
+    for (let i = 0; i < (clickMarkers ? 16 : 12); i++) {
         await prepareFresh();
-        const points = [...await position(), report.low];
+        // Extra bursts repeat each endpoint before a newer chooser edit.
+        const repeat = i >= 12;
+        const [first, button] = await position();
+        const points = repeat ? [first, first, button, report.low, report.low, report.normal] :
+            [first, button, report.low];
         const probe = await install();
-        await demo.evaluate(listen, probe);
-        const route = i % 4 === 0 || i % 4 === 3 ? 'rapid' : 'observed';
+        await demo.evaluate(listen, { probe, repeat });
+        const route = repeat ? 'repeat' : i % 4 === 0 || i % 4 === 3 ? 'rapid' : 'observed';
         const row = { route, points };
         report.rows.push(row);
         try {
-            if (route === 'rapid') {
+            if (route !== 'observed') {
                 for (const point of points) await hit(point);
             } else {
                 await hit(points[0]);
@@ -93,11 +102,13 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
         }
         const captures = row.trace?.filter(e => e.op === 'capture') ?? [];
         const targets = ['original:High', 'Larger priority choices', 'chooser:Low'];
+        if (repeat) targets.splice(0, 3, targets[0], targets[0], targets[1], targets[2], targets[2], 'chooser:Normal');
+        const expected = repeat ? ['low', 'normal'] : ['low'];
         row.pass = ['pointerdown', 'click'].every(step => {
             const events = row.launch.filter(e => e.step === step);
-            return events.length === 3 && events.every((e, j) => e.trusted && e.target === targets[j] && e.modal === (j === 2));
-        }) && captures.length === 1 && captures[0].sourceTag === 'cem-dialog' &&
-            captures[0].value === 'low' && row.trace.at(-1).value === 'low';
+            return events.length === targets.length && events.every((e, j) => e.trusted && e.target === targets[j] && e.modal === (j >= (repeat ? 3 : 2)));
+        }) && captures.length === expected.length && captures.every((e, j) =>
+            e.sourceTag === 'cem-dialog' && e.value === expected[j]) && row.trace.at(-1).value === expected.at(-1);
         console.log(i, route, row.launch.filter(e => e.step === 'pointerdown').map(e => e.target).join('/'), captures.length, row.pass);
         await save('pointer-launch', report);
     }

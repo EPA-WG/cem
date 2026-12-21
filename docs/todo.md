@@ -37,9 +37,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Decide whether to test local markers on trusted Priority option clicks](../packages/cem-components/docs/priority-launch-pointer.md#decision)
-   in the disposable fixture. Verify both lists, silent repeats and newer
-   edits. Keep the scheduling stop and PS-02 block.
+1. [Trace original Priority markers after pointer edits and dismissal](../packages/cem-components/docs/priority-click-markers.md#next-check)
+   with Escape and Done. Separate hidden lag from exposed failures on
+   return. Keep the scheduling stop and PS-02 block.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -301,9 +301,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Compare [mouse and emulated touch launch hits](../packages/cem-components/docs/priority-launch-pointer.md)
       against owner publication. All 96 delivered. Keep the 48 exposed
       rapid launcher marker failures open.
-    - [ ] Decide whether to test fixture-only marker updates on trusted
-      option clicks before input and change. Check the launcher boundary,
-      same-choice silence and protection of newer edits on both lists.
+    - [x] Test [trusted click markers](../packages/cem-components/docs/priority-click-markers.md)
+      before input and change, including refusal checks, silent repeats
+      and newer edits. Retain eight hidden Chromium failures.
+    - [ ] Trace original markers at Escape and Done dismissal, launcher
+      focus and immediate reverse navigation after choosing Normal.
+      Preserve existing close reconciliation and separate hidden lag.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.
