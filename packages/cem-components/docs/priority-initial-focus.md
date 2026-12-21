@@ -90,13 +90,10 @@ Spoken output and physical devices remain separate.
 
 ## Next experiment
 
-Keep the same-choice failures. In a separate fixture run, change the
-second choice without pausing after activation. Compare Low ↔ High and
-returns to Normal on both keyboard routes. Record the actual target,
-owner publications, selection at close and the final value on both lists.
-Distinguish a key that never reached the chooser from an accepted change
-later overwritten. Stop before changing focus policy, scheduling, native
-defaults or input handling.
+The [rapid second-choice fixture](priority-keyboard-changes.md) tested
+endpoint changes and returns to Normal. It separated edits on the wrong
+control from loss after publication. Keep these same-choice failures
+and the scheduling stop open.
 
 ## Reproduction and evidence
 

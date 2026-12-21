@@ -22,7 +22,7 @@ export function installEntryScroll(demo, mode) {
                 dialogIndex: ancestors.indexOf(modal) };
         }
         if (step === 'focusin' || step === 'before-close' || step === 'view-closed' ||
-            (step === 'frame' && open) || (step === 'keydown' && ['Home', 'End', 'Escape', 'Tab'].includes(extra.key)))
+            (step === 'frame' && open) || (step === 'keydown' && ['Home', 'End', 'ArrowUp', 'ArrowDown', 'Escape', 'Tab'].includes(extra.key)))
             return { scroll: snapshot() };
     };
     window.addEventListener('focus', event => {
@@ -81,10 +81,12 @@ export function verifyEntryScroll(row, mode) {
     const atReturnTab = tab ? !stationary(show.scroll, tab.scroll, true) : undefined;
     // A late opening can miss the key altogether. Still check the first
     // focus and any modal frame separately from the pre-edit verdict.
-    const visible = e => e?.paint?.find(p => p.name === row.first)?.visible;
+    const visible = (e, name = row.first) => e?.paint?.find(p => p.name === name)?.visible;
     const frame = samples.find(e => e.step === 'frame' && e.modal);
     const edit = row.delivery === false ? undefined : samples.find(e => e.step === 'keydown' && e.paint);
-    const firstFocus = visible(focus), firstFrame = visible(frame), atEdit = visible(edit);
+    // A modal frame after a changed edit must expose the new row.
+    const afterEdit = edit && trace.indexOf(frame) > trace.indexOf(edit);
+    const firstFocus = visible(focus), firstFrame = visible(frame, afterEdit ? row.second : row.first), atEdit = visible(edit);
     row.scroll = { delta, moved, opening, immediate, changed, onReturn, atReturnTab, firstFocus, firstFrame, atEdit };
     if (!firstFocus || firstFrame === false || atEdit === false) failures.push('clipped entry sample');
     if (opening || immediate || changed.length || onReturn) failures.push('ancestor or original scroll');
