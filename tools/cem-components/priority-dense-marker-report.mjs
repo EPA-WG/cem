@@ -3,7 +3,7 @@ import { markerHistory } from './priority-marker-report.mjs';
 
 // Replay in event order. A close can change the DOM without advancing
 // the retained plan, even when no worker publication separates two closes.
-export function auditDenseMarkers(row, group, trial) {
+export function auditDenseMarkers(row, group, trial, correct = false) {
     const { denseMarkers: markers, trace } = row.reopened;
     assert.ok(markers, 'Missing original marker trace');
     const { expected, readPlan, apply, replay } = markerHistory(markers);
@@ -15,17 +15,19 @@ export function auditDenseMarkers(row, group, trial) {
         staleAfterCurrentNoOp: 0, stalePlan: [], staleFromStart: [],
         staleFromFirstClose: [], staleFromSecondClose: [], aligned: 0,
     };
+    if (correct) counts.corrections ??= { fromFirst: 0, fromSecond: 0, afterFirst: 0, afterSecond: 0, mutations: 0 };
     assert.deepEqual(markers.outside, []);
     assert.equal(markers.closes.length, 2);
     const snapshots = new Map();
     let prior = markers.plan, dom = markers.before, published = 0, closed = 0;
-    let divergence, secondClose, lastPatch, lastPublication;
+    let divergence, secondClose, lastPatch, lastPublication, capture;
     const matches = () => dom[0]['aria-activedescendant'] === expected(readPlan(prior))[0]['aria-activedescendant'];
     if (!matches()) {
         divergence = 'staleFromStart';
         counts.staleStart++;
     }
     for (const e of history) {
+        if (e.op === 'capture') capture = e;
         if (e.op === 'snapshot' && e.host === 'original') {
             assert.ok(!snapshots.has(e.renderToken));
             snapshots.set(e.renderToken, e);
@@ -34,7 +36,6 @@ export function auditDenseMarkers(row, group, trial) {
         if (e.op === 'publish' && e.host === 'original') {
             const p = markers.publications[published++];
             assert.equal(p?.token, e.renderToken, 'Missing original publication or token mismatch');
-            assert.equal(p.correction, undefined);
             const snapshot = snapshots.get(p.token);
             const { from, to, after } = apply(p, prior, dom);
             assert.equal(snapshot?.rendered, to, 'Original snapshot and worker plan disagree');
@@ -53,6 +54,33 @@ export function auditDenseMarkers(row, group, trial) {
             }
             prior = p.next;
             dom = after;
+            if (p.correction) {
+                const { rev, value, close, writes, after: corrected } = p.correction;
+                assert.ok(correct && !p.ops.length && closed && (close === 0 || close === 1));
+                assert.equal(divergence, close === 0 ? 'staleFromFirstClose' : 'staleFromSecondClose');
+                const source = markers.closes[close];
+                assert.equal(rev, markers.closes[closed - 1].rev + 1);
+                assert.ok(capture?.sourceTag === 'cem-select' && history.indexOf(capture) < history.indexOf(snapshot));
+                assert.equal(to, value);
+                for (const step of [capture, snapshot, e]) {
+                    assert.equal(step.rev, rev);
+                    assert.equal(step.value, value);
+                }
+                assert.deepEqual(dom, source.after);
+                assert.deepEqual(source.before, expected(value));
+                // The DOM observer records the list attribute first on
+                // correction. Compare by target and attribute, not order.
+                const inverse = source.writes.map(({ id, name, from, to }) => ({ id, name, from: to, to: from }));
+                assert.equal(writes.length, 5);
+                assert.deepEqual(new Set(writes), new Set(inverse));
+                dom = replay(dom, writes);
+                assert.deepEqual(dom, corrected);
+                assert.deepEqual(dom, expected(value));
+                divergence = undefined;
+                counts.corrections[close ? 'fromSecond' : 'fromFirst']++;
+                counts.corrections[closed === 1 ? 'afterFirst' : 'afterSecond']++;
+                counts.corrections.mutations += writes.length;
+            }
         }
         if (e.step === 'closing') {
             const close = markers.closes[closed];
@@ -62,6 +90,7 @@ export function auditDenseMarkers(row, group, trial) {
         }
         if (e.step === 'close-ready') {
             const close = markers.closes[closed++];
+            if (correct) assert.equal(close.rev, e.rev);
             if (closed === 2) secondClose = e;
             assert.equal(close.retained, prior);
             const changed = dom[0]['aria-activedescendant'] !== expected(e.value)[0]['aria-activedescendant'];

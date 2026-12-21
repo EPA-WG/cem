@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
+import { attachDenseMarkers } from './priority-dense-marker-correction.mjs';
 
 // Only the disposable worker response exposes its existing plan cache.
 // Keep the actual diff, transport and publication pipeline intact.
-export function traceMarkerPlans(source) {
+export function traceMarkerPlans(source, correctDenseMarkers = false) {
     const store = 'this.renderPlans.set(renderPlanId, lowered.renderPlan);';
     assert.equal(source.split(store).length, 2, 'Missing processing plan store');
-    return source.replace(store, store + '\n            globalThis.priorityPlans = this.renderPlans;');
+    const proof = correctDenseMarkers ?
+        '\n            (' + attachDenseMarkers.toString() + ')(nextRenderPlan, lowered.renderPlan);' : '';
+    return source.replace(store, store + '\n            globalThis.priorityPlans = this.renderPlans;' + proof);
 }
 
 export function installMarkerTrace(demo, { observer, original = false }) {
@@ -41,6 +44,7 @@ export function installMarkerTrace(demo, { observer, original = false }) {
             trace.closes.push({ published: trace.publications.length, plan: current(), before: read() });
         } else if (step === 'close-ready') {
             const close = trace.closes.at(-1);
+            if (observer.closeRevision) close.rev = observer.closeRevision();
             close.writes = writes(changes.takeRecords());
             close.after = read();
             close.retained = current();
@@ -84,7 +88,8 @@ export function installMarkerTrace(demo, { observer, original = false }) {
         event.next = current();
         event.writes = writes(changes.takeRecords());
         event.after = read();
-        const correction = !original && observer.correctMarkers?.(trace, event, nodes);
+        const correct = original ? observer.correctDenseMarkers : observer.correctMarkers;
+        const correction = correct?.(trace, event, nodes);
         if (correction) event.correction = { ...correction, writes: writes(changes.takeRecords()), after: read() };
         trace.publications.push(event);
         return result;

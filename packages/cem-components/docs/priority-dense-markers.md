@@ -88,8 +88,7 @@ The [trace](../../../tools/cem-components/priority-marker-trace.mjs)
 records both closes, committed plan IDs, patch operations and mutation
 records for the retained listbox and its three options. It reads the
 worker's existing plans after the keyboard route. The chooser's existing
-marker correction runs only on the chooser. No original marker repair
-is added.
+marker correction runs only on the chooser. This baseline records the original without correction.
 
 The [audit](../../../tools/cem-components/priority-dense-marker-report.mjs)
 matches each published token to its original snapshot. It replays the
@@ -116,11 +115,8 @@ marker audit. Keep raw logs and strict exits with the traces.
 
 Local evidence is under `dist/reports/priority-dense-markers-01/`.
 
-## Next step
+## Follow-up
 
-Test a fixture-only correction after successful publication when the
-original's plan and live selection agree with the latest captured dense
-edit, the patch contains no marker operations and the DOM still has the
-recorded close-time markers. Refuse stale revisions, changed nodes and
-unrelated writes. Keep late patches before the key and chooser failures
-separate. Stop before shared behavior or [scheduling changes](../../../docs/cem-paired-selection-contract.md#scheduling-constraint).
+The [fixture-only correction](priority-dense-correction.md) checks
+whether a successful current publication can repair these five attributes.
+It preserves this uncorrected comparison and the separate pre-key findings.
