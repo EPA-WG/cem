@@ -110,12 +110,8 @@ Local evidence is under `dist/reports/priority-silent-01/`. The audit
 rejected 19 altered traces or configurations. Earlier comparisons
 reproduced and 5,867 retained files matched their hashes.
 
-## Next check
+## Follow-up
 
-Trace the 2 CSS px clipping of High in the unpaired fixture at initial
-focus and after local selection changes. Compare the row and list client
-bounds, scroll offsets and timing of the existing reveal. Separate the
-[earlier paired entry test](priority-entry-scroll.md) and the
-[immediate reopening check](priority-reopen-scroll.md). Stop before
-changing scrolling, sizing or shared scheduling. The independent
+The [geometry trace](priority-chooser-geometry.md) separates initial
+focus, local changes and immediate reopening. The independent
 [rapid launch failure](priority-ps01-review.md) remains open.

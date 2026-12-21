@@ -9,6 +9,7 @@ import { scalarProbeModule } from './priority-scalar-revision.mjs';
 import { verifyPriorityTask, verifyPriorityViews } from './priority-task.mjs';
 import { traceMarkerPlans } from './priority-marker-trace.mjs';
 import { originalReplayModule } from './priority-original-replay.mjs';
+import { traceChooserGeometry } from './priority-chooser-geometry.mjs';
 import { traceChoiceModule } from './priority-chooser-writes.mjs';
 import { verifyOpenChooser } from './priority-open-chooser.mjs';
 import { tracePriorityPreparation } from './priority-sequencing.mjs';
@@ -96,6 +97,7 @@ assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
     ['trace', 'wait', 'chain', 'prime', 'pair', 'handoff'].includes(sequence)));
 const reconcileEntry = process.argv.includes('--reconcile-entry');
 const rapidEndpoints = process.argv.includes('--rapid-endpoints');
+const chooserGeometry = process.argv.includes('--trace-chooser-geometry');
 const protectSilentRepeat = process.argv.includes('--protect-silent-repeat');
 const activeMarkers = process.argv.includes('--active-markers');
 const correctRepeatMarkers = process.argv.includes('--correct-repeat-markers');
@@ -117,6 +119,7 @@ if (denseReturn === 'newer') assert.ok(originalReplay && !reopen && openModes[ps
 if (originalReplay !== undefined) assert.ok(['observe', 'guard'].includes(originalReplay) && traceWrites &&
     candidate === 'dense-replay' && (denseReturn === 'newer' || (denseReturn === 'single' && correctMarkers)));
 if (rapidEndpoints) assert.ok(correctRepeatMarkers && closeReconcile === 'apply', 'Endpoint burst requires the guarded ordinary close');
+if (chooserGeometry) assert.ok(protectSilentRepeat, 'Geometry trace requires silent repeat protection');
 if (protectSilentRepeat) assert.ok(activeMarkers, 'Silent repeat protection requires active markers');
 if (activeMarkers) assert.ok(correctRepeatMarkers, 'Active markers require chooser repeat correction');
 if (correctRepeatMarkers) assert.ok(protectLateMarkers, 'Chooser repeat correction requires late patch protection');
@@ -135,7 +138,7 @@ if (lateChooser !== undefined) assert.ok(['observe', 'guard'].includes(lateChoos
 const replay = openChooser && (reopen || fourthEdit || originalReplay) && candidate === 'dense-replay';
 assert.ok(!candidate || replay || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
-    process.argv.slice(2).filter(arg => !['--protect-silent-repeat', '--rapid-endpoints', '--active-markers', '--correct-repeat-markers', '--protect-late-markers', '--correct-dense-markers', '--trace-dense-markers', '--guard-dense-edits', '--second-return', '--newer-frame', '--inspect-open', '--correct-markers', '--trace-markers', '--fresh-reopen', '--reconcile-entry', '--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
+    process.argv.slice(2).filter(arg => !['--trace-chooser-geometry', '--protect-silent-repeat', '--rapid-endpoints', '--active-markers', '--correct-repeat-markers', '--protect-late-markers', '--correct-dense-markers', '--trace-dense-markers', '--guard-dense-edits', '--second-return', '--newer-frame', '--inspect-open', '--correct-markers', '--trace-markers', '--fresh-reopen', '--reconcile-entry', '--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
         && !arg.startsWith('--dense-scalar=') && !arg.startsWith('--close-reconcile=') && !arg.startsWith('--reopen-scroll=') && !arg.startsWith('--late-chooser=') && !arg.startsWith('--original-replay=') && !arg.startsWith('--dense-return=') && !arg.startsWith('--consumption=') && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
         && !arg.startsWith('--entry-edit=') && !arg.startsWith('--initial-focus=') && !arg.startsWith('--entry-scroll=') && !arg.startsWith('--processing=') && !arg.startsWith('--refocus='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
@@ -170,6 +173,7 @@ const instrumented = originalReplay ? originalReplayModule(traceChoiceModule(awa
     traceWrites ? traceChoiceModule(await readFile(choiceModule, 'utf8')) :
     traceFocus || refocus ? focusProbeModule(await readFile(choiceModule, 'utf8'), refocus) :
     scalar && scalarProbeModule(await readFile(choiceModule, 'utf8'));
+const servedChoice = chooserGeometry ? traceChooserGeometry(instrumented) : instrumented;
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
 const server = createServer(async (request, response) => {
     const file = resolve(root, '.' + new URL(request.url, 'http://localhost').pathname);
@@ -178,7 +182,7 @@ const server = createServer(async (request, response) => {
         const body = file === resolve(root, path)
             ? (request.url.endsWith('?original') ? originalHtml : pilotHtml)
             : markerEngine && file === engineModule ? markerEngine
-            : instrumented && file === choiceModule ? instrumented : await readFile(file);
+            : instrumented && file === choiceModule ? servedChoice : await readFile(file);
         response.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }).end(body);
     } catch { response.writeHead(404).end(); }
 });
@@ -399,7 +403,7 @@ try {
         };
         await prepare();
         await verifyOpenChooser({ page, engine, width, revision, pace: openModes[ps01], candidate, reopen, immediateReopen,
-            reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh: freshReopen ? prepare : undefined, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
+            reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh: freshReopen ? prepare : undefined, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
         assert.deepEqual(errors, []);
     } else if (viewModes[ps01]) {
         assert.ok(width === 320 && pointer === 'fine');
