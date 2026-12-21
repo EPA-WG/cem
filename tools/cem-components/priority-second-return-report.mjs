@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { auditCloseReconcile } from './priority-close-reconcile.mjs';
 import { auditDenseScalar } from './priority-dense-scalar-audit.mjs';
 import { selection } from './priority-list-state.mjs';
+import { auditDenseMarkers } from './priority-dense-marker-report.mjs';
 import { auditMarkers } from './priority-marker-report.mjs';
 import { classifyReopen, reopenIntent } from './priority-native-reopen.mjs';
 import { classifyDenseReturn, denseSequence } from './priority-open-chooser.mjs';
@@ -86,6 +87,7 @@ function audit(row, i, stats) {
 
     const group = stats.groups[(reopened.repeat ? 'repeat' : 'change') +
         (secondReturn.repeat ? 'Repeat' : 'Change')] ??= { focus: {}, key: {}, page: {}, settled: {} };
+    if (stats.traceDenseMarkers) auditDenseMarkers(row, group, i);
     const { second } = result;
     assert.ok(second.ready && second.emitted !== second.silent);
     const denseChanges = trace.filter(e => e.step === 'change' && e.route === 0);
@@ -125,6 +127,7 @@ for (const path of paths) {
         denseReturn: 'single', pace: 'page', candidate: 'dense-replay', originalReplay: 'guard',
         lateChooser: 'guard', reopenScroll: 'reveal' })) assert.equal(profile[key], value, path);
     assert.ok(['guard', 'observe'].includes(profile.denseScalar) && ['apply', 'veto'].includes(profile.closeReconcile));
+    if (profile.traceDenseMarkers) assert.equal(profile.guardDenseEdits, true);
     const stats = { ...profile, strictFailures: 0, failures: {}, groups: {}, requests: {}, markers: {},
         scalar: { current: 0, ownerAhead: 0, noRead: 0, atRisk: 0, writtenBeforeEdit: 0, afterReturn: 0,
             skipped: 0, acknowledged: 0, superseded: 0, reversed: 0,

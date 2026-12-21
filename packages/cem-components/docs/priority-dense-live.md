@@ -140,10 +140,8 @@ node tools/cem-components/priority-original-replay-check.mjs \
 
 Local evidence is under `dist/reports/priority-dense-live-01/`.
 
-## Next step
+## Follow-up
 
-Trace the original list's retained selection plan, attribute patches and
-actual mutations across close reconciliation and the final dense edit.
-Compare a change in both lists with a chooser repeat followed by a dense
-change. Keep chooser marker evidence and live rollbacks separate. Stop
-before shared behavior or [scheduling changes](../../../docs/cem-paired-selection-contract.md#scheduling-constraint).
+The [original marker trace](priority-dense-markers.md) follows both close
+reconciliations, retained plans, published operations and DOM mutations.
+It separates late writes before interaction from mismatches at settlement.

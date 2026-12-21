@@ -92,7 +92,9 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, closeReco
         // Only an admitted native close reaches this point. Leave the
         // cancelable request and native focus restoration to the browser.
         if (trace && closeReconcile) {
+            observer.denseMarkers?.('closing');
             if (closeReconcile !== 'observe') reconcile(0);
+            observer.denseMarkers?.('close-ready');
             sample('close-ready', event);
         }
     }, passive);
@@ -151,7 +153,12 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, closeReco
     const observer = {
         get recording() { return !!trace; },
         write(detail) { trace?.push({ step: 'write', at: performance.now(), ...detail }); },
-        start() { vetoNext = closeReconcile === 'veto'; trace = []; sample('ready'); },
+        start() {
+            vetoNext = closeReconcile === 'veto';
+            trace = [];
+            observer.denseMarkers?.('ready');
+            sample('ready');
+        },
         sampleOpen() { sample('open-settled'); },
         async drain(step) {
             // A simultaneous page wait can miss work queued by a parent
@@ -164,6 +171,7 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, closeReco
             sample('settled');
             const result = { trace, markers: observer.markers?.('settled'), retained: rows.every((group, i) => group.every(node => hosts[i].contains(node))),
                 diagnostics: [owner, surface, dense, chooser].flatMap(node => runtime.diagnosticsFor(node)) };
+            if (observer.denseMarkers) result.denseMarkers = observer.denseMarkers('settled');
             if (again) {
                 // Keep the guard's receipts intact across the closed sample.
                 if (!watching) watchAdmission();
@@ -300,13 +308,13 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
         candidate, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn: secondReturn || undefined,
         guardDenseEdits: secondReturn ? guardDenseEdits : undefined, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
-        traceMarkers: traceMarkers || undefined, correctMarkers: correctMarkers || undefined, inspectOpen: inspectOpen || undefined,
+        traceMarkers: traceMarkers || undefined, traceDenseMarkers: traceDenseMarkers || undefined, correctMarkers: correctMarkers || undefined, inspectOpen: inspectOpen || undefined,
         freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
         consumption, traceWrites: traceWrites || undefined, rows: [] };
     const install = async () => {
@@ -317,7 +325,8 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         if (reopenScroll) await demo.evaluate(installReopenScroll, { observer, mode: reopenScroll });
         if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
         if (correctMarkers) await demo.evaluate(installMarkerCorrection, observer);
-        if (traceMarkers) await demo.evaluate(installMarkerTrace, observer);
+        if (traceMarkers) await demo.evaluate(installMarkerTrace, { observer });
+        if (traceDenseMarkers) await demo.evaluate(installMarkerTrace, { observer, original: true });
         return observer;
     };
     let observer = await install();
@@ -393,6 +402,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
             }
             if (reopen) row.reopened.result = classifyReopen(row);
             if (traceMarkers) await collectMarkerPlans(page, row.reopened.markers);
+            if (traceDenseMarkers) await collectMarkerPlans(page, row.reopened.denseMarkers);
             const keys = denseReturn ? [...row.keys, 'Shift+Tab', row.denseKey] : row.keys;
             console.log(i, keys.join(' '), row.result.failures.join(', '));
             if (reopen) console.log(i, 'reopen', row.reopened.key, row.reopened.result.failures.join(', '));

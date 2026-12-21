@@ -8,15 +8,15 @@ export function traceMarkerPlans(source) {
     return source.replace(store, store + '\n            globalThis.priorityPlans = this.renderPlans;');
 }
 
-export function installMarkerTrace(demo, observer) {
+export function installMarkerTrace(demo, { observer, original = false }) {
     const runtime = window.cemPlaygroundRuntime;
-    const chooser = demo.querySelector('cem-dialog cem-select');
-    const list = chooser.querySelector('[role=listbox]');
+    const target = demo.querySelector(original ? 'cem-select' : 'cem-dialog cem-select');
+    const list = target.querySelector('[role=listbox]');
     const nodes = [list, ...list.querySelectorAll('[role=option]')];
     const ids = nodes.map(node => node.getAttribute('data-cem-render-node-id'));
     if (ids.length !== 4 || ids.includes(null) || new Set(ids).size !== 4) throw Error('Missing retained marker targets');
     const names = ['aria-activedescendant', 'aria-selected', 'data-active'];
-    const current = () => runtime.processingRenderPlans.get(chooser).renderPlanId;
+    const current = () => runtime.processingRenderPlans.get(target).renderPlanId;
     const read = () => nodes.map((node, i) => Object.fromEntries(
         (i ? names.slice(1) : names.slice(0, 1)).map(name => [name, node.getAttribute(name)])));
     const pending = new Map();
@@ -31,10 +31,19 @@ export function installMarkerTrace(demo, observer) {
         if (records.length) trace.outside.push(...writes(records));
     }
     const changes = new MutationObserver(outside);
-    observer.markers = step => {
-        if (step === 'before-reconcile') {
+    observer[original ? 'denseMarkers' : 'markers'] = step => {
+        if (step === (original ? 'ready' : 'before-reconcile')) {
             trace = { ids, plan: current(), before: read(), outside: [], publications: [] };
+            if (original) trace.closes = [];
             for (const node of nodes) changes.observe(node, { attributeOldValue: true, attributeFilter: names });
+        } else if (step === 'closing') {
+            outside(changes.takeRecords());
+            trace.closes.push({ published: trace.publications.length, plan: current(), before: read() });
+        } else if (step === 'close-ready') {
+            const close = trace.closes.at(-1);
+            close.writes = writes(changes.takeRecords());
+            close.after = read();
+            close.retained = current();
         } else if (step === 'admission') {
             trace.entry = writes(changes.takeRecords());
             trace.admitted = read();
@@ -51,12 +60,12 @@ export function installMarkerTrace(demo, observer) {
     // diff to the DOM if its exact token reaches the publication callback.
     const submit = runtime.submitProcessingRender;
     runtime.submitProcessingRender = function (host, transport, token, input, ...rest) {
-        if (host === chooser) pending.set(token, { token, previous: input.previousRenderPlan?.renderPlanId });
+        if (host === target) pending.set(token, { token, previous: input.previousRenderPlan?.renderPlanId });
         return submit.call(this, host, transport, token, input, ...rest);
     };
     const prepare = runtime.prepareSelectionInputs;
     runtime.prepareSelectionInputs = function (host, compiled, frames, token) {
-        if (host === chooser) {
+        if (host === target) {
             const operations = frames.flatMap(frame => frame.ops ?? []);
             const batch = pending.get(token);
             batch.ops = operations.filter(op => op.op === 'setAttribute' && names.includes(op.name))
@@ -67,7 +76,7 @@ export function installMarkerTrace(demo, observer) {
     };
     const publish = runtime.publishElementPlacements;
     runtime.publishElementPlacements = function (host, token, ...args) {
-        if (!trace || host !== chooser) return publish.call(this, host, token, ...args);
+        if (!trace || host !== target) return publish.call(this, host, token, ...args);
         outside(changes.takeRecords());
         const event = { ...pending.get(token), committed: current(), before: read() };
         const result = publish.call(this, host, token, ...args);
@@ -75,7 +84,7 @@ export function installMarkerTrace(demo, observer) {
         event.next = current();
         event.writes = writes(changes.takeRecords());
         event.after = read();
-        const correction = observer.correctMarkers?.(trace, event, nodes);
+        const correction = !original && observer.correctMarkers?.(trace, event, nodes);
         if (correction) event.correction = { ...correction, writes: writes(changes.takeRecords()), after: read() };
         trace.publications.push(event);
         return result;

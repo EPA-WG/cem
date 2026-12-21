@@ -17,10 +17,7 @@ function replay(ids, initial, records) {
     return current;
 }
 
-export function auditMarkers(row, groups, correctMarkers = false) {
-    const { markers, trace, repeat, requested, result } = row.reopened;
-    const { ids, plans, plan, before, entry, admitted, publications, finalPlan, final } = markers;
-    const original = row.expected;
+export function markerHistory({ ids, plans, plan }) {
     const nodes = plans[plan];
     assert.equal(new Set(ids).size, 4);
     assert.deepEqual(nodes.map(n => n.role), ['listbox', 'option', 'option', 'option']);
@@ -35,6 +32,31 @@ export function auditMarkers(row, groups, correctMarkers = false) {
         assert.deepEqual(state, expected(value));
         return value;
     };
+    function apply(p, prior, dom) {
+        assert.equal(p.status, 'applied');
+        assert.equal(p.previous, prior);
+        assert.equal(p.committed, prior);
+        assert.deepEqual(p.structural, []);
+        assert.deepEqual(p.before, dom);
+        const from = readPlan(prior), to = readPlan(p.next);
+        assert.deepEqual(p.ops, p.writes.map(({ id, name, to }) => ({ id, name, to })));
+        // Apply planned writes to the old plan and observed mutations to
+        // the actual DOM, which may also have changed during entry or close.
+        const next = expected(from);
+        for (const op of p.ops) next[ids.indexOf(op.id)][op.name] = op.to;
+        assert.deepEqual(next, expected(to));
+        dom = replay(ids, dom, p.writes);
+        assert.deepEqual(dom, p.after);
+        return { from, to, after: dom };
+    }
+    return { expected, readPlan, apply, replay: (dom, writes) => replay(ids, dom, writes) };
+}
+
+export function auditMarkers(row, groups, correctMarkers = false) {
+    const { markers, trace, repeat, requested, result } = row.reopened;
+    const { ids, plan, before, entry, admitted, publications, finalPlan, final } = markers;
+    const original = row.expected;
+    const { expected, readPlan, apply } = markerHistory(markers);
     const initial = readPlan(plan);
     assert.notEqual(initial, original);
     assert.deepEqual(markers.outside, []);
@@ -51,23 +73,11 @@ export function auditMarkers(row, groups, correctMarkers = false) {
     let corrected = false, beforeEscape = false;
     let prior = plan, dom = admitted, dense = false, ops = 0, same = 0;
     for (const p of publications) {
-        assert.equal(p.status, 'applied');
-        assert.equal(p.previous, prior);
-        assert.equal(p.committed, prior);
-        assert.deepEqual(p.structural, []);
-        assert.deepEqual(p.before, dom);
-        const from = readPlan(prior), to = readPlan(p.next);
+        const { from, to, after } = apply(p, prior, dom);
+        dom = after;
         if (to === original) dense = true;
         if (from === to) same++;
-        assert.deepEqual(p.ops, p.writes.map(({ id, name, to }) => ({ id, name, to })));
-        // Apply planned writes to the old plan and observed mutations to
-        // the actual DOM. Only the latter includes the entry-time patch.
-        const next = expected(from);
-        for (const op of p.ops) next[ids.indexOf(op.id)][op.name] = op.to;
-        assert.deepEqual(next, expected(to));
         ops += p.ops.length;
-        dom = replay(ids, dom, p.writes);
-        assert.deepEqual(dom, p.after);
         if (p.correction) {
             // Preserve the worker's zero-operation patch as recorded. Verify
             // the separate fixture writes against both the entry and the
