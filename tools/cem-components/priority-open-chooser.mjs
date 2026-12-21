@@ -18,7 +18,7 @@ import { installChooserGeometry } from './priority-chooser-geometry.mjs';
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
-function observe(demo, { denseReturn, immediateReopen, reconcileEntry, closeReconcile, correctRepeatMarkers }) {
+function observe(demo, { denseReturn, immediateReopen, reconcileEntry, initialAdmission, closeReconcile, correctRepeatMarkers }) {
     const runtime = window.cemPlaygroundRuntime;
     const hosts = [...demo.querySelectorAll('cem-select')];
     const [dense, chooser] = hosts;
@@ -136,6 +136,19 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, closeReco
     function watchAdmission() {
         const show = dialog.showModal;
         dialog.showModal = function (...args) {
+            if (!reopening && initialAdmission && observer.setupActive) {
+                const state = runtime.instanceStates.get(owner);
+                const revision = state.eventPayloads.priority?.revision;
+                const value = state.slices.priority;
+                if (!Number.isSafeInteger(revision) || revision <= 0 || dense.value !== value)
+                    throw Error('Unverified Priority owner at initial admission');
+                observer.setupSample('before-admission');
+                reconcile(1);
+                const latest = runtime.instanceStates.get(owner);
+                if (latest.eventPayloads.priority?.revision !== revision || latest.slices.priority !== value ||
+                    chooser.value !== value) throw Error('Priority changed during initial admission');
+                observer.setupSample('admission');
+            }
             if (reopening && reconcileEntry) {
                 sample('before-reconcile');
                 observer.markers?.('before-reconcile');
@@ -315,7 +328,7 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
@@ -325,7 +338,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         rapidEndpoints: rapidEndpoints || undefined,
         chooserGeometry: chooserGeometry || undefined,
         revealChooser: revealChooser || undefined,
-        traceSetup: traceSetup || undefined, homeResponse, initialHome, ownerMarkers: ownerMarkers || undefined,
+        traceSetup: traceSetup || undefined, homeResponse, initialHome, initialAdmission: initialAdmission || undefined, ownerMarkers: ownerMarkers || undefined,
         protectSilentRepeat: protectSilentRepeat || undefined,
         activeMarkers: activeMarkers || undefined,
         correctRepeatMarkers: correctRepeatMarkers || undefined,
@@ -334,10 +347,10 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
         consumption, traceWrites: traceWrites || undefined, rows: [] };
     const install = async () => {
-        const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry, closeReconcile, correctRepeatMarkers });
+        const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry, initialAdmission, closeReconcile, correctRepeatMarkers });
         if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
         if (originalReplay) await demo.evaluate(installOriginalReplay, { observer, mode: originalReplay });
-        if (lateChooser) await demo.evaluate(installLateChooser, { observer, mode: lateChooser, denseScalar, guardDenseEdits });
+        if (lateChooser) await demo.evaluate(installLateChooser, { observer, mode: lateChooser, denseScalar, guardDenseEdits, initialAdmission });
         if (reopenScroll) await demo.evaluate(installReopenScroll, { observer, mode: reopenScroll });
         if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
         if (correctMarkers) await demo.evaluate(installMarkerCorrection, observer);

@@ -1,6 +1,6 @@
 // Disposable Priority fixture. Follow the dense capture through both
 // publications. The revision at either commit can already be newer.
-export function installLateChooser(demo, { observer, mode, denseScalar, guardDenseEdits = false }) {
+export function installLateChooser(demo, { observer, mode, denseScalar, guardDenseEdits = false, initialAdmission = false }) {
     const runtime = window.cemPlaygroundRuntime;
     const [dense, chooser] = demo.querySelectorAll('cem-select');
     const dialog = demo.querySelector('cem-dialog');
@@ -15,7 +15,7 @@ export function installLateChooser(demo, { observer, mode, denseScalar, guardDen
         capture = payload = receipt = scalarWrite = undefined;
         start();
     };
-    observer.write = event => {
+    function track(event) {
         const { op, host, renderToken, rendered, source, name, to, attempted } = event;
         if (op === 'capture') capture = event;
         if (op === 'snapshot' && host === 'owner' && capture?.sourceTag === 'cem-select' &&
@@ -36,6 +36,16 @@ export function installLateChooser(demo, { observer, mode, denseScalar, guardDen
             const entry = dialogs.get(renderToken);
             receipt = entry && source === 'dialog' && attempted === to && to === String(entry.origin) ? entry : undefined;
         }
+    }
+    // Set up the same provenance across the initial key boundary without
+    // replaying edits, dispatching events or touching the original guard.
+    if (initialAdmission) observer.seedChooser = events => {
+        for (const event of events) {
+            if (event.step === 'write' && event.host !== 'original') track(event);
+        }
+    };
+    observer.write = event => {
+        track(event);
         write(event);
     };
     // A plain value can outlive its dense edit. Check the producing

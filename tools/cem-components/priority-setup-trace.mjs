@@ -51,6 +51,7 @@ export function installSetupTrace(demo, observer) {
     observer.start = () => {
         sample('ready');
         start();
+        observer.seedChooser?.(setup.events);
     };
     observer.finish = (...args) => {
         const result = finish(...args);

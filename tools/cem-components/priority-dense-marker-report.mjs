@@ -25,11 +25,18 @@ function verifyRepeat(sinceClose, keys, p) {
 
 // Replay in event order. A close can change the DOM without advancing
 // the retained plan, even when no worker publication separates two closes.
-export function auditDenseMarkers(row, group, trial, correct = false, protect = false, active = false, silent = false) {
+export function auditDenseMarkers(row, group, trial, correct = false, protect = false, active = false, silent = false, setup = []) {
     const { denseMarkers: markers, trace } = row.reopened;
     assert.ok(markers, 'Missing original marker trace');
     const { expected, readPlan, apply, replay } = markerHistory(markers);
-    const history = [...row.trace, ...trace.slice(1)];
+    // A dense snapshot can precede Home while its worker publication
+    // follows Home. Only carry snapshots for those exact pending tokens.
+    const pending = setup.filter(e => e.op === 'snapshot' && e.host === 'original' &&
+        markers.publications.some(p => p.token === e.renderToken));
+    for (const snapshot of pending) {
+        assert.ok(!setup.some(e => e.op === 'publish' && e.host === 'original' && e.renderToken === snapshot.renderToken));
+    }
+    const history = [...pending, ...row.trace, ...trace.slice(1)];
     const edit = history.findLast(e => e.step === 'keydown');
     const counts = group.original ??= {
         snapshots: 0, publications: 0, operations: 0, noMarkerOps: 0, divergentNoOps: 0,

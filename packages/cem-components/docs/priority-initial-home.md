@@ -69,12 +69,8 @@ node tools/cem-components/priority-initial-home-report.mjs dist/reports/priority
 Four altered Home samples were rejected. Prior comparisons reproduced
 and all 6,287 retained evidence files matched their hashes.
 
-## Decision
+## Follow-up
 
-Test the fixture's existing reopening reconciliation on the first
-opening of the unpaired chooser. Recheck the captured owner revision
-after native preparation and immediately before `showModal()`. Verify
-that High is live and marked before focus, that Home publishes Low once,
-and that late High requests cannot undo it. This changes initial
-admission behavior and needs a decision. PS-01 remains open and PS-02
-stays blocked.
+The [initial admission experiment](priority-initial-admission.md)
+keeps these 12 failures as its baseline. It tests synchronization
+immediately before native focus and checks delayed High requests.

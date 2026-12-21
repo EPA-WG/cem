@@ -16,7 +16,7 @@ function count(group, key) {
 
 // The last change can supersede either direction of queued replay.
 // Check actual captures separately from the intended publication count.
-function auditWrites(history, stats) {
+function auditWrites(history, stats, setup = []) {
     const captures = history.filter(e => e.op === 'capture');
     const changes = history.filter(e => e.step === 'change');
     assert.deepEqual(captures.map(e => [e.sourceTag, e.rev, e.value]),
@@ -26,7 +26,9 @@ function auditWrites(history, stats) {
     for (const [i, read] of history.entries()) {
         if (read.op !== 'original-read' && read.op !== 'chooser-read') continue;
         const original = read.op === 'original-read';
-        const prior = history.slice(0, i);
+        // A chooser request can originate before the first Home key.
+        // Keep event counts and dense scalar evidence scoped to the edit.
+        const prior = original ? history.slice(0, i) : [...setup, ...history.slice(0, i)];
         const write = prior.findLast(e => e.op === 'attribute' && e.host === read.host && e.name === 'value-request');
         const source = prior.find(e => e.op === 'capture' && e.rev === read.origin);
         const latest = prior.findLast(e => e.op === 'capture');
@@ -71,7 +73,8 @@ function audit(row, i, stats) {
     auditActiveMarkers(row, stats);
     auditMarkers(row, stats.markers, true, stats.correctRepeatMarkers);
     const { sameRoute, sameRouteReversed, sameRouteSkipped } = stats.scalar;
-    auditWrites([...row.trace, ...trace.slice(1)], stats);
+    auditWrites([...row.trace, ...trace.slice(1)], stats,
+        stats.initialAdmission ? reopened.setup.events.filter(e => e.step === 'write') : []);
     if (stats.denseEdits) {
         // Only a chooser repeat followed by a dense change can leave
         // two successive dense captures with different values.
@@ -88,7 +91,8 @@ function audit(row, i, stats) {
 
     const group = stats.groups[(reopened.repeat ? 'repeat' : 'change') +
         (secondReturn.repeat ? 'Repeat' : 'Change')] ??= { focus: {}, key: {}, page: {}, settled: {} };
-    if (stats.traceDenseMarkers) auditDenseMarkers(row, group, i, stats.correctDenseMarkers, stats.protectLateMarkers, stats.activeMarkers, stats.protectSilentRepeat);
+    if (stats.traceDenseMarkers) auditDenseMarkers(row, group, i, stats.correctDenseMarkers, stats.protectLateMarkers, stats.activeMarkers, stats.protectSilentRepeat,
+        stats.initialAdmission ? reopened.setup.events : []);
     const { second } = result;
     assert.ok(second.ready && second.emitted !== second.silent);
     const denseChanges = trace.filter(e => e.step === 'change' && e.route === 0);

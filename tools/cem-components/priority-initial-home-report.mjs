@@ -12,7 +12,43 @@ function one(events, match) {
     return found[0];
 }
 
-function audit(row, mode, stats) {
+function auditAdmission(row, stats) {
+    const t = row.reopened.setup.events;
+    const before = one(t, e => e.step === 'before-admission');
+    const admission = one(t, e => e.step === 'admission');
+    const start = t.indexOf(before), end = t.indexOf(admission);
+    const enter = one(t, e => e.key === 'Enter');
+    const focus = t.slice(t.indexOf(enter)).find(e => e.step === 'focus');
+    assert.ok(start > t.indexOf(enter) && end > start && end < t.indexOf(focus));
+    const value = row.first, index = value === 'high' ? 2 : 0;
+    const flags = [0, 1, 2].map(i => String(i === index));
+    for (const event of [enter, before, admission, focus, t.at(-1)]) {
+        assert.equal(event.owner, value);
+        assert.equal(event.revision, admission.revision);
+    }
+    assert.equal(before.plan, admission.plan);
+    const writes = t.slice(start + 1, end);
+    assert.equal(writes.length, Number(before.live !== value));
+    if (writes.length) {
+        const [set] = writes;
+        assert.ok(set.op === 'slices' && set.host === 'chooser' && set.silent && set.incoming === value);
+        stats.silentAdmissions++;
+    }
+    for (const event of [admission, focus, t.at(-1)]) {
+        assert.equal(event.live, value);
+        assert.equal(event.descendant, index);
+        assert.deepEqual(event.selected, flags);
+        assert.deepEqual(event.active, flags);
+    }
+    const key = row.trace[1];
+    assert.ok(selection(key, value).aligned);
+    if (!selection(key, value, 0).aligned) {
+        assert.ok(key.modal && key.lists[0].live === value && row.result.failures.includes('open selection'));
+        stats.backgroundLag++;
+    }
+}
+
+function audit(row, mode, stats, reconcile) {
     const { trace, reopened: { setup, geometry } } = row;
     const t = setup.events;
     const opening = geometry.filter(e => e.opening === 1);
@@ -59,7 +95,38 @@ function audit(row, mode, stats) {
     const local = one(edit, e => e.op === 'local-markers' && e.host === 'chooser');
     assert.ok(setter.incoming === 'low' && local.value === 'low' && edit.indexOf(setter) < edit.indexOf(local));
     const events = edit.filter(e => ['input', 'change'].includes(e.step) || e.op === 'capture');
-    if (changed) {
+    if (changed && reconcile) {
+        assert.equal(live, 'high');
+        const late = edit.filter(e => e.op === 'chooser-read');
+        const consumed = t.filter(e => e.op === 'model-before' && e.host === 'chooser' &&
+            e.valueRequest === String(key.rev));
+        assert.ok(late.length + consumed.length <= 1);
+        if (late.length) {
+            const [read] = late;
+            const history = [...t, ...edit.slice(0, edit.indexOf(read))];
+            const owner = one(history, e => e.op === 'snapshot' && e.host === 'owner' &&
+                e.renderToken === read.ownerToken);
+            const payload = one(history, e => e.op === 'attribute' && e.host === 'dialog' &&
+                e.name === 'data-cem-data-revision' && e.renderToken === owner.renderToken);
+            const dialog = one(history, e => e.op === 'snapshot' && e.host === 'dialog' &&
+                e.renderToken === read.dialogToken);
+            const stamp = one(history, e => e.op === 'attribute' && e.host === 'chooser' &&
+                e.name === 'value-request' && e.renderToken === dialog.renderToken);
+            assert.equal(owner.rendered, 'high');
+            assert.equal(owner.rev, key.rev);
+            assert.equal(payload.to, dialog.dataRevision);
+            assert.equal(dialog.rendered, 'high');
+            assert.equal(dialog.request, String(key.rev));
+            assert.equal(stamp.to, read.request);
+            assert.equal(read.request, String(key.rev));
+            assert.ok(read.origin === key.rev && read.eligible && read.stale && read.skip && read.raw === 'high' &&
+                read.rev === key.rev + 1 && read.value === 'low' && read.live === 'low');
+            stats.skipped++;
+        } else if (consumed.length) stats.consumed++;
+        else stats.noRead++;
+        assert.ok(!edit.some(e => e.host === 'chooser' && e.op === 'model-after' && e.live === 'high'));
+        assert.ok(selection(escape, 'low').aligned);
+    } else if (changed) {
         const model = one([...t, ...edit], e => e.host === 'chooser' && e.op === 'model-before' &&
             e.valueRequest === String(key.rev));
         assert.ok(model.valueRequested && model.raw === 'high');
@@ -98,8 +165,8 @@ function audit(row, mode, stats) {
         assert.ok(events[2].sourceTag === 'cem-dialog' && events[2].value === 'low' && events[2].rev === key.rev + 1);
         assert.equal(escape.rev, key.rev + 1);
         assert.equal(escape.value, 'low');
-        if (changed) stats.consumed++;
-        else stats.alreadyHigh++;
+        if (!changed) stats.alreadyHigh++;
+        else if (!reconcile) stats.consumed++;
     }
     if (!selection(escape, escape.value).aligned) stats.escapeLag++;
 }
@@ -114,11 +181,13 @@ for (const file of process.argv.slice(2)) {
     const profiles = results[p.engine] ??= {};
     assert.ok(!profiles[p.initialHome]);
     const stats = profiles[p.initialHome] = { beforeDialog: 0, beforeModel: 0, consumed: 0, alreadyHigh: 0, escapeLag: 0 };
+    if (p.initialAdmission) Object.assign(stats, { silentAdmissions: 0, backgroundLag: 0, skipped: 0, noRead: 0 });
     for (const [i, row] of p.rows.entries()) {
         assert.deepEqual(classifyDenseReturn(row), row.result);
         assert.deepEqual(classifyReopen(row), row.reopened.result);
         assert.equal(row.first, i % 2 ? 'high' : 'low');
-        if (row.first === 'high') audit(row, p.initialHome, stats);
+        if (p.initialAdmission) auditAdmission(row, stats);
+        if (row.first === 'high') audit(row, p.initialHome, stats, p.initialAdmission);
     }
     assert.equal(stats.alreadyHigh, 6);
 }
