@@ -300,11 +300,11 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
-        candidate, originalReplay, lateChooser, reopenScroll, closeReconcile, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
+        candidate, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
         traceMarkers: traceMarkers || undefined, correctMarkers: correctMarkers || undefined, inspectOpen: inspectOpen || undefined,
         freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
         consumption, traceWrites: traceWrites || undefined, rows: [] };
@@ -312,7 +312,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry, closeReconcile });
         if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
         if (originalReplay) await demo.evaluate(installOriginalReplay, { observer, mode: originalReplay });
-        if (lateChooser) await demo.evaluate(installLateChooser, { observer, mode: lateChooser });
+        if (lateChooser) await demo.evaluate(installLateChooser, { observer, mode: lateChooser, denseScalar });
         if (reopenScroll) await demo.evaluate(installReopenScroll, { observer, mode: reopenScroll });
         if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
         if (correctMarkers) await demo.evaluate(installMarkerCorrection, observer);

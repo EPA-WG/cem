@@ -3,12 +3,13 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium, firefox } from 'playwright';
+import { checkDenseScalars, recordDenseScalars } from './priority-dense-scalar-check.mjs';
 import { installLateChooser } from './priority-late-chooser.mjs';
 import { traceChoiceModule } from './priority-chooser-writes.mjs';
 import { installOriginalReplay, originalReplayModule } from './priority-original-replay.mjs';
 
 const source = originalReplayModule(traceChoiceModule(await readFile(
-    'packages/cem-elements/dist/lib/choice-select-capability.js', 'utf8')));
+    'packages/cem-elements/dist/lib/choice-select-capability.js', 'utf8')), 'guard');
 function functions(first, end) {
     const start = source.indexOf('function ' + first + '(');
     const stop = source.indexOf('function ' + end + '(', start);
@@ -20,12 +21,17 @@ const model = functions('synchronizeModel', 'renderSlices') +
 
 // Optional previous profiles are read-only controls. Replay metadata only
 // up to the first model read, without inventing a subsequent event order.
+const scalars = { chromium: [], firefox: [] };
 const recorded = { chromium: [], firefox: [] };
 for (const path of process.argv.slice(2)) {
-    const { engine, originalReplay, lateChooser, rows } = JSON.parse(await readFile(path, 'utf8'));
-    assert.ok(originalReplay && !lateChooser && rows.length === 24, path);
+    const { engine, originalReplay, lateChooser, closeReconcile, denseScalar, rows } = JSON.parse(await readFile(path, 'utf8'));
+    assert.ok(originalReplay && (!lateChooser || closeReconcile) && !denseScalar && rows.length === 24, path);
     for (const row of rows) {
         const history = [...row.trace, ...row.reopened.trace.slice(1)];
+        if (closeReconcile) {
+            recordDenseScalars(history, scalars[engine]);
+            continue;
+        }
         const i = history.findIndex(e => e.host === 'chooser' && e.op === 'model-before' && e.valueRequested);
         if (i < 0) continue;
         const read = history[i], after = history[i + 1];
@@ -49,12 +55,15 @@ for (const type of [chromium, firefox]) {
                 sliceEventBindings: new Map([[original, binding], [dialog, binding]]),
                 instanceStates: new Map([[owner, { slices: {}, eventPayloads: {} }]]),
             };
-            const reads = [];
-            return { recording: true, reads, start() { reads.length = 0; },
-                write(e) { if (e.op === 'original-read' || e.op === 'chooser-read') reads.push([e.fresh, e.skip]); } };
+            const reads = [], scalars = [];
+            return { recording: true, reads, scalars, start() { reads.length = scalars.length = 0; },
+                write(e) {
+                    if (e.op === 'original-read' || e.op === 'chooser-read') reads.push([e.fresh, e.skip]);
+                    if (e.op === 'dense-scalar') scalars.push(e);
+                } };
         });
         await page.locator('main').evaluate(installOriginalReplay, { observer, mode: 'guard' });
-        await page.locator('main').evaluate(installLateChooser, { observer, mode: 'guard' });
+        await page.locator('main').evaluate(installLateChooser, { observer, mode: 'guard', denseScalar: 'guard' });
         const results = await observer.evaluate(probe => {
             const owner = document.querySelector('main'), original = owner.querySelector('cem-select');
             const state = window.cemPlaygroundRuntime.instanceStates.get(owner);
@@ -108,6 +117,7 @@ for (const type of [chromium, firefox]) {
             assert.deepEqual(result, [value, value, '3', reads], test);
         }
         console.log(type.name(), Object.keys(chooser).length, 'controlled late chooser checks passed');
+        await checkDenseScalars(observer, scalars[type.name()], type.name());
         const cases = recorded[type.name()];
         if (cases.length) {
             const skips = await observer.evaluate((probe, cases) => {

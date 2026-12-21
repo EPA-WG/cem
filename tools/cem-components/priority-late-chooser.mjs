@@ -1,6 +1,6 @@
 // Disposable Priority fixture. Follow the dense capture through both
 // publications. The revision at either commit can already be newer.
-export function installLateChooser(demo, { observer, mode }) {
+export function installLateChooser(demo, { observer, mode, denseScalar }) {
     const runtime = window.cemPlaygroundRuntime;
     const [dense, chooser] = demo.querySelectorAll('cem-select');
     const dialog = demo.querySelector('cem-dialog');
@@ -8,11 +8,11 @@ export function installLateChooser(demo, { observer, mode }) {
     const owner = ownerOf(dense);
     const { write, start } = observer;
     const owners = new Map(), dialogs = new Map();
-    let capture, payload, receipt;
+    let capture, payload, receipt, scalarWrite;
     observer.start = () => {
         owners.clear();
         dialogs.clear();
-        capture = payload = receipt = undefined;
+        capture = payload = receipt = scalarWrite = undefined;
         start();
     };
     observer.write = event => {
@@ -21,6 +21,10 @@ export function installLateChooser(demo, { observer, mode }) {
         if (op === 'snapshot' && host === 'owner' && capture?.sourceTag === 'cem-select' &&
             capture.rev === event.rev && capture.value === event.value && capture.value === rendered)
             owners.set(renderToken, { origin: capture.rev, scalar: rendered, ownerToken: renderToken });
+        if (denseScalar && op === 'attribute' && host === 'original' && name === 'value') {
+            const entry = owners.get(renderToken);
+            scalarWrite = entry && source === 'owner' && attempted === to && to === entry.scalar ? entry : undefined;
+        }
         if (op === 'attribute' && host === 'dialog' && name === 'data-cem-data-revision') {
             const entry = owners.get(renderToken);
             payload = entry && source === 'owner' && attempted === to ? { ...entry, dataRevision: to } : undefined;
@@ -33,6 +37,25 @@ export function installLateChooser(demo, { observer, mode }) {
             receipt = entry && source === 'dialog' && attempted === to && to === String(entry.origin) ? entry : undefined;
         }
         write(event);
+    };
+    // A plain value can outlive its dense edit. Check the producing
+    // revision again at the read, even if the write preceded the edit.
+    if (denseScalar) globalThis.priorityDenseScalar = (host, raw, previous, ordinary) => {
+        if (host !== dense || !observer.recording) return false;
+        const state = runtime.instanceStates.get(owner);
+        const event = state?.eventPayloads.priority;
+        const rev = event?.revision, value = state?.slices.priority, live = dense.value;
+        const retained = owner?.isConnected && ownerOf(dense) === owner && ownerOf(dialog) === owner &&
+            demo.contains(dense) && demo.contains(dialog) && dialog.contains(chooser) &&
+            !dense.form && !dense.multiple && !dense.hasAttribute('selected-values') && !dense.hasAttribute('value-request');
+        const eligible = !!(ordinary && retained && scalarWrite && scalarWrite.scalar === raw && raw !== previous);
+        const conflict = eligible && scalarWrite.origin < rev && raw !== value;
+        const stale = conflict && live === value && event.currentTarget?.tag === 'cem-dialog' &&
+            capture?.sourceTag === 'cem-dialog' && capture.rev === rev && capture.value === value;
+        const skip = denseScalar === 'guard' && stale;
+        write({ op: 'dense-scalar', host: 'original', raw, previous, ...scalarWrite,
+            rev, value, live, eligible, conflict, stale, skip });
+        return skip;
     };
     const originalRequest = globalThis.priorityReplayRequest;
     globalThis.priorityReplayRequest = (host, request, fresh, raw, previous, ordinary) => {

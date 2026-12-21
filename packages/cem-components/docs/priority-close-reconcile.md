@@ -126,11 +126,8 @@ node tools/cem-components/priority-native-reopen-report.mjs "$out"/*/immediate-r
 Local evidence is under `dist/reports/priority-close-reconcile-01/`.
 All previous failures remain open.
 
-## Next step
+## Follow-up
 
-Test a fixture-only revision check when the original consumes a changed
-plain scalar without a request. Match the originating dense capture and
-owner render token. Verify that current writes still apply and a stale
-write cannot undo a newer chooser edit after return. Retain cancellation,
-both request guards, list-only reveal and ordinary queued work. Stop before
-shared behavior or [scheduling decisions](../../../docs/cem-paired-selection-contract.md#scheduling-constraint).
+The [plain scalar guard](priority-dense-scalar.md) preserved the newer
+value in one live Chromium conflict and both historical model replays.
+Both unguarded reversals in the new comparison remain recorded.

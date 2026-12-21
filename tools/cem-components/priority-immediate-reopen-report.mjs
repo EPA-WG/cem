@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { auditLateChooser, isChooserConsumption } from './priority-late-chooser-audit.mjs';
+import { auditDenseScalar } from './priority-dense-scalar-audit.mjs';
 import { auditCloseReconcile } from './priority-close-reconcile.mjs';
 import { auditReopenScroll } from './priority-reopen-scroll.mjs';
 import { auditMarkers } from './priority-marker-report.mjs';
@@ -35,6 +36,7 @@ function audit(row, stats) {
     if (stats.reopenScroll) auditReopenScroll(row, stats);
     if (stats.markers) auditMarkers(row, stats.markers, stats.correctMarkers);
     const history = [...prefix, ...trace.slice(immediateReopen ? 1 : 0)];
+    if (stats.denseScalar) auditDenseScalar(history, stats);
     const index = e => history.indexOf(e);
     const prior = (event, match) => history.slice(0, index(event)).findLast(match);
     const captures = history.filter(e => e.op === 'capture');
@@ -119,20 +121,23 @@ if (entryAudit) paths.shift();
 assert.ok(paths.length, 'Pass traced immediate-reopen.json or settled reopen.json profiles');
 const reports = [];
 for (const path of paths) {
-    const { engine, width, revision, candidate, pace, reopen, immediateReopen, reconcileEntry, freshReopen, traceMarkers, correctMarkers, originalReplay, lateChooser, reopenScroll, closeReconcile, inspectOpen, denseReturn, consumption, traceWrites, rows } =
+    const { engine, width, revision, candidate, pace, reopen, immediateReopen, reconcileEntry, freshReopen, traceMarkers, correctMarkers, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, inspectOpen, denseReturn, consumption, traceWrites, rows } =
         JSON.parse(await readFile(path, 'utf8'));
     assert.ok(reopen && traceWrites && rows.length === 24 && ['page', 'ordered'].includes(pace), path);
     assert.ok(!candidate || candidate === 'dense-replay', path);
     assert.ok(denseReturn === 'single' ? !consumption : denseReturn === 'burst' && consumption === 'guard', path);
     if (entryAudit) assert.ok(immediateReopen && candidate === 'dense-replay', path);
     if (correctMarkers) assert.ok(traceMarkers, path);
+    if (denseScalar) assert.ok(['observe', 'guard'].includes(denseScalar) && ['apply', 'veto'].includes(closeReconcile), path);
     if (closeReconcile) assert.ok(reopenScroll === 'reveal' && ['observe', 'apply', 'veto'].includes(closeReconcile), path);
     if (reopenScroll) assert.ok(['observe', 'reveal'].includes(reopenScroll) && lateChooser === 'guard', path);
     if (lateChooser) assert.ok(['observe', 'guard'].includes(lateChooser) && originalReplay === 'guard' &&
         correctMarkers && denseReturn === 'single' && pace === 'page', path);
     if (traceMarkers) assert.ok(reconcileEntry && immediateReopen && candidate === 'dense-replay', path);
     const stats = { engine, width, revision, candidate, pace, denseReturn, reconcileEntry, freshReopen,
-        correctMarkers, originalReplay, lateChooser, reopenScroll, closeReconcile, inspectOpen, markers: traceMarkers ? {} : undefined,
+        correctMarkers, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, inspectOpen, markers: traceMarkers ? {} : undefined,
+        scalar: denseScalar ? { current: 0, ownerAhead: 0, noRead: 0, atRisk: 0, writtenBeforeEdit: 0,
+            afterReturn: 0, skipped: 0, acknowledged: 0, reversed: 0 } : undefined,
         close: closeReconcile ? {} : undefined,
         afterReturn: closeReconcile ? { reversed: 0, writtenBeforeEdit: 0, recovered: 0, beforePageSample: 0 } : undefined,
         scroll: reopenScroll ? {} : undefined, returns: reopenScroll ? {} : undefined,

@@ -2,18 +2,23 @@ import assert from 'node:assert/strict';
 
 // Only the disposable choice module consults this hook. Keep the request
 // receipt consumed, but reject both the stale request and its scalar echo.
-export function originalReplayModule(source) {
+export function originalReplayModule(source, denseScalar) {
     const branch = `    const authoredValueChanged = authoredValue !== state.authoredValue;
     state.authoredValue = authoredValue;
     if (!state.initialized || payloadChanged || modeChanged || authoredValueChanged || valueRequested || freshTyped) {`;
     assert.equal(source.split(branch).length, 2, 'Unexpected choice selection branch');
+    const plain = denseScalar ? `
+    const skipScalar = valueRequest === null && authoredValueChanged && globalThis.priorityDenseScalar?.(
+        instance, authoredValue, state.authoredValue,
+        state.initialized && !typed && !payloadChanged && !modeChanged && !state.pendingValues);` : '';
+    const accept = denseScalar ? '!skipRequest && !skipScalar' : '!skipRequest';
     return source.replace(branch, `    const skipRequest = valueRequest && (valueRequested || authoredValue !== state.authoredValue) &&
         globalThis.priorityReplayRequest?.(
             instance, valueRequest, valueRequested, authoredValue, state.authoredValue,
             state.initialized && !typed && !payloadChanged && !modeChanged && !state.pendingValues);
-    const authoredValueChanged = authoredValue !== state.authoredValue;
-    if (!skipRequest) state.authoredValue = authoredValue;
-    if (!skipRequest && (!state.initialized || payloadChanged || modeChanged || authoredValueChanged || valueRequested || freshTyped)) {`);
+    const authoredValueChanged = authoredValue !== state.authoredValue;${plain}
+    if (${accept}) state.authoredValue = authoredValue;
+    if (${accept} && (!state.initialized || payloadChanged || modeChanged || authoredValueChanged || valueRequested || freshTyped)) {`);
 }
 
 export function installOriginalReplay(demo, { observer, mode }) {
