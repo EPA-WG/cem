@@ -116,10 +116,8 @@ The optional scalar replay is independent.
 
 Local evidence is under `dist/reports/priority-late-patch-01/`.
 
-## Next step
+## Follow-up
 
-Test a fixture-only chooser correction after a silent chooser repeat and
-a subsequent dense change. Require a current dense capture and a matching
-chooser publication with no marker operations before reversing the
-outstanding entry writes. Keep the existing chooser-edit path separate.
-Stop before shared behavior or [scheduling changes](../../../docs/cem-paired-selection-contract.md#scheduling-constraint).
+The [chooser repeat fixture](priority-chooser-repeat.md) tests the 20
+closed-chooser failures with a separate correction for a silent repeat
+followed by a dense change. It retains the original keyboard evidence.

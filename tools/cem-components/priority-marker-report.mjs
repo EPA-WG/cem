@@ -52,7 +52,45 @@ export function markerHistory({ ids, plans, plan }) {
     return { expected, readPlan, apply, replay: (dom, writes) => replay(ids, dom, writes) };
 }
 
-export function auditMarkers(row, groups, correctMarkers = false) {
+// Independently establish the silent route and the new edit from the
+// recorded keyboard events. The chooser can still be behind at capture.
+function repeatCapture(row, commit) {
+    const { trace, repeat, result, requested, markers } = row.reopened;
+    assert.ok(repeat && result.silent && result.second.emitted && !row.secondReturn.repeat);
+    const admission = trace.findIndex(e => e.step === 'admission');
+    assert.ok(admission >= 0 && trace.indexOf(commit) > admission);
+    const history = trace.slice(admission, trace.indexOf(commit));
+    const close = history.findIndex(e => e.step === 'close-ready');
+    const veto = history.findLastIndex(e => e.step === 'veto');
+    const endpoint = e => e.key === 'Home' ? 'low' : 'high';
+    const keys = history.filter(e => e.step === 'keydown' && ['Home', 'End'].includes(e.key));
+    const edit = keys.pop();
+    assert.equal(keys.length, row.cancelClose ? 2 : 1);
+    assert.equal(veto >= 0, !!row.cancelClose);
+    if (row.cancelClose) assert.ok(history.indexOf(keys[0]) < veto);
+    assert.ok(close > veto && history.indexOf(keys.at(-1)) > veto);
+    assert.ok(history[close].trusted && history[close].modal && history[close].lists[1].live === requested);
+    for (const key of keys) {
+        assert.ok(history.indexOf(key) < close && key.trusted && key.modal && key.listTarget === 1 &&
+            key.route === 1 && key.lists[1].live === requested && endpoint(key) === requested);
+    }
+    assert.ok(!history.some(e => e.route === 1 && ['input', 'change'].includes(e.step)));
+    assert.ok(history.indexOf(edit) > close && edit.trusted && !edit.modal && edit.listTarget === 0 &&
+        edit.route === 0 && edit.lists[0].live === requested && endpoint(edit) === row.secondReturn.expected);
+    for (const e of [history[0], ...keys, history[close], edit]) {
+        assert.equal(e.rev, markers.entryRevision);
+        assert.equal(e.value, requested);
+    }
+    const latest = history.findLast(e => e.op === 'snapshot' && e.host === 'chooser');
+    assert.equal(latest?.renderToken, commit.renderToken);
+    const captures = history.filter(e => e.op === 'capture');
+    assert.equal(captures.length, 1);
+    const [capture] = captures;
+    assert.ok(history.indexOf(capture) > history.indexOf(edit) && capture.sourceTag === 'cem-select');
+    return capture;
+}
+
+export function auditMarkers(row, groups, correctMarkers = false, correctRepeat = false) {
     const { markers, trace, repeat, requested, result } = row.reopened;
     const { ids, plan, before, entry, admitted, publications, finalPlan, final } = markers;
     const original = row.expected;
@@ -83,18 +121,21 @@ export function auditMarkers(row, groups, correctMarkers = false) {
             // the separate fixture writes against both the entry and the
             // current owner capture, snapshot, publication and retained plan.
             const { rev, value, writes, after } = p.correction;
-            assert.ok(correctMarkers && !corrected && !dense && !ops && !repeat && result.emitted);
+            assert.ok(correctMarkers && !corrected && !dense && !ops);
+            if (repeat) assert.ok(correctRepeat && p.correction.afterRepeat === true);
+            else assert.ok(result.emitted && p.correction.afterRepeat === undefined);
             const commit = commits.find(e => e.renderToken === p.token);
             const snapshot = trace.find(e => e.op === 'snapshot' && e.host === 'chooser' && e.renderToken === p.token);
-            const capture = trace.find(e => e.op === 'capture' && e.sourceTag === 'cem-dialog');
+            const capture = repeat ? repeatCapture(row, commit) :
+                trace.find(e => e.op === 'capture' && e.sourceTag === 'cem-dialog');
             assert.ok(capture && snapshot && trace.indexOf(capture) < trace.indexOf(snapshot) &&
                 trace.indexOf(snapshot) < trace.indexOf(commit));
             assert.equal(rev, markers.entryRevision + 1);
-            assert.equal(value, requested);
+            assert.equal(value, repeat ? row.secondReturn.expected : requested);
             assert.equal(to, value);
             assert.equal(snapshot.rendered, value);
-            for (const e of [capture, snapshot, commit])
-                assert.ok(e.rev === rev && e.value === value && e.live === value);
+            for (const e of [capture, snapshot, commit]) assert.ok(e.rev === rev && e.value === value);
+            assert.ok(snapshot.live === value && commit.live === value && (repeat || capture.live === value));
             assert.deepEqual(dom, admitted);
             assert.deepEqual(writes, entry.map(({ id, name, from, to }) => ({ id, name, from: to, to: from })));
             dom = replay(ids, dom, writes);
@@ -119,6 +160,7 @@ export function auditMarkers(row, groups, correctMarkers = false) {
     const count = groups[group] ??= { attempts: 0, publications: 0, same: 0, operations: 0, mutations: 0,
         dense: 0, planCurrent: 0, liveCurrent: 0, staleMarkers: 0, correctFinal: 0 };
     if (correctMarkers) {
+        if (correctRepeat && repeat) count.afterRepeat = (count.afterRepeat ?? 0) + Number(corrected);
         count.beforeEscape = (count.beforeEscape ?? 0) + Number(beforeEscape);
         count.corrections = (count.corrections ?? 0) + Number(corrected);
         count.correctionWrites = (count.correctionWrites ?? 0) + (corrected ? entry.length : 0);

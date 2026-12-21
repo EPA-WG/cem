@@ -68,7 +68,7 @@ function audit(row, i, stats) {
     assert.ok(row.result.emitted && result.ready && (reopened.repeat ? result.silent : result.emitted));
     auditCloseReconcile(row, stats);
     auditReopenScroll(row, stats);
-    auditMarkers(row, stats.markers, true);
+    auditMarkers(row, stats.markers, true, stats.correctRepeatMarkers);
     const { sameRoute, sameRouteReversed, sameRouteSkipped } = stats.scalar;
     auditWrites([...row.trace, ...trace.slice(1)], stats);
     if (stats.denseEdits) {
@@ -127,6 +127,7 @@ for (const path of paths) {
         denseReturn: 'single', pace: 'page', candidate: 'dense-replay', originalReplay: 'guard',
         lateChooser: 'guard', reopenScroll: 'reveal' })) assert.equal(profile[key], value, path);
     assert.ok(['guard', 'observe'].includes(profile.denseScalar) && ['apply', 'veto'].includes(profile.closeReconcile));
+    if (profile.correctRepeatMarkers) assert.equal(profile.protectLateMarkers, true);
     if (profile.protectLateMarkers) assert.equal(profile.correctDenseMarkers, true);
     if (profile.correctDenseMarkers) assert.equal(profile.traceDenseMarkers, true);
     if (profile.traceDenseMarkers) assert.equal(profile.guardDenseEdits, true);

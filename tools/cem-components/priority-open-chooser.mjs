@@ -14,7 +14,7 @@ import { collectMarkerPlans, installMarkerTrace } from './priority-marker-trace.
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
-function observe(demo, { denseReturn, immediateReopen, reconcileEntry, closeReconcile }) {
+function observe(demo, { denseReturn, immediateReopen, reconcileEntry, closeReconcile, correctRepeatMarkers }) {
     const runtime = window.cemPlaygroundRuntime;
     const hosts = [...demo.querySelectorAll('cem-select')];
     const [dense, chooser] = hosts;
@@ -64,6 +64,7 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, closeReco
                 paint(0) : undefined,
             scroll, paint: modal && (step === 'keydown' || scroll && ['focus', 'focusin', 'shown'].includes(step)) ?
                 paint() : undefined });
+        observer.repeatSample?.(trace.at(-1));
     };
     const passive = { capture: true, passive: true };
     for (const type of ['keydown', 'input', 'change', 'focusin'])
@@ -152,6 +153,7 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, closeReco
     }
     if (immediateReopen) watchAdmission();
     const observer = {
+        correctRepeatMarkers,
         get recording() { return !!trace; },
         write(detail) { trace?.push({ step: 'write', at: performance.now(), ...detail }); },
         start() {
@@ -309,19 +311,20 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
         candidate, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn: secondReturn || undefined,
         guardDenseEdits: secondReturn ? guardDenseEdits : undefined, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
         traceMarkers: traceMarkers || undefined, traceDenseMarkers: traceDenseMarkers || undefined,
+        correctRepeatMarkers: correctRepeatMarkers || undefined,
         protectLateMarkers: protectLateMarkers || undefined,
         correctDenseMarkers: correctDenseMarkers || undefined, correctMarkers: correctMarkers || undefined, inspectOpen: inspectOpen || undefined,
         freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
         consumption, traceWrites: traceWrites || undefined, rows: [] };
     const install = async () => {
-        const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry, closeReconcile });
+        const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry, closeReconcile, correctRepeatMarkers });
         if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
         if (originalReplay) await demo.evaluate(installOriginalReplay, { observer, mode: originalReplay });
         if (lateChooser) await demo.evaluate(installLateChooser, { observer, mode: lateChooser, denseScalar, guardDenseEdits });
