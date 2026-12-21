@@ -62,3 +62,21 @@ guard checks reproduced. All 6,706 retained files matched their hashes.
 The [trusted click fixture](priority-click-markers.md) tests local
 marker updates, repeats and newer edits. Keep the 48 rapid launcher
 failures above as the baseline without the click hook.
+
+## Reproduction
+
+Follow the [keyboard command](priority-launch-keys.md#reproduction) at
+revision `90d38204` in a fresh directory. Replace `--launch-keys` with
+`--launch-pointer`. For each engine and width replace `keyboard` with
+`fine` and then `coarse`, using a distinct output path for each run.
+Keep the remaining flags. The route stops after the chooser edit and
+settlement. Run the [pointer audit](../../../tools/cem-components/priority-pointer-report.mjs)
+on the eight raw reports.
+
+```bash
+node tools/cem-components/priority-pointer-report.mjs dist/reports/priority-pointer-01/*/pointer-launch.json
+```
+
+The first shell invocation passed an invalid pointer argument after
+resetting its positional parameters. All eight startup errors were
+retained separately. No browser trial started in that invocation.
