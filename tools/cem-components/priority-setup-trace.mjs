@@ -21,6 +21,10 @@ export function installSetupTrace(demo, observer) {
             active: rows.map(r => r.getAttribute('data-active')),
             descendant: rows.findIndex(r => r.id === list.getAttribute('aria-activedescendant')),
             ...detail });
+        if (detail.op === 'model-after' && detail.host === 'chooser' && observer.ownerMarkers) {
+            const receipt = observer.ownerMarkers(setup.events);
+            sample('owner-markers', receipt);
+        }
     }
     observer.setupSample = window.prioritySetupSample = sample;
     observer.setupPlan = batch => {

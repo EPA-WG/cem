@@ -39,16 +39,24 @@ function auditReveal(before, after, count) {
     count(before.step + 'Moved', !!delta);
 }
 
-function audit(row, counts, edits, veto, reveal) {
+function audit(row, counts, edits, veto, reveal, ownerMarkers) {
     const events = row.reopened.geometry;
     function count(key, yes = true) {
         counts[key] = (counts[key] ?? 0) + Number(yes);
     }
     assert.deepEqual(events.filter(e => e.step === 'opening').map(e => e.opening), [1, 2]);
     assert.notEqual(events[0].step, 'reveal');
+    const ownerUpdates = events.filter(e => e.step === 'owner');
+    const changes = ownerMarkers ? row.reopened.setup.events.filter(e => e.step === 'owner-markers' && e.writes?.length) : [];
+    assert.equal(ownerUpdates.length, changes.length);
+    ownerUpdates.forEach((e, i) => {
+        assert.equal(e.opening, 1);
+        assert.equal(e.live, changes[i].live);
+        assert.equal(e.selected, changes[i].descendant);
+    });
     const firstFocus = events.find(e => e.step === 'focus' && e.opening === 1);
     for (const [i, e] of events.entries()) {
-        const expected = reveal && (e === firstFocus || (e.step === 'local' && e.writes > 0));
+        const expected = reveal && (e === firstFocus || e.step === 'owner' || (e.step === 'local' && e.writes > 0));
         if (expected) auditReveal(e, events[i + 1], count);
         else assert.notEqual(events[i + 1]?.step, 'reveal');
         bounds(e);
@@ -159,6 +167,6 @@ for (const file of files) {
     const id = [p.engine, p.width, p.freshReopen ? 'fresh' : 'reuse', p.closeReconcile, p.rapidEndpoints ? 3 : 1].join('-');
     assert.ok(!results[id]);
     const counts = results[id] = {};
-    for (const row of p.rows) audit(row, counts, p.rapidEndpoints ? 3 : 1, p.closeReconcile === 'veto', p.revealChooser);
+    for (const row of p.rows) audit(row, counts, p.rapidEndpoints ? 3 : 1, p.closeReconcile === 'veto', p.revealChooser, p.ownerMarkers);
 }
 console.log(JSON.stringify(results, null, 2));

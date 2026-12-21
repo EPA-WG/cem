@@ -79,10 +79,8 @@ The [audit](../../../tools/cem-components/priority-home-report.mjs)
 rejected ten altered samples. Earlier reports reproduced and all
 6,177 retained files matched their hashes.
 
-## Decision
+## Follow-up
 
-Test a fixture-only marker update when the open chooser consumes a
-verified current owner request. Require agreement on revision and live
-value and refuse stale requests. Compare both response timings and
-keep the newer Home edit protected. This would extend the current
-local-key marker behavior to incoming requests, so approval is pending.
+The [owner marker experiment](priority-owner-markers.md) tests a
+verified request at model consumption in both timing arms. The
+controlled comparison above remains the baseline.

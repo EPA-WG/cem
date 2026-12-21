@@ -21,7 +21,7 @@ function checkPlan(setup, event) {
     assert.equal(marker(event), planned);
 }
 
-function audit(row, stats) {
+function audit(row, stats, ownerMarkers) {
     const s = row.reopened.setup, t = s.events;
     const first = t[0], last = t.at(-1), value = row.first;
     const writes = (op, host) => t.filter(e => e.op === op && e.host === host);
@@ -111,7 +111,24 @@ function audit(row, stats) {
                     assert.equal(batch.committed, first.plan);
                     const before = writes('publish', 'chooser').find(e => e.renderToken === batch.token);
                     assert.equal(before.live, value);
-                    assert.equal(marker(before), first.live);
+                    const receipts = steps('owner-markers');
+                    assert.equal(receipts.length, ownerMarkers ? 1 : 0);
+                    const receipt = receipts[0];
+                    if (receipt?.writes) {
+                        order(after, receipt, choice);
+                        assert.equal(receipt.ownerToken, owner.renderToken);
+                        assert.equal(receipt.dialogToken, dialog.renderToken);
+                        assert.equal(receipt.revision, capture.revision);
+                        assert.equal(receipt.plan, first.plan);
+                        assert.equal(receipt.writes.length, 5);
+                        assert.equal(marker(after), first.live);
+                        assert.equal(marker(receipt), value);
+                        assert.equal(marker(before), value);
+                        count('ownerUpdates');
+                    } else {
+                        if (receipt) assert.equal(receipt.refused, 'inactive');
+                        assert.equal(marker(before), first.live);
+                    }
                     order(choice, before, publication);
                     count('published');
                 } else count('pendingChooser');
@@ -136,6 +153,6 @@ for (const file of files) {
         p.denseScalar === 'guard' && p.engine === 'firefox' && p.width === 320 && p.closeReconcile === 'apply');
     assert.equal(p.rows.length, 24);
     const stats = results[p.freshReopen ? 'fresh' : 'reuse'] ??= {};
-    for (const row of p.rows) audit(row, stats);
+    for (const row of p.rows) audit(row, stats, p.ownerMarkers);
 }
 console.log(JSON.stringify(results, null, 2));

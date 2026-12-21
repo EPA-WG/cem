@@ -43,7 +43,7 @@ export function installChooserGeometry(demo, { observer, revealChooser }) {
         const active = rows.filter(row => row.getAttribute('data-active') === 'true');
         const row = selected[0];
         const valid = dialog.matches(':modal') && dialog.contains(focus) &&
-            (reason === 'focus' || focus === list) && selected.length === 1 && active.length === 1 &&
+            (reason === 'focus' || reason === 'owner' || focus === list) && selected.length === 1 && active.length === 1 &&
             active[0] === row && row.id && list.getAttribute('aria-activedescendant') === row.id &&
             row.textContent.trim().toLowerCase() === chooser.value && row.getAttribute('aria-disabled') !== 'true';
         const before = events.at(-1);
@@ -54,6 +54,10 @@ export function installChooserGeometry(demo, { observer, revealChooser }) {
         if (delta) list.scrollTop += delta;
         record('reveal', { reason, allowed, delta, focusPreserved: document.activeElement === focus });
     }
+    observer.revealOwner = () => {
+        record('owner');
+        reveal('owner');
+    };
     window.priorityGeometry = (host, step, index, skip) => {
         if (host === chooser) record(step, { index, skip });
     };
