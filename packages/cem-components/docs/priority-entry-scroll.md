@@ -80,13 +80,12 @@ write. Across both browsers, the reveal kept the row visible at first
 focus in 48/48 repeat entries, compared with 27/48 without it. Both arms
 delivered 37/48 edits. A visibility pass cannot resolve a timing failure.
 
-## Next investigation
+## Native follow-up
 
-Compare Home and End on Done in a minimal Firefox native dialog with
-the same keys on a focused listbox. Record scroll events from keydown
-through Escape, native focus return and the next Tab. Include the case
-where the dialog remains open. Keep the original event defaults and stop
-before changing input handling, scheduling or shared scroll policy.
+The [standalone dialog](priority-native-scroll.md) reproduced the page
+shift on Done in both browsers, including while the modal remained open.
+The native listbox and Escape-only controls stayed still. Keep all six
+earlier failures and the separate keyboard delivery findings.
 
 ## Reproduction
 
