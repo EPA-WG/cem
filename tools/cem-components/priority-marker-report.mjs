@@ -103,7 +103,8 @@ export function auditMarkers(row, groups, correctMarkers = false) {
     assert.deepEqual(last.active, [last.descendant]);
     const written = trace.some(e => e.op === 'attribute' && e.host === 'chooser' && e.name === 'value-request');
     const conflict = trace.some(e => e.op === 'model-before' && e.host === 'chooser' && e.valueRequested && e.raw !== e.value);
-    const group = repeat ? 'repeat' : conflict ? 'lateReplay' : !written ? 'noRequest' :
+    const guarded = trace.some(e => e.op === 'chooser-read' && e.skip);
+    const group = repeat ? 'repeat' : guarded ? 'guardedReplay' : conflict ? 'lateReplay' : !written ? 'noRequest' :
         dense ? 'densePublication' : 'requestWithoutDensePublication';
     const count = groups[group] ??= { attempts: 0, publications: 0, same: 0, operations: 0, mutations: 0,
         dense: 0, planCurrent: 0, liveCurrent: 0, staleMarkers: 0, correctFinal: 0 };

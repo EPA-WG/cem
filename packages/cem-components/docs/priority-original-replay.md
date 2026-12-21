@@ -139,10 +139,8 @@ chooser reversal. All 26 profiles saved 24 complete trials and exited 1
 on strict assertions. All retained their nodes without runtime diagnostics
 or page errors. Earlier raw failures remain open.
 
-## Next step
+## Follow-up
 
-Test a fixture-only guard for the 14 late chooser reversals. Trace the
-dense revision through the dialog and verify it at chooser consumption
-against the newer chooser edit. Keep the original guard, marker checks,
-same-choice controls, native readiness and queued updates. Stop before any
-shared change or decision on request precedence.
+The [late chooser guard](priority-late-chooser.md) identified the 14 prior
+reversals in recorded metadata and protected 28 newer edits in separate
+live trials. Reopening still left High partially clipped.

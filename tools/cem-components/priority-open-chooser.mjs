@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { inspectKey, publications, publishedBetween, selection } from './priority-list-state.mjs';
 import { classifyReopen, runReopen } from './priority-native-reopen.mjs';
+import { installLateChooser } from './priority-late-chooser.mjs';
 import { installOriginalReplay } from './priority-original-replay.mjs';
 import { installConsumption } from './priority-consumption.mjs';
 import { installMarkerCorrection } from './priority-marker-correction.mjs';
@@ -269,11 +270,11 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
-        candidate, originalReplay, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
+        candidate, originalReplay, lateChooser, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
         traceMarkers: traceMarkers || undefined, correctMarkers: correctMarkers || undefined, inspectOpen: inspectOpen || undefined,
         freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
         consumption, traceWrites: traceWrites || undefined, rows: [] };
@@ -281,6 +282,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry });
         if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
         if (originalReplay) await demo.evaluate(installOriginalReplay, { observer, mode: originalReplay });
+        if (lateChooser) await demo.evaluate(installLateChooser, { observer, mode: lateChooser });
         if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
         if (correctMarkers) await demo.evaluate(installMarkerCorrection, observer);
         if (traceMarkers) await demo.evaluate(installMarkerTrace, observer);

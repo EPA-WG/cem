@@ -8,7 +8,7 @@ export function originalReplayModule(source) {
     if (!state.initialized || payloadChanged || modeChanged || authoredValueChanged || valueRequested || freshTyped) {`;
     assert.equal(source.split(branch).length, 2, 'Unexpected choice selection branch');
     return source.replace(branch, `    const skipRequest = valueRequest && (valueRequested || authoredValue !== state.authoredValue) &&
-        globalThis.priorityOriginalRequest?.(
+        globalThis.priorityReplayRequest?.(
             instance, valueRequest, valueRequested, authoredValue, state.authoredValue,
             state.initialized && !typed && !payloadChanged && !modeChanged && !state.pendingValues);
     const authoredValueChanged = authoredValue !== state.authoredValue;
@@ -43,7 +43,7 @@ export function installOriginalReplay(demo, { observer, mode }) {
         }
         write(event);
     };
-    globalThis.priorityOriginalRequest = (host, request, fresh, raw, previous, ordinary) => {
+    globalThis.priorityReplayRequest = (host, request, fresh, raw, previous, ordinary) => {
         if (host !== original || !observer.recording) return false;
         const state = runtime.instanceStates.get(owner);
         const rev = state.eventPayloads.priority.revision, value = state.slices.priority;

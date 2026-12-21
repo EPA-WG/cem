@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium, firefox } from 'playwright';
+import { installLateChooser } from './priority-late-chooser.mjs';
 import { traceChoiceModule } from './priority-chooser-writes.mjs';
 import { installOriginalReplay, originalReplayModule } from './priority-original-replay.mjs';
 
@@ -17,11 +18,29 @@ function functions(first, end) {
 const model = functions('synchronizeModel', 'renderSlices') +
     functions('firstSelectedOrEnabledIndex', 'isEnabledIndex') + functions('isDisabled', 'hasExternalFocus');
 
+// Optional previous profiles are read-only controls. Replay metadata only
+// up to the first model read, without inventing a subsequent event order.
+const recorded = { chromium: [], firefox: [] };
+for (const path of process.argv.slice(2)) {
+    const { engine, originalReplay, lateChooser, rows } = JSON.parse(await readFile(path, 'utf8'));
+    assert.ok(originalReplay && !lateChooser && rows.length === 24, path);
+    for (const row of rows) {
+        const history = [...row.trace, ...row.reopened.trace.slice(1)];
+        const i = history.findIndex(e => e.host === 'chooser' && e.op === 'model-before' && e.valueRequested);
+        if (i < 0) continue;
+        const read = history[i], after = history[i + 1];
+        assert.ok(read.initialized && !read.typed && !read.modeChanged && !read.payloadChanged);
+        assert.ok(after.op === 'model-after' && after.host === 'chooser' && after.local === read.raw);
+        const events = history.slice(0, i).filter(e => ['capture', 'snapshot', 'attribute'].includes(e.op));
+        recorded[engine].push({ events, read, reversed: read.local === read.value && after.local !== read.value });
+    }
+}
+
 for (const type of [chromium, firefox]) {
     const browser = await type.launch();
     try {
         const page = await browser.newPage();
-        await page.setContent('<main><cem-select size="4"></cem-select><cem-dialog><cem-select></cem-select></cem-dialog></main>');
+        await page.setContent('<main><cem-select size="4"></cem-select><cem-dialog><cem-select size="3"></cem-select></cem-dialog></main>');
         await page.addScriptTag({ content: model });
         const observer = await page.evaluateHandle(() => {
             const original = document.querySelector('cem-select'), dialog = document.querySelector('cem-dialog');
@@ -32,9 +51,10 @@ for (const type of [chromium, firefox]) {
             };
             const reads = [];
             return { recording: true, reads, start() { reads.length = 0; },
-                write(e) { if (e.op === 'original-read') reads.push([e.fresh, e.skip]); } };
+                write(e) { if (e.op === 'original-read' || e.op === 'chooser-read') reads.push([e.fresh, e.skip]); } };
         });
         await page.locator('main').evaluate(installOriginalReplay, { observer, mode: 'guard' });
+        await page.locator('main').evaluate(installLateChooser, { observer, mode: 'guard' });
         const results = await observer.evaluate(probe => {
             const owner = document.querySelector('main'), original = owner.querySelector('cem-select');
             const state = window.cemPlaygroundRuntime.instanceStates.get(owner);
@@ -79,7 +99,85 @@ for (const type of [chromium, firefox]) {
             assert.deepEqual(result, [value, value, '2', guard ? [[true, true], [false, true]] : [[true, false]]], test);
         }
         console.log(type.name(), Object.keys(results).length, 'controlled original replay checks passed');
+        const chooser = await observer.evaluate(checkChooser);
+        for (const [test, result] of Object.entries(chooser)) {
+            const guarded = ['before-write', 'after-write', 'before-payload', 'same-scalar'].includes(test);
+            const value = guarded ? 'high' : 'low';
+            const reads = guarded ? [[true, true]] : [[true, false]];
+            if (guarded && test !== 'same-scalar') reads.push([false, true]);
+            assert.deepEqual(result, [value, value, '3', reads], test);
+        }
+        console.log(type.name(), Object.keys(chooser).length, 'controlled late chooser checks passed');
+        const cases = recorded[type.name()];
+        if (cases.length) {
+            const skips = await observer.evaluate((probe, cases) => {
+                const owner = document.querySelector('main'), chooser = owner.querySelector('cem-dialog cem-select');
+                const state = window.cemPlaygroundRuntime.instanceStates.get(owner);
+                return cases.map(({ events, read }) => {
+                    probe.start();
+                    for (const event of events) probe.write(event);
+                    const last = events.findLast(e => e.op === 'capture');
+                    state.slices.priority = last.value;
+                    state.eventPayloads.priority = { revision: last.rev, currentTarget: { tag: last.sourceTag } };
+                    Object.defineProperty(chooser, 'value', { configurable: true, value: read.local });
+                    // This decision does not depend on the previous scalar.
+                    return window.priorityReplayRequest(chooser, read.valueRequest, true, read.raw, undefined, true);
+                });
+            }, cases);
+            assert.deepEqual(skips, cases.map(c => c.reversed));
+            console.log(type.name(), skips.filter(Boolean).length, 'reversals identified in', cases.length, 'prior reads');
+        }
     } finally {
         await browser.close();
     }
+}
+
+// Supply distinct owner and dialog tokens and an unrelated payload counter.
+// A matching scalar alone must never be enough to suppress an assignment.
+function checkChooser(probe) {
+    const owner = document.querySelector('main'), dialog = owner.querySelector('cem-dialog');
+    const chooser = dialog.querySelector('cem-select');
+    const state = window.cemPlaygroundRuntime.instanceStates.get(owner);
+    const outcomes = {};
+    for (const test of ['before-write', 'after-write', 'before-payload', 'same-scalar', 'current',
+        'current-unchanged', 'wrong-origin', 'owner-token', 'payload', 'dialog-token', 'wrong-request',
+        'wrong-source', 'different-live', 'different-owner', 'pending', 'typed', 'detached', 'reset']) {
+        probe.start();
+        const local = { initialized: true, mode: 'single-listbox', radio: false,
+            context: { snapshot: () => ({ payload: { nodes: [] } }) }, payloadSignature: '[]',
+            options: ['low', 'normal', 'high'].map(value => ({ value })),
+            selection: new Set([test === 'different-live' ? 'normal' : 'high']),
+            authoredValue: ['same-scalar', 'current-unchanged'].includes(test) ? 'low' : 'high' };
+        Object.defineProperty(chooser, 'value', { configurable: true, get: () => [...local.selection][0] });
+        const capture = (sourceTag, rev, value) => {
+            state.slices.priority = value;
+            state.eventPayloads.priority = { revision: rev, currentTarget: { tag: sourceTag } };
+            probe.write({ op: 'capture', sourceTag, rev, value });
+        };
+        const edit = () => capture('cem-dialog', 4, 'high');
+        capture(test === 'wrong-origin' ? 'cem-dialog' : 'cem-select', 3, 'low');
+        probe.write({ op: 'snapshot', host: 'owner', renderToken: 7, rendered: 'low', rev: 3, value: 'low' });
+        if (test === 'before-payload') edit();
+        probe.write({ op: 'attribute', host: 'dialog', source: 'owner', name: 'data-cem-data-revision',
+            attempted: '31', to: '31', renderToken: test === 'owner-token' ? 8 : 7 });
+        probe.write({ op: 'snapshot', host: 'dialog', renderToken: 19, dataRevision: test === 'payload' ? '32' : '31',
+            rendered: 'low', request: test === 'wrong-request' ? '2' : '3' });
+        if (test === 'before-write') edit();
+        chooser.setAttribute('value', 'low');
+        chooser.setAttribute('value-request', '3');
+        probe.write({ op: 'attribute', host: 'chooser', source: test === 'wrong-source' ? 'owner' : 'dialog',
+            name: 'value-request', attempted: '3', to: '3', renderToken: test === 'dialog-token' ? 20 : 19 });
+        if (test === 'reset') probe.start();
+        if (!['before-payload', 'before-write', 'current', 'current-unchanged'].includes(test)) edit();
+        if (test === 'different-owner') state.slices.priority = 'normal';
+        if (test === 'pending') local.pendingValues = ['low'];
+        if (test === 'detached') chooser.remove();
+        const prepared = test === 'typed' ? { input: { values: ['low'] }, equal: true } : undefined;
+        window.synchronizeModel(chooser, local, prepared);
+        const first = chooser.value;
+        window.synchronizeModel(chooser, local, prepared);
+        outcomes[test] = [first, chooser.value, local.valueRequest, [...probe.reads]];
+        if (test === 'detached') dialog.append(chooser);
+    }
+    return outcomes;
 }

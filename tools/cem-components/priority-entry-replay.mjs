@@ -1,6 +1,7 @@
 // Audit only completed native routes. A late attribute, a late model read,
 // a reversal and a wrong final selection are four distinct observations.
 import assert from 'node:assert/strict';
+import { isChooserConsumption } from './priority-late-chooser-audit.mjs';
 import { inspectKey, selection } from './priority-list-state.mjs';
 
 function state(event, route) {
@@ -83,7 +84,7 @@ export function auditEntryReplay(row, stats) {
     assert.equal(last.rev, capture.rev);
     assert.equal(last.value, requested);
     const write = trace.find(e => e.op === 'attribute' && e.host === 'chooser' && e.name === 'value-request');
-    const read = trace.find(e => e.op === 'model-before' && e.host === 'chooser' && e.valueRequested);
+    const read = trace.find(isChooserConsumption);
     if (!write) {
         count('noRequestWrite');
         if (state(last, 1) === 'markers') count('markersWithoutWrite');
@@ -92,10 +93,14 @@ export function auditEntryReplay(row, stats) {
     count('readAfterCapture');
     if (read.raw === requested) return;
     count('conflictingRead');
-    const after = trace[index(read) + 1];
     assert.equal(read.rev, capture.rev);
-    assert.equal(read.valueRequest, String(admission.rev));
+    assert.equal(read.skip ? read.request : read.valueRequest, String(admission.rev));
     assert.equal(read.raw, admission.value);
+    if (read.skip) {
+        count('guarded');
+        return;
+    }
+    const after = trace[index(read) + 1];
     if (read.live !== requested || after.live === requested) return;
     count('rollback');
     const up = trace.find(e => e.step === 'keyup' && e.modal && e.key === edit.key);

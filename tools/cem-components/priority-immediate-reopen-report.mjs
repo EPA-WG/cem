@@ -2,6 +2,7 @@
 // be in flight, or superseded by a chooser event before reaching the DOM.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { auditLateChooser, isChooserConsumption } from './priority-late-chooser-audit.mjs';
 import { auditMarkers } from './priority-marker-report.mjs';
 import { auditEntryReplay } from './priority-entry-replay.mjs';
 import { classifyDenseReturn, denseSequence } from './priority-open-chooser.mjs';
@@ -67,7 +68,7 @@ function audit(row, stats) {
     if (!row.result.failures.length && !result.failures.length) stats.passed++;
 
     const writes = history.filter(e => e.op === 'attribute' && e.host === 'chooser' && e.name === 'value-request');
-    const reads = history.filter(e => e.op === 'model-before' && e.host === 'chooser' && e.valueRequested);
+    const reads = history.filter(isChooserConsumption);
     assert.ok(writes.length <= 1 && reads.length <= writes.length);
     if (!stats.candidate) {
         assert.equal(writes.length, 0);
@@ -77,6 +78,7 @@ function audit(row, stats) {
     count(stats.write, phase(write));
     count(stats.consumption, phase(read));
     if (!write) {
+        if (stats.late) auditLateChooser(history, stats, capture);
         if (trace.some(e => e.op === 'capture' && e.rev > capture.rev)) stats.newerWithoutWrite++;
         return;
     }
@@ -89,17 +91,22 @@ function audit(row, stats) {
     assert.ok(payload?.source === 'owner' && payload.to === dialog.dataRevision);
     const owner = prior(payload, e => e.op === 'snapshot' && e.host === 'owner' && e.renderToken === payload.renderToken);
     assert.ok(owner?.rendered === expected && owner.rev === capture.rev && prior(owner, e => e.op === 'capture') === capture);
+    if (stats.late) auditLateChooser(history, stats, capture, write, payload, dialog);
     if (!read) return;
+    if (read.rev > capture.rev) {
+        stats.newerAtRead++;
+        if (read.value !== expected) stats.conflictingAtRead++;
+    }
+    if (read.skip) {
+        assert.equal(stats.lateChooser, 'guard');
+        return;
+    }
     assert.ok(index(write) < index(read) && read.host === 'chooser' && read.valueRequest === request && read.raw === expected);
     assert.deepEqual(read.requested, [expected]);
     assert.deepEqual(read.normalized, [expected]);
     const after = history[index(read) + 1];
     assert.ok(after.op === 'model-after' && after.host === 'chooser' && after.token === read.token &&
         after.rev === read.rev && after.live === expected && after.local === expected);
-    if (read.rev > capture.rev) {
-        stats.newerAtRead++;
-        if (read.value !== expected) stats.conflictingAtRead++;
-    }
 }
 
 const paths = process.argv.slice(2);
@@ -108,16 +115,20 @@ if (entryAudit) paths.shift();
 assert.ok(paths.length, 'Pass traced immediate-reopen.json or settled reopen.json profiles');
 const reports = [];
 for (const path of paths) {
-    const { engine, width, revision, candidate, pace, reopen, immediateReopen, reconcileEntry, freshReopen, traceMarkers, correctMarkers, originalReplay, inspectOpen, denseReturn, consumption, traceWrites, rows } =
+    const { engine, width, revision, candidate, pace, reopen, immediateReopen, reconcileEntry, freshReopen, traceMarkers, correctMarkers, originalReplay, lateChooser, inspectOpen, denseReturn, consumption, traceWrites, rows } =
         JSON.parse(await readFile(path, 'utf8'));
     assert.ok(reopen && traceWrites && rows.length === 24 && ['page', 'ordered'].includes(pace), path);
     assert.ok(!candidate || candidate === 'dense-replay', path);
     assert.ok(denseReturn === 'single' ? !consumption : denseReturn === 'burst' && consumption === 'guard', path);
     if (entryAudit) assert.ok(immediateReopen && candidate === 'dense-replay', path);
     if (correctMarkers) assert.ok(traceMarkers, path);
+    if (lateChooser) assert.ok(['observe', 'guard'].includes(lateChooser) && originalReplay === 'guard' &&
+        correctMarkers && denseReturn === 'single' && pace === 'page', path);
     if (traceMarkers) assert.ok(reconcileEntry && immediateReopen && candidate === 'dense-replay', path);
     const stats = { engine, width, revision, candidate, pace, denseReturn, reconcileEntry, freshReopen,
-        correctMarkers, originalReplay, inspectOpen, markers: traceMarkers ? {} : undefined,
+        correctMarkers, originalReplay, lateChooser, inspectOpen, markers: traceMarkers ? {} : undefined,
+        late: lateChooser ? { current: 0, noWrite: 0, unread: 0, writtenBeforeEdit: 0, writtenAfterEdit: 0,
+            unchanged: 0, skipped: 0, rechecks: 0, requestReversals: 0, scalarReversals: 0 } : undefined,
         entry: entryAudit ? { change: {}, repeat: {} } : undefined, timing: immediateReopen ? 'immediate' : 'settled',
         attempts: rows.length, incomplete: 0, ownerAtAdmission: {}, firstTargets: {}, nextKeys: {}, states: {}, atEdit: {},
         write: {}, consumption: {}, newerWithoutWrite: 0, newerAtRead: 0, conflictingAtRead: 0, reopenPassed: 0, passed: 0 };
