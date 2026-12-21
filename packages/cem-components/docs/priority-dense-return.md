@@ -121,10 +121,8 @@ Local evidence under `dist/reports/priority-dense-return-01/` retains
 separate 320px rapid pilots with 24 losses and 24 duplicates in 48 rows.
 All 30 profiles saved their 24 rows and exited 1 on strict checks.
 
-## Next step
+## Native reopening follow-up
 
-Test whether a successfully published dense choice is still missing
-at the next native opening. Record chooser state at admission, first
-focus and the next trusted key. Compare with already aligned controls
-without conditioning input on the fault. Keep the rapid dense losses
-open separately. Stop before changing shared selection or scheduling.
+The [reopening comparison](priority-native-reopen.md) confirmed that a
+stale chooser can retain its previous selection through admission, first
+focus and the next key. Keep the rapid dense edit losses open separately.

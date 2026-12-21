@@ -2,6 +2,8 @@
 // experiment can skip stale scalar reads in the disposable fixture.
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
+import { inspectKey, publications, publishedBetween, selection } from './priority-list-state.mjs';
+import { runReopen } from './priority-native-reopen.mjs';
 import { installConsumption } from './priority-consumption.mjs';
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
@@ -40,7 +42,7 @@ function observe(demo, denseReturn) {
                     Object.values(clip).every(amount => amount <= 1) };
         });
     };
-    let trace;
+    let trace, reopening = false, watching = false;
     const sample = (step, event) => {
         if (!trace) return;
         const state = runtime.instanceStates.get(owner), modal = dialog.matches(':modal');
@@ -57,11 +59,26 @@ function observe(demo, denseReturn) {
     for (const type of ['keydown', 'input', 'change', 'focusin'])
         document.addEventListener(type, event => sample(type, event), passive);
     if (denseReturn) document.addEventListener('keyup', event => {
-        if ((event.key === 'Home' || event.key === 'End') && !dialog.open) sample('keyup', event);
+        if ((event.key === 'Home' || event.key === 'End') && (reopening || !dialog.open)) sample('keyup', event);
     }, passive);
     dialog.addEventListener('beforetoggle', event => {
         if (event.newState === 'closed') sample('closing', event);
     }, passive);
+    function watchAdmission() {
+        const show = dialog.showModal;
+        dialog.showModal = function (...args) {
+            if (reopening) sample('admission');
+            const result = show.apply(this, args);
+            if (reopening) sample('shown');
+            return result;
+        };
+        dialog.addEventListener('beforetoggle', event => {
+            if (reopening && event.newState === 'open') sample('opening', event);
+        }, passive);
+        document.addEventListener('focus', event => {
+            if (reopening && dialog.contains(event.target)) sample('focus', event);
+        }, passive);
+    }
     return {
         get recording() { return !!trace; },
         write(detail) { trace?.push({ step: 'write', at: performance.now(), ...detail }); },
@@ -73,11 +90,21 @@ function observe(demo, denseReturn) {
             for (const node of [owner, surface, dense, chooser]) await runtime.whenRenderSettled(node);
             await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
         },
-        finish() {
+        finish(again = false) {
             sample('settled');
             const result = { trace, retained: rows.every((group, i) => group.every(node => hosts[i].contains(node))),
                 diagnostics: [owner, surface, dense, chooser].flatMap(node => runtime.diagnosticsFor(node)) };
-            trace = undefined;
+            if (again) {
+                // Keep the guard's receipts intact across the closed sample.
+                if (!watching) watchAdmission();
+                watching = true;
+                reopening = true;
+                trace = [];
+                sample('closed');
+            } else {
+                reopening = false;
+                trace = undefined;
+            }
             return result;
         },
     };
@@ -101,34 +128,6 @@ export function fourthSequence(i) {
     const first = i % 2 ? 'high' : 'low', second = i % 2 ? 'low' : 'high';
     const third = first, repeat = i % 4 >= 2, fourth = repeat ? third : second;
     return { first, second, third, fourth, repeat, keys: [endpoint(second), endpoint(third), endpoint(fourth), 'Escape'] };
-}
-
-function selection(event, value, route = 1) {
-    const list = event?.lists[route];
-    const live = !!list && event.value === value && list.live === value &&
-        names[list.index] === value && list.values.join() === value;
-    const markers = !!list && list.selected.join() === value && list.active.join() === value && list.descendant === value;
-    return { live, markers, aligned: live && markers };
-}
-
-function inspectKey(event, value) {
-    const paint = event?.paint ?? [];
-    return { ...selection(event, value), delivered: !!event?.modal && event.route === 1 && event.focus === 1,
-        outline: paint.filter(p => p.outlined).map(p => p.name).join() === value,
-        visible: !!paint.find(p => p.name === value)?.visible };
-}
-
-function publications(trace, from, to) {
-    return trace.slice(trace.indexOf(from) + 1, trace.indexOf(to))
-        .filter(e => e.step === 'input' || e.step === 'change');
-}
-
-function publishedBetween(trace, from, to, route, value) {
-    if (!from || !to || from.route !== route || from.modal !== (route === 1)) return false;
-    const events = publications(trace, from, to);
-    return events.map(e => e.step).join() === 'input,change' &&
-        events.every(e => e.route === route && e.modal === from.modal && e.lists[route].live === value) &&
-        to.rev === from.rev + 1 && to.value === value;
 }
 
 function fourthOutcome(row, presses, published, delivered) {
@@ -230,10 +229,10 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
+export async function verifyOpenChooser({ page, engine, width, revision, pace, reopen, denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
-        denseReturn, fourthEdit: fourthEdit || undefined, consumption, traceWrites: traceWrites || undefined, rows: [] };
+        reopen: reopen || undefined, denseReturn, fourthEdit: fourthEdit || undefined, consumption, traceWrites: traceWrites || undefined, rows: [] };
     const observer = await demo.evaluateHandle(observe, denseReturn);
     if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
     if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
@@ -242,9 +241,13 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, d
         finally { await observer.dispose(); }
         return;
     }
+    const filename = reopen ? 'reopen' : denseReturn ? 'dense-return' : fourthEdit ? 'fourth-edit' : 'open-chooser';
     const press = key => page.keyboard.press(key);
     for (let i = 0; i < 24; i++) {
-        const row = denseReturn ? denseSequence(i, denseReturn) : fourthEdit ? fourthSequence(i) : sequence(i);
+        // Reopening always follows a real dense edit. Move the matched
+        // same-choice control to the first selection key after reopening.
+        const row = denseReturn ? denseSequence(reopen ? i % 2 : i, denseReturn) :
+            fourthEdit ? fourthSequence(i) : sequence(i);
         report.rows.push(row);
         try {
             await original.press(endpoint(row.first));
@@ -271,19 +274,21 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, d
             }
             await settle();
             await observer.evaluate(probe => probe.drain('page-return'));
-            Object.assign(row, await observer.evaluate(probe => probe.finish()));
+            Object.assign(row, await observer.evaluate((probe, again) => probe.finish(again), reopen));
             row.result = denseReturn ? classifyDenseReturn(row) : classifyOpenChooser(row);
+            if (reopen) await runReopen({ row, i, observer, press, dialog, done, list, settle });
             const keys = denseReturn ? [...row.keys, 'Shift+Tab', row.denseKey] : row.keys;
             console.log(i, keys.join(' '), row.result.failures.join(', '));
+            if (reopen) console.log(i, 'reopen', row.reopened.key, row.reopened.result.failures.join(', '));
         } catch (error) {
-            if (!row.trace) row.partial = await observer.evaluate(probe => probe.finish()).catch(() => null);
+            if (!row.trace || reopen) row.partial = await observer.evaluate(probe => probe.finish()).catch(() => null);
             throw error;
         } finally {
-            await save(denseReturn ? 'dense-return' : fourthEdit ? 'fourth-edit' : 'open-chooser', report);
+            await save(filename, report);
         }
     }
     await observer.dispose();
-    const failed = report.rows.filter(row => row.result.failures.length);
+    const failed = report.rows.filter(row => row.result.failures.length || row.reopened?.result.failures.length);
     assert.equal(failed.length, 0, failed.length + ' failing open chooser sequences');
 }
 
