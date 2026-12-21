@@ -73,13 +73,10 @@ CSS or explain why Shift+Tab missed the chooser in the first place.
 Keep the earlier delivery failures and [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
 open.
 
-The next proposed experiment would compare initial focus on Done against
-initial focus on the Priority listbox in a disposable chooser. Send the
-first edit directly to a focused listbox and retain the existing Shift+Tab
-route as a separate control. Check actual key targets, selection agreement,
-page position, Escape and return. This requires a decision about testing
-a different focus path. No focus policy, scroll lock or key cancellation
-has been adopted.
+The [fixture-only focus comparison](priority-initial-focus.md) tested
+direct editing and Shift+Tab from Done. Direct edits could still reach
+the launcher during preparation. No production focus policy, scroll lock
+or key cancellation has been adopted.
 
 ## Reproduction and retained evidence
 

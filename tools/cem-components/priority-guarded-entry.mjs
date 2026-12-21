@@ -36,6 +36,18 @@ const aligned = (event, route, value) => {
         list.active.join() === value && list.descendant === value;
 };
 
+// Native first focus can differ from the target after the surface's
+// opening policy runs. Keep the complete transition, even on missed keys.
+function openingFocus(trace, mode) {
+    const open = trace.find(e => e.step === 'cem-open');
+    const path = trace.slice(0, open ? trace.indexOf(open) : trace.length).filter(e => e.step === 'focusin' && e.modal)
+        .map(e => e.route === 1 ? 'listbox' : e.label);
+    const target = open?.focus === 1 ? 'listbox' : open?.focusedButton;
+    const expected = mode === 'listbox' ? 'listbox' : 'Done';
+    return { path, target, matches: !!open?.modal && target === expected && path.at(-1) === expected &&
+        (mode === 'current' || path.length === 1) };
+}
+
 export function classifyGuardedEntry(row, report) {
     const { trace, first, reverse, failures } = row;
     const all = step => trace.filter(e => e.step === step);
@@ -43,7 +55,9 @@ export function classifyGuardedEntry(row, report) {
     const check = (ok, failure) => { if (!ok) failures.push(failure); };
     const keys = all('keydown').filter(e => e.trusted);
     const [initial, edit, back] = keys.filter(e => ['Home', 'End'].includes(e.key));
-    const enter = keys.find(e => e.key === 'Enter'), tab = keys.filter(e => e.key === 'Tab')[1];
+    const direct = report.initialFocus === 'listbox';
+    const enter = keys.find(e => e.key === 'Enter');
+    const tab = keys.find(e => e.key === 'Tab' && pos(e) > pos(enter) && pos(e) < pos(edit));
     const escape = keys.find(e => e.key === 'Escape');
     const start = all('burst')[0], prepare = all('prepare')[0], show = all('before-show')[0];
     const focus = all('focusin').find(e => e.modal), frame = all('frame')[0];
@@ -51,14 +65,27 @@ export function classifyGuardedEntry(row, report) {
     const ready = trace.find(e => e.op === 'ready' && e.wait === wait?.wait);
     const capture = all('capture').find(e => pos(e) > pos(start));
     const task = all('task-end').find(e => capture && e.rev === capture.rev);
-    assert.ok(initial && edit && back && tab && enter && escape && start && prepare && show && focus && wait && ready,
+    // Escape can reach the launcher during preparation. Keep scoring the
+    // whole burst even when no modal focus or paint sample ever followed.
+    assert.ok(initial && edit && back && (direct || tab) && enter && escape && start && prepare && wait && ready &&
+        (report.initialFocus || (show && focus)),
         'Incomplete initial entry evidence');
     const key = first === 'low' ? 'Home' : 'End';
     row.delivery = initial.route === 0 && initial.key === key && !initial.modal &&
-        enter.label === 'Larger priority choices' && tab.modal && edit.route === 1 && edit.modal && edit.key === key;
+        enter.label === 'Larger priority choices' && (direct ? !tab : tab.modal) &&
+        edit.route === 1 && edit.modal && edit.key === key;
+    if (report.initialFocus) {
+        row.opening = openingFocus(trace, report.initialFocus);
+        check(row.opening.matches, 'initial focus target');
+        const navigation = keys.filter(e => pos(e) > pos(enter) && pos(e) < pos(edit)).map(e => e.key);
+        check(navigation.join() === (direct ? '' : 'Shift,Tab'), 'entry key sequence');
+        row.pageMoves = trace.filter(e => e.step === 'page-scroll' && pos(e) > pos(enter) && pos(e) < pos(back))
+            .map(e => e.y);
+        check(!row.pageMoves.length, 'page scroll during entry or return');
+    }
     row.beforeTask = !!task && pos(edit) < pos(task);
     row.wait = { phase: wait.phase, requestId: wait.requestId, finalRequestId: ready.requestId,
-        duringTab: pos(wait) < pos(tab) && pos(tab) < pos(ready),
+        duringTab: tab && pos(wait) < pos(tab) && pos(tab) < pos(ready),
         duringEdit: pos(wait) < pos(edit) && pos(edit) < pos(ready),
         source: trace.filter(e => e.op === 'request' && e.requestId === wait.requestId && pos(e) < pos(wait))
             .map(e => e.attribute) };
@@ -68,7 +95,7 @@ export function classifyGuardedEntry(row, report) {
     const samples = trace.filter(e => e.paint && pos(e) <= pos(edit));
     const outlined = e => e.paint.filter(p => p.outline === 'solid' && p.width > 0 && p.color !== 'rgba(0, 0, 0, 0)');
     const marked = e => outlined(e).length === 1 && outlined(e)[0].name === first;
-    row.outline = marked(focus) && samples.every(marked);
+    row.outline = !!focus && marked(focus) && samples.every(marked);
     row.visible = samples.length > 0 && row.outline && samples.every(e => outlined(e)[0].visible);
     row.focusReturn = summarizePriorityFocus(row);
     const f = row.focusReturn;
@@ -106,9 +133,10 @@ export async function installEntryMeasurements(demo, mode) {
     if (mode) await demo.evaluate(installEntryScroll, mode);
 }
 
-export function verifyScrollReadiness(report, mode) {
+export function verifyScrollReadiness(report, mode, initialFocus) {
     for (const [sample, first] of [[report.edit, 'low'], [report.readiness, 'high']]) {
         const row = { trace: sample.trace, failures: [], first };
+        if (initialFocus) assert.ok(openingFocus(sample.trace, initialFocus).matches, 'unexpected readiness focus');
         verifyEntryScroll(row, mode);
         assert.deepEqual(row.failures, []);
         assert.equal(row.scroll.onReturn, false);
@@ -118,6 +146,7 @@ export function verifyScrollReadiness(report, mode) {
 export async function verifyGuardedEntry({ page, demo, original, dialog, done, onDone, activate, settle, report, save }) {
     await installEntryMeasurements(demo, report.entryScroll);
     const press = key => page.keyboard.press(key);
+    const navigateFromDone = report.initialFocus ? report.initialFocus !== 'listbox' : onDone;
     for (let i = 0; i < 12; i++) {
         const first = i % 2 ? 'high' : 'low', reverse = i % 2 ? 'low' : 'high';
         const row = { first, reverse, failures: [] };
@@ -135,7 +164,7 @@ export async function verifyGuardedEntry({ page, demo, original, dialog, done, o
             await press(edit);
             await press('Tab');
             await press('Enter');
-            if (onDone) await press('Shift+Tab');
+            if (navigateFromDone) await press('Shift+Tab');
             await press(edit);
             await press('Escape');
             await settle();

@@ -38,6 +38,8 @@ const entryScroll = process.argv.find(arg => arg.startsWith('--entry-scroll='))?
 if (entryScroll !== undefined) assert.ok(
     (ps01 === 'guarded-entry' && ['observe', 'reveal'].includes(entryScroll)) ||
     (ps01 === 'selection-views' && processing && entryScroll === 'reveal'));
+const initialFocus = process.argv.find(arg => arg.startsWith('--initial-focus='))?.slice('--initial-focus='.length);
+if (initialFocus !== undefined) assert.ok(entryScroll === 'reveal' && ['current', 'done', 'listbox'].includes(initialFocus));
 const startAtEnd = process.argv.includes('--start-at-end');
 if (startAtEnd) assert.ok(entryScroll && ps01 === 'guarded-entry');
 const settleNormal = process.argv.includes('--settle-normal');
@@ -64,7 +66,7 @@ assert.ok(!candidate || (secondEdit && ['input', 'replay', 'conditional'].includ
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
     process.argv.slice(2).filter(arg => !['--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
         && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
-        && !arg.startsWith('--entry-scroll=') && !arg.startsWith('--processing=') && !arg.startsWith('--refocus='));
+        && !arg.startsWith('--initial-focus=') && !arg.startsWith('--entry-scroll=') && !arg.startsWith('--processing=') && !arg.startsWith('--refocus='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
 assert.ok(['fine', 'coarse'].includes(pointer) || ((secondEdit || ps01) && pointer === 'keyboard'));
@@ -318,7 +320,7 @@ try {
             for (const item of matrix.filter(m => m.theme === 'light' && m.mode !== 'text')) {
                 await load(false);
                 await profile(item);
-                await verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, processing, refocus, entryScroll, forced: item.mode === 'forced', output, save, settle });
+                await verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, processing, refocus, entryScroll, initialFocus, forced: item.mode === 'forced', output, save, settle });
             }
         }
         assert.deepEqual(errors, []);
@@ -327,7 +329,7 @@ try {
         await load(false);
         await profile(matrix[0]);
         await verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser,
-            metadata, processing, traceFocus, traceEntry, settleNormal, entryScroll, startAtEnd, refocus, settle, activate, save });
+            metadata, processing, traceFocus, traceEntry, settleNormal, entryScroll, initialFocus, startAtEnd, refocus, settle, activate, save });
         assert.deepEqual(errors, []);
     } else if (secondEdit) {
         assert.ok(candidate !== 'conditional' || pointer !== 'keyboard');

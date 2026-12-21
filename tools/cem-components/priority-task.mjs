@@ -15,7 +15,7 @@ import { tracePriorityFocus, summarizePriorityFocus, verifyPriorityFocus, verify
 import { installEntryMeasurements, verifyGuardedEntry, verifyScrollReadiness } from './priority-guarded-entry.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
-function instrument(demo, { mode, views = false, entry = false }) {
+function instrument(demo, { mode, views = false, entry = false, initialFocus }) {
     const boundary = mode === 'boundary' || mode === 'guarded';
     const runtime = window.cemPlaygroundRuntime;
     const hosts = [...demo.querySelectorAll('cem-select')];
@@ -178,6 +178,15 @@ function instrument(demo, { mode, views = false, entry = false }) {
             mark('entry');
             reconcile(1);
         }
+        // The disposable page owns these two retained controls. Use the
+        // browser's dialog focusing steps only after native preparation.
+        if (initialFocus && initialFocus !== 'current') {
+            const target = initialFocus === 'listbox' ? lists[1] : modal.querySelector('button');
+            if (!target || !modal.contains(target) || (initialFocus === 'done' && label(target) !== 'Done'))
+                throw Error('Missing Priority focus target');
+            if (!target.autofocus) target.autofocus = true;
+            if (modal.querySelectorAll('[autofocus]').length !== 1) throw Error('Ambiguous initial focus');
+        }
         mark('before-show');
         const id = session;
         requestAnimationFrame(() => {
@@ -200,6 +209,9 @@ function instrument(demo, { mode, views = false, entry = false }) {
         document.addEventListener(type, e => mark(type, { trusted: e.isTrusted, key: e.key, pointer: e.pointerType,
             route: route(e.target), label: label(e.target), childStatus: window.ps01.childStatus?.() }), true);
     }
+    if (initialFocus) document.addEventListener('scroll', () => {
+        if (trace) mark('page-scroll', { y: scrollY });
+    }, { passive: true });
     window.ps01 = {
         get trace() { return trace; },
         start(delay) {
@@ -334,7 +346,7 @@ function classify(row, pointer, mode) {
 }
 
 export async function verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser,
-    metadata, processing, traceFocus, traceEntry, settleNormal, entryScroll, startAtEnd, refocus, settle, activate, save }) {
+    metadata, processing, traceFocus, traceEntry, settleNormal, entryScroll, initialFocus, startAtEnd, refocus, settle, activate, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const keyboard = pointer === 'keyboard';
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
@@ -342,7 +354,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     const drain = () => page.evaluate(() => window.ps01.settle());
     const report = { engine, version: page.context().browser().version(), width, pointer, revision, ps01, scalar,
         traceChooser, metadata, processing, refocus, traceFocus: traceFocus || undefined, traceEntry: traceEntry || undefined,
-        settleNormal: settleNormal || undefined, entryScroll, rows: [] };
+        settleNormal: settleNormal || undefined, entryScroll, initialFocus, rows: [] };
     await trigger.waitFor();
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await settle();
@@ -372,7 +384,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     }
     const entry = ps01 === 'guarded-entry';
     if (ps01 === 'metadata-contract' || ps01 === 'processing-contract' || entry) {
-        await demo.evaluate(instrument, { mode: 'guarded', views: true, entry });
+        await demo.evaluate(instrument, { mode: 'guarded', views: true, entry, initialFocus });
         if (ps01 === 'processing-contract' || entry) await demo.evaluate(installSelectionOnlyProbe);
         await demo.evaluate(tracePriorityChildWork);
         await demo.evaluate(installScalarProbe, scalar);
@@ -546,13 +558,13 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
 // Separate from the timing run. Hold the author so the observable state
 // survives screenshot and accessibility inspection. This is a stationary
 // sample, never evidence of which pixels the first rapid frame painted.
-export async function verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, processing, refocus, entryScroll, forced, output, save, settle }) {
+export async function verifyPriorityViews({ page, engine, mode, scalar, traceChooser, metadata, processing, refocus, entryScroll, initialFocus, forced, output, save, settle }) {
     const { demo, original, trigger, dialog, list } = priorityExample(page);
     const name = mode + (forced ? '-forced' : '-light');
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await settle();
     if (mode === 'selection-only') {
-        await demo.evaluate(instrument, { mode: 'guarded', views: true, entry: !!entryScroll });
+        await demo.evaluate(instrument, { mode: 'guarded', views: true, entry: !!entryScroll, initialFocus });
         await demo.evaluate(installSelectionOnlyProbe);
         if (refocus) await demo.evaluate(tracePriorityFocus);
         await demo.evaluate(tracePriorityChildWork);
@@ -562,7 +574,8 @@ export async function verifyPriorityViews({ page, engine, mode, scalar, traceCho
         if (metadata) await demo.evaluate(installMetadataProbe, { mode: metadata });
         if (entryScroll) await installEntryMeasurements(demo, entryScroll);
         const report = await verifySelectionReadiness({ page, engine, name, output, save });
-        if (entryScroll) verifyScrollReadiness(report, entryScroll);
+        if (initialFocus) await save(name, { ...report, initialFocus, processing });
+        if (entryScroll) verifyScrollReadiness(report, entryScroll, initialFocus);
         if (processing) {
             verifyProcessingControl(report.edit, processing, ['low', 'high']);
             verifyProcessingControl(report.readiness, processing);
