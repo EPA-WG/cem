@@ -86,7 +86,10 @@ export function verifyEntryScroll(row, mode) {
     const edit = row.delivery === false ? undefined : samples.find(e => e.step === 'keydown' && e.paint);
     // A modal frame after a changed edit must expose the new row.
     const afterEdit = edit && trace.indexOf(frame) > trace.indexOf(edit);
-    const firstFocus = visible(focus), firstFrame = visible(frame, afterEdit ? row.second : row.first), atEdit = visible(edit);
+    const afterThird = afterEdit && row.third && samples.some(e => e.step === 'keydown' && e.paint &&
+        trace.indexOf(e) > trace.indexOf(edit) && trace.indexOf(e) < trace.indexOf(frame));
+    const frameValue = afterThird ? row.third : afterEdit ? row.second : row.first;
+    const firstFocus = visible(focus), firstFrame = visible(frame, frameValue), atEdit = visible(edit);
     row.scroll = { delta, moved, opening, immediate, changed, onReturn, atReturnTab, firstFocus, firstFrame, atEdit };
     if (!firstFocus || firstFrame === false || atEdit === false) failures.push('clipped entry sample');
     if (opening || immediate || changed.length || onReturn) failures.push('ancestor or original scroll');

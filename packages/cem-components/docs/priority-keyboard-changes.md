@@ -103,12 +103,9 @@ readiness, dense sizing and supplemental tooltips are unchanged.
 
 ## Next step
 
-Test consecutive edits in the same open chooser. Send a third selection
-key before Escape, comparing a relative arrow with an absolute Home or End.
-Record the live value, active descendant, selected row and actual event
-origin at the third key. Determine whether a stale marker changes the next
-edit. Keep missed entry separate and stop before changing the shortcut,
-scheduling, focus or native key handling.
+The [consecutive-edit comparison](priority-consecutive.md) found
+that arrows acted on the new live value even when Chromium still marked
+the old row. The agreement requirement and scheduling stop remain open.
 
 ## Reproduction
 

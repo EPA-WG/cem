@@ -51,20 +51,54 @@ function openingFocus(trace, mode) {
 const changeKey = (first, second) => second === 'normal' ?
     (first === 'low' ? 'ArrowDown' : 'ArrowUp') : (second === 'low' ? 'Home' : 'End');
 
-// An edit on the original can publish the intended value even when the
-// chooser missed the key. Attribute events before checking convergence.
-function classifyChange(row, edit, escape, check) {
-    const { trace, first, second } = row;
+// Split the burst at each trusted key. A change on the original can
+// publish the intended value even when the chooser missed the key.
+function chooserEdit(trace, key, end, expected) {
+    const between = trace.slice(trace.indexOf(key) + 1, trace.indexOf(end));
+    const publications = between.filter(e => e.step === 'capture');
+    const events = between.filter(e => e.step === 'input' || e.step === 'change');
+    const reached = key.modal && key.route === 1;
+    const accepted = reached && publications.length === 1 && publications[0].value === expected &&
+        events.length === 2 && events[0].step === 'input' && events[1].step === 'change' &&
+        events.every(e => e.modal && e.route === 1 && e.lists[1].live === expected);
+    return { reached, accepted, publication: publications[0] };
+}
+
+function classifyConsecutive(row, prior, key, escape, check) {
+    const { trace, first, second, third, thirdKey } = row;
+    const next = chooserEdit(trace, key, escape, third);
+    const task = prior.accepted && trace.find(e => e.step === 'task-end' && e.rev >= prior.publication.rev);
+    const list = key.lists[1];
+    const outline = key.paint?.filter(p => p.outline === 'solid' && p.width > 0 &&
+        p.color !== 'rgba(0, 0, 0, 0)').map(p => p.name);
+    const live = key.value === second && list.live === second && values[list.index] === second && list.values.join() === second;
+    const current = aligned(key, 1, second);
+    const oldMarkers = list.selected.join() === first && list.active.join() === first && list.descendant === first;
+    const beforeTask = !!task && trace.indexOf(key) < trace.indexOf(task);
+    const visible = key.paint?.find(p => p.name === second)?.visible;
+    row.consecutive = {
+        target: key.label ?? key.route, reached: next.reached, accepted: next.accepted,
+        published: next.publication?.value, beforeTask, live, current, oldMarkers, outline, visible,
+        oldOutline: outline?.join() === first, relative: key.key.startsWith('Arrow'),
+    };
+    check(key.key === thirdKey && next.reached, 'third key delivery');
+    check(next.reached && current, 'selection at third input');
+    check(next.reached && outline?.join() === second, 'selected outline at third input');
+    if (next.reached) check(visible, 'selected row visibility at third input');
+    check(!beforeTask, 'third key before second pair task');
+    check(next.accepted, 'third change publication');
+    return next.accepted;
+}
+
+function classifyChange(row, edit, nextKey, escape, check) {
+    const { trace, first, second, third } = row;
     const start = trace.findIndex(e => e.step === 'burst');
     const burst = trace.slice(start + 1);
-    const between = trace.slice(trace.indexOf(edit) + 1, trace.indexOf(escape));
     const events = burst.filter(e => e.step === 'input' || e.step === 'change');
-    const publications = between.filter(e => e.step === 'capture');
-    const chooser = between.filter(e => e.step === 'input' || e.step === 'change');
-    const reached = edit.modal && edit.route === 1;
-    const accepted = reached && publications.length === 1 && publications[0].value === second &&
-        chooser.length === 2 && chooser[0].step === 'input' && chooser[1].step === 'change' &&
-        chooser.every(e => e.modal && e.route === 1 && e.lists[1].live === second);
+    const prior = chooserEdit(trace, edit, third ? nextKey : escape, second);
+    const { reached, accepted } = prior;
+    const lastAccepted = third ? classifyConsecutive(row, prior, nextKey, escape, check) : accepted;
+    const expected = third ?? second;
     const close = burst.find(e => e.step === 'before-close');
     const tab = burst.find(e => e.step === 'keydown' && e.key === 'Tab' && e.trusted &&
         trace.indexOf(e) > trace.indexOf(escape));
@@ -73,20 +107,21 @@ function classifyChange(row, edit, escape, check) {
     const launcher = 'Larger priority choices';
     const returned = returning.find(e => e.label === launcher && !e.modal);
     const last = trace.at(-1);
-    const both = e => aligned(e, 0, second) && aligned(e, 1, second);
+    const both = e => aligned(e, 0, expected) && aligned(e, 1, expected);
     row.focusReturn = { returned: !!returned, moved: !!returned && returning.at(-1) !== returned,
         tabFromLauncher: tab?.label === launcher, originalFocused: last.focus === 0 && !last.modal };
     const outcome = row.change = {
         target: edit.label ?? edit.route, reached, accepted,
-        chooserAtEscape: aligned(escape, 1, second),
-        denseAtClose: aligned(close, 0, second), chooserAtClose: aligned(close, 1, second),
-        denseAtReturn: aligned(returned, 0, second), chooserAtReturn: aligned(returned, 1, second),
+        chooserAtEscape: aligned(escape, 1, expected),
+        denseAtClose: aligned(close, 0, expected), chooserAtClose: aligned(close, 1, expected),
+        denseAtReturn: aligned(returned, 0, expected), chooserAtReturn: aligned(returned, 1, expected),
         captures: burst.filter(e => e.step === 'capture').map(e => e.value),
         atClose: both(close), atReturn: both(returned), final: both(last),
-        overwritten: accepted && (last.value !== second || last.lists.some(list => list.live !== second)),
+        overwritten: lastAccepted && (last.value !== expected || last.lists.some(list => list.live !== expected)),
     };
-    check(events.length === 4 && events.every((event, i) => event.route === (i < 2 ? 0 : 1) &&
-        event.step === (i % 2 ? 'change' : 'input') && event.lists[event.route].live === (i < 2 ? first : second)),
+    const choices = third ? [first, second, third] : [first, second];
+    check(events.length === choices.length * 2 && events.every((event, i) => event.route === (i < 2 ? 0 : 1) &&
+        event.step === (i % 2 ? 'change' : 'input') && event.lists[event.route].live === choices[Math.floor(i / 2)]),
         'selection events');
     check(accepted, 'chooser change publication');
     check(escape.modal && outcome.chooserAtEscape, 'chooser selection at Escape');
@@ -98,12 +133,13 @@ function classifyChange(row, edit, escape, check) {
 }
 
 export function classifyGuardedEntry(row, report) {
-    const { trace, first, second, reverse, failures } = row;
+    const { trace, first, second, third, reverse, failures } = row;
     const all = step => trace.filter(e => e.step === step);
     const pos = e => trace.indexOf(e);
     const check = (ok, failure) => { if (!ok) failures.push(failure); };
     const keys = all('keydown').filter(e => e.trusted);
     const [initial, edit, back] = keys.filter(e => ['Home', 'End', 'ArrowDown', 'ArrowUp'].includes(e.key));
+    if (report.consecutive) assert.ok(third && back && row.thirdKey, 'Missing third selection key');
     const direct = report.initialFocus === 'listbox';
     const enter = keys.find(e => e.key === 'Enter');
     const tab = keys.find(e => e.key === 'Tab' && pos(e) > pos(enter) && pos(e) < pos(edit));
@@ -129,7 +165,7 @@ export function classifyGuardedEntry(row, report) {
         check(row.opening.matches, 'initial focus target');
         const navigation = keys.filter(e => pos(e) > pos(enter) && pos(e) < pos(edit)).map(e => e.key);
         check(navigation.join() === (direct ? '' : 'Shift,Tab'), 'entry key sequence');
-        row.pageMoves = trace.filter(e => e.step === 'page-scroll' && pos(e) > pos(enter) && pos(e) < pos(back ?? trace.at(-1)))
+        row.pageMoves = trace.filter(e => e.step === 'page-scroll' && pos(e) > pos(enter) && pos(e) < pos(second ? trace.at(-1) : back))
             .map(e => e.y);
         check(!row.pageMoves.length, 'page scroll during entry or return');
     }
@@ -164,7 +200,7 @@ export function classifyGuardedEntry(row, report) {
     if (second) {
         check(all('capture').filter(e => pos(e) < pos(start)).map(e => e.value).join() === 'normal',
             'missing Normal publication');
-        classifyChange(row, edit, escape, check);
+        classifyChange(row, edit, back, escape, check);
     } else {
         row.focusReturn = summarizePriorityFocus(row);
         const f = row.focusReturn;
@@ -172,10 +208,12 @@ export function classifyGuardedEntry(row, report) {
         check(!back.modal && back.route === 0 && aligned(back, 0, first), 'selection at reverse input');
     }
     const last = trace.at(-1);
-    check(aligned(last, 0, second ?? reverse) && aligned(last, 1, second ?? reverse), 'final selection');
+    const final = third ?? second ?? reverse;
+    check(aligned(last, 0, final) && aligned(last, 1, final), 'final selection');
     check(!last.modal && !row.stillOpen, 'still open');
     check(row.retained && !row.diagnostics.length, 'identity or diagnostics');
-    check(all('capture').filter(e => pos(e) > pos(start)).map(e => e.value).join() === [first, second ?? reverse].join(),
+    const expected = third ? [first, second, third] : [first, final];
+    check(all('capture').filter(e => pos(e) > pos(start)).map(e => e.value).join() === expected.join(),
         'owner publications');
     verifySelectionOnlyTrace(row);
     verifyScalarTrace(row, report.scalar);
@@ -207,6 +245,15 @@ export async function verifyGuardedEntry({ page, demo, original, dialog, done, o
         const first = i % 2 ? 'high' : 'low', reverse = i % 2 ? 'low' : 'high';
         const second = report.entryEdit === 'normal' ? 'normal' : reverse;
         const row = report.entryEdit ? { first, second, failures: [] } : { first, reverse, failures: [] };
+        if (report.consecutive) {
+            // Balance both starting endpoints in each block of four. From
+            // Normal both routes target the same endpoint. From an endpoint
+            // the arrow goes to Normal and Home/End returns to the first.
+            const relative = i % 4 < 2;
+            row.third = second === 'normal' ? reverse : relative ? 'normal' : first;
+            row.thirdKey = relative ? (values.indexOf(row.third) < values.indexOf(second) ? 'ArrowUp' : 'ArrowDown')
+                : changeKey(second, row.third);
+        }
         if (i === 0 && report.startOffset !== undefined) row.startOffset = report.startOffset;
         report.rows.push(row);
         try {
@@ -229,10 +276,11 @@ export async function verifyGuardedEntry({ page, demo, original, dialog, done, o
             await press('Enter');
             if (navigateFromDone) await press('Shift+Tab');
             await press(row.second ? changeKey(first, second) : edit);
+            if (row.thirdKey) await press(row.thirdKey);
             await press('Escape');
             await settle();
             await press('Shift+Tab');
-            // Leave a changed second value observable through settlement.
+            // Leave the last changed value observable through settlement.
             if (!row.second) await press(i % 2 ? 'Home' : 'End');
             Object.assign(row, await page.evaluate(async () => {
                 await window.ps01.settle();

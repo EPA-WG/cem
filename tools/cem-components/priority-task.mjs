@@ -346,7 +346,7 @@ function classify(row, pointer, mode) {
 }
 
 export async function verifyPriorityTask({ page, engine, width, pointer, revision, ps01, scalar, traceChooser,
-    metadata, processing, traceFocus, traceEntry, settleNormal, entryScroll, initialFocus, entryEdit, startAtEnd, refocus, settle, activate, save }) {
+    metadata, processing, traceFocus, traceEntry, settleNormal, entryScroll, initialFocus, entryEdit, consecutive, startAtEnd, refocus, settle, activate, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const keyboard = pointer === 'keyboard';
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
@@ -354,7 +354,7 @@ export async function verifyPriorityTask({ page, engine, width, pointer, revisio
     const drain = () => page.evaluate(() => window.ps01.settle());
     const report = { engine, version: page.context().browser().version(), width, pointer, revision, ps01, scalar,
         traceChooser, metadata, processing, refocus, traceFocus: traceFocus || undefined, traceEntry: traceEntry || undefined,
-        settleNormal: settleNormal || undefined, entryScroll, initialFocus, entryEdit, rows: [] };
+        settleNormal: settleNormal || undefined, entryScroll, initialFocus, entryEdit, consecutive: consecutive || undefined, rows: [] };
     await trigger.waitFor();
     await original.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await settle();
