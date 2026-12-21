@@ -8,8 +8,8 @@ const paths = process.argv.slice(2);
 assert.ok(paths.length, 'Pass one or more open-chooser.json files');
 const profiles = [];
 for (const path of paths) {
-    const { engine, width, pace, rows } = JSON.parse(await readFile(path, 'utf8'));
-    assert.ok(['rapid', 'page', 'ordered'].includes(pace) && rows.length === 24, path);
+    const { engine, width, pace, fourthEdit, rows } = JSON.parse(await readFile(path, 'utf8'));
+    assert.ok(!fourthEdit && ['rapid', 'page', 'ordered'].includes(pace) && rows.length === 24, path);
     const stats = { engine, width, pace, attempts: rows.length, published: 0, oldMarkers: 0,
         staleArrows: 0, staleArrowsAccepted: 0, clippedAtStart: 0, clippedAtNextKey: 0,
         revertedAtEscape: 0, originalBehindAtReturn: 0, originalLiveBehind: 0,

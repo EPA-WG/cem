@@ -112,13 +112,10 @@ Two preliminary profiles lacked the data revision on the dialog snapshot.
 Their 48 rows remain separate from the matched comparison. The earlier
 480 unpaired traces also replayed independently.
 
-## Next step
+## Fourth-key follow-up
 
-Test whether a fourth key in the still-open chooser can lose an edit.
-After an endpoint and a different choice, request that endpoint again.
-Compare the key's actual starting state, publication and settled result
-with an intentional same-choice control. Group by observed rollback after
-the run without waiting for a particular value. Keep the
-[scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint),
-rapid entry, original-list return lag and High clipping open. Stop before
-changing how the chooser consumes attributes or how the dialog publishes.
+The [matched fourth-key comparison](priority-fourth-edit.md) confirmed
+that temporary rollback can suppress a genuine edit and republish an
+intentional repeat. Rapid entry, original-list return lag, High clipping
+and the [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
+remain open.

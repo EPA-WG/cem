@@ -89,6 +89,14 @@ function sequence(i) {
             relative ? arrow(second, third) : endpoint(third), 'Escape'] };
 }
 
+// Each block of four includes both endpoint directions for each intent.
+// Keep the same prefix and decide every key before recording the burst.
+export function fourthSequence(i) {
+    const first = i % 2 ? 'high' : 'low', second = i % 2 ? 'low' : 'high';
+    const third = first, repeat = i % 4 >= 2, fourth = repeat ? third : second;
+    return { first, second, third, fourth, repeat, keys: [endpoint(second), endpoint(third), endpoint(fourth), 'Escape'] };
+}
+
 function selection(event, value, route = 1) {
     const list = event?.lists[route];
     const live = !!list && event.value === value && list.live === value &&
@@ -104,40 +112,67 @@ function inspectKey(event, value) {
         visible: !!paint.find(p => p.name === value)?.visible };
 }
 
+function publications(trace, from, to) {
+    return trace.slice(trace.indexOf(from) + 1, trace.indexOf(to))
+        .filter(e => e.step === 'input' || e.step === 'change');
+}
+
+function fourthOutcome(row, presses, published, delivered) {
+    const { trace, second, third, fourth, repeat } = row;
+    const [, , from, escape] = presses;
+    const ready = presses.length === row.keys.length && presses.every((e, i) =>
+        e.key === row.keys[i] && e.modal && e.route === 1 && e.focus === 1) &&
+        published.every(Boolean) && from.value === third;
+    const list = from?.lists[1], local = list?.live;
+    const coherent = list && names[list.index] === local && list.values.join() === local;
+    const state = !ready || !coherent ? 'incomplete' : local === second ? 'rollback' : local === third ? 'current' : 'other';
+    const silent = ready && !publications(trace, from, escape).length && escape.rev === from.rev && escape.value === third;
+    const emitted = ready && delivered(from, escape, fourth);
+    const last = trace.at(-1);
+    const lost = !repeat && silent && last.step === 'settled' && last.rev === from.rev &&
+        selection(last, third, 0).aligned && selection(last, third).aligned;
+    return { state, local, silent, emitted, lost, duplicate: repeat && emitted,
+        overwritten: !repeat && emitted && last.value !== fourth };
+}
+
 export function classifyOpenChooser(row) {
-    const { trace, first, second, third, keys } = row;
+    const { trace, first, second, third, fourth, keys } = row;
     const failures = [];
     const check = (ok, reason) => { if (!ok) failures.push(reason); };
     const presses = trace.filter(e => e.step === 'keydown' && e.trusted);
-    const [edit, next, escape] = presses;
+    const [edit, next, extra] = presses;
+    const escape = presses[fourth ? 3 : 2], expected = fourth ?? third;
     const delivered = (from, to, expected) => {
         if (!from || !to) return false;
-        const events = trace.slice(trace.indexOf(from) + 1, trace.indexOf(to))
-            .filter(e => e.step === 'input' || e.step === 'change');
+        const events = publications(trace, from, to);
         return from.modal && from.route === 1 && events.map(e => e.step).join() === 'input,change' &&
             events.every(e => e.modal && e.route === 1 && e.lists[1].live === expected) &&
             to.rev === from.rev + 1 && to.value === expected;
     };
-    const atSecond = inspectKey(edit, first), atThird = inspectKey(next, second), atEscape = inspectKey(escape, third);
-    const published = [delivered(edit, next, second), delivered(next, escape, third)];
+    const atSecond = inspectKey(edit, first), atThird = inspectKey(next, second), atEscape = inspectKey(escape, expected);
+    const published = [delivered(edit, next, second), delivered(next, fourth ? extra : escape, third)];
     const closing = trace.find(e => e.step === 'closing');
     const returned = trace.find(e => e.step === 'focusin' && !e.modal && e.label === 'Larger priority choices');
     const pageSample = trace.find(e => e.step === 'page-return');
     const last = trace.at(-1);
     check(presses.map(e => e.key).join() === keys.join(), 'trusted key order');
     check(selection(trace[0], first, 0).aligned && selection(trace[0], first).aligned, 'open selection');
-    for (const [phase, state] of [['second', atSecond], ['third', atThird], ['Escape', atEscape]]) {
+    const samples = [['second', atSecond], ['third', atThird]];
+    const atFourth = fourth && inspectKey(extra, third);
+    if (fourth) samples.push(['fourth', atFourth]);
+    samples.push(['Escape', atEscape]);
+    for (const [phase, state] of samples) {
         for (const field of ['delivered', 'live', 'markers', 'outline', 'visible'])
             check(state[field], phase + ' ' + field);
     }
     check(published[0], 'second publication');
     check(published[1], 'third publication');
-    check(trace.filter(e => e.step === 'input' || e.step === 'change').length === 4, 'event count');
+    check(trace.filter(e => e.step === 'input' || e.step === 'change').length === (fourth && !row.repeat ? 6 : 4), 'event count');
     check(closing && returned && trace.indexOf(escape) < trace.indexOf(closing) &&
         trace.indexOf(closing) < trace.indexOf(returned) && !last.modal &&
         last.button === 'Larger priority choices', 'native return');
-    const denseAtClose = selection(closing, third, 0).aligned, denseAtReturn = selection(returned, third, 0).aligned;
-    const agrees = e => selection(e, third, 0).aligned && selection(e, third).aligned && e.rev === escape?.rev;
+    const denseAtClose = selection(closing, expected, 0).aligned, denseAtReturn = selection(returned, expected, 0).aligned;
+    const agrees = e => selection(e, expected, 0).aligned && selection(e, expected).aligned && e.rev === escape?.rev;
     const final = agrees(last);
     const pageFinal = pageSample && agrees(pageSample);
     if (pageSample) check(pageFinal, 'page return selection');
@@ -145,17 +180,25 @@ export function classifyOpenChooser(row) {
     check(denseAtReturn, 'original at return');
     check(final, 'settled selection');
     check(row.retained && !row.diagnostics.length, 'identity or diagnostics');
-    return { atSecond, atThird, atEscape, published, denseAtClose, denseAtReturn, pageFinal, final, failures };
+    const result = { atSecond, atThird, atEscape, published, denseAtClose, denseAtReturn, pageFinal, final, failures };
+    if (fourth) {
+        const outcome = fourthOutcome(row, presses, published, delivered);
+        check(row.repeat ? outcome.silent : outcome.emitted, row.repeat ? 'same-choice event' : 'fourth publication');
+        result.atFourth = atFourth;
+        result.outcome = outcome;
+    }
+    return result;
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, traceWrites, settle, save }) {
+export async function verifyOpenChooser({ page, engine, width, revision, pace, fourthEdit, traceWrites, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
-    const report = { engine, version: page.context().browser().version(), width, revision, pace, traceWrites: traceWrites || undefined, rows: [] };
+    const report = { engine, version: page.context().browser().version(), width, revision, pace,
+        fourthEdit: fourthEdit || undefined, traceWrites: traceWrites || undefined, rows: [] };
     const observer = await demo.evaluateHandle(observe);
     if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
     const press = key => page.keyboard.press(key);
     for (let i = 0; i < 24; i++) {
-        const row = sequence(i);
+        const row = fourthEdit ? fourthSequence(i) : sequence(i);
         report.rows.push(row);
         try {
             await original.press(endpoint(row.first));
@@ -184,7 +227,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, t
             if (!row.trace) row.partial = await observer.evaluate(probe => probe.finish()).catch(() => null);
             throw error;
         } finally {
-            await save('open-chooser', report);
+            await save(fourthEdit ? 'fourth-edit' : 'open-chooser', report);
         }
     }
     await observer.dispose();

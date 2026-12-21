@@ -3,14 +3,12 @@
 // back to the owner commit even when a newer edit has already arrived.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { explainChooserWrite } from './priority-chooser-writes.mjs';
 import { classifyOpenChooser } from './priority-open-chooser.mjs';
 
 function explain(row) {
     const { trace, second, third } = row;
     const index = e => trace.indexOf(e);
-    const prior = (event, match) => trace.slice(0, index(event)).findLast(match);
-    const snapshot = (event, host) => prior(event, e =>
-        e.op === 'snapshot' && e.host === host && e.renderToken === event.renderToken);
     const captures = trace.filter(e => e.op === 'capture');
     const [, key, escape] = trace.filter(e => e.step === 'keydown' && e.trusted);
     assert.deepEqual(captures.map(e => e.value), [second, third]);
@@ -23,29 +21,6 @@ function explain(row) {
         index(event) < index(returned) ? 'beforeReturn' :
         index(event) < index(page) ? 'beforePageSample' : 'duringOrderedWait';
 
-    function chain(before) {
-        const after = trace[index(before) + 1];
-        const write = prior(before, e => e.op === 'attribute' && e.host === 'chooser' && e.name === 'value');
-        assert.ok(write?.source === 'dialog' && write.to === before.raw && write.attempted === write.to);
-        const dialog = snapshot(write, 'dialog');
-        assert.ok(dialog?.rendered === write.to);
-        const payload = prior(dialog, e => e.op === 'attribute' && e.host === 'dialog' && e.name === 'data-cem-data-revision');
-        assert.ok(payload?.source === 'owner' && payload.to === dialog.dataRevision);
-        const owner = snapshot(payload, 'owner');
-        assert.ok(owner?.rendered === dialog.rendered);
-        const capture = prior(owner, e => e.op === 'capture');
-        assert.ok(capture?.rev === owner.rev && capture.value === owner.rendered);
-        assert.ok(before.initialized && before.authoredValueChanged && !before.typed && !before.valueRequested &&
-            !before.payloadChanged && !before.modeChanged && before.attribute === write.to);
-        assert.deepEqual(before.requested, [write.to]);
-        assert.deepEqual(before.normalized, [write.to]);
-        assert.ok(after.op === 'model-after' && after.host === 'chooser' && after.token === before.token &&
-            after.rev === before.rev && after.live === write.to && after.local === after.live);
-        return { sourceRevision: capture.rev, writeRevision: write.rev, consumedRevision: before.rev,
-            from: before.live, to: after.live, phase: phase(after),
-            indices: [capture, owner, payload, dialog, write, before, after].map(index) };
-    }
-
     const models = trace.filter(e => e.op === 'model-before' && e.host === 'chooser');
     const changes = models.filter(e => {
         const after = trace[index(e) + 1];
@@ -57,7 +32,7 @@ function explain(row) {
         assert.ok(!atEscape, 'Live rollback without an observed assignment');
         return;
     }
-    const [rollback, recovery] = changes.map(chain);
+    const [rollback, recovery] = changes.map(before => explainChooserWrite(trace, before, phase));
     assert.ok(changes.length === 2 && rollback.sourceRevision === captures[0].rev &&
         rollback.from === third && rollback.to === second && rollback.consumedRevision === captures[1].rev &&
         recovery.sourceRevision === captures[1].rev && recovery.from === second && recovery.to === third &&
@@ -72,8 +47,8 @@ const paths = process.argv.slice(2);
 assert.ok(paths.length, 'Pass complete --trace-writes open-chooser.json files');
 const profiles = [];
 for (const path of paths) {
-    const { engine, width, pace, traceWrites, rows } = JSON.parse(await readFile(path, 'utf8'));
-    assert.ok(traceWrites && rows.length === 24, path);
+    const { engine, width, pace, traceWrites, fourthEdit, rows } = JSON.parse(await readFile(path, 'utf8'));
+    assert.ok(!fourthEdit && traceWrites && rows.length === 24, path);
     assert.ok(rows.some(row => row.trace.some(e => e.op === 'model-before' && e.host === 'chooser')),
         'Missing chooser model instrumentation');
     const stats = { engine, width, pace, attempts: rows.length, staleAtWrite: 0, staleAtReadOnly: 0,

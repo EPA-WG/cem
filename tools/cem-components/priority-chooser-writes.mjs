@@ -84,3 +84,32 @@ export function traceChooserWrites(demo, observer) {
         if (host === chooser || host === dense) record('model-' + phase, host, { ...detail, local: host.value });
     };
 }
+
+// Follow a chooser model assignment back through the dialog to the exact
+// owner capture. A repeated endpoint can occur at several revisions.
+export function explainChooserWrite(trace, before, phase) {
+    const index = e => trace.indexOf(e);
+    const prior = (event, match) => trace.slice(0, index(event)).findLast(match);
+    const snapshot = (event, host) => prior(event, e =>
+        e.op === 'snapshot' && e.host === host && e.renderToken === event.renderToken);
+    const after = trace[index(before) + 1];
+    const write = prior(before, e => e.op === 'attribute' && e.host === 'chooser' && e.name === 'value');
+    assert.ok(write?.source === 'dialog' && write.to === before.raw && write.attempted === write.to);
+    const dialog = snapshot(write, 'dialog');
+    assert.ok(dialog?.rendered === write.to);
+    const payload = prior(dialog, e => e.op === 'attribute' && e.host === 'dialog' && e.name === 'data-cem-data-revision');
+    assert.ok(payload?.source === 'owner' && payload.to === dialog.dataRevision);
+    const owner = snapshot(payload, 'owner');
+    assert.ok(owner?.rendered === dialog.rendered);
+    const capture = prior(owner, e => e.op === 'capture');
+    assert.ok(capture?.rev === owner.rev && capture.value === owner.rendered);
+    assert.ok(before.initialized && before.authoredValueChanged && !before.typed && !before.valueRequested &&
+        !before.payloadChanged && !before.modeChanged && before.attribute === write.to);
+    assert.deepEqual(before.requested, [write.to]);
+    assert.deepEqual(before.normalized, [write.to]);
+    assert.ok(after.op === 'model-after' && after.host === 'chooser' && after.token === before.token &&
+        after.rev === before.rev && after.live === write.to && after.local === after.live);
+    return { sourceRevision: capture.rev, writeRevision: write.rev, consumedRevision: before.rev,
+        from: before.live, to: after.live, phase: phase(after),
+        indices: [capture, owner, payload, dialog, write, before, after].map(index) };
+}
