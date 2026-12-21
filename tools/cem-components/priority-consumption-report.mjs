@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chooserProjection, explainChooserWrite } from './priority-chooser-writes.mjs';
-import { checkCurrent, classifyOpenChooser } from './priority-open-chooser.mjs';
+import { checkCurrent, classifyDenseReturn, classifyOpenChooser } from './priority-open-chooser.mjs';
 
 function audit(row, mode, current, stats) {
     const { trace } = row;
@@ -60,29 +60,32 @@ function audit(row, mode, current, stats) {
         checkCurrent(row);
         assert.ok(changes === 1 && assignments === 1 && trace.at(-1).lists[1].live === row.expected);
     } else {
-        const result = classifyOpenChooser(row);
+        const result = stats.denseReturn ? classifyDenseReturn(row) : classifyOpenChooser(row);
         assert.deepEqual(result, row.result);
-        if (result.outcome.lost) stats.lost++;
-        if (result.outcome.duplicate) stats.duplicate++;
+        const outcome = result.outcome ?? result;
+        if (outcome.lost) stats.lost++;
+        if (outcome.duplicate) stats.duplicate++;
         if (result.final) stats.final++;
         if (!result.failures.length) stats.passed++;
     }
 }
 
 const paths = process.argv.slice(2);
-assert.ok(paths.length, 'Pass complete --consumption fourth-edit.json or current.json profiles');
+assert.ok(paths.length, 'Pass complete --consumption fourth-edit.json, dense-return.json or current.json profiles');
 const reports = [];
 for (const path of paths) {
-    const { engine, width, pace, revision, consumption, traceWrites, fourthEdit, rows } = JSON.parse(await readFile(path, 'utf8'));
+    const { engine, width, pace, revision, consumption, traceWrites, fourthEdit, denseReturn, rows } = JSON.parse(await readFile(path, 'utf8'));
     const current = pace === 'current';
-    assert.ok(traceWrites && ['guard', 'observe'].includes(consumption) && !!fourthEdit !== current, path);
+    assert.ok(traceWrites && ['guard', 'observe'].includes(consumption), path);
+    assert.equal([denseReturn, fourthEdit, current].filter(Boolean).length, 1, path);
+    if (denseReturn) assert.ok(denseReturn === 'burst' && consumption === 'guard', path);
     assert.ok(['rapid', 'page', 'ordered', 'current'].includes(pace), path);
     assert.equal(rows.length, current ? 4 : 24, path);
     if (current) {
         assert.deepEqual(rows.map(row => row.expected), ['low', 'high', 'low', 'high']);
         assert.deepEqual(rows.map(row => row.key), ['Home', 'End', 'Home', 'End']);
     }
-    const stats = { engine, width, pace, revision, consumption, rows: rows.length,
+    const stats = { engine, width, pace, revision, consumption, denseReturn, rows: rows.length,
         current: 0, olderMatching: 0, staleAtWrite: 0, staleAtReadOnly: 0, skipped: 0, assignments: 0, liveChanges: 0,
         ...(current ? {} : { lost: 0, duplicate: 0, final: 0, passed: 0 }) };
     for (const row of rows) audit(row, consumption, current, stats);

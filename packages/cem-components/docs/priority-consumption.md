@@ -114,12 +114,11 @@ node tools/cem-components/priority-fourth-report.mjs "$out"/*/fourth-edit.json
 node tools/cem-components/priority-consumption-report.mjs "$out"/*/fourth-edit.json "$out"/*/current.json
 ```
 
-## Next step
+## Dense return follow-up
 
-Check whether the original can lose a real edit immediately after
-Escape and Shift+Tab. Compare an endpoint return with an intentional
-repeat. Record the live value and markers at the actual key target,
-then verify publication and settlement without waiting for a fault.
-Keep the [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
+The [immediate dense edit comparison](priority-dense-return.md) reproduced
+lost changes and redundant publications with native focus intact. Some
+successful dense changes left the closed chooser behind. Keep the
+[scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
 and rapid modal-entry failures open. This fixture establishes no shared
 policy for replacement, external writes or general revision tracking.

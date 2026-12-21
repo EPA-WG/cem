@@ -6,7 +6,7 @@ import { installConsumption } from './priority-consumption.mjs';
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
-function observe(demo) {
+function observe(demo, denseReturn) {
     const runtime = window.cemPlaygroundRuntime;
     const hosts = [...demo.querySelectorAll('cem-select')];
     const [dense, chooser] = hosts;
@@ -45,6 +45,8 @@ function observe(demo) {
         if (!trace) return;
         const state = runtime.instanceStates.get(owner), modal = dialog.matches(':modal');
         trace.push({ step, at: performance.now(), key: event?.key, trusted: event?.isTrusted,
+            shift: denseReturn ? event?.shiftKey : undefined,
+            listTarget: denseReturn ? lists.indexOf(event?.target) : undefined,
             route: route(event?.target), label: label(event?.target), modal, focus: route(document.activeElement),
             button: label(document.activeElement), value: state.slices.priority,
             rev: state.eventPayloads.priority?.revision ?? 0, lists: hosts.map(read),
@@ -54,6 +56,9 @@ function observe(demo) {
     const passive = { capture: true, passive: true };
     for (const type of ['keydown', 'input', 'change', 'focusin'])
         document.addEventListener(type, event => sample(type, event), passive);
+    if (denseReturn) document.addEventListener('keyup', event => {
+        if ((event.key === 'Home' || event.key === 'End') && !dialog.open) sample('keyup', event);
+    }, passive);
     dialog.addEventListener('beforetoggle', event => {
         if (event.newState === 'closed') sample('closing', event);
     }, passive);
@@ -118,6 +123,14 @@ function publications(trace, from, to) {
         .filter(e => e.step === 'input' || e.step === 'change');
 }
 
+function publishedBetween(trace, from, to, route, value) {
+    if (!from || !to || from.route !== route || from.modal !== (route === 1)) return false;
+    const events = publications(trace, from, to);
+    return events.map(e => e.step).join() === 'input,change' &&
+        events.every(e => e.route === route && e.modal === from.modal && e.lists[route].live === value) &&
+        to.rev === from.rev + 1 && to.value === value;
+}
+
 function fourthOutcome(row, presses, published, delivered) {
     const { trace, second, third, fourth, repeat } = row;
     const [, , from, escape] = presses;
@@ -143,13 +156,7 @@ export function classifyOpenChooser(row) {
     const presses = trace.filter(e => e.step === 'keydown' && e.trusted);
     const [edit, next, extra] = presses;
     const escape = presses[fourth ? 3 : 2], expected = fourth ?? third;
-    const delivered = (from, to, expected) => {
-        if (!from || !to) return false;
-        const events = publications(trace, from, to);
-        return from.modal && from.route === 1 && events.map(e => e.step).join() === 'input,change' &&
-            events.every(e => e.modal && e.route === 1 && e.lists[1].live === expected) &&
-            to.rev === from.rev + 1 && to.value === expected;
-    };
+    const delivered = (from, to, value) => publishedBetween(trace, from, to, 1, value);
     const atSecond = inspectKey(edit, first), atThird = inspectKey(next, second), atEscape = inspectKey(escape, expected);
     const published = [delivered(edit, next, second), delivered(next, fourth ? extra : escape, third)];
     const closing = trace.find(e => e.step === 'closing');
@@ -223,11 +230,11 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, fourthEdit, traceWrites, consumption, settle, save }) {
+export async function verifyOpenChooser({ page, engine, width, revision, pace, denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
-        fourthEdit: fourthEdit || undefined, consumption, traceWrites: traceWrites || undefined, rows: [] };
-    const observer = await demo.evaluateHandle(observe);
+        denseReturn, fourthEdit: fourthEdit || undefined, consumption, traceWrites: traceWrites || undefined, rows: [] };
+    const observer = await demo.evaluateHandle(observe, denseReturn);
     if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
     if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
     if (pace === 'current') {
@@ -237,7 +244,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, f
     }
     const press = key => page.keyboard.press(key);
     for (let i = 0; i < 24; i++) {
-        const row = fourthEdit ? fourthSequence(i) : sequence(i);
+        const row = denseReturn ? denseSequence(i, denseReturn) : fourthEdit ? fourthSequence(i) : sequence(i);
         report.rows.push(row);
         try {
             await original.press(endpoint(row.first));
@@ -257,19 +264,76 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, f
                     if (pace === 'ordered') await observer.evaluate((probe, i) => probe.drain('page-edit-' + i), index);
                 }
             }
+            if (denseReturn) {
+                // Preserve native return. No locator action or wait between Escape and the edit.
+                await press('Shift+Tab');
+                await press(row.denseKey);
+            }
             await settle();
             await observer.evaluate(probe => probe.drain('page-return'));
             Object.assign(row, await observer.evaluate(probe => probe.finish()));
-            row.result = classifyOpenChooser(row);
-            console.log(i, row.keys.join(' '), row.result.failures.join(', '));
+            row.result = denseReturn ? classifyDenseReturn(row) : classifyOpenChooser(row);
+            const keys = denseReturn ? [...row.keys, 'Shift+Tab', row.denseKey] : row.keys;
+            console.log(i, keys.join(' '), row.result.failures.join(', '));
         } catch (error) {
             if (!row.trace) row.partial = await observer.evaluate(probe => probe.finish()).catch(() => null);
             throw error;
         } finally {
-            await save(fourthEdit ? 'fourth-edit' : 'open-chooser', report);
+            await save(denseReturn ? 'dense-return' : fourthEdit ? 'fourth-edit' : 'open-chooser', report);
         }
     }
     await observer.dispose();
     const failed = report.rows.filter(row => row.result.failures.length);
     assert.equal(failed.length, 0, failed.length + ' failing open chooser sequences');
+}
+
+// Both prefixes finish on the opposite endpoint. Balance direction and
+// dense-list intent before running, independently of the state at return.
+export function denseSequence(i, mode) {
+    const first = i % 2 ? 'high' : 'low', opposite = i % 2 ? 'low' : 'high';
+    const choices = mode === 'single' ? [opposite] : [opposite, first, opposite];
+    const repeat = i % 4 >= 2, expected = repeat ? opposite : first;
+    return { first, choices, repeat, expected, denseKey: endpoint(expected), keys: [...choices.map(endpoint), 'Escape'] };
+}
+
+export function classifyDenseReturn(row) {
+    const { trace, first, choices, repeat, expected, denseKey } = row;
+    const failures = [];
+    const check = (ok, reason) => { if (!ok) failures.push(reason); return !!ok; };
+    const keys = trace.filter(e => e.step === 'keydown' && e.trusted);
+    const order = check(keys.map(e => e.key).join() === [...row.keys, 'Shift', 'Tab', denseKey].join(), 'trusted key order');
+    const [escape, shift, tab, edit] = keys.slice(choices.length);
+    const closing = trace.find(e => e.step === 'closing');
+    const launcher = trace.find(e => e.step === 'focusin' && !e.modal && e.label === 'Larger priority choices');
+    const focus = trace.find(e => e.step === 'focusin' && !e.modal && e.route === 0);
+    const up = trace.find(e => e.step === 'keyup' && e.trusted && e.key === denseKey);
+    const page = trace.find(e => e.step === 'page-return'), last = trace.at(-1);
+    const ordered = [escape, closing, launcher, shift, tab, focus, edit, up, page, last];
+    const returned = check(ordered.every((e, i) => e && (!i || trace.indexOf(e) > trace.indexOf(ordered[i - 1]))) &&
+        [shift, tab].every(e => !e.modal && e.label === launcher.label && e.button === launcher.label) && tab.shift &&
+        focus.listTarget === 0 && [edit, up].every(e => !e.modal && e.focus === 0 && e.listTarget === 0 && !e.shift), 'native route');
+    check(selection(trace[0], first).aligned && selection(trace[0], first, 0).aligned, 'open selection');
+    const prior = choices.at(-1);
+    const chooser = [first, ...choices].map((value, i) => {
+        const key = keys[i], sample = inspectKey(key, value);
+        check(sample.live && sample.markers && sample.outline, 'chooser selection ' + i);
+        check(sample.visible, 'chooser visibility ' + i);
+        return sample.delivered && key.listTarget === 1 && (i === choices.length || publishedBetween(trace, key, keys[i + 1], 1, choices[i]));
+    });
+    const ready = check(order && returned && chooser.every(Boolean) && edit.value === prior && edit.rev === escape.rev,
+        'chooser publication or delivery');
+    const samples = [launcher, focus, edit].map(e => selection(e, prior, 0));
+    for (const [i, phase] of ['launcher', 'dense focus', 'dense key'].entries())
+        check(samples[i].aligned, phase + ' selection');
+    const state = !ready ? 'incomplete' : !samples[2].live ? 'stale' : !samples[2].markers ? 'markers' : 'current';
+    const silent = ready && !publications(trace, edit, up).length && up.rev === edit.rev && up.value === prior;
+    const emitted = ready && publishedBetween(trace, edit, up, 0, expected);
+    check(repeat ? silent : emitted, repeat ? 'repeat publication' : 'missing dense publication');
+    check(trace.filter(e => e.step === 'input' || e.step === 'change').length === 2 * (choices.length + Number(!repeat)), 'event count');
+    const agrees = (e, value) => !!e && e.rev === up?.rev && selection(e, value, 0).aligned && selection(e, value).aligned;
+    const pageFinal = check(agrees(page, expected), 'page selection');
+    const final = check(agrees(last, expected), 'settled selection');
+    check(last.focus === 0 && !last.modal && row.retained && !row.diagnostics.length, 'focus, identity or diagnostics');
+    return { samples, state, silent, emitted, lost: !repeat && silent && agrees(last, prior),
+        duplicate: repeat && emitted, pageFinal, final, failures };
 }
