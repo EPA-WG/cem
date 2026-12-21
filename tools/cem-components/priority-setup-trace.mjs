@@ -20,6 +20,8 @@ export function installSetupTrace(demo, observer) {
             live: chooser.value, plan: plan(), selected: rows.map(r => r.getAttribute('aria-selected')),
             active: rows.map(r => r.getAttribute('data-active')),
             descendant: rows.findIndex(r => r.id === list.getAttribute('aria-activedescendant')),
+            dense: observer.initialDense && (['keydown', 'keyup', 'input', 'change', 'before-admission'].includes(step) ||
+                (step === 'published' && detail.source === 'original')) ? observer.initialDense() : undefined,
             ...detail });
         if (detail.op === 'model-after' && detail.host === 'chooser' && observer.ownerMarkers) {
             const receipt = observer.ownerMarkers(setup.events);
@@ -38,12 +40,18 @@ export function installSetupTrace(demo, observer) {
             setup = { ids, plan: plan(), publications: [], events: [] };
             observer.setupActive = true;
         }
-        sample('keydown', { key: e.key, list: e.target === list });
+        sample('keydown', { key: e.key, list: e.target === list,
+            ...(observer.initialDense && { trusted: e.isTrusted, shift: e.shiftKey, target: e.target === document.activeElement }) });
         if (observer.setupActive && endpoint && e.target === list) {
             setup.finalPlan = plan();
             observer.setupActive = false;
         }
     }, passive);
+    if (observer.initialDense) for (const step of ['input', 'change', 'keyup']) {
+        document.addEventListener(step, e => {
+            if (dense.contains(e.target)) sample(step, { key: e.key, trusted: e.isTrusted });
+        }, passive);
+    }
     document.addEventListener('focus', e => {
         if (dialog.contains(e.target)) sample('focus', { list: e.target === list });
     }, passive);

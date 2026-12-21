@@ -83,11 +83,8 @@ The audit rejected eight altered admission or guard records. Earlier
 comparisons reproduced and all 6,386 retained evidence files matched
 their hashes.
 
-## Next check
+## Follow-up
 
-Observe the dense original at its initial edit, Tab and launcher Enter
-before native admission. Compare the live selection, active descendant,
-selected row and outline. The current setup trace follows the chooser,
-so the nine background mismatches cannot establish whether the user
-encountered stale markers while the original still had focus. Stop
-before changing initial dense behavior.
+The [initial dense trace](priority-initial-dense.md) separates selection
+lag at Tab and Enter from mismatches behind the open dialog. The nine
+background mismatches above remain part of this earlier run.
