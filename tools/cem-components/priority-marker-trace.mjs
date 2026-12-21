@@ -38,6 +38,7 @@ export function installMarkerTrace(demo, observer) {
         } else if (step === 'admission') {
             trace.entry = writes(changes.takeRecords());
             trace.admitted = read();
+            if (observer.entryRevision) trace.entryRevision = observer.entryRevision();
         } else if (step === 'settled' && trace) {
             outside(changes.takeRecords());
             changes.disconnect();
@@ -74,6 +75,8 @@ export function installMarkerTrace(demo, observer) {
         event.next = current();
         event.writes = writes(changes.takeRecords());
         event.after = read();
+        const correction = observer.correctMarkers?.(trace, event, nodes);
+        if (correction) event.correction = { ...correction, writes: writes(changes.takeRecords()), after: read() };
         trace.publications.push(event);
         return result;
     };

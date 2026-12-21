@@ -10,7 +10,7 @@ export function reopenIntent(i) {
     return { repeat, requested, key: requested === 'low' ? 'Home' : 'End' };
 }
 
-export async function runReopen({ row, i, observer, press, dialog, done, list, settle }) {
+export async function runReopen({ row, i, observer, press, dialog, done, list, settle, inspectOpen }) {
     const attempt = reopenIntent(i);
     row.reopened = attempt;
     await press('Tab');
@@ -19,6 +19,16 @@ export async function runReopen({ row, i, observer, press, dialog, done, list, s
     if (await done.evaluate(node => node === document.activeElement)) await press('Shift+Tab');
     await expect(list).toBeFocused();
     await press(attempt.key);
+    // A separate control for publications while the dialog is still open.
+    // The immediate return route never waits here.
+    if (inspectOpen) {
+        attempt.inspectOpen = true;
+        await settle();
+        await observer.evaluate(async probe => {
+            await probe.drain('page-open');
+            probe.sampleOpen();
+        });
+    }
     await press('Escape');
     await settle();
     await observer.evaluate(probe => probe.drain('page-return'));
@@ -59,6 +69,12 @@ export function classifyReopen(row) {
         const state = selection(event, prior);
         states[name] = !event ? 'missing' : !state.live ? 'stale' : !state.markers ? 'markers' : 'aligned';
         check(state.aligned, name + ' selection');
+    }
+    if (row.reopened.inspectOpen) {
+        const open = sample('open-settled');
+        check(up && open?.modal && open.focus === 1 && trace.indexOf(open) > trace.indexOf(up) &&
+            trace.indexOf(open) < trace.indexOf(escape) && open.rev === up.rev &&
+            selection(open, requested).aligned, 'open chooser after publication');
     }
     const paint = inspectKey(edit, prior);
     check(paint.outline && paint.visible, 'key outline or visibility');

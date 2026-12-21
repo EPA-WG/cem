@@ -28,7 +28,7 @@ function audit(row, stats) {
     }
 
     if (stats.entry) auditEntryReplay(row, stats);
-    if (stats.markers) auditMarkers(row, stats.markers);
+    if (stats.markers) auditMarkers(row, stats.markers, stats.correctMarkers);
     const history = [...prefix, ...trace.slice(immediateReopen ? 1 : 0)];
     const index = e => history.indexOf(e);
     const prior = (event, match) => history.slice(0, index(event)).findLast(match);
@@ -108,20 +108,22 @@ if (entryAudit) paths.shift();
 assert.ok(paths.length, 'Pass traced immediate-reopen.json or settled reopen.json profiles');
 const reports = [];
 for (const path of paths) {
-    const { engine, width, revision, candidate, pace, reopen, immediateReopen, reconcileEntry, freshReopen, traceMarkers, denseReturn, consumption, traceWrites, rows } =
+    const { engine, width, revision, candidate, pace, reopen, immediateReopen, reconcileEntry, freshReopen, traceMarkers, correctMarkers, inspectOpen, denseReturn, consumption, traceWrites, rows } =
         JSON.parse(await readFile(path, 'utf8'));
     assert.ok(reopen && traceWrites && rows.length === 24 && ['page', 'ordered'].includes(pace), path);
     assert.ok(!candidate || candidate === 'dense-replay', path);
     assert.ok(denseReturn === 'single' ? !consumption : denseReturn === 'burst' && consumption === 'guard', path);
     if (entryAudit) assert.ok(immediateReopen && candidate === 'dense-replay', path);
+    if (correctMarkers) assert.ok(traceMarkers, path);
     if (traceMarkers) assert.ok(reconcileEntry && immediateReopen && candidate === 'dense-replay', path);
     const stats = { engine, width, revision, candidate, pace, denseReturn, reconcileEntry, freshReopen,
-        markers: traceMarkers ? {} : undefined,
+        correctMarkers, inspectOpen, markers: traceMarkers ? {} : undefined,
         entry: entryAudit ? { change: {}, repeat: {} } : undefined, timing: immediateReopen ? 'immediate' : 'settled',
         attempts: rows.length, incomplete: 0, ownerAtAdmission: {}, firstTargets: {}, nextKeys: {}, states: {}, atEdit: {},
         write: {}, consumption: {}, newerWithoutWrite: 0, newerAtRead: 0, conflictingAtRead: 0, reopenPassed: 0, passed: 0 };
     for (const [i, row] of rows.entries()) {
         assert.equal(row.immediateReopen, immediateReopen, path);
+        assert.equal(row.reopened.inspectOpen, inspectOpen, path);
         for (const [key, value] of Object.entries(denseSequence(i % 2, denseReturn))) assert.deepEqual(row[key], value, path);
         for (const [key, value] of Object.entries(reopenIntent(i))) assert.equal(row.reopened[key], value, path);
         audit(row, stats);

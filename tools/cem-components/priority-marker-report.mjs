@@ -17,7 +17,7 @@ function replay(ids, initial, records) {
     return current;
 }
 
-export function auditMarkers(row, groups) {
+export function auditMarkers(row, groups, correctMarkers = false) {
     const { markers, trace, repeat, requested, result } = row.reopened;
     const { ids, plans, plan, before, entry, admitted, publications, finalPlan, final } = markers;
     const original = row.expected;
@@ -47,6 +47,8 @@ export function auditMarkers(row, groups) {
     assert.ok(start >= 0);
     const commits = trace.slice(start).filter(e => e.op === 'publish' && e.host === 'chooser');
     assert.deepEqual(publications.map(p => p.token), commits.map(e => e.renderToken));
+    if (correctMarkers) assert.equal(markers.entryRevision, trace[start].rev);
+    let corrected = false, beforeEscape = false;
     let prior = plan, dom = admitted, dense = false, ops = 0, same = 0;
     for (const p of publications) {
         assert.equal(p.status, 'applied');
@@ -66,6 +68,31 @@ export function auditMarkers(row, groups) {
         ops += p.ops.length;
         dom = replay(ids, dom, p.writes);
         assert.deepEqual(dom, p.after);
+        if (p.correction) {
+            // Preserve the worker's zero-operation patch as recorded. Verify
+            // the separate fixture writes against both the entry and the
+            // current owner capture, snapshot, publication and retained plan.
+            const { rev, value, writes, after } = p.correction;
+            assert.ok(correctMarkers && !corrected && !dense && !ops && !repeat && result.emitted);
+            const commit = commits.find(e => e.renderToken === p.token);
+            const snapshot = trace.find(e => e.op === 'snapshot' && e.host === 'chooser' && e.renderToken === p.token);
+            const capture = trace.find(e => e.op === 'capture' && e.sourceTag === 'cem-dialog');
+            assert.ok(capture && snapshot && trace.indexOf(capture) < trace.indexOf(snapshot) &&
+                trace.indexOf(snapshot) < trace.indexOf(commit));
+            assert.equal(rev, markers.entryRevision + 1);
+            assert.equal(value, requested);
+            assert.equal(to, value);
+            assert.equal(snapshot.rendered, value);
+            for (const e of [capture, snapshot, commit])
+                assert.ok(e.rev === rev && e.value === value && e.live === value);
+            assert.deepEqual(dom, admitted);
+            assert.deepEqual(writes, entry.map(({ id, name, from, to }) => ({ id, name, from: to, to: from })));
+            dom = replay(ids, dom, writes);
+            assert.deepEqual(dom, after);
+            assert.deepEqual(dom, expected(to));
+            corrected = true;
+            beforeEscape = trace.indexOf(commit) < trace.findIndex(e => e.step === 'keydown' && e.key === 'Escape');
+        }
         prior = p.next;
     }
     assert.equal(finalPlan, prior);
@@ -80,6 +107,11 @@ export function auditMarkers(row, groups) {
         dense ? 'densePublication' : 'requestWithoutDensePublication';
     const count = groups[group] ??= { attempts: 0, publications: 0, same: 0, operations: 0, mutations: 0,
         dense: 0, planCurrent: 0, liveCurrent: 0, staleMarkers: 0, correctFinal: 0 };
+    if (correctMarkers) {
+        count.beforeEscape = (count.beforeEscape ?? 0) + Number(beforeEscape);
+        count.corrections = (count.corrections ?? 0) + Number(corrected);
+        count.correctionWrites = (count.correctionWrites ?? 0) + (corrected ? entry.length : 0);
+    }
     count.attempts++;
     count.publications += publications.length;
     count.same += same;

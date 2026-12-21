@@ -5,6 +5,7 @@ import { expect } from 'playwright/test';
 import { inspectKey, publications, publishedBetween, selection } from './priority-list-state.mjs';
 import { classifyReopen, runReopen } from './priority-native-reopen.mjs';
 import { installConsumption } from './priority-consumption.mjs';
+import { installMarkerCorrection } from './priority-marker-correction.mjs';
 import { collectMarkerPlans, installMarkerTrace } from './priority-marker-trace.mjs';
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
@@ -119,6 +120,7 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
         get recording() { return !!trace; },
         write(detail) { trace?.push({ step: 'write', at: performance.now(), ...detail }); },
         start() { trace = []; sample('ready'); },
+        sampleOpen() { sample('open-settled'); },
         async drain(step) {
             // A simultaneous page wait can miss work queued by a parent
             // after the child promise resolved. Preserve that first sample.
@@ -266,17 +268,19 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, correctMarkers, inspectOpen, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
         candidate, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
-        traceMarkers: traceMarkers || undefined, freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
+        traceMarkers: traceMarkers || undefined, correctMarkers: correctMarkers || undefined, inspectOpen: inspectOpen || undefined,
+        freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
         consumption, traceWrites: traceWrites || undefined, rows: [] };
     const install = async () => {
         const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry });
         if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
         if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
+        if (correctMarkers) await demo.evaluate(installMarkerCorrection, observer);
         if (traceMarkers) await demo.evaluate(installMarkerTrace, observer);
         return observer;
     };
@@ -330,7 +334,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
                 Object.assign(row, await observer.evaluate((probe, again) => probe.finish(again), reopen));
                 row.result = denseReturn ? classifyDenseReturn(row) : classifyOpenChooser(row);
             }
-            if (reopen) await runReopen({ row, i, observer, press, dialog, done, list, settle });
+            if (reopen) await runReopen({ row, i, observer, press, dialog, done, list, settle, inspectOpen });
             if (immediateReopen) {
                 // Split only after the full route. Dense keyup is the shared
                 // boundary, with no round trip before Tab and Enter.

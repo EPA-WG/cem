@@ -121,13 +121,10 @@ the committed handle after the synchronous call returns. The corrected
 complete profiles saved 24 routes and exited 1 on strict checks. No
 earlier failures were replaced.
 
-## Next step
+## Marker correction follow-up
 
-Test a fixture-only correction after a successful chooser publication.
-Require the current owner revision, matching live value, retained rows
-and the exact outstanding entry markers. Check whether the omitted
-marker updates can be restored without touching the original, posting
-events, changing queued work or overriding a newer edit. Keep repeats,
-intervening publications and conflicting late reads separate. Preserve
-the [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
-and stop before shared changes.
+The [fixture-only correction](priority-marker-correction.md) restored
+the outstanding entry markers after a successful current publication.
+It left request precedence, original values and native scrolling alone.
+The [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
+remains in force.

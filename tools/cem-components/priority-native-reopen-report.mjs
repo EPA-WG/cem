@@ -29,15 +29,16 @@ const paths = process.argv.slice(2);
 assert.ok(paths.length, 'Pass complete reopen.json profiles');
 const reports = [];
 for (const path of paths) {
-    const { engine, width, pace, revision, candidate, denseReturn, traceWrites, consumption, reopen, immediateReopen, reconcileEntry, freshReopen, traceMarkers, rows } =
+    const { engine, width, pace, revision, candidate, denseReturn, traceWrites, consumption, reopen, immediateReopen, reconcileEntry, freshReopen, traceMarkers, correctMarkers, inspectOpen, rows } =
         JSON.parse(await readFile(path, 'utf8'));
     assert.ok(reopen && ['page', 'ordered'].includes(pace) && rows.length === 24, path);
     assert.ok(denseReturn === 'single' ? !consumption :
         denseReturn === 'burst' && traceWrites && consumption === 'guard', path);
-    const stats = { engine, width, pace, revision, candidate, denseReturn, immediateReopen, reconcileEntry, freshReopen, traceMarkers, traceWrites: !!traceWrites,
+    const stats = { engine, width, pace, revision, candidate, denseReturn, immediateReopen, reconcileEntry, freshReopen, traceMarkers, correctMarkers, inspectOpen, traceWrites: !!traceWrites,
         groups: {}, denseFailures: {}, reopenFailures: {}, passed: 0 };
     for (const [i, row] of rows.entries()) {
         assert.equal(row.immediateReopen, immediateReopen, path);
+        assert.equal(row.reopened.inspectOpen, inspectOpen, path);
         for (const [name, value] of Object.entries(denseSequence(i % 2, denseReturn)))
             assert.deepEqual(row[name], value, path);
         for (const [name, value] of Object.entries(reopenIntent(i))) assert.equal(row.reopened[name], value, path);
