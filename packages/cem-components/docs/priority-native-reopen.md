@@ -119,12 +119,10 @@ remain unchanged. A separate review in `pilot-loss-review.json`
 identifies the 16 missed losses. The main comparisons use the corrected
 owner and original check throughout.
 
-## Next step
+## Dense replay follow-up
 
-Test a fixture-only `value-request` tied to the successful dense edit's
-owner revision. Verify that replay updates an already matching attribute's
-live selection before reopening, without duplicate events or a rollback
-during consecutive chooser edits. The [earlier rapid replay](priority-second-edits.md#demo-owned-alternatives)
-could not recover a change that never published. Keep those failures,
-rapid dense losses and the [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
-open. Stop before any shared behavior change.
+The [dense-only replay fixture](priority-value-request.md) aligned all
+288 settled reopenings. Consecutive edits still required the separate
+consumption guard. Keep the [earlier rapid failures](priority-second-edits.md#demo-owned-alternatives)
+and the [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
+open. An edit that never published has no revision to replay.

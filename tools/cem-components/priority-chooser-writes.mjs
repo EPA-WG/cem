@@ -7,7 +7,7 @@ export function traceChoiceModule(source) {
     assert.equal(source.split(assignment).length, 2, 'Unexpected choice model assignment');
     return source.replace(assignment, `        globalThis.priorityModelWrite?.(instance, 'before', {
             raw: authoredValue, authoredValueChanged, initialized: state.initialized, payloadChanged, modeChanged,
-            typed: !!typed, valueRequested, requested: [...requested], normalized: [...selection]
+            typed: !!typed, valueRequest, valueRequested, requested: [...requested], normalized: [...selection]
         });
 ${assignment}
         globalThis.priorityModelWrite?.(instance, 'after', { raw: authoredValue });`);
@@ -40,7 +40,7 @@ export function traceChooserWrites(demo, observer) {
     wrap(runtime, 'renderInstance', (call, host) => {
         if (host === owner && revision() !== captured) {
             captured = revision();
-            record('capture', host);
+            record('capture', host, { sourceTag: state().eventPayloads.priority?.currentTarget?.tag });
         }
         if (names.has(host)) record('request', host, { joined: runtime.queuedRenders.has(host) });
         return call();
@@ -58,7 +58,7 @@ export function traceChooserWrites(demo, observer) {
         if (names.has(host) && observer.recording) {
             const child = host === dialog && snapshot.payload.nodes.find(node => node.tag === 'cem-select');
             const dataRevision = host === dialog ? host.getAttribute('data-cem-data-revision') : undefined;
-            record('snapshot', host, { renderToken, dataRevision, rendered: host === owner ? snapshot.slices.priority :
+            record('snapshot', host, { renderToken, dataRevision, request: child?.attributes?.['value-request'], rendered: host === owner ? snapshot.slices.priority :
                 host === dialog ? child?.attributes.value : snapshot.slices.value });
         }
         return call();
@@ -73,7 +73,7 @@ export function traceChooserWrites(demo, observer) {
     });
     for (const host of [dialog, dense, chooser]) {
         wrap(host, 'setAttribute', (call, name, attempted) => {
-            if (name !== 'value' && name !== 'data-cem-data-revision') return call();
+            if (name !== 'value' && name !== 'value-request' && name !== 'data-cem-data-revision') return call();
             const from = host.getAttribute(name);
             const result = call();
             record('attribute', host, { name, from, attempted, to: host.getAttribute(name), ...commit });

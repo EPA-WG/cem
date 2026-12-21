@@ -14,6 +14,12 @@ const center = target => target.evaluate(node => {
 
 export function priorityCandidate(demo, candidate) {
     if (candidate === 'input') return demo.replaceAll('@slice=priority @slice-event=change', '@slice=priority @slice-event=input');
+    if (candidate === 'dense-replay') {
+        const tag = 'datadom.eventPayloads.priority.currentTarget.tag';
+        // Before the first event there is no target to compare with a string.
+        const request = `if seq:count(${tag}) > 0 { if ${tag} == "cem-select" { datadom.eventPayloads.priority.revision } else { null } } else { null }`;
+        return demo.replace('@size=3 @indicator=outline', `@size=3 @indicator=outline @value-request={${request}}`);
+    }
     if (candidate === 'replay') return demo.replace('@size=3 @indicator=outline',
         '@size=3 @indicator=outline @value-request={datadom.eventPayloads.priority.revision}');
     // The native launcher is a timing fixture only. This variant necessarily

@@ -29,9 +29,9 @@ const paths = process.argv.slice(2);
 assert.ok(paths.length, 'Pass complete fourth-edit.json files');
 const profiles = [];
 for (const path of paths) {
-    const { engine, width, pace, revision, fourthEdit, traceWrites, consumption, rows } = JSON.parse(await readFile(path, 'utf8'));
+    const { engine, width, pace, revision, candidate, fourthEdit, traceWrites, consumption, rows } = JSON.parse(await readFile(path, 'utf8'));
     assert.ok(fourthEdit && ['rapid', 'page', 'ordered'].includes(pace) && rows.length === 24, path);
-    const stats = { engine, width, pace, revision, consumption, traceWrites: !!traceWrites,
+    const stats = { engine, width, pace, revision, candidate, consumption, traceWrites: !!traceWrites,
         attempts: rows.length, groups: {}, failures: {}, witnesses: [] };
     for (const [i, row] of rows.entries()) {
         for (const [name, value] of Object.entries(fourthSequence(i))) assert.deepEqual(row[name], value, path);

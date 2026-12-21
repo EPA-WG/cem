@@ -24,7 +24,7 @@ function observe(demo, denseReturn) {
     const label = node => node?.closest('button')?.textContent.trim();
     const read = (host, i) => {
         const marked = attr => names.filter((_, j) => rows[i][j].getAttribute(attr) === 'true');
-        return { live: host.value, values: host.selectedValues, index: host.selectedIndex,
+        return { live: host.value, request: host.getAttribute('value-request') ?? undefined, values: host.selectedValues, index: host.selectedIndex,
             selected: marked('aria-selected'), active: marked('data-active'),
             descendant: names[rows[i].findIndex(n => n.id === lists[i].getAttribute('aria-activedescendant'))] };
     };
@@ -229,10 +229,10 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, reopen, denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
-        reopen: reopen || undefined, denseReturn, fourthEdit: fourthEdit || undefined, consumption, traceWrites: traceWrites || undefined, rows: [] };
+        candidate, reopen: reopen || undefined, denseReturn, fourthEdit: fourthEdit || undefined, consumption, traceWrites: traceWrites || undefined, rows: [] };
     const observer = await demo.evaluateHandle(observe, denseReturn);
     if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
     if (traceWrites) await demo.evaluate(traceChooserWrites, observer);

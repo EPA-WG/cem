@@ -12,10 +12,31 @@ function audit(row, mode, current, stats) {
     let assignments = 0, changes = 0;
     for (const read of reads) {
         const i = trace.indexOf(read);
-        assert.ok(read.ordinary && read.retained);
         const latest = trace.slice(0, i).findLast(e => e.op === 'capture') ?? trace[0];
         assert.equal(read.rev, latest.rev);
         assert.equal(read.value, latest.value);
+        // The scalar guard deliberately excludes an explicit request. Its
+        // source is the request write, which can be newer than the retained
+        // value attribute. Audit the assignment separately from that receipt.
+        if (stats.candidate === 'dense-replay' && !read.ordinary) {
+            assert.ok(!read.retained && !read.eligible && !read.skip && !read.stale);
+            const before = trace[i + 1];
+            const request = trace.slice(0, i).findLast(e => e.op === 'attribute' && e.name === 'value-request');
+            if (!request) {
+                assert.ok(trace[0].lists[1].request && read.raw === read.previous);
+                assert.ok(before.op === 'consumed' && before.accepted === read.previous && before.live === read.live);
+                continue;
+            }
+            assert.ok(latest.sourceTag === 'cem-select' && request.to === String(latest.rev));
+            assert.ok(before.op === 'model-before' && before.valueRequested && before.valueRequest === request.to);
+            const after = trace[i + 2], result = trace[i + 3];
+            assert.ok(after.op === 'model-after' && after.live === latest.value && after.token === before.token);
+            assert.ok(result.op === 'consumed' && result.accepted === latest.value && result.live === latest.value);
+            assignments++;
+            if (read.live !== after.live) changes++;
+            continue;
+        }
+        assert.ok(read.ordinary && read.retained);
         const changed = read.raw !== read.previous;
         assert.equal(read.eligible, changed);
         if (changed || read.origin !== undefined) {
@@ -74,7 +95,7 @@ const paths = process.argv.slice(2);
 assert.ok(paths.length, 'Pass complete --consumption fourth-edit.json, dense-return.json or current.json profiles');
 const reports = [];
 for (const path of paths) {
-    const { engine, width, pace, revision, consumption, traceWrites, fourthEdit, denseReturn, rows } = JSON.parse(await readFile(path, 'utf8'));
+    const { engine, width, pace, revision, candidate, consumption, traceWrites, fourthEdit, denseReturn, rows } = JSON.parse(await readFile(path, 'utf8'));
     const current = pace === 'current';
     assert.ok(traceWrites && ['guard', 'observe'].includes(consumption), path);
     assert.equal([denseReturn, fourthEdit, current].filter(Boolean).length, 1, path);
@@ -85,7 +106,7 @@ for (const path of paths) {
         assert.deepEqual(rows.map(row => row.expected), ['low', 'high', 'low', 'high']);
         assert.deepEqual(rows.map(row => row.key), ['Home', 'End', 'Home', 'End']);
     }
-    const stats = { engine, width, pace, revision, consumption, denseReturn, rows: rows.length,
+    const stats = { engine, width, pace, revision, candidate, consumption, denseReturn, rows: rows.length,
         current: 0, olderMatching: 0, staleAtWrite: 0, staleAtReadOnly: 0, skipped: 0, assignments: 0, liveChanges: 0,
         ...(current ? {} : { lost: 0, duplicate: 0, final: 0, passed: 0 }) };
     for (const row of rows) audit(row, consumption, current, stats);
