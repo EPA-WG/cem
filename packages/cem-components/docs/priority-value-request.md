@@ -132,11 +132,10 @@ a CEM-QL type error. The corrected pilot and all comparison rows had no
 diagnostics. All 44 profiles saved their 24 rows and exited 1 on strict
 checks. No earlier evidence was replaced.
 
-## Next step
+## Immediate reopening
 
-Test immediate Tab and Enter after a successful dense edit, without the
-page or ordered wait before reopening. Record whether the request reaches
-the chooser before native admission, first focus and the next trusted key.
-Compare with the settled controls. Keep the
-[scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
-open and stop before changing shared behavior.
+The [follow-up](priority-immediate-reopen.md) removed both waits before
+Tab and Enter. All 288 replay attempts opened stale. No request reached
+the chooser before first focus. Keep the settled successes separate from
+the immediate failures and preserve the
+[scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint).

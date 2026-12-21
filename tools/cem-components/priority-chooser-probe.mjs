@@ -61,7 +61,8 @@ const sameChoice = process.argv.includes('--same-choice');
 const openModes = { 'open-chooser-current': 'current', 'open-chooser': 'rapid', 'open-chooser-page': 'page', 'open-chooser-ordered': 'ordered' };
 const openChooser = Object.hasOwn(openModes, ps01);
 const denseReturn = process.argv.find(arg => arg.startsWith('--dense-return='))?.slice('--dense-return='.length);
-const reopen = process.argv.includes('--reopen');
+const immediateReopen = process.argv.includes('--immediate-reopen');
+const reopen = process.argv.includes('--reopen') || immediateReopen;
 if (reopen) assert.ok(denseReturn && ['page', 'ordered'].includes(openModes[ps01]));
 const fourthEdit = process.argv.includes('--fourth-edit');
 if (fourthEdit) assert.ok(openChooser, 'Fourth edits require an open chooser profile');
@@ -87,7 +88,7 @@ assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
 const replay = openChooser && (reopen || fourthEdit) && candidate === 'dense-replay';
 assert.ok(!candidate || replay || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
-    process.argv.slice(2).filter(arg => !['--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
+    process.argv.slice(2).filter(arg => !['--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
         && !arg.startsWith('--dense-return=') && !arg.startsWith('--consumption=') && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
         && !arg.startsWith('--entry-edit=') && !arg.startsWith('--initial-focus=') && !arg.startsWith('--entry-scroll=') && !arg.startsWith('--processing=') && !arg.startsWith('--refocus='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
@@ -343,7 +344,7 @@ try {
         assert.ok(!!instrumented === traceWrites && (!candidate || replay));
         await load(false);
         await profile(matrix[0]);
-        await verifyOpenChooser({ page, engine, width, revision, pace: openModes[ps01], candidate, reopen, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
+        await verifyOpenChooser({ page, engine, width, revision, pace: openModes[ps01], candidate, reopen, immediateReopen, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
         assert.deepEqual(errors, []);
     } else if (viewModes[ps01]) {
         assert.ok(width === 320 && pointer === 'fine');

@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { inspectKey, publications, publishedBetween, selection } from './priority-list-state.mjs';
-import { runReopen } from './priority-native-reopen.mjs';
+import { classifyReopen, runReopen } from './priority-native-reopen.mjs';
 import { installConsumption } from './priority-consumption.mjs';
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
-function observe(demo, denseReturn) {
+function observe(demo, { denseReturn, immediateReopen }) {
     const runtime = window.cemPlaygroundRuntime;
     const hosts = [...demo.querySelectorAll('cem-select')];
     const [dense, chooser] = hosts;
@@ -59,7 +59,9 @@ function observe(demo, denseReturn) {
     for (const type of ['keydown', 'input', 'change', 'focusin'])
         document.addEventListener(type, event => sample(type, event), passive);
     if (denseReturn) document.addEventListener('keyup', event => {
-        if ((event.key === 'Home' || event.key === 'End') && (reopening || !dialog.open)) sample('keyup', event);
+        if (!trace || (event.key !== 'Home' && event.key !== 'End')) return;
+        if (reopening || !dialog.open) sample('keyup', event);
+        if (immediateReopen && !dialog.open) reopening = true;
     }, passive);
     dialog.addEventListener('beforetoggle', event => {
         if (event.newState === 'closed') sample('closing', event);
@@ -79,6 +81,7 @@ function observe(demo, denseReturn) {
             if (reopening && dialog.contains(event.target)) sample('focus', event);
         }, passive);
     }
+    if (immediateReopen) watchAdmission();
     return {
         get recording() { return !!trace; },
         write(detail) { trace?.push({ step: 'write', at: performance.now(), ...detail }); },
@@ -229,11 +232,11 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
-        candidate, reopen: reopen || undefined, denseReturn, fourthEdit: fourthEdit || undefined, consumption, traceWrites: traceWrites || undefined, rows: [] };
-    const observer = await demo.evaluateHandle(observe, denseReturn);
+        candidate, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, denseReturn, fourthEdit: fourthEdit || undefined, consumption, traceWrites: traceWrites || undefined, rows: [] };
+    const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen });
     if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
     if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
     if (pace === 'current') {
@@ -241,7 +244,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         finally { await observer.dispose(); }
         return;
     }
-    const filename = reopen ? 'reopen' : denseReturn ? 'dense-return' : fourthEdit ? 'fourth-edit' : 'open-chooser';
+    const filename = immediateReopen ? 'immediate-reopen' : reopen ? 'reopen' : denseReturn ? 'dense-return' : fourthEdit ? 'fourth-edit' : 'open-chooser';
     const press = key => page.keyboard.press(key);
     for (let i = 0; i < 24; i++) {
         // Reopening always follows a real dense edit. Move the matched
@@ -272,11 +275,25 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
                 await press('Shift+Tab');
                 await press(row.denseKey);
             }
-            await settle();
-            await observer.evaluate(probe => probe.drain('page-return'));
-            Object.assign(row, await observer.evaluate((probe, again) => probe.finish(again), reopen));
-            row.result = denseReturn ? classifyDenseReturn(row) : classifyOpenChooser(row);
+            if (!immediateReopen) {
+                await settle();
+                await observer.evaluate(probe => probe.drain('page-return'));
+                Object.assign(row, await observer.evaluate((probe, again) => probe.finish(again), reopen));
+                row.result = denseReturn ? classifyDenseReturn(row) : classifyOpenChooser(row);
+            }
             if (reopen) await runReopen({ row, i, observer, press, dialog, done, list, settle });
+            if (immediateReopen) {
+                // Split only after the full route. Dense keyup is the shared
+                // boundary, with no round trip before Tab and Enter.
+                const { trace } = row.reopened;
+                const boundary = trace.findIndex(e => e.step === 'keyup' && !e.modal);
+                assert.ok(boundary > 0, 'Missing dense keyup');
+                row.immediateReopen = true;
+                row.trace = trace.slice(0, boundary + 1);
+                row.reopened.trace = trace.slice(boundary);
+                row.result = classifyDenseReturn(row);
+            }
+            if (reopen) row.reopened.result = classifyReopen(row);
             const keys = denseReturn ? [...row.keys, 'Shift+Tab', row.denseKey] : row.keys;
             console.log(i, keys.join(' '), row.result.failures.join(', '));
             if (reopen) console.log(i, 'reopen', row.reopened.key, row.reopened.result.failures.join(', '));
@@ -313,7 +330,8 @@ export function classifyDenseReturn(row) {
     const focus = trace.find(e => e.step === 'focusin' && !e.modal && e.route === 0);
     const up = trace.find(e => e.step === 'keyup' && e.trusted && e.key === denseKey);
     const page = trace.find(e => e.step === 'page-return'), last = trace.at(-1);
-    const ordered = [escape, closing, launcher, shift, tab, focus, edit, up, page, last];
+    const ordered = [escape, closing, launcher, shift, tab, focus, edit, up];
+    if (!row.immediateReopen) ordered.push(page, last);
     const returned = check(ordered.every((e, i) => e && (!i || trace.indexOf(e) > trace.indexOf(ordered[i - 1]))) &&
         [shift, tab].every(e => !e.modal && e.label === launcher.label && e.button === launcher.label) && tab.shift &&
         focus.listTarget === 0 && [edit, up].every(e => !e.modal && e.focus === 0 && e.listTarget === 0 && !e.shift), 'native route');
@@ -335,6 +353,10 @@ export function classifyDenseReturn(row) {
     const emitted = ready && publishedBetween(trace, edit, up, 0, expected);
     check(repeat ? silent : emitted, repeat ? 'repeat publication' : 'missing dense publication');
     check(trace.filter(e => e.step === 'input' || e.step === 'change').length === 2 * (choices.length + Number(!repeat)), 'event count');
+    if (row.immediateReopen) {
+        check(last === up && !page && selection(up, expected, 0).live, 'dense keyup');
+        return { samples, state, silent, emitted, failures };
+    }
     const agrees = (e, value) => !!e && e.rev === up?.rev && selection(e, value, 0).aligned && selection(e, value).aligned;
     const pageFinal = check(agrees(page, expected), 'page selection');
     const final = check(agrees(last, expected), 'settled selection');

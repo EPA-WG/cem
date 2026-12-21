@@ -23,7 +23,6 @@ export async function runReopen({ row, i, observer, press, dialog, done, list, s
     await settle();
     await observer.evaluate(probe => probe.drain('page-return'));
     Object.assign(attempt, await observer.evaluate(probe => probe.finish()));
-    attempt.result = classifyReopen(row);
 }
 
 export function classifyReopen(row) {
@@ -36,7 +35,7 @@ export function classifyReopen(row) {
     const first = sample('focus'), listFocus = trace.find(e => e.step === 'focus' && e.listTarget === 1);
     const keys = trace.filter(e => e.step === 'keydown' && e.trusted);
     const [tab, enter] = keys, edit = keys.at(-2), escape = keys.at(-1);
-    const up = trace.find(e => e.step === 'keyup' && e.trusted && e.key === key);
+    const up = trace.find(e => e.step === 'keyup' && e.modal && e.trusted && e.key === key);
     const launcher = 'Larger priority choices';
     const returned = trace.find(e => e.step === 'focusin' && !e.modal && e.label === launcher &&
         trace.indexOf(e) > trace.indexOf(escape));
@@ -51,8 +50,9 @@ export function classifyReopen(row) {
         (!viaDone || keys.slice(2, 4).every(e => e.shift && e.modal && e.label === 'Done')) &&
         [edit, up, escape].every(e => e.modal && e.listTarget === 1 && e.focus === 1 && !e.shift) &&
         !last.modal && last.button === launcher, 'native route');
+    const original = selection(closed, prior, 0);
     const setup = check(row.result.emitted && row.trace.at(-1).rev === closed.rev && closed.focus === 0 &&
-        !closed.modal && selection(closed, prior, 0).aligned, 'dense edit');
+        !closed.modal && (row.immediateReopen ? original.live : original.aligned), 'dense edit');
     const phases = { closed, admission, opening, first, listFocus, shown, nextKey: keys[2], edit };
     const states = {};
     for (const [name, event] of Object.entries(phases)) {

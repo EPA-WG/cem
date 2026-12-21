@@ -29,14 +29,15 @@ const paths = process.argv.slice(2);
 assert.ok(paths.length, 'Pass complete reopen.json profiles');
 const reports = [];
 for (const path of paths) {
-    const { engine, width, pace, revision, candidate, denseReturn, traceWrites, consumption, reopen, rows } =
+    const { engine, width, pace, revision, candidate, denseReturn, traceWrites, consumption, reopen, immediateReopen, rows } =
         JSON.parse(await readFile(path, 'utf8'));
     assert.ok(reopen && ['page', 'ordered'].includes(pace) && rows.length === 24, path);
     assert.ok(denseReturn === 'single' ? !consumption :
         denseReturn === 'burst' && traceWrites && consumption === 'guard', path);
-    const stats = { engine, width, pace, revision, candidate, denseReturn, traceWrites: !!traceWrites,
+    const stats = { engine, width, pace, revision, candidate, denseReturn, immediateReopen, traceWrites: !!traceWrites,
         groups: {}, denseFailures: {}, reopenFailures: {}, passed: 0 };
     for (const [i, row] of rows.entries()) {
+        assert.equal(row.immediateReopen, immediateReopen, path);
         for (const [name, value] of Object.entries(denseSequence(i % 2, denseReturn)))
             assert.deepEqual(row[name], value, path);
         for (const [name, value] of Object.entries(reopenIntent(i))) assert.equal(row.reopened[name], value, path);
