@@ -109,12 +109,9 @@ Local evidence is under `dist/reports/priority-fourth-edit-01/`. The
 separate 48 pilot rows retain 13 lost edits and 14 redundant repeats.
 The previous three-choice traces and failures remain separate.
 
-## Next step
+## Consumption follow-up
 
-Compare the same sequences with a fixture-only check at scalar consumption.
-Carry the producing owner revision through the dialog and reject an older
-projection when the chooser reads it. Verify current writes still apply
-and both loss and redundant publication disappear. Keep strict visibility,
-marker and return checks. Preserve the
-[scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint).
-Any shared behavior change requires a separate decision.
+The [fixture-only revision check](priority-consumption.md) preserved all
+288 guarded final selections. The matched control lost 23 edits and
+republished 24 repeats. Keep the strict visibility, marker and return
+failures open alongside the original results above.

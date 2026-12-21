@@ -1,7 +1,8 @@
-// Observe the shipped chooser after native admission. No pair coordinator,
-// runtime replacements, focus overrides or selected-row scrolling.
+// Observe the chooser after native admission. Only the opt-in consumption
+// experiment can skip stale scalar reads in the disposable fixture.
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
+import { installConsumption } from './priority-consumption.mjs';
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
@@ -190,12 +191,50 @@ export function classifyOpenChooser(row) {
     return result;
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, fourthEdit, traceWrites, settle, save }) {
+// An edit on the other route must be able to change the chooser's live
+// value. Isolate this positive control from the open-chooser bursts.
+async function verifyCurrent(original, observer, report, settle, save) {
+    for (const expected of ['low', 'high', 'low', 'high']) {
+        const key = endpoint(expected);
+        await observer.evaluate(probe => probe.start());
+        await original.press(key);
+        await settle();
+        await observer.evaluate(probe => probe.drain('page-edit'));
+        const row = { key, expected, ...await observer.evaluate(probe => probe.finish()) };
+        report.rows.push(row);
+        await save('current', report);
+        checkCurrent(row);
+    }
+}
+
+export function checkCurrent(row) {
+    const { trace, expected, key } = row;
+    const presses = trace.filter(e => e.step === 'keydown');
+    const last = trace.at(-1);
+    assert.equal(presses.length, 1);
+    const [press] = presses;
+    assert.ok(press.trusted && press.key === key && press.route === 0 && press.focus === 0 && !press.modal);
+    assert.notEqual(press.lists[1].live, expected);
+    const events = publications(trace, press, last);
+    assert.deepEqual(events.map(e => e.step), ['input', 'change']);
+    assert.ok(events.every(e => e.route === 0 && e.lists[0].live === expected));
+    assert.ok(last.rev === press.rev + 1 && last.focus === 0 && !last.modal);
+    assert.ok(selection(last, expected, 0).aligned && selection(last, expected).aligned);
+    assert.ok(row.retained && !row.diagnostics.length);
+}
+
+export async function verifyOpenChooser({ page, engine, width, revision, pace, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
-        fourthEdit: fourthEdit || undefined, traceWrites: traceWrites || undefined, rows: [] };
+        fourthEdit: fourthEdit || undefined, consumption, traceWrites: traceWrites || undefined, rows: [] };
     const observer = await demo.evaluateHandle(observe);
+    if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
     if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
+    if (pace === 'current') {
+        try { await verifyCurrent(original, observer, report, settle, save); }
+        finally { await observer.dispose(); }
+        return;
+    }
     const press = key => page.keyboard.press(key);
     for (let i = 0; i < 24; i++) {
         const row = fourthEdit ? fourthSequence(i) : sequence(i);

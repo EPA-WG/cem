@@ -87,12 +87,11 @@ export function traceChooserWrites(demo, observer) {
 
 // Follow a chooser model assignment back through the dialog to the exact
 // owner capture. A repeated endpoint can occur at several revisions.
-export function explainChooserWrite(trace, before, phase) {
+export function chooserProjection(trace, before) {
     const index = e => trace.indexOf(e);
     const prior = (event, match) => trace.slice(0, index(event)).findLast(match);
     const snapshot = (event, host) => prior(event, e =>
         e.op === 'snapshot' && e.host === host && e.renderToken === event.renderToken);
-    const after = trace[index(before) + 1];
     const write = prior(before, e => e.op === 'attribute' && e.host === 'chooser' && e.name === 'value');
     assert.ok(write?.source === 'dialog' && write.to === before.raw && write.attempted === write.to);
     const dialog = snapshot(write, 'dialog');
@@ -103,6 +102,13 @@ export function explainChooserWrite(trace, before, phase) {
     assert.ok(owner?.rendered === dialog.rendered);
     const capture = prior(owner, e => e.op === 'capture');
     assert.ok(capture?.rev === owner.rev && capture.value === owner.rendered);
+    return [capture, owner, payload, dialog, write];
+}
+
+export function explainChooserWrite(trace, before, phase) {
+    const index = e => trace.indexOf(e);
+    const after = trace[index(before) + 1];
+    const [capture, owner, payload, dialog, write] = chooserProjection(trace, before);
     assert.ok(before.initialized && before.authoredValueChanged && !before.typed && !before.valueRequested &&
         !before.payloadChanged && !before.modeChanged && before.attribute === write.to);
     assert.deepEqual(before.requested, [write.to]);

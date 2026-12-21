@@ -58,11 +58,15 @@ if (traceFocus) assert.ok(focusRoutes.includes(ps01));
 const immediate = process.argv.includes('--immediate');
 const secondEdit = process.argv.includes('--second-edit');
 const sameChoice = process.argv.includes('--same-choice');
-const openModes = { 'open-chooser': 'rapid', 'open-chooser-page': 'page', 'open-chooser-ordered': 'ordered' };
+const openModes = { 'open-chooser-current': 'current', 'open-chooser': 'rapid', 'open-chooser-page': 'page', 'open-chooser-ordered': 'ordered' };
 const openChooser = Object.hasOwn(openModes, ps01);
 const fourthEdit = process.argv.includes('--fourth-edit');
 if (fourthEdit) assert.ok(openChooser, 'Fourth edits require an open chooser profile');
-const traceWrites = process.argv.includes('--trace-writes');
+const consumption = process.argv.find(arg => arg.startsWith('--consumption='))?.slice('--consumption='.length);
+const currentControl = ps01 === 'open-chooser-current';
+if (currentControl) assert.ok(consumption && !fourthEdit);
+if (consumption !== undefined) assert.ok((fourthEdit || currentControl) && ['observe', 'guard'].includes(consumption));
+const traceWrites = !!consumption || process.argv.includes('--trace-writes');
 if (traceWrites) assert.ok(openChooser, 'Write tracing requires an open chooser profile');
 if (openChooser) assert.ok(!scalar && !traceChooser && !refocus && !entryScroll);
 const ps01Modes = [...Object.keys(openModes), 'control', 'task', 'views', 'keyboard-open',
@@ -78,7 +82,7 @@ assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
 assert.ok(!candidate || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
     process.argv.slice(2).filter(arg => !['--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
-        && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
+        && !arg.startsWith('--consumption=') && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
         && !arg.startsWith('--entry-edit=') && !arg.startsWith('--initial-focus=') && !arg.startsWith('--entry-scroll=') && !arg.startsWith('--processing=') && !arg.startsWith('--refocus='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
@@ -105,7 +109,8 @@ if (candidate) {
     await writeFile(resolve(output, 'candidate.html'), pilotHtml);
 }
 const choiceModule = resolve(root, 'packages/cem-elements/dist/lib/choice-select-capability.js');
-const instrumented = traceWrites ? traceChoiceModule(await readFile(choiceModule, 'utf8')) :
+const instrumented = consumption ? scalarProbeModule(traceChoiceModule(await readFile(choiceModule, 'utf8'))) :
+    traceWrites ? traceChoiceModule(await readFile(choiceModule, 'utf8')) :
     traceFocus || refocus ? focusProbeModule(await readFile(choiceModule, 'utf8'), refocus) :
     scalar && scalarProbeModule(await readFile(choiceModule, 'utf8'));
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
@@ -332,7 +337,7 @@ try {
         assert.ok(!!instrumented === traceWrites && !candidate);
         await load(false);
         await profile(matrix[0]);
-        await verifyOpenChooser({ page, engine, width, revision, pace: openModes[ps01], fourthEdit, traceWrites, settle, save });
+        await verifyOpenChooser({ page, engine, width, revision, pace: openModes[ps01], fourthEdit, traceWrites, consumption, settle, save });
         assert.deepEqual(errors, []);
     } else if (viewModes[ps01]) {
         assert.ok(width === 320 && pointer === 'fine');
