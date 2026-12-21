@@ -2,6 +2,7 @@
 // be in flight, or superseded by a chooser event before reaching the DOM.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { auditEntryReplay } from './priority-entry-replay.mjs';
 import { classifyDenseReturn, denseSequence } from './priority-open-chooser.mjs';
 import { classifyReopen, reopenIntent } from './priority-native-reopen.mjs';
 
@@ -25,6 +26,7 @@ function audit(row, stats) {
         return;
     }
 
+    if (stats.entry) auditEntryReplay(row, stats);
     const history = [...prefix, ...trace.slice(immediateReopen ? 1 : 0)];
     const index = e => history.indexOf(e);
     const prior = (event, match) => history.slice(0, index(event)).findLast(match);
@@ -99,15 +101,19 @@ function audit(row, stats) {
 }
 
 const paths = process.argv.slice(2);
+const entryAudit = paths[0] === '--entry-audit';
+if (entryAudit) paths.shift();
 assert.ok(paths.length, 'Pass traced immediate-reopen.json or settled reopen.json profiles');
 const reports = [];
 for (const path of paths) {
-    const { engine, width, revision, candidate, pace, reopen, immediateReopen, denseReturn, consumption, traceWrites, rows } =
+    const { engine, width, revision, candidate, pace, reopen, immediateReopen, reconcileEntry, freshReopen, denseReturn, consumption, traceWrites, rows } =
         JSON.parse(await readFile(path, 'utf8'));
     assert.ok(reopen && traceWrites && rows.length === 24 && ['page', 'ordered'].includes(pace), path);
     assert.ok(!candidate || candidate === 'dense-replay', path);
     assert.ok(denseReturn === 'single' ? !consumption : denseReturn === 'burst' && consumption === 'guard', path);
-    const stats = { engine, width, revision, candidate, pace, denseReturn, timing: immediateReopen ? 'immediate' : 'settled',
+    if (entryAudit) assert.ok(immediateReopen && candidate === 'dense-replay', path);
+    const stats = { engine, width, revision, candidate, pace, denseReturn, reconcileEntry, freshReopen,
+        entry: entryAudit ? { change: {}, repeat: {} } : undefined, timing: immediateReopen ? 'immediate' : 'settled',
         attempts: rows.length, incomplete: 0, ownerAtAdmission: {}, firstTargets: {}, nextKeys: {}, states: {}, atEdit: {},
         write: {}, consumption: {}, newerWithoutWrite: 0, newerAtRead: 0, conflictingAtRead: 0, reopenPassed: 0, passed: 0 };
     for (const [i, row] of rows.entries()) {

@@ -8,7 +8,7 @@ import { installConsumption } from './priority-consumption.mjs';
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
-function observe(demo, { denseReturn, immediateReopen }) {
+function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
     const runtime = window.cemPlaygroundRuntime;
     const hosts = [...demo.querySelectorAll('cem-select')];
     const [dense, chooser] = hosts;
@@ -66,9 +66,39 @@ function observe(demo, { denseReturn, immediateReopen }) {
     dialog.addEventListener('beforetoggle', event => {
         if (event.newState === 'closed') sample('closing', event);
     }, passive);
+    // Same fixed rows and silent setter as the PS-01 entry experiment.
+    // Leave queued work, including a pending value-request, untouched.
+    function alignChooser() {
+        const current = runtime.instanceStates.get(owner).slices.priority;
+        const index = names.indexOf(current), list = lists[1];
+        if (index < 0 || dialog.open || !owner.isConnected || !dialog.contains(chooser) ||
+            !chooser.contains(list) || rows[1].some(node => !list.contains(node)) ||
+            !rows[1][index].id || chooser.multiple || chooser.form)
+            throw Error('Invalid retained Priority chooser');
+        if (chooser.value !== current) {
+            const setSlices = runtime.setInstanceSlices;
+            runtime.setInstanceSlices = function (host, slices, options) {
+                return setSlices.call(this, host, slices, host === chooser ? { ...options, render: false } : options);
+            };
+            try { chooser.value = current; }
+            finally { runtime.setInstanceSlices = setSlices; }
+        }
+        rows[1].forEach((node, j) => {
+            for (const attr of ['aria-selected', 'data-active']) {
+                if ((node.getAttribute(attr) === 'true') !== (j === index))
+                    node.setAttribute(attr, String(j === index));
+            }
+        });
+        const id = rows[1][index].id;
+        if (list.getAttribute('aria-activedescendant') !== id) list.setAttribute('aria-activedescendant', id);
+    }
     function watchAdmission() {
         const show = dialog.showModal;
         dialog.showModal = function (...args) {
+            if (reopening && reconcileEntry) {
+                sample('before-reconcile');
+                alignChooser();
+            }
             if (reopening) sample('admission');
             const result = show.apply(this, args);
             if (reopening) sample('shown');
@@ -232,13 +262,20 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, prepareFresh,
+    denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
-        candidate, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, denseReturn, fourthEdit: fourthEdit || undefined, consumption, traceWrites: traceWrites || undefined, rows: [] };
-    const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen });
-    if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
-    if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
+        candidate, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
+        freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
+        consumption, traceWrites: traceWrites || undefined, rows: [] };
+    const install = async () => {
+        const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry });
+        if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
+        if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
+        return observer;
+    };
+    let observer = await install();
     if (pace === 'current') {
         try { await verifyCurrent(original, observer, report, settle, save); }
         finally { await observer.dispose(); }
@@ -247,6 +284,13 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
     const filename = immediateReopen ? 'immediate-reopen' : reopen ? 'reopen' : denseReturn ? 'dense-return' : fourthEdit ? 'fourth-edit' : 'open-chooser';
     const press = key => page.keyboard.press(key);
     for (let i = 0; i < 24; i++) {
+        // A stale end state can leak into the next setup on a reused page.
+        // Isolate trials before any keys, never during return or reopening.
+        if (i && prepareFresh) {
+            await observer.dispose();
+            await prepareFresh();
+            observer = await install();
+        }
         // Reopening always follows a real dense edit. Move the matched
         // same-choice control to the first selection key after reopening.
         const row = denseReturn ? denseSequence(reopen ? i % 2 : i, denseReturn) :

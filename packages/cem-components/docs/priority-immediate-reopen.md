@@ -123,12 +123,10 @@ Local evidence in `dist/reports/priority-immediate-reopen-01/` separates
 repeats. All 26 profiles recorded 24 complete routes and exited 1 on
 strict failures. Retained options and runtime diagnostics were clean.
 
-## Next step
+## Entry reconciliation
 
-In the disposable fixture only, compare dense replay alone with the
-[entry reconciliation](priority-modal-boundaries.md) applied just before
-native admission. Keep queued replay active. Check first focus, every
-trusted key and whether a late dense request overwrites a newer, different
-chooser edit. The earlier paired experiment used a different update path.
-Keep the [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
+The [follow-up](priority-entry-replay.md) tested pre-admission alignment
+with queued replay still enabled. It found late request reversals and
+stale markers even when a request was never written. Keep the
+[scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
 in force. No production change is approved.
