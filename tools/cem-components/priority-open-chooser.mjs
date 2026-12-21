@@ -315,7 +315,7 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
@@ -325,7 +325,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         rapidEndpoints: rapidEndpoints || undefined,
         chooserGeometry: chooserGeometry || undefined,
         revealChooser: revealChooser || undefined,
-        traceSetup: traceSetup || undefined, homeResponse, ownerMarkers: ownerMarkers || undefined,
+        traceSetup: traceSetup || undefined, homeResponse, initialHome, ownerMarkers: ownerMarkers || undefined,
         protectSilentRepeat: protectSilentRepeat || undefined,
         activeMarkers: activeMarkers || undefined,
         correctRepeatMarkers: correctRepeatMarkers || undefined,
@@ -347,6 +347,14 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         if (chooserGeometry) await demo.evaluate(installChooserGeometry, { observer, revealChooser });
         if (traceSetup) await demo.evaluate(installSetupTrace, observer);
         if (ownerMarkers) await demo.evaluate(installOwnerMarkers, observer);
+        if (initialHome) await page.evaluate(probe => {
+            // Arm the usual edit guards at Home dispatch, before document
+            // capture. No Playwright calls between reverse Tab and Home.
+            window.addEventListener('keydown', event => {
+                if (event.isTrusted && event.key === 'Home' && probe.setupActive && !probe.recording)
+                    probe.start();
+            }, { capture: true, passive: true });
+        }, observer);
         if (homeResponse) await demo.evaluate(installHomeResponse, { observer, mode: homeResponse });
         return observer;
     };
@@ -376,15 +384,18 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
             await original.press(endpoint(row.first));
             // Launch before the child response. Holding a pre-admission
             // response would block native dialog readiness.
-            if (!homeResponse || row.first !== 'high') await settle();
+            const home = row.first === 'high' ? initialHome : undefined;
+            if (row.first !== 'high' || (!homeResponse && !home?.startsWith('rapid-'))) await settle();
             await press('Tab');
             await expect(trigger).toBeFocused();
             await press('Enter');
             await expect(dialog).toBeVisible();
             if (await done.evaluate(node => node === document.activeElement)) await press('Shift+Tab');
-            await expect(list).toBeFocused();
-            await settle();
-            await observer.evaluate(probe => probe.start());
+            if (!home || home.endsWith('wait')) {
+                await expect(list).toBeFocused();
+                await settle();
+            }
+            if (!home) await observer.evaluate(probe => probe.start());
             for (const [index, key] of row.keys.entries()) {
                 if (row.cancelClose && key === 'Escape') {
                     await press('Escape');

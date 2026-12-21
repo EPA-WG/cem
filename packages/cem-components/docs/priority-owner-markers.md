@@ -78,11 +78,8 @@ node tools/cem-components/priority-setup-report.mjs "$d"/natural-*/second-return
 Earlier comparisons reproduced. All 6,240 retained evidence files
 matched their hashes.
 
-## Next check
+## Follow-up
 
-Send Home immediately after the initial Shift+Tab without the second
-setup wait. Compare against the usual wait, separating keys delivered
-before the chooser consumes High from keys delivered after consumption.
-Check whether Low produces a new capture or is treated as a local repeat.
-Keep this separate from launcher delivery and immediate reopening.
-Stop before changing synchronization or native behavior.
+The [immediate Home comparison](priority-initial-home.md) separates
+delivery before model consumption from stale markers after consumption.
+The original Firefox failure remains open.
