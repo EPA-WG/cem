@@ -29,6 +29,10 @@ export async function runReopen({ row, i, observer, press, dialog, done, list, s
             probe.sampleOpen();
         });
     }
+    if (row.cancelClose) {
+        await press('Escape');
+        await press(attempt.key);
+    }
     await press('Escape');
     await settle();
     await observer.evaluate(probe => probe.drain('page-return'));
@@ -44,16 +48,16 @@ export function classifyReopen(row) {
     const admission = sample('admission'), opening = sample('opening'), shown = sample('shown');
     const first = sample('focus'), listFocus = trace.find(e => e.step === 'focus' && e.listTarget === 1);
     const keys = trace.filter(e => e.step === 'keydown' && e.trusted);
-    const [tab, enter] = keys, edit = keys.at(-2), escape = keys.at(-1);
+    const [tab, enter] = keys, edit = keys.find(e => e.key === row.reopened.key), escape = keys.at(-1);
     const up = trace.find(e => e.step === 'keyup' && e.modal && e.trusted && e.key === key);
     const launcher = 'Larger priority choices';
     const returned = trace.find(e => e.step === 'focusin' && !e.modal && e.label === launcher &&
         trace.indexOf(e) > trace.indexOf(escape));
     const path = [closed, tab, enter, admission, opening, first, shown, edit, up, escape, sample('closing'), returned, last];
     const order = path.every((e, i) => e && (!i || trace.indexOf(path[i - 1]) < trace.indexOf(e)));
-    const viaDone = keys.length === 6;
+    const viaDone = keys.length === (row.cancelClose ? 8 : 6);
     const route = check(order && keys.map(e => e.key).join() ===
-        ['Tab', 'Enter', ...(viaDone ? ['Shift', 'Tab'] : []), key, 'Escape'].join() &&
+        ['Tab', 'Enter', ...(viaDone ? ['Shift', 'Tab'] : []), key, ...(row.cancelClose ? ['Escape', key] : []), 'Escape'].join() &&
         tab.listTarget === 0 && tab.focus === 0 && !tab.shift && enter.label === launcher && enter.button === launcher &&
         !admission.modal && opening.trusted && first.modal && first.trusted && shown.modal &&
         listFocus?.modal && trace.indexOf(listFocus) < trace.indexOf(edit) &&

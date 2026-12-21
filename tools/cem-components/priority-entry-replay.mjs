@@ -14,7 +14,7 @@ export function auditEntryReplay(row, stats) {
     const admission = trace.find(e => e.step === 'admission');
     const before = trace.filter(e => e.step === 'before-reconcile');
     const keys = trace.filter(e => e.step === 'keydown' && e.trusted);
-    const edit = keys.at(-2), escape = keys.at(-1);
+    const edit = keys.find(e => e.key === row.reopened.key), escape = keys.at(-1);
     const last = trace.at(-1);
     const index = event => trace.indexOf(event);
     const group = stats.entry[repeat ? 'repeat' : 'change'];

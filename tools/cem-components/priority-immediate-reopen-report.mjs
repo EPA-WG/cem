@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { auditLateChooser, isChooserConsumption } from './priority-late-chooser-audit.mjs';
+import { auditCloseReconcile } from './priority-close-reconcile.mjs';
 import { auditReopenScroll } from './priority-reopen-scroll.mjs';
 import { auditMarkers } from './priority-marker-report.mjs';
 import { auditEntryReplay } from './priority-entry-replay.mjs';
@@ -30,6 +31,7 @@ function audit(row, stats) {
     }
 
     if (stats.entry) auditEntryReplay(row, stats);
+    if (stats.closeReconcile) auditCloseReconcile(row, stats);
     if (stats.reopenScroll) auditReopenScroll(row, stats);
     if (stats.markers) auditMarkers(row, stats.markers, stats.correctMarkers);
     const history = [...prefix, ...trace.slice(immediateReopen ? 1 : 0)];
@@ -48,7 +50,7 @@ function audit(row, stats) {
         ['byDenseKeyup', prefix.findLast(e => e.step === 'keyup')],
         ['beforeAdmission', admission],
         ['beforeFocus', first], ['beforeNextKey', keys[2]],
-        ['beforeEdit', keys.at(-2)], ['beforeEscape', keys.at(-1)],
+        ['beforeEdit', keys.find(e => e.key === row.reopened.key)], ['beforeEscape', keys.at(-1)],
     ];
     const phase = event => !event ? 'absent' : phases.find(([, e]) => index(event) < index(e))?.[0] ?? 'afterEscape';
     // Native admission may outrun the owner task itself. Attribute this
@@ -117,19 +119,22 @@ if (entryAudit) paths.shift();
 assert.ok(paths.length, 'Pass traced immediate-reopen.json or settled reopen.json profiles');
 const reports = [];
 for (const path of paths) {
-    const { engine, width, revision, candidate, pace, reopen, immediateReopen, reconcileEntry, freshReopen, traceMarkers, correctMarkers, originalReplay, lateChooser, reopenScroll, inspectOpen, denseReturn, consumption, traceWrites, rows } =
+    const { engine, width, revision, candidate, pace, reopen, immediateReopen, reconcileEntry, freshReopen, traceMarkers, correctMarkers, originalReplay, lateChooser, reopenScroll, closeReconcile, inspectOpen, denseReturn, consumption, traceWrites, rows } =
         JSON.parse(await readFile(path, 'utf8'));
     assert.ok(reopen && traceWrites && rows.length === 24 && ['page', 'ordered'].includes(pace), path);
     assert.ok(!candidate || candidate === 'dense-replay', path);
     assert.ok(denseReturn === 'single' ? !consumption : denseReturn === 'burst' && consumption === 'guard', path);
     if (entryAudit) assert.ok(immediateReopen && candidate === 'dense-replay', path);
     if (correctMarkers) assert.ok(traceMarkers, path);
+    if (closeReconcile) assert.ok(reopenScroll === 'reveal' && ['observe', 'apply', 'veto'].includes(closeReconcile), path);
     if (reopenScroll) assert.ok(['observe', 'reveal'].includes(reopenScroll) && lateChooser === 'guard', path);
     if (lateChooser) assert.ok(['observe', 'guard'].includes(lateChooser) && originalReplay === 'guard' &&
         correctMarkers && denseReturn === 'single' && pace === 'page', path);
     if (traceMarkers) assert.ok(reconcileEntry && immediateReopen && candidate === 'dense-replay', path);
     const stats = { engine, width, revision, candidate, pace, denseReturn, reconcileEntry, freshReopen,
-        correctMarkers, originalReplay, lateChooser, reopenScroll, inspectOpen, markers: traceMarkers ? {} : undefined,
+        correctMarkers, originalReplay, lateChooser, reopenScroll, closeReconcile, inspectOpen, markers: traceMarkers ? {} : undefined,
+        close: closeReconcile ? {} : undefined,
+        afterReturn: closeReconcile ? { reversed: 0, writtenBeforeEdit: 0, recovered: 0, beforePageSample: 0 } : undefined,
         scroll: reopenScroll ? {} : undefined, returns: reopenScroll ? {} : undefined,
         late: lateChooser ? { current: 0, noWrite: 0, unread: 0, writtenBeforeEdit: 0, writtenAfterEdit: 0,
             unchanged: 0, skipped: 0, rechecks: 0, requestReversals: 0, scalarReversals: 0 } : undefined,
@@ -137,6 +142,7 @@ for (const path of paths) {
         attempts: rows.length, incomplete: 0, ownerAtAdmission: {}, firstTargets: {}, nextKeys: {}, states: {}, atEdit: {},
         write: {}, consumption: {}, newerWithoutWrite: 0, newerAtRead: 0, conflictingAtRead: 0, reopenPassed: 0, passed: 0 };
     for (const [i, row] of rows.entries()) {
+        assert.equal(!!row.cancelClose, closeReconcile === 'veto', path);
         assert.equal(row.immediateReopen, immediateReopen, path);
         assert.equal(row.reopened.inspectOpen, inspectOpen, path);
         for (const [key, value] of Object.entries(denseSequence(i % 2, denseReturn))) assert.deepEqual(row[key], value, path);

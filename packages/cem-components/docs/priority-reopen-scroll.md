@@ -129,11 +129,8 @@ node tools/cem-components/priority-native-reopen-report.mjs "$out"/*/immediate-r
 Local evidence is under `dist/reports/priority-reopen-scroll-01/`.
 Earlier reports and all raw failures remain intact.
 
-## Next step
+## Follow-up
 
-Test fixture-only reconciliation of the dense original on the native
-closing `beforetoggle` after close admission. Check both returns at the
-launcher, immediate reverse navigation, changes and intentional repeats.
-Keep the unpaired fixture, both request guards, marker checks, list-only
-reveal and native cancellation. Stop before any shared change or
-[scheduling decision](../../../docs/cem-paired-selection-contract.md#scheduling-constraint).
+The [native close comparison](priority-close-reconcile.md) verified
+reconciliation at both launcher returns and immediate reverse navigation.
+It also found older plain scalar assignments after focus returned.

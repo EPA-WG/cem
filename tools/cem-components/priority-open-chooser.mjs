@@ -13,7 +13,7 @@ import { collectMarkerPlans, installMarkerTrace } from './priority-marker-trace.
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
-function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
+function observe(demo, { denseReturn, immediateReopen, reconcileEntry, closeReconcile }) {
     const runtime = window.cemPlaygroundRuntime;
     const hosts = [...demo.querySelectorAll('cem-select')];
     const [dense, chooser] = hosts;
@@ -33,11 +33,11 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
             selected: marked('aria-selected'), active: marked('data-active'),
             descendant: names[rows[i].findIndex(n => n.id === lists[i].getAttribute('aria-activedescendant'))] };
     };
-    const paint = () => {
-        const list = lists[1], bounds = list.getBoundingClientRect();
+    const paint = (route = 1) => {
+        const list = lists[route], bounds = list.getBoundingClientRect();
         const top = bounds.top + list.clientTop, left = bounds.left + list.clientLeft;
         const bottom = Math.min(innerHeight, top + list.clientHeight), right = Math.min(innerWidth, left + list.clientWidth);
-        return rows[1].map((node, i) => {
+        return rows[route].map((node, i) => {
             const box = node.getBoundingClientRect(), style = getComputedStyle(node);
             const clip = { top: Math.max(top, 0) - box.top, bottom: box.bottom - bottom,
                 left: Math.max(left, 0) - box.left, right: box.right - right };
@@ -59,6 +59,8 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
             button: label(document.activeElement), value: state.slices.priority,
             rev: state.eventPayloads.priority?.revision ?? 0, lists: hosts.map(read),
             pageY: scrollY, scrollTop: lists[1].scrollTop,
+            densePaint: closeReconcile && ['closing', 'close-ready', 'focusin', 'keydown', 'settled'].includes(step) ?
+                paint(0) : undefined,
             scroll, paint: modal && (step === 'keydown' || scroll && ['focus', 'focusin', 'shown'].includes(step)) ?
                 paint() : undefined });
     };
@@ -70,33 +72,57 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
         if (reopening || !dialog.open) sample('keyup', event);
         if (immediateReopen && !dialog.open) reopening = true;
     }, passive);
+    let vetoNext = false;
+    if (closeReconcile) {
+        surface.addEventListener('cem-before-close', event => {
+            if (!trace || event.target !== surface) return;
+            if (vetoNext) {
+                vetoNext = false;
+                event.preventDefault();
+            }
+            sample(event.defaultPrevented ? 'veto' : 'close-request', event);
+        });
+        surface.addEventListener('cem-close', event => {
+            if (event.target === surface) sample('cem-close', event);
+        });
+    }
     dialog.addEventListener('beforetoggle', event => {
-        if (event.newState === 'closed') sample('closing', event);
+        if (event.newState !== 'closed') return;
+        sample('closing', event);
+        // Only an admitted native close reaches this point. Leave the
+        // cancelable request and native focus restoration to the browser.
+        if (trace && closeReconcile) {
+            if (closeReconcile !== 'observe') reconcile(0);
+            sample('close-ready', event);
+        }
     }, passive);
     // Same fixed rows and silent setter as the PS-01 entry experiment.
     // Leave queued work, including a pending value-request, untouched.
-    function alignChooser() {
+    function reconcile(route) {
+        const host = hosts[route];
         const current = runtime.instanceStates.get(owner).slices.priority;
-        const index = names.indexOf(current), list = lists[1];
-        if (index < 0 || dialog.open || !owner.isConnected || !dialog.contains(chooser) ||
-            !chooser.contains(list) || rows[1].some(node => !list.contains(node)) ||
-            !rows[1][index].id || chooser.multiple || chooser.form)
-            throw Error('Invalid retained Priority chooser');
-        if (chooser.value !== current) {
+        const index = names.indexOf(current), list = lists[route];
+        if (index < 0 || dialog.open !== (route === 0) || !owner.isConnected || !demo.contains(host) ||
+            !dialog.contains(chooser) || runtime.sliceEventBindings.get(dense)?.instance.deref() !== owner ||
+            runtime.sliceEventBindings.get(surface)?.instance.deref() !== owner ||
+            !host.contains(list) || rows[route].some(node => !list.contains(node)) ||
+            !rows[route][index].id || host.multiple || host.form)
+            throw Error('Invalid retained Priority list');
+        if (host.value !== current) {
             const setSlices = runtime.setInstanceSlices;
-            runtime.setInstanceSlices = function (host, slices, options) {
-                return setSlices.call(this, host, slices, host === chooser ? { ...options, render: false } : options);
+            runtime.setInstanceSlices = function (target, slices, options) {
+                return setSlices.call(this, target, slices, target === host ? { ...options, render: false } : options);
             };
-            try { chooser.value = current; }
+            try { host.value = current; }
             finally { runtime.setInstanceSlices = setSlices; }
         }
-        rows[1].forEach((node, j) => {
+        rows[route].forEach((node, j) => {
             for (const attr of ['aria-selected', 'data-active']) {
                 if ((node.getAttribute(attr) === 'true') !== (j === index))
                     node.setAttribute(attr, String(j === index));
             }
         });
-        const id = rows[1][index].id;
+        const id = rows[route][index].id;
         if (list.getAttribute('aria-activedescendant') !== id) list.setAttribute('aria-activedescendant', id);
     }
     function watchAdmission() {
@@ -105,7 +131,8 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
             if (reopening && reconcileEntry) {
                 sample('before-reconcile');
                 observer.markers?.('before-reconcile');
-                alignChooser();
+                vetoNext = closeReconcile === 'veto';
+                reconcile(1);
                 observer.markers?.('admission');
             }
             if (reopening) sample('admission');
@@ -124,7 +151,7 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
     const observer = {
         get recording() { return !!trace; },
         write(detail) { trace?.push({ step: 'write', at: performance.now(), ...detail }); },
-        start() { trace = []; sample('ready'); },
+        start() { vetoNext = closeReconcile === 'veto'; trace = []; sample('ready'); },
         sampleOpen() { sample('open-settled'); },
         async drain(step) {
             // A simultaneous page wait can miss work queued by a parent
@@ -273,16 +300,16 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
-        candidate, originalReplay, lateChooser, reopenScroll, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
+        candidate, originalReplay, lateChooser, reopenScroll, closeReconcile, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
         traceMarkers: traceMarkers || undefined, correctMarkers: correctMarkers || undefined, inspectOpen: inspectOpen || undefined,
         freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
         consumption, traceWrites: traceWrites || undefined, rows: [] };
     const install = async () => {
-        const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry });
+        const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry, closeReconcile });
         if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
         if (originalReplay) await demo.evaluate(installOriginalReplay, { observer, mode: originalReplay });
         if (lateChooser) await demo.evaluate(installLateChooser, { observer, mode: lateChooser });
@@ -312,6 +339,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         // same-choice control to the first selection key after reopening.
         const row = denseReturn ? denseSequence(reopen ? i % 2 : i, denseReturn) :
             fourthEdit ? fourthSequence(i) : sequence(i);
+        if (closeReconcile === 'veto') row.cancelClose = true;
         report.rows.push(row);
         try {
             await original.press(endpoint(row.first));
@@ -325,6 +353,10 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
             await settle();
             await observer.evaluate(probe => probe.start());
             for (const [index, key] of row.keys.entries()) {
+                if (row.cancelClose && key === 'Escape') {
+                    await press('Escape');
+                    await press(row.keys[0]);
+                }
                 await press(key);
                 // Separate timing control. Never hold the publication or
                 // wait between native Escape, Shift+Tab and the dense key.
@@ -393,8 +425,9 @@ export function classifyDenseReturn(row) {
     const failures = [];
     const check = (ok, reason) => { if (!ok) failures.push(reason); return !!ok; };
     const keys = trace.filter(e => e.step === 'keydown' && e.trusted);
-    const order = check(keys.map(e => e.key).join() === [...row.keys, 'Shift', 'Tab', denseKey].join(), 'trusted key order');
-    const [escape, shift, tab, edit] = keys.slice(choices.length);
+    const prefix = row.cancelClose ? [...row.keys, row.keys[0], 'Escape'] : row.keys;
+    const order = check(keys.map(e => e.key).join() === [...prefix, 'Shift', 'Tab', denseKey].join(), 'trusted key order');
+    const [escape, shift, tab, edit] = keys.slice(prefix.length - 1);
     const closing = trace.find(e => e.step === 'closing');
     const launcher = trace.find(e => e.step === 'focusin' && !e.modal && e.label === 'Larger priority choices');
     const focus = trace.find(e => e.step === 'focusin' && !e.modal && e.route === 0);

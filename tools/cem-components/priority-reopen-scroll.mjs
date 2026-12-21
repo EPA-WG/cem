@@ -43,7 +43,7 @@ export function auditReopenScroll(row, stats) {
     const first = trace.find(e => e.step === 'focus');
     const shown = trace.find(e => e.step === 'shown');
     const keys = trace.filter(e => e.step === 'keydown' && e.modal);
-    const edit = keys.at(-2), escape = keys.at(-1);
+    const edit = keys.find(e => e.key === row.reopened.key), escape = keys.at(-1);
     const { names, dialogIndex } = admission.scroll;
     assert.ok(dialogIndex >= 0 && names[dialogIndex] === 'dialog' && names.at(-1) === 'html');
     assert.equal(trace.filter(e => e.scroll?.attempt).length, 1);

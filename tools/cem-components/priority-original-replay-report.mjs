@@ -95,12 +95,12 @@ const paths = process.argv.slice(2);
 assert.ok(paths.length, 'Pass original replay profiles');
 const reports = [];
 for (const path of paths) {
-    const { engine, width, revision, originalReplay, lateChooser, reopenScroll, inspectOpen, newerFrame, freshReopen, denseReturn,
+    const { engine, width, revision, originalReplay, lateChooser, reopenScroll, closeReconcile, inspectOpen, newerFrame, freshReopen, denseReturn,
         immediateReopen, candidate, traceWrites, pace, rows } = JSON.parse(await readFile(path, 'utf8'));
     assert.ok(['observe', 'guard'].includes(originalReplay) && candidate === 'dense-replay' && traceWrites && rows.length === 24, path);
     assert.ok(denseReturn === 'newer' ? !immediateReopen && pace === 'rapid' :
         denseReturn === 'single' && !newerFrame && immediateReopen && pace === 'page', path);
-    const stats = { engine, width, revision, originalReplay, lateChooser, reopenScroll, inspectOpen, newerFrame, freshReopen, denseReturn,
+    const stats = { engine, width, revision, originalReplay, lateChooser, reopenScroll, closeReconcile, inspectOpen, newerFrame, freshReopen, denseReturn,
         attempts: rows.length, chooserChanges: 0, writes: 0, withoutWrite: 0, consumed: 0, stale: 0,
         writtenBeforeEdit: 0, skipped: 0, rollbacks: 0, allOriginalReversals: 0, equalScalarRepairs: 0,
         withoutValueWrite: 0, originalFinal: 0, chooserFinal: 0, strictFailures: 0 };
