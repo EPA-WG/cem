@@ -26,13 +26,13 @@ const recorded = { chromium: [], firefox: [] };
 const guardDenseEdits = process.argv.includes('--guard-dense-edits');
 const second = [];
 for (const path of process.argv.slice(2).filter(arg => arg !== '--guard-dense-edits')) {
-    const { engine, originalReplay, lateChooser, closeReconcile, denseScalar, secondReturn, rows } =
+    const { engine, originalReplay, lateChooser, closeReconcile, denseScalar, secondReturn, guardDenseEdits: recordedGuard, rows } =
         JSON.parse(await readFile(path, 'utf8'));
     if (secondReturn) {
         assert.ok(originalReplay === 'guard' && lateChooser === 'guard' && ['observe', 'guard'].includes(denseScalar) &&
             ['apply', 'veto'].includes(closeReconcile) && rows.length === 24, path);
         for (const [i, row] of rows.entries())
-            recordSecondReturn([...row.trace, ...row.reopened.trace.slice(1)], second, guardDenseEdits, path + '#' + i);
+            recordSecondReturn([...row.trace, ...row.reopened.trace.slice(1)], second, guardDenseEdits, path + '#' + i, recordedGuard);
         continue;
     }
     assert.ok(originalReplay && (!lateChooser || closeReconcile) && !denseScalar && rows.length === 24, path);
@@ -53,7 +53,7 @@ for (const path of process.argv.slice(2).filter(arg => arg !== '--guard-dense-ed
 }
 
 if (guardDenseEdits) assert.ok(second.some(entry => entry.follow),
-    'Pass second-return profiles containing dense-to-dense rollbacks');
+    'Pass second-return profiles containing dense-to-dense conflicts');
 
 for (const type of [chromium, firefox]) {
     const browser = await type.launch();

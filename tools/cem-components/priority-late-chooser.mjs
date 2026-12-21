@@ -50,7 +50,7 @@ export function installLateChooser(demo, { observer, mode, denseScalar, guardDen
             !dense.form && !dense.multiple && !dense.hasAttribute('selected-values') && !dense.hasAttribute('value-request');
         const eligible = !!(ordinary && retained && scalarWrite && scalarWrite.scalar === raw && raw !== previous);
         const conflict = eligible && scalarWrite.origin < rev && raw !== value;
-        // Only the isolated model replay opts into same-list protection.
+        // Same-list protection is opt-in for replay and second-return fixtures.
         const source = capture?.sourceTag;
         const tracked = source === 'cem-dialog' || (guardDenseEdits && source === 'cem-select');
         const stale = conflict && live === value && tracked && event.currentTarget?.tag === source &&

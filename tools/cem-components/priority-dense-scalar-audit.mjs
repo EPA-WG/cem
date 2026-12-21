@@ -37,8 +37,8 @@ export function auditDenseScalar(history, stats) {
         const latest = prior(read, e => e.op === 'capture');
         assert.ok(latest.rev === read.rev && latest.value === read.value);
         const conflict = dense.rev < latest.rev && dense.value !== latest.value;
-        // With another dense key the newest edit may come from the
-        // original itself. The fixture only guards chooser-origin edits.
+        // Keep newer chooser and original edits separate. Only the
+        // second-return comparison can opt into guarding both.
         const sameRoute = stats.secondReturn && conflict && latest.sourceTag === 'cem-select';
         const reversal = conflict && read.live === latest.value;
         if (sameRoute) {
@@ -56,14 +56,20 @@ export function auditDenseScalar(history, stats) {
             } else counts.ownerAhead++;
         } else counts.current++;
         assert.equal(read.conflict, conflict);
-        assert.equal(read.stale, reversal && !sameRoute);
-        assert.equal(read.skip, reversal && !sameRoute && stats.denseScalar === 'guard');
+        const protectedSource = !sameRoute || stats.guardDenseEdits === true;
+        assert.equal(read.stale, reversal && protectedSource);
+        assert.equal(read.skip, reversal && protectedSource && stats.denseScalar === 'guard');
         const next = history[index(read) + 1];
         if (read.skip) {
-            counts.skipped++;
             assert.ok(next.op === 'slices' && next.host === 'original' && next.silent &&
                 next.rev === read.rev && next.incoming === read.live);
             const later = history.slice(index(read) + 1);
+            if (sameRoute) {
+                auditDenseFollowUp(later, read);
+                counts.sameRouteSkipped++;
+                continue;
+            }
+            counts.skipped++;
             const request = later.find(e => e.op === 'original-read');
             // A new dense edit can supersede the chooser before its request
             // is issued. Require an actual newer capture and consumption.
@@ -95,4 +101,32 @@ export function auditDenseScalar(history, stats) {
         }
     }
     if (!reads.length) counts.noRead++;
+}
+
+// A skipped dense edit preserves the last authored value. The next
+// projection already matches it, so expect a render without reassignment.
+export function auditDenseFollowUp(later, read) {
+    assert.equal(read.previous, read.live);
+    assert.ok(!later.some(e => e.op === 'capture' ||
+        (e.host === 'original' && (e.op === 'model-before' || e.op === 'original-read'))));
+    const original = later.filter(e => e.host === 'original');
+    assert.ok(later[0].op === 'slices' && later[0].host === 'original' && later[0].rev === read.rev);
+    const writes = original.filter(e => e.op === 'attribute' && e.name === 'value');
+    assert.equal(writes.length, 1);
+    const [write] = writes;
+    assert.ok(write.source === 'owner' && write.rev === read.rev && write.attempted === read.live &&
+        write.to === read.live && write.from === read.raw);
+    const owner = later.slice(0, later.indexOf(write)).filter(e =>
+        e.host === 'owner' && e.renderToken === write.renderToken);
+    assert.deepEqual(owner.map(e => e.op), ['snapshot', 'publish']);
+    assert.ok(owner[0].rendered === read.live && owner.every(e => e.rev === read.rev && e.value === read.live));
+    const follow = original.slice(original.indexOf(write) + 1);
+    const published = follow.findLast(e => e.op === 'publish');
+    assert.ok(published && published.rev === read.rev);
+    const rendered = follow.slice(0, follow.indexOf(published)).find(e =>
+        e.op === 'snapshot' && e.renderToken === published.renderToken);
+    assert.ok(rendered?.rendered === read.live && rendered.rev === read.rev);
+    assert.ok(original.filter(e => e.op === 'slices').every(e => e.silent && e.incoming === read.live));
+    assert.equal(later.at(-1).lists[0].live, read.live);
+    return write;
 }

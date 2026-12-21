@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { auditDenseFollowUp } from './priority-dense-scalar-audit.mjs';
 
 // Reconstruct only the state at the plain scalar read. Later events
 // belong to the historical run and cannot predict a guarded timeline.
@@ -20,7 +21,7 @@ export function recordDenseScalars(history, cases) {
 // Use the actual read boundary, including decisions with no model assignment.
 // Only continue a rollback through the next write if there is no intervening
 // edit. Never feed a historical post-rollback selection into the guarded run.
-export function recordSecondReturn(history, cases, guardDenseEdits, label) {
+export function recordSecondReturn(history, cases, guardDenseEdits, label, recordedGuard = false) {
     const metadata = e => ['capture', 'snapshot', 'attribute'].includes(e.op);
     for (const [i, read] of history.entries()) {
         if (read.op !== 'dense-scalar') continue;
@@ -32,7 +33,14 @@ export function recordSecondReturn(history, cases, guardDenseEdits, label) {
         const conflict = origin < rev && raw !== value && live === value;
         const sameRoute = conflict && latest.sourceTag === 'cem-select';
         const entry = { label, events, raw, previous, live, skip: conflict && (!sameRoute || guardDenseEdits) };
-        if (sameRoute) {
+        if (sameRoute) assert.equal(read.skip, recordedGuard, label);
+        if (sameRoute && recordedGuard) {
+            // The current value needed no second model assignment in the
+            // live run. Replay through its attribute write in both modes.
+            const later = history.slice(i + 1);
+            const write = auditDenseFollowUp(later, read);
+            entry.follow = later.slice(0, later.indexOf(write) + 1).filter(metadata);
+        } else if (sameRoute) {
             const before = history[i + 1], after = history[i + 2];
             assert.ok(before.op === 'model-before' && before.host === 'original' && before.raw === raw &&
                 before.local === live && before.valueRequest === null && !read.skip &&

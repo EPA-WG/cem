@@ -45,8 +45,8 @@ read replays retained their results.
 
 ## Scope and evidence
 
-Only the isolated runner enables the extra check. The keyboard fixture and
-shipped code retain their previous behavior. Native activation, selection
+This experiment enabled the extra check only in the isolated runner.
+The shipped code retains its previous behavior. Native activation, selection
 and focus, cancellation, list-only reveal, queued updates, batching,
 supplemental tooltips and density rules are unchanged.
 
@@ -76,10 +76,8 @@ done
 
 Local logs and retained hashes are under `dist/reports/priority-dense-edit-01/`.
 
-## Next step
+## Follow-up
 
-Compare the extra guard off and on in the disposable second-return
-keyboard fixture. Retain the original timing, veto and fresh-document
-controls. Count observed conflicts separately from opportunities that
-never occur. Track the live value, publication count and marker agreement
-independently. Stop before shared behavior or [scheduling changes](../../../docs/cem-paired-selection-contract.md#scheduling-constraint).
+The [live keyboard comparison](priority-dense-live.md) adds opt-in
+protection for newer dense edits to the disposable second-return fixture
+and checks the natural timing separately from these model replays.

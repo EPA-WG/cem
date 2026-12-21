@@ -68,7 +68,21 @@ function audit(row, i, stats) {
     auditCloseReconcile(row, stats);
     auditReopenScroll(row, stats);
     auditMarkers(row, stats.markers, true);
+    const { sameRoute, sameRouteReversed, sameRouteSkipped } = stats.scalar;
     auditWrites([...row.trace, ...trace.slice(1)], stats);
+    if (stats.denseEdits) {
+        // Only a chooser repeat followed by a dense change can leave
+        // two successive dense captures with different values.
+        const exposed = stats.scalar.sameRoute > sameRoute;
+        if (exposed) assert.ok(reopened.repeat && !secondReturn.repeat);
+        if (reopened.repeat && !secondReturn.repeat) {
+            let outcome = 'noConflict';
+            if (stats.scalar.sameRouteSkipped > sameRouteSkipped) outcome = 'protected';
+            else if (stats.scalar.sameRouteReversed > sameRouteReversed) outcome = 'reversed';
+            else if (exposed) outcome = 'alreadyBehind';
+            stats.denseEdits[outcome].push(i);
+        }
+    }
 
     const group = stats.groups[(reopened.repeat ? 'repeat' : 'change') +
         (secondReturn.repeat ? 'Repeat' : 'Change')] ??= { focus: {}, key: {}, page: {}, settled: {} };
@@ -115,6 +129,12 @@ for (const path of paths) {
         scalar: { current: 0, ownerAhead: 0, noRead: 0, atRisk: 0, writtenBeforeEdit: 0, afterReturn: 0,
             skipped: 0, acknowledged: 0, superseded: 0, reversed: 0,
             sameRoute: 0, sameRouteReversed: 0, sameRouteRecovered: 0 }, close: {}, scroll: {}, returns: {} };
+    if (profile.guardDenseEdits !== undefined) {
+        assert.equal(typeof profile.guardDenseEdits, 'boolean');
+        if (profile.guardDenseEdits) assert.equal(profile.denseScalar, 'guard');
+        stats.scalar.sameRouteSkipped = 0;
+        stats.denseEdits = { noConflict: [], protected: [], reversed: [], alreadyBehind: [] };
+    }
     for (const [i, row] of rows.entries()) {
         try { audit(row, i, stats); }
         catch (cause) { throw new Error(path + ' trial ' + i, { cause }); }
