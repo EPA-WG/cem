@@ -311,13 +311,15 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
         candidate, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn: secondReturn || undefined,
         guardDenseEdits: secondReturn ? guardDenseEdits : undefined, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
         traceMarkers: traceMarkers || undefined, traceDenseMarkers: traceDenseMarkers || undefined,
+        rapidEndpoints: rapidEndpoints || undefined,
+        activeMarkers: activeMarkers || undefined,
         correctRepeatMarkers: correctRepeatMarkers || undefined,
         protectLateMarkers: protectLateMarkers || undefined,
         correctDenseMarkers: correctDenseMarkers || undefined, correctMarkers: correctMarkers || undefined, inspectOpen: inspectOpen || undefined,
@@ -332,8 +334,8 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
         if (correctMarkers) await demo.evaluate(installMarkerCorrection, observer);
         if (correctDenseMarkers) await demo.evaluate(installDenseMarkerCorrection, { observer, protectLateMarkers });
-        if (traceMarkers) await demo.evaluate(installMarkerTrace, { observer });
-        if (traceDenseMarkers) await demo.evaluate(installMarkerTrace, { observer, original: true });
+        if (traceMarkers) await demo.evaluate(installMarkerTrace, { observer, activeMarkers });
+        if (traceDenseMarkers) await demo.evaluate(installMarkerTrace, { observer, original: true, activeMarkers });
         return observer;
     };
     let observer = await install();
@@ -354,7 +356,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         }
         // Reopening always follows a real dense edit. Move the matched
         // same-choice control to the first selection key after reopening.
-        const row = denseReturn ? denseSequence(reopen ? i % 2 : i, denseReturn) :
+        const row = denseReturn ? denseSequence(reopen ? i % 2 : i, rapidEndpoints ? 'burst' : denseReturn) :
             fourthEdit ? fourthSequence(i) : sequence(i);
         if (closeReconcile === 'veto') row.cancelClose = true;
         report.rows.push(row);
@@ -379,6 +381,8 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
                 // wait between native Escape, Shift+Tab and the dense key.
                 if (newerFrame && key !== 'Escape')
                     await page.evaluate(() => new Promise(done => requestAnimationFrame(done)));
+                // Keep the page-paced return identical after the last choice.
+                if (rapidEndpoints && index < row.choices.length - 1) continue;
                 if (pace !== 'rapid' && key !== 'Escape') {
                     await settle();
                     if (pace === 'ordered') await observer.evaluate((probe, i) => probe.drain('page-edit-' + i), index);

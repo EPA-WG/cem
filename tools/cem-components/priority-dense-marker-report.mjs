@@ -3,7 +3,7 @@ import { markerHistory } from './priority-marker-report.mjs';
 
 // Replay in event order. A close can change the DOM without advancing
 // the retained plan, even when no worker publication separates two closes.
-export function auditDenseMarkers(row, group, trial, correct = false, protect = false) {
+export function auditDenseMarkers(row, group, trial, correct = false, protect = false, active = false) {
     const { denseMarkers: markers, trace } = row.reopened;
     assert.ok(markers, 'Missing original marker trace');
     const { expected, readPlan, apply, replay } = markerHistory(markers);
@@ -46,6 +46,15 @@ export function auditDenseMarkers(row, group, trial, correct = false, protect = 
     let admitted, protectedPatch;
     for (const e of history) {
         if (e.step === 'keydown' && e.route === 0) admitted = undefined;
+        if (e.op === 'local-markers' && e.host === 'original') {
+            assert.deepEqual(dom, e.before);
+            dom = replay(dom, e.writes);
+            assert.deepEqual(dom, e.after);
+            if (e.writes.length) {
+                counts.staleFromLocal ??= [];
+                divergence = matches() ? undefined : 'staleFromLocal';
+            }
+        }
         if (e.op === 'capture') capture = e;
         if (e.op === 'snapshot' && e.host === 'original') {
             assert.ok(!snapshots.has(e.renderToken));
@@ -70,6 +79,16 @@ export function auditDenseMarkers(row, group, trial, correct = false, protect = 
                 assert.deepEqual(after, expected(to));
                 divergence = undefined;
                 if (closed === 2) lastPatch = snapshot;
+            }
+            // The pre-key protection has expired here, even for a silent
+            // repeat. Separate a real rollback from a stale no-op or a
+            // patch that only rewrites already-stale attributes.
+            if (active && row.secondReturn.repeat && history.indexOf(e) > history.indexOf(edit) &&
+                snapshot.rev < edit.rev && to !== edit.value && p.ops.length &&
+                dom[0]['aria-activedescendant'] === expected(edit.value)[0]['aria-activedescendant']) {
+                const up = history.findLast(h => h.step === 'keyup');
+                const phase = history.indexOf(e) < history.indexOf(up) ? 'rollbackBeforeKeyup' : 'rollbackAfterKeyup';
+                (counts[phase] ??= []).push(trial);
             }
             prior = p.next;
             dom = after;

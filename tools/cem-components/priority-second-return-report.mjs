@@ -4,7 +4,7 @@ import { auditCloseReconcile } from './priority-close-reconcile.mjs';
 import { auditDenseScalar } from './priority-dense-scalar-audit.mjs';
 import { selection } from './priority-list-state.mjs';
 import { auditDenseMarkers } from './priority-dense-marker-report.mjs';
-import { auditMarkers } from './priority-marker-report.mjs';
+import { auditActiveMarkers, auditMarkers } from './priority-marker-report.mjs';
 import { classifyReopen, reopenIntent } from './priority-native-reopen.mjs';
 import { classifyDenseReturn, denseSequence } from './priority-open-chooser.mjs';
 import { auditReopenScroll } from './priority-reopen-scroll.mjs';
@@ -56,7 +56,7 @@ function auditWrites(history, stats) {
 function audit(row, i, stats) {
     const { reopened, secondReturn } = row;
     const { trace, result } = reopened;
-    for (const [key, value] of Object.entries(denseSequence(i % 2, 'single'))) assert.deepEqual(row[key], value);
+    for (const [key, value] of Object.entries(denseSequence(i % 2, stats.rapidEndpoints ? 'burst' : 'single'))) assert.deepEqual(row[key], value);
     for (const [key, value] of Object.entries(reopenIntent(i))) assert.equal(reopened[key], value);
     assert.deepEqual(secondReturn, secondReturnIntent(i, reopened.requested));
     assert.equal(!!row.cancelClose, stats.closeReconcile === 'veto');
@@ -68,6 +68,7 @@ function audit(row, i, stats) {
     assert.ok(row.result.emitted && result.ready && (reopened.repeat ? result.silent : result.emitted));
     auditCloseReconcile(row, stats);
     auditReopenScroll(row, stats);
+    auditActiveMarkers(row, stats);
     auditMarkers(row, stats.markers, true, stats.correctRepeatMarkers);
     const { sameRoute, sameRouteReversed, sameRouteSkipped } = stats.scalar;
     auditWrites([...row.trace, ...trace.slice(1)], stats);
@@ -87,7 +88,7 @@ function audit(row, i, stats) {
 
     const group = stats.groups[(reopened.repeat ? 'repeat' : 'change') +
         (secondReturn.repeat ? 'Repeat' : 'Change')] ??= { focus: {}, key: {}, page: {}, settled: {} };
-    if (stats.traceDenseMarkers) auditDenseMarkers(row, group, i, stats.correctDenseMarkers, stats.protectLateMarkers);
+    if (stats.traceDenseMarkers) auditDenseMarkers(row, group, i, stats.correctDenseMarkers, stats.protectLateMarkers, stats.activeMarkers);
     const { second } = result;
     assert.ok(second.ready && second.emitted !== second.silent);
     const denseChanges = trace.filter(e => e.step === 'change' && e.route === 0);
@@ -127,6 +128,7 @@ for (const path of paths) {
         denseReturn: 'single', pace: 'page', candidate: 'dense-replay', originalReplay: 'guard',
         lateChooser: 'guard', reopenScroll: 'reveal' })) assert.equal(profile[key], value, path);
     assert.ok(['guard', 'observe'].includes(profile.denseScalar) && ['apply', 'veto'].includes(profile.closeReconcile));
+    if (profile.activeMarkers) assert.equal(profile.correctRepeatMarkers, true);
     if (profile.correctRepeatMarkers) assert.equal(profile.protectLateMarkers, true);
     if (profile.protectLateMarkers) assert.equal(profile.correctDenseMarkers, true);
     if (profile.correctDenseMarkers) assert.equal(profile.traceDenseMarkers, true);

@@ -72,13 +72,6 @@ keeps missing geometry distinct from measured visibility.
 
 ## Decision before further experiments
 
-The existing isolated exception covers modal entry and return. The new
-failure occurs on the **active list before the next key**. Decide whether
-to test updating only that list's retained selection markers at local
-selection commit in a disposable page. Compare against unchanged timing
-at Tab, Escape, consecutive option keys and the post-veto key. Keep
-native delivery, ordinary render batching, queued peer updates and all
-guards intact. This would extend the timing experiment beyond modal
-boundaries. It has no approval yet. The independent rapid-launch failure
-and [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
-remain in force.
+The [isolated active-list experiment](priority-active-markers.md) tested
+local marker updates before input and change. The permission covered only
+the disposable fixture. The rapid-launch failure and scheduling stop remain.

@@ -11,7 +11,7 @@ export function traceMarkerPlans(source, correctDenseMarkers = false) {
     return source.replace(store, store + '\n            globalThis.priorityPlans = this.renderPlans;' + proof);
 }
 
-export function installMarkerTrace(demo, { observer, original = false }) {
+export function installMarkerTrace(demo, { observer, original = false, activeMarkers }) {
     const runtime = window.cemPlaygroundRuntime;
     const target = demo.querySelector(original ? 'cem-select' : 'cem-dialog cem-select');
     const list = target.querySelector('[role=listbox]');
@@ -34,6 +34,48 @@ export function installMarkerTrace(demo, { observer, original = false }) {
         if (records.length) trace.outside.push(...writes(records));
     }
     const changes = new MutationObserver(outside);
+    if (activeMarkers) {
+        // A real endpoint key may commit one local selection. Never project
+        // a silent setter, a model echo, or a change on the inactive peer.
+        const values = ['low', 'normal', 'high'];
+        const dialog = demo.querySelector('dialog');
+        let key;
+        list.addEventListener('keydown', e => {
+            key = e.isTrusted && e.target === list && ['Home', 'End'].includes(e.key) ? e : undefined;
+        }, { capture: true, passive: true });
+        const set = runtime.setInstanceSlices;
+        runtime.setInstanceSlices = function (host, slices, options) {
+            const result = set.apply(this, arguments);
+            if (host !== target || !observer.recording || options?.render === false || !key?.eventPhase) return result;
+            const index = key.key === 'Home' ? 0 : 2;
+            key = undefined;
+            const rows = [...list.querySelectorAll('[role=option]')];
+            if (document.activeElement !== list || dialog.matches(':modal') === original ||
+                !demo.contains(target) || !target.contains(list) || target.multiple || target.form ||
+                rows.length !== 3 || rows.some((row, i) => row !== nodes[i + 1] || !row.id ||
+                    row.textContent.trim().toLowerCase() !== values[i]) ||
+                nodes.some((n, i) => n.getAttribute('data-cem-render-node-id') !== ids[i]) ||
+                slices.value !== values[index] || target.value !== slices.value || target.selectedIndex !== index ||
+                target.selectedValues.length !== 1 || target.selectedValues[0] !== slices.value) return result;
+
+            // Initial chooser edits precede the retained-plan trace for reopening.
+            if (!trace) for (const node of nodes) changes.observe(node, { attributeOldValue: true, attributeFilter: names });
+            else outside(changes.takeRecords());
+            const before = read();
+            for (const [i, row] of rows.entries()) {
+                for (const name of names.slice(1)) {
+                    const value = String(i === index);
+                    if (row.getAttribute(name) !== value) row.setAttribute(name, value);
+                }
+            }
+            if (list.getAttribute(names[0]) !== rows[index].id) list.setAttribute(names[0], rows[index].id);
+            const mutations = writes(changes.takeRecords());
+            if (!trace) changes.disconnect();
+            observer.write({ op: 'local-markers', host: original ? 'original' : 'chooser',
+                value: slices.value, ids, rowIds: rows.map(row => row.id), before, writes: mutations, after: read() });
+            return result;
+        };
+    }
     observer[original ? 'denseMarkers' : 'markers'] = step => {
         if (step === (original ? 'ready' : 'before-reconcile')) {
             trace = { ids, plan: current(), before: read(), outside: [], publications: [] };

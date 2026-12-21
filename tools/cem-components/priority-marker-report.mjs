@@ -52,6 +52,57 @@ export function markerHistory({ ids, plans, plan }) {
     return { expected, readPlan, apply, replay: (dom, writes) => replay(ids, dom, writes) };
 }
 
+// Verify local writes independently of later publication. Both lists
+// retain their row IDs across the two openings, including the first
+// chooser edit that precedes the chooser's worker-plan trace.
+export function auditActiveMarkers(row, stats) {
+    const { markers, denseMarkers, trace } = row.reopened;
+    const history = [...row.trace, ...trace.slice(1)];
+    const local = history.filter(e => e.op === 'local-markers');
+    if (!stats.activeMarkers) return assert.equal(local.length, 0);
+    const keys = history.filter(e => e.step === 'keydown' && ['Home', 'End'].includes(e.key));
+    assert.equal(local.length, keys.length);
+    const totals = stats.active ??= { changes: 0, repeats: 0, writes: 0 };
+    for (const [i, key] of keys.entries()) {
+        const event = local[i], route = key.route;
+        assert.ok(key.trusted && route === key.focus && route === key.listTarget && key.modal === (route === 1));
+        const end = history.indexOf(event);
+        const preceding = history.slice(0, end);
+        assert.equal(preceding.findLast(e => e.step === 'keydown'), key);
+        const set = preceding.findLast(e => e.op === 'slices');
+        assert.ok(history.indexOf(set) > history.indexOf(key) && !set.silent && set.host === event.host);
+        assert.equal(event.host, route ? 'chooser' : 'original');
+        assert.equal(event.value, key.key === 'Home' ? 'low' : 'high');
+        assert.equal(event.value, set.incoming);
+        const m = route ? markers : denseMarkers;
+        const { expected, replay } = markerHistory(m);
+        assert.deepEqual(event.ids, m.ids);
+        assert.deepEqual(event.rowIds, m.plans[m.plan].slice(1).map(n => n.id));
+        assert.deepEqual(event.before, expected(key.lists[route].descendant));
+        assert.deepEqual(replay(event.before, event.writes), event.after);
+        assert.deepEqual(event.after, expected(event.value));
+        const changed = key.value !== event.value;
+        assert.equal(event.writes.length, key.lists[route].descendant === event.value ? 0 : 5);
+        const [next, change] = history.slice(end + 1).filter(e => e.lists);
+        assert.ok(next);
+        if (changed) {
+            assert.equal(next.step, 'input');
+            assert.equal(change?.step, 'change');
+            for (const sample of [next, change]) {
+                assert.equal(sample.route, route);
+                assert.equal(sample.rev, key.rev);
+                const list = sample.lists[route];
+                assert.equal(list.live, event.value);
+                assert.equal(list.descendant, event.value);
+                assert.deepEqual(list.selected, [event.value]);
+                assert.deepEqual(list.active, [event.value]);
+            }
+        } else assert.ok(!event.writes.length && !['input', 'change'].includes(next.step));
+        totals[changed ? 'changes' : 'repeats']++;
+        totals.writes += event.writes.length;
+    }
+}
+
 // Independently establish the silent route and the new edit from the
 // recorded keyboard events. The chooser can still be behind at capture.
 function repeatCapture(row, commit) {
@@ -110,7 +161,16 @@ export function auditMarkers(row, groups, correctMarkers = false, correctRepeat 
     if (correctMarkers) assert.equal(markers.entryRevision, trace[start].rev);
     let corrected = false, beforeEscape = false;
     let prior = plan, dom = admitted, dense = false, ops = 0, same = 0;
-    for (const p of publications) {
+    let published = 0;
+    for (const step of trace.slice(start)) {
+        if (step.host !== 'chooser') continue;
+        if (step.op === 'local-markers') {
+            assert.deepEqual(dom, step.before);
+            dom = replay(ids, dom, step.writes);
+            assert.deepEqual(dom, step.after);
+        }
+        if (step.op !== 'publish') continue;
+        const p = publications[published++];
         const { from, to, after } = apply(p, prior, dom);
         dom = after;
         if (to === original) dense = true;

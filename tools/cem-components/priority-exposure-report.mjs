@@ -37,7 +37,8 @@ function observe(label, event, route, modal, previous) {
 }
 
 const profiles = new Set();
-for (const file of process.argv.slice(2)) {
+const includeKeyup = process.argv[2] === '--keyup';
+for (const file of process.argv.slice(includeKeyup ? 3 : 2)) {
     const p = JSON.parse(await readFile(file, 'utf8'));
     assert.ok(p.correctRepeatMarkers && p.secondReturn && p.rows.length === 24, file);
     const id = [p.engine, p.width, p.closeReconcile, !!p.freshReopen].join('/');
@@ -66,6 +67,19 @@ for (const file of process.argv.slice(2)) {
             assert.equal(key.value, row.reopened.requested);
         }
         observe('Initial chooser key', row.trace.find(e => e.step === 'keydown'), 1, true);
+        if (p.rapidEndpoints) {
+            const burst = row.trace.filter(e => e.step === 'keydown' && e.route === 1 && e.key !== 'Escape');
+            assert.equal(burst.length, 3);
+            for (const [i, key] of burst.entries()) {
+                assert.equal(key.value, i ? row.choices[i - 1] : row.first);
+                if (i) observe('Consecutive chooser key ' + (i + 1), key, 1, true, i === 1 ? row.first : row.choices[0]);
+            }
+        }
+        if (includeKeyup) {
+            const up = trace.findLast(e => e.step === 'keyup' && !e.modal);
+            assert.ok(up.trusted && up.listTarget === 0 && up.value === row.secondReturn.expected);
+            observe('Original at final keyup after ' + (row.secondReturn.repeat ? 'repeat' : 'change'), up, 0, false);
+        }
         observe('Closed chooser at dense keyup', trace[0], 1, false);
         observe('Original at Tab', keys[0], 0, false, row.choices.at(-1));
         observe('Original at launcher Enter', keys[1], 0, false, row.choices.at(-1));
