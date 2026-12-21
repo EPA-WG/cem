@@ -88,7 +88,7 @@ function audit(row, i, stats) {
 
     const group = stats.groups[(reopened.repeat ? 'repeat' : 'change') +
         (secondReturn.repeat ? 'Repeat' : 'Change')] ??= { focus: {}, key: {}, page: {}, settled: {} };
-    if (stats.traceDenseMarkers) auditDenseMarkers(row, group, i, stats.correctDenseMarkers, stats.protectLateMarkers, stats.activeMarkers);
+    if (stats.traceDenseMarkers) auditDenseMarkers(row, group, i, stats.correctDenseMarkers, stats.protectLateMarkers, stats.activeMarkers, stats.protectSilentRepeat);
     const { second } = result;
     assert.ok(second.ready && second.emitted !== second.silent);
     const denseChanges = trace.filter(e => e.step === 'change' && e.route === 0);
@@ -128,6 +128,7 @@ for (const path of paths) {
         denseReturn: 'single', pace: 'page', candidate: 'dense-replay', originalReplay: 'guard',
         lateChooser: 'guard', reopenScroll: 'reveal' })) assert.equal(profile[key], value, path);
     assert.ok(['guard', 'observe'].includes(profile.denseScalar) && ['apply', 'veto'].includes(profile.closeReconcile));
+    if (profile.protectSilentRepeat) assert.equal(profile.activeMarkers, true);
     if (profile.activeMarkers) assert.equal(profile.correctRepeatMarkers, true);
     if (profile.correctRepeatMarkers) assert.equal(profile.protectLateMarkers, true);
     if (profile.protectLateMarkers) assert.equal(profile.correctDenseMarkers, true);

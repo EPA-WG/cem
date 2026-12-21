@@ -19,7 +19,7 @@ export function attachDenseMarkers(handle, plan) {
     if (markers.length === 4 && markers[0].role === 'listbox') handle.priorityMarkers = markers;
 }
 
-export function installDenseMarkerCorrection(demo, { observer, protectLateMarkers }) {
+export function installDenseMarkerCorrection(demo, { observer, protectLateMarkers, protectSilentRepeat }) {
     const runtime = window.cemPlaygroundRuntime;
     const [dense, chooser] = demo.querySelectorAll('cem-select');
     const dialog = demo.querySelector('cem-dialog');
@@ -28,24 +28,62 @@ export function installDenseMarkerCorrection(demo, { observer, protectLateMarker
     const state = () => runtime.instanceStates.get(owner);
     const values = ['low', 'normal', 'high'];
     const { write, start } = observer;
-    let capture, snapshot, pending, armed;
-    if (protectLateMarkers) {
-        // A repeat may never emit input or change. Expire at keydown.
-        dense.addEventListener('keydown', () => { armed = undefined; }, { capture: true, passive: true });
+    let capture, snapshot, pending, armed, candidate, repeated;
+    function expire() {
+        candidate = armed = repeated = undefined;
+    }
+    if (protectSilentRepeat) {
+        const sample = observer.repeatSample;
+        observer.repeatSample = event => {
+            sample(event);
+            if (event.step === 'input' || event.step === 'change') expire();
+            if (event.step !== 'keydown' || event.route !== 0) return;
+            // Suspend protection during dispatch. A key alone is not proof
+            // of a repeat. Require a matching non-silent setter and the
+            // local hook's zero-write receipt before restoring eligibility.
+            const old = armed;
+            expire();
+            const value = event.key === 'Home' ? 'low' : event.key === 'End' ? 'high' : undefined;
+            if (old && !snapshot && value && event.trusted && !event.modal && event.focus === 0 &&
+                event.listTarget === 0 && event.rev === capture?.rev && event.value === value &&
+                capture.value === value && event.lists[0].live === value)
+                candidate = { old, value };
+        };
+        dense.addEventListener('focusout', expire, { capture: true, passive: true });
+    } else if (protectLateMarkers) {
+        dense.addEventListener('keydown', expire, { capture: true, passive: true });
     }
     observer.start = () => {
-        capture = snapshot = pending = armed = undefined;
+        expire();
+        capture = snapshot = pending = undefined;
         start();
     };
     observer.write = event => {
+        if (candidate && event.host === 'original') {
+            if (event.op === 'slices') {
+                if (!event.silent && event.rev === capture.rev && event.incoming === candidate.value &&
+                    event.value === candidate.value && !candidate.setter) candidate.setter = true;
+                else expire();
+            } else if (event.op === 'local-markers') {
+                if (candidate.setter && event.value === candidate.value && !event.writes.length) {
+                    armed = candidate.old;
+                    repeated = true;
+                }
+                candidate = undefined;
+            }
+        }
         if (event.op === 'capture') {
+            expire();
             pending = protectLateMarkers && event.sourceTag === 'cem-dialog' &&
                 capture?.sourceTag === 'cem-select' && capture.rev === snapshot?.rev &&
                 capture.value === snapshot?.rendered ? snapshot : undefined;
             capture = event;
             snapshot = armed = undefined;
         }
-        if (event.op === 'snapshot' && event.host === 'original') snapshot = event;
+        if (event.op === 'snapshot' && event.host === 'original') {
+            expire();
+            snapshot = event;
+        }
         write(event);
     };
     observer.closeRevision = () => {
@@ -70,6 +108,10 @@ export function installDenseMarkerCorrection(demo, { observer, protectLateMarker
                 armed.value !== armed.rendered || armed.rev + 1 !== latest.rev) return;
             source = { before: event.before, after: event.after, writes: event.writes.filter(w => w.from !== w.to) };
             receipt = { late: true, close: trace.closes.length - 1 };
+            if (repeated) {
+                if (document.activeElement !== nodes[0] || dialog.querySelector('dialog')?.open !== false) return;
+                receipt.afterRepeat = true;
+            }
         } else {
             if (event.token !== snapshot?.renderToken || event.ops.length || event.writes.length) return;
             const close = trace.closes.findLast(c => c.writes.length);

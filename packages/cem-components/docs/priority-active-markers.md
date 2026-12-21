@@ -106,12 +106,8 @@ main profiles under `reuse-`, `veto-` and `fresh-`, with `control-` and
 configurations. Earlier comparisons reproduced and 5,773 retained files
 matched their hashes.
 
-## Decision before extending protection
+## Follow-up
 
-Test whether a verified silent repeat can retain protection against the
-specific older patch until the current publication. Invalidate on a newer
-edit, replacement or loss of ownership. Check the same recorded patches
-with protection off and on before live keyboard trials. This would extend
-the current keydown cutoff and needs a separate decision. Keep clipping
-and the [rapid-delivery stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
-open independently.
+The [silent repeat experiment](priority-silent-repeat.md) replays the
+four rollbacks with both cutoffs. It tests newer edits, focus loss and
+the current publication independently of the live keyboard runs.

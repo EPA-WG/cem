@@ -1,9 +1,31 @@
 import assert from 'node:assert/strict';
 import { markerHistory } from './priority-marker-report.mjs';
 
+function verifyRepeat(sinceClose, keys, p) {
+    const { rev, value } = p.protection;
+    assert.equal(keys.length, 1);
+    const [key] = keys;
+    assert.ok(key.trusted && !key.modal && key.focus === 0 && key.listTarget === 0 &&
+        key.value === value && key.rev === rev && key.lists[0].live === value);
+    assert.equal(key.key, value === 'low' ? 'Home' : 'End');
+    const tail = sinceClose.slice(sinceClose.indexOf(key) + 1);
+    assert.ok(!tail.some(h => ['input', 'change', 'focusin'].includes(h.step) ||
+        h.op === 'capture' || (h.op === 'snapshot' && h.host === 'original')));
+    const setters = tail.filter(h => h.host === 'original' && h.op === 'slices' && !h.silent);
+    const locals = tail.filter(h => h.host === 'original' && h.op === 'local-markers');
+    assert.equal(setters.length, 1);
+    assert.equal(locals.length, 1);
+    assert.ok(tail.indexOf(setters[0]) < tail.indexOf(locals[0]));
+    assert.equal(setters[0].rev, rev);
+    assert.equal(setters[0].incoming, value);
+    assert.equal(locals[0].value, value);
+    assert.deepEqual(locals[0].writes, []);
+    assert.deepEqual(locals[0].after, p.before);
+}
+
 // Replay in event order. A close can change the DOM without advancing
 // the retained plan, even when no worker publication separates two closes.
-export function auditDenseMarkers(row, group, trial, correct = false, protect = false, active = false) {
+export function auditDenseMarkers(row, group, trial, correct = false, protect = false, active = false, silent = false) {
     const { denseMarkers: markers, trace } = row.reopened;
     assert.ok(markers, 'Missing original marker trace');
     const { expected, readPlan, apply, replay } = markerHistory(markers);
@@ -45,7 +67,6 @@ export function auditDenseMarkers(row, group, trial, correct = false, protect = 
     }
     let admitted, protectedPatch;
     for (const e of history) {
-        if (e.step === 'keydown' && e.route === 0) admitted = undefined;
         if (e.op === 'local-markers' && e.host === 'original') {
             assert.deepEqual(dom, e.before);
             dom = replay(dom, e.writes);
@@ -80,14 +101,14 @@ export function auditDenseMarkers(row, group, trial, correct = false, protect = 
                 divergence = undefined;
                 if (closed === 2) lastPatch = snapshot;
             }
-            // The pre-key protection has expired here, even for a silent
-            // repeat. Separate a real rollback from a stale no-op or a
-            // patch that only rewrites already-stale attributes.
+            // Keep the raw worker patch separate from the synchronous
+            // repair. A stale no-op cannot create a new rollback.
             if (active && row.secondReturn.repeat && history.indexOf(e) > history.indexOf(edit) &&
                 snapshot.rev < edit.rev && to !== edit.value && p.ops.length &&
                 dom[0]['aria-activedescendant'] === expected(edit.value)[0]['aria-activedescendant']) {
                 const up = history.findLast(h => h.step === 'keyup');
-                const phase = history.indexOf(e) < history.indexOf(up) ? 'rollbackBeforeKeyup' : 'rollbackAfterKeyup';
+                const outcome = p.protection ? 'protected' : 'rollback';
+                const phase = outcome + (history.indexOf(e) < history.indexOf(up) ? 'BeforeKeyup' : 'AfterKeyup');
                 (counts[phase] ??= []).push(trial);
             }
             prior = p.next;
@@ -95,6 +116,14 @@ export function auditDenseMarkers(row, group, trial, correct = false, protect = 
             if (p.protection) {
                 const { rev, value, close } = p.protection;
                 assert.ok(protect && admitted && closed && !p.correction);
+                const sinceClose = history.slice(history.indexOf(admitted) + 1, history.indexOf(e));
+                const keys = sinceClose.filter(h => h.step === 'keydown' && h.route === 0);
+                if (p.protection.afterRepeat) {
+                    assert.ok(silent && active && p.protection.afterRepeat === true);
+                    assert.ok(row.secondReturn.repeat && row.reopened.result.second.silent && closed === 2);
+                    verifyRepeat(sinceClose, keys, p);
+                    counts.afterRepeat = (counts.afterRepeat ?? 0) + 1;
+                } else assert.equal(keys.length, 0);
                 assert.equal(close, closed - 1);
                 assert.equal(markers.closes[close].published, published - 1);
                 assert.deepEqual(p.before, markers.closes[close].after);
