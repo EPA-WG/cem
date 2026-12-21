@@ -20,7 +20,7 @@ export function installSetupTrace(demo, observer) {
             live: chooser.value, plan: plan(), selected: rows.map(r => r.getAttribute('aria-selected')),
             active: rows.map(r => r.getAttribute('data-active')),
             descendant: rows.findIndex(r => r.id === list.getAttribute('aria-activedescendant')),
-            dense: observer.initialDense && (['keydown', 'keyup', 'input', 'change', 'before-admission'].includes(step) ||
+            dense: observer.initialDense && (['initial-local', 'keydown', 'keyup', 'input', 'change', 'before-admission'].includes(step) ||
                 (step === 'published' && detail.source === 'original')) ? observer.initialDense() : undefined,
             ...detail });
         if (detail.op === 'model-after' && detail.host === 'chooser' && observer.ownerMarkers) {

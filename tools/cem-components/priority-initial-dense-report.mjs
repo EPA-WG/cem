@@ -4,7 +4,35 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const names = ['low', 'normal', 'high'];
-function audit(row, mode, stats) {
+function verifyLocal(row, down, sample) {
+    const { previous, local, dense } = sample;
+    assert.ok(dense.focused && !dense.modal);
+    assert.equal(previous, down.dense.live);
+    assert.equal(sample.revision, down.revision);
+    assert.equal(local.op, 'local-markers');
+    assert.equal(local.host, 'original');
+    assert.equal(local.value, row.first);
+    assert.deepEqual(local.ids, row.reopened.denseMarkers.ids);
+    assert.equal(local.rowIds.length, names.length);
+    assert.ok(local.rowIds.every(Boolean) && new Set(local.rowIds).size === names.length);
+    const markers = value => [
+        { 'aria-activedescendant': local.rowIds[names.indexOf(value)] },
+        ...names.map(name => ({ 'aria-selected': String(name === value), 'data-active': String(name === value) }))
+    ];
+    assert.deepEqual(local.before, markers(previous));
+    assert.deepEqual(local.after, markers(row.first));
+    const expected = [];
+    // Rows first, then the list's active descendant. Reject redundant writes too.
+    for (const i of [1, 2, 3, 0]) {
+        for (const [name, from] of Object.entries(local.before[i])) {
+            const to = local.after[i][name];
+            if (from !== to) expected.push({ id: local.ids[i], name, from, to });
+        }
+    }
+    assert.deepEqual(local.writes, expected);
+}
+
+function audit(row, mode, stats, initialLocalMarkers) {
     const t = row.reopened.setup.events;
     const count = key => { stats[key] = (stats[key] ?? 0) + 1; };
     const keys = t.filter(e => e.step === 'keydown' && !e.dense.modal);
@@ -29,7 +57,16 @@ function audit(row, mode, stats) {
         assert.equal(input[2].sourceTag, 'cem-select');
         assert.equal(input[2].value, row.first);
     }
-    const route = [down, ...input, up, tab, enter, before, background];
+    const local = t.filter(e => e.step === 'initial-local');
+    assert.equal(local.length, initialLocalMarkers ? 1 : 0);
+    const edits = t.filter(e => e.op === 'slices' && e.host === 'original' && e.silent === false);
+    if (initialLocalMarkers) {
+        assert.equal(edits.length, 1);
+        assert.equal(edits[0].incoming, row.first);
+        verifyLocal(row, down, local[0]);
+        count(changed ? 'localChanges' : 'silentRepeats');
+    }
+    const route = [down, ...(initialLocalMarkers ? edits : []), ...local, ...input, up, tab, enter, before, background];
     assert.ok(route.every((e, i) => !i || t.indexOf(route[i - 1]) < t.indexOf(e)));
     for (const e of [up, tab, enter, before, background]) {
         assert.equal(e.owner, row.first);
@@ -63,9 +100,9 @@ function audit(row, mode, stats) {
         assert.deepEqual(a.active, a.selected);
         assert.deepEqual(a.paint.filter(x => x.outlined).map(x => x.name), a.selected);
         if (!a.modal && a.paint.some(x => !x.visible && (x.outlined || x.name === a.live))) count('clipped');
-        // Follow the retained selection until an original publication
-        // actually replaces it. A submitted plan alone cannot explain it.
-        assert.equal(a.descendant, published ? row.first : down.dense.live);
+        // A submitted plan alone cannot advance the retained selection.
+        const committed = initialLocalMarkers && i >= t.indexOf(local[0]);
+        assert.equal(a.descendant, published || committed ? row.first : down.dense.live);
         if (a.live === a.descendant) continue;
         const boundary = e === tab ? 'Tab' : e === enter ? 'Enter' : e === before ? 'BeforeAdmission' :
             e === background ? 'Background' : e === up ? 'Keyup' : e.step === 'input' ? 'Input' :
@@ -88,7 +125,7 @@ for (const file of process.argv.slice(2)) {
     assert.ok(!profiles[p.initialHome]);
     const stats = profiles[p.initialHome] = {};
     assert.equal(p.rows.length, 24);
-    for (const row of p.rows) audit(row, p.initialHome, stats);
+    for (const row of p.rows) audit(row, p.initialHome, stats, p.initialLocalMarkers);
     assert.equal(stats.repeat, 12);
 }
 assert.ok(Object.keys(results).length);

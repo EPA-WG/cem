@@ -65,11 +65,8 @@ node tools/cem-components/priority-initial-dense-report.mjs dist/reports/priorit
 The audit rejected eight altered Tab and Enter records. Earlier reports
 reproduced and 6,487 retained evidence files matched their hashes.
 
-## Decision
+## Follow-up
 
-Test the existing local marker update on the initial trusted dense edit
-in the disposable fixture, before input and change. Keep the other edit
-guards on their current recording boundary. Check that repeats remain
-silent, the correct row is marked at Tab and Enter, and later worker
-publications preserve newer edits. This would change setup behavior,
-so the trace stops here. PS-02 remains blocked.
+The [initial local marker experiment](priority-initial-local.md) checks
+the same boundaries before input and change. Keep the original failures
+above as the trace-only baseline.
