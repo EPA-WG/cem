@@ -22,13 +22,35 @@ function bounds(e) {
     });
 }
 
-function audit(row, counts, edits, veto) {
+function auditReveal(before, after, count) {
+    assert.equal(after.step, 'reveal');
+    assert.equal(after.reason, before.step);
+    assert.ok(after.focusPreserved && after.allowed && before.modal && after.modal);
+    for (const key of ['opening', 'live', 'selected', 'page', 'ancestors', 'top', 'bottom', 'client', 'extent'])
+        assert.deepEqual(after[key], before[key], key);
+    assert.equal(['low', 'normal', 'high'][before.selected], before.live);
+    const [top, bottom] = before.rows[before.selected];
+    const delta = top < before.top ? top - before.top : bottom > before.bottom ? bottom - before.bottom : 0;
+    close(after.delta, delta);
+    close(after.scroll, before.scroll + delta);
+    const row = after.rows[after.selected];
+    assert.ok(row[0] >= after.top - 0.1 && row[1] <= after.bottom + 0.1);
+    count(before.step + 'Attempts');
+    count(before.step + 'Moved', !!delta);
+}
+
+function audit(row, counts, edits, veto, reveal) {
     const events = row.reopened.geometry;
     function count(key, yes = true) {
         counts[key] = (counts[key] ?? 0) + Number(yes);
     }
     assert.deepEqual(events.filter(e => e.step === 'opening').map(e => e.opening), [1, 2]);
+    assert.notEqual(events[0].step, 'reveal');
+    const firstFocus = events.find(e => e.step === 'focus' && e.opening === 1);
     for (const [i, e] of events.entries()) {
+        const expected = reveal && (e === firstFocus || (e.step === 'local' && e.writes > 0));
+        if (expected) auditReveal(e, events[i + 1], count);
+        else assert.notEqual(events[i + 1]?.step, 'reveal');
         bounds(e);
         if (e.step !== 'render-before') continue;
         const after = events[i + 1];
@@ -60,6 +82,15 @@ function audit(row, counts, edits, veto) {
             count('selectedHigh', focus.live === 'high' && focus.selected === 2);
             count('selectedHighClipped', focus.live === 'high' && focus.selected === 2 && clipped(focus));
         }
+        if (opening === 1 && reveal) {
+            const mismatch = e => e.live !== row.first || e.selected !== (row.first === 'high' ? 2 : 0);
+            const tab = t.find(e => e.step === 'keydown' && e.key === 'Tab');
+            count('initialTab', !!tab);
+            count('initialTabMismatch', !!tab && mismatch(tab));
+            count('readyMismatch', mismatch(t.find(e => e.step === 'ready')));
+            count('firstKeyMismatch', mismatch(keys[0]));
+            count('movedStaleSelection', mismatch(focus) && t[t.indexOf(focus) + 1].delta !== 0);
+        }
         if (opening === 1 && row.first === 'high') {
             count('initialHigh');
             const hidden = events.some(e => !e.opening && e.step === 'render-before' &&
@@ -87,16 +118,23 @@ function audit(row, counts, edits, veto) {
             assert.ok([0, 5].includes(e.writes));
             assert.equal(e.live, keys[i].key === 'End' ? 'high' : 'low');
             assert.equal(e.selected, e.live === 'high' ? 2 : 0);
-            if (e.live !== 'high') continue;
-            const name = !e.writes ? 'repeat' : opening === 1 ? 'first' : 'second';
-            count(name + 'High');
-            count(name + 'Clipped', clipped(e));
             const tail = t.slice(t.indexOf(e) + 1);
             const next = tail.findIndex(x => endpoint(x) || (x.step === 'keydown' && x.key === 'Escape'));
             assert.ok(next >= 0);
             assert.ok(tail[next].client && tail[next].modal);
             const interval = tail.slice(0, next);
-            if (e.writes) {
+            // A live change can land on already-selected stale markers.
+            const changed = interval.some(x => x.step === 'input');
+            if (reveal) {
+                assert.equal(changed, interval.some(x => x.step === 'change'));
+                count('changeWithoutWrites', changed && !e.writes);
+                count('silentWithWrites', !changed && !!e.writes);
+            }
+            if (e.live !== 'high') continue;
+            const name = !changed ? 'repeat' : opening === 1 ? 'first' : 'second';
+            count(name + 'High');
+            count(name + 'Clipped', clipped(e));
+            if (changed) {
                 for (const step of ['input', 'change', 'keyup']) {
                     const event = interval.find(x => x.step === step);
                     assert.ok(event?.client && event.modal);
@@ -121,6 +159,6 @@ for (const file of files) {
     const id = [p.engine, p.width, p.freshReopen ? 'fresh' : 'reuse', p.closeReconcile, p.rapidEndpoints ? 3 : 1].join('-');
     assert.ok(!results[id]);
     const counts = results[id] = {};
-    for (const row of p.rows) audit(row, counts, p.rapidEndpoints ? 3 : 1, p.closeReconcile === 'veto');
+    for (const row of p.rows) audit(row, counts, p.rapidEndpoints ? 3 : 1, p.closeReconcile === 'veto', p.revealChooser);
 }
 console.log(JSON.stringify(results, null, 2));

@@ -81,12 +81,7 @@ node tools/cem-components/priority-chooser-geometry-report.mjs "$out"/burst-*/se
 The audit rejected seven altered samples. Earlier comparisons reproduced
 and 5,933 retained files matched their hashes.
 
-## Decision
+## Follow-up
 
-Test the existing nearest-edge calculation in the unpaired fixture at
-first measurable focus and immediately after local marker changes.
-Require agreement between live selection, active row and ARIA markers.
-Keep stale initial values separately visible in the report. Compare
-against these traces with unchanged page and ancestor offsets, native
-focus, cancellation and ordinary rendering. Stop before implementing
-this behavior pending approval. PS-02 remains blocked.
+The [fixture-only reveal check](priority-chooser-reveal.md) covers
+first measurable focus and local marker changes. PS-02 remains blocked.
