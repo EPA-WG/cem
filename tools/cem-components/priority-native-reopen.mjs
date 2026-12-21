@@ -1,6 +1,7 @@
 // The closed sample is observational. Never choose the next key or delay
 // admission according to whether the chooser is already up to date.
 import { expect } from 'playwright/test';
+import { classifySecondReturn, secondReturnIntent } from './priority-second-return.mjs';
 import { inspectKey, publications, publishedBetween, selection } from './priority-list-state.mjs';
 
 export function reopenIntent(i) {
@@ -10,9 +11,10 @@ export function reopenIntent(i) {
     return { repeat, requested, key: requested === 'low' ? 'Home' : 'End' };
 }
 
-export async function runReopen({ row, i, observer, press, dialog, done, list, settle, inspectOpen }) {
+export async function runReopen({ row, i, observer, press, dialog, done, list, settle, inspectOpen, secondReturn }) {
     const attempt = reopenIntent(i);
     row.reopened = attempt;
+    if (secondReturn) row.secondReturn = secondReturnIntent(i, attempt.requested);
     await press('Tab');
     await press('Enter');
     await expect(dialog).toBeVisible();
@@ -34,6 +36,10 @@ export async function runReopen({ row, i, observer, press, dialog, done, list, s
         await press(attempt.key);
     }
     await press('Escape');
+    if (secondReturn) {
+        await press('Shift+Tab');
+        await press(row.secondReturn.key);
+    }
     await settle();
     await observer.evaluate(probe => probe.drain('page-return'));
     Object.assign(attempt, await observer.evaluate(probe => probe.finish()));
@@ -47,7 +53,9 @@ export function classifyReopen(row) {
     const sample = step => trace.find(e => e.step === step);
     const admission = sample('admission'), opening = sample('opening'), shown = sample('shown');
     const first = sample('focus'), listFocus = trace.find(e => e.step === 'focus' && e.listTarget === 1);
-    const keys = trace.filter(e => e.step === 'keydown' && e.trusted);
+    const closing = sample('closing');
+    const prefix = row.secondReturn ? trace.slice(0, trace.indexOf(closing)) : trace;
+    const keys = prefix.filter(e => e.step === 'keydown' && e.trusted);
     const [tab, enter] = keys, edit = keys.find(e => e.key === row.reopened.key), escape = keys.at(-1);
     const up = trace.find(e => e.step === 'keyup' && e.modal && e.trusted && e.key === key);
     const launcher = 'Larger priority choices';
@@ -63,7 +71,7 @@ export function classifyReopen(row) {
         listFocus?.modal && trace.indexOf(listFocus) < trace.indexOf(edit) &&
         (!viaDone || keys.slice(2, 4).every(e => e.shift && e.modal && e.label === 'Done')) &&
         [edit, up, escape].every(e => e.modal && e.listTarget === 1 && e.focus === 1 && !e.shift) &&
-        !last.modal && last.button === launcher, 'native route');
+        !last.modal && (row.secondReturn ? returned.button === launcher : last.button === launcher), 'native route');
     const original = selection(closed, prior, 0);
     const setup = check(row.result.emitted && row.trace.at(-1).rev === closed.rev && closed.focus === 0 &&
         !closed.modal && (row.immediateReopen ? original.live : original.aligned), 'dense edit');
@@ -88,15 +96,19 @@ export function classifyReopen(row) {
     const silent = ready && !publications(trace, edit, up).length && up.rev === closed.rev && up.value === prior;
     const emitted = ready && publishedBetween(trace, edit, up, 1, requested);
     check(repeat ? silent : emitted, repeat ? 'redundant publication' : 'missing publication');
-    check(trace.filter(e => e.step === 'input' || e.step === 'change').length === (repeat ? 0 : 2), 'event count');
-    const agrees = (event, value) => !!event && event.rev === up?.rev &&
-        selection(event, value, 0).aligned && selection(event, value).aligned;
-    const pageFinal = check(agrees(sample('page-return'), requested), 'page selection');
-    const final = check(agrees(last, requested), 'settled selection');
+    check(prefix.filter(e => e.step === 'input' || e.step === 'change').length === (repeat ? 0 : 2), 'event count');
+    const second = row.secondReturn && classifySecondReturn(row, failures);
+    const wanted = row.secondReturn?.expected ?? requested;
+    const revision = up?.rev + Number(!!row.secondReturn && !row.secondReturn.repeat);
+    const agrees = event => !!event && event.rev === revision &&
+        selection(event, wanted, 0).aligned && selection(event, wanted).aligned;
+    const pageFinal = check(agrees(sample('page-return')), 'page selection');
+    const final = check(agrees(last), 'settled selection');
     check(retained && !diagnostics.length, 'identity or diagnostics');
     // A stale chooser can already show the requested endpoint while the
     // owner and original never receive the edit. Track agreement separately.
-    const lost = !repeat && silent && last.rev === closed.rev && selection(last, prior, 0).aligned;
-    return { states, ready, viaDone, silent, emitted, lost,
+    const outcome = row.secondReturn ? up : last;
+    const lost = !repeat && silent && outcome.rev === closed.rev && selection(outcome, prior, 0).aligned;
+    return { states, ready, viaDone, silent, emitted, lost, ...(second && { second }),
         duplicate: repeat && emitted, pageFinal, final, failures };
 }

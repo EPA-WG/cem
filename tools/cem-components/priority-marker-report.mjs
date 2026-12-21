@@ -119,8 +119,9 @@ export function auditMarkers(row, groups, correctMarkers = false) {
     count.operations += ops;
     count.mutations += publications.reduce((sum, p) => sum + p.writes.length, 0);
     if (dense) count.dense++;
-    if (readPlan(finalPlan) === requested) count.planCurrent++;
-    if (last.live === requested) count.liveCurrent++;
-    if (last.descendant !== requested) count.staleMarkers++;
+    const wanted = row.secondReturn?.expected ?? requested;
+    if (readPlan(finalPlan) === wanted) count.planCurrent++;
+    if (last.live === wanted) count.liveCurrent++;
+    if (last.descendant !== wanted) count.staleMarkers++;
     if (result.final) count.correctFinal++;
 }

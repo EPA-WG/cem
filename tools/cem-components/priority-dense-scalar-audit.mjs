@@ -37,8 +37,16 @@ export function auditDenseScalar(history, stats) {
         const latest = prior(read, e => e.op === 'capture');
         assert.ok(latest.rev === read.rev && latest.value === read.value);
         const conflict = dense.rev < latest.rev && dense.value !== latest.value;
+        // With another dense key the newest edit may come from the
+        // original itself. The fixture only guards chooser-origin edits.
+        const sameRoute = stats.secondReturn && conflict && latest.sourceTag === 'cem-select';
         const reversal = conflict && read.live === latest.value;
-        if (conflict) {
+        if (sameRoute) {
+            const closing = prior(read, e => e.step === 'closing');
+            assert.ok(closing && closing.rev === dense.rev && latest.rev === dense.rev + 1 &&
+                index(latest) > index(closing));
+            counts.sameRoute++;
+        } else if (conflict) {
             assert.equal(latest.sourceTag, 'cem-dialog');
             if (reversal) {
                 counts.atRisk++;
@@ -48,14 +56,25 @@ export function auditDenseScalar(history, stats) {
             } else counts.ownerAhead++;
         } else counts.current++;
         assert.equal(read.conflict, conflict);
-        assert.equal(read.stale, reversal);
-        assert.equal(read.skip, reversal && stats.denseScalar === 'guard');
+        assert.equal(read.stale, reversal && !sameRoute);
+        assert.equal(read.skip, reversal && !sameRoute && stats.denseScalar === 'guard');
         const next = history[index(read) + 1];
         if (read.skip) {
             counts.skipped++;
             assert.ok(next.op === 'slices' && next.host === 'original' && next.silent &&
                 next.rev === read.rev && next.incoming === read.live);
-            const request = history.slice(index(read) + 1).find(e => e.op === 'original-read');
+            const later = history.slice(index(read) + 1);
+            const request = later.find(e => e.op === 'original-read');
+            // A new dense edit can supersede the chooser before its request
+            // is issued. Require an actual newer capture and consumption.
+            if (stats.secondReturn && !request) {
+                const edit = later.find(e => e.op === 'capture');
+                const current = later.find(e => e.op === 'dense-scalar');
+                assert.ok(edit?.sourceTag === 'cem-select' && edit.rev === read.rev + 1 &&
+                    current?.rev === edit.rev && current.value === edit.value && current.raw === edit.value && !current.skip);
+                counts.superseded++;
+                continue;
+            }
             assert.ok(request && !request.skip && request.rev === read.rev && request.request === String(read.rev) &&
                 request.previous === read.previous && request.raw === read.live && request.live === read.live);
             counts.acknowledged++;
@@ -67,7 +86,12 @@ export function auditDenseScalar(history, stats) {
             assert.deepEqual(next.normalized, [read.raw]);
             assert.ok(after.op === 'model-after' && after.host === 'original' &&
                 after.token === next.token && after.rev === read.rev && after.local === read.raw);
-            if (reversal) counts.reversed++;
+            if (sameRoute && reversal) {
+                counts.sameRouteReversed++;
+                const recovery = history.slice(index(after) + 1).find(model);
+                if (recovery?.rev === latest.rev && recovery.raw === latest.value &&
+                    history[index(recovery) + 1].local === latest.value) counts.sameRouteRecovered++;
+            } else if (reversal) counts.reversed++;
         }
     }
     if (!reads.length) counts.noRead++;

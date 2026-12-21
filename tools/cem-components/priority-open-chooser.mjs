@@ -300,11 +300,11 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
-        candidate, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
+        candidate, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn: secondReturn || undefined, newerFrame: newerFrame || undefined, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
         traceMarkers: traceMarkers || undefined, correctMarkers: correctMarkers || undefined, inspectOpen: inspectOpen || undefined,
         freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
         consumption, traceWrites: traceWrites || undefined, rows: [] };
@@ -325,7 +325,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         finally { await observer.dispose(); }
         return;
     }
-    const filename = immediateReopen ? 'immediate-reopen' : reopen ? 'reopen' : denseReturn ? 'dense-return' : fourthEdit ? 'fourth-edit' : 'open-chooser';
+    const filename = secondReturn ? 'second-return' : immediateReopen ? 'immediate-reopen' : reopen ? 'reopen' : denseReturn ? 'dense-return' : fourthEdit ? 'fourth-edit' : 'open-chooser';
     const press = key => page.keyboard.press(key);
     for (let i = 0; i < 24; i++) {
         // A stale end state can leak into the next setup on a reused page.
@@ -378,7 +378,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
                 Object.assign(row, await observer.evaluate((probe, again) => probe.finish(again), reopen));
                 row.result = denseReturn ? classifyDenseReturn(row) : classifyOpenChooser(row);
             }
-            if (reopen) await runReopen({ row, i, observer, press, dialog, done, list, settle, inspectOpen });
+            if (reopen) await runReopen({ row, i, observer, press, dialog, done, list, settle, inspectOpen, secondReturn });
             if (immediateReopen) {
                 // Split only after the full route. Dense keyup is the shared
                 // boundary, with no round trip before Tab and Enter.

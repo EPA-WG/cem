@@ -63,6 +63,7 @@ const sameChoice = process.argv.includes('--same-choice');
 const openModes = { 'open-chooser-current': 'current', 'open-chooser': 'rapid', 'open-chooser-page': 'page', 'open-chooser-ordered': 'ordered' };
 const openChooser = Object.hasOwn(openModes, ps01);
 const denseReturn = process.argv.find(arg => arg.startsWith('--dense-return='))?.slice('--dense-return='.length);
+const secondReturn = process.argv.includes('--second-return');
 const denseScalar = process.argv.find(arg => arg.startsWith('--dense-scalar='))?.slice('--dense-scalar='.length);
 const closeReconcile = process.argv.find(arg => arg.startsWith('--close-reconcile='))?.slice('--close-reconcile='.length);
 const reopenScroll = process.argv.find(arg => arg.startsWith('--reopen-scroll='))?.slice('--reopen-scroll='.length);
@@ -107,6 +108,7 @@ if (newerFrame) assert.equal(denseReturn, 'newer');
 if (denseReturn === 'newer') assert.ok(originalReplay && !reopen && openModes[ps01] === 'rapid');
 if (originalReplay !== undefined) assert.ok(['observe', 'guard'].includes(originalReplay) && traceWrites &&
     candidate === 'dense-replay' && (denseReturn === 'newer' || (denseReturn === 'single' && correctMarkers)));
+if (secondReturn) assert.ok(denseScalar && !inspectOpen, 'Second return requires immediate Escape and a scalar comparison');
 if (denseScalar !== undefined) assert.ok(['observe', 'guard'].includes(denseScalar) &&
     ['apply', 'veto'].includes(closeReconcile));
 if (closeReconcile !== undefined) assert.ok(reopenScroll === 'reveal' && ['observe', 'apply', 'veto'].includes(closeReconcile));
@@ -116,7 +118,7 @@ if (lateChooser !== undefined) assert.ok(['observe', 'guard'].includes(lateChoos
 const replay = openChooser && (reopen || fourthEdit || originalReplay) && candidate === 'dense-replay';
 assert.ok(!candidate || replay || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
-    process.argv.slice(2).filter(arg => !['--newer-frame', '--inspect-open', '--correct-markers', '--trace-markers', '--fresh-reopen', '--reconcile-entry', '--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
+    process.argv.slice(2).filter(arg => !['--second-return', '--newer-frame', '--inspect-open', '--correct-markers', '--trace-markers', '--fresh-reopen', '--reconcile-entry', '--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
         && !arg.startsWith('--dense-scalar=') && !arg.startsWith('--close-reconcile=') && !arg.startsWith('--reopen-scroll=') && !arg.startsWith('--late-chooser=') && !arg.startsWith('--original-replay=') && !arg.startsWith('--dense-return=') && !arg.startsWith('--consumption=') && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
         && !arg.startsWith('--entry-edit=') && !arg.startsWith('--initial-focus=') && !arg.startsWith('--entry-scroll=') && !arg.startsWith('--processing=') && !arg.startsWith('--refocus='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
@@ -380,7 +382,7 @@ try {
         };
         await prepare();
         await verifyOpenChooser({ page, engine, width, revision, pace: openModes[ps01], candidate, reopen, immediateReopen,
-            reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, newerFrame, prepareFresh: freshReopen ? prepare : undefined, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
+            reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, newerFrame, prepareFresh: freshReopen ? prepare : undefined, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
         assert.deepEqual(errors, []);
     } else if (viewModes[ps01]) {
         assert.ok(width === 320 && pointer === 'fine');

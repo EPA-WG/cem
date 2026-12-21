@@ -134,11 +134,8 @@ node tools/cem-components/priority-native-reopen-report.mjs "$out"/*/immediate-r
 
 Local evidence is under `dist/reports/priority-dense-scalar-01/`.
 
-## Next step
+## Follow-up
 
-Test immediate Shift+Tab and a dense edit after the **second** Escape.
-Compare a real endpoint change with a deliberate repeat before any
-settlement wait. Verify key delivery, live selection and markers at the
-key, publication count and final agreement. Keep both request guards and
-compare the plain scalar guard on and off. Stop before shared changes or
-[scheduling decisions](../../../docs/cem-paired-selection-contract.md#scheduling-constraint).
+The [second return comparison](priority-second-return.md) adds immediate
+Shift+Tab and a dense change or repeat after the second Escape. It keeps
+the original comparison and its strict failures separate.

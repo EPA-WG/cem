@@ -86,13 +86,14 @@ export function auditCloseReconcile(row, stats) {
             assert.ok(focus.rev === closing.rev && edit.rev === closing.rev);
             inspect(focus, expected, group, 'denseFocus');
             inspect(edit, expected, group, 'denseKey');
-        } else {
+        } else if (!row.secondReturn) {
+            // A subsequent dense key has its own intent and settlement audit.
             inspect(trace.at(-1), expected, group, 'settled');
             auditAfterReturn(history, launcher, stats.afterReturn);
         }
         if (apply) {
             const phases = phase === 'first' ? ['ready', 'launcher', 'denseFocus', 'denseKey'] :
-                ['ready', 'launcher', 'settled'];
+                row.secondReturn ? ['ready', 'launcher'] : ['ready', 'launcher', 'settled'];
             for (const name of phases)
                 assert.equal(group[name].aligned, group.attempts, phase + ' close at ' + name);
         }
