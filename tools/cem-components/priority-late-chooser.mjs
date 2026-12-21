@@ -1,6 +1,6 @@
 // Disposable Priority fixture. Follow the dense capture through both
 // publications. The revision at either commit can already be newer.
-export function installLateChooser(demo, { observer, mode, denseScalar }) {
+export function installLateChooser(demo, { observer, mode, denseScalar, guardDenseEdits = false }) {
     const runtime = window.cemPlaygroundRuntime;
     const [dense, chooser] = demo.querySelectorAll('cem-select');
     const dialog = demo.querySelector('cem-dialog');
@@ -50,8 +50,11 @@ export function installLateChooser(demo, { observer, mode, denseScalar }) {
             !dense.form && !dense.multiple && !dense.hasAttribute('selected-values') && !dense.hasAttribute('value-request');
         const eligible = !!(ordinary && retained && scalarWrite && scalarWrite.scalar === raw && raw !== previous);
         const conflict = eligible && scalarWrite.origin < rev && raw !== value;
-        const stale = conflict && live === value && event.currentTarget?.tag === 'cem-dialog' &&
-            capture?.sourceTag === 'cem-dialog' && capture.rev === rev && capture.value === value;
+        // Only the isolated model replay opts into same-list protection.
+        const source = capture?.sourceTag;
+        const tracked = source === 'cem-dialog' || (guardDenseEdits && source === 'cem-select');
+        const stale = conflict && live === value && tracked && event.currentTarget?.tag === source &&
+            capture.rev === rev && capture.value === value;
         const skip = denseScalar === 'guard' && stale;
         write({ op: 'dense-scalar', host: 'original', raw, previous, ...scalarWrite,
             rev, value, live, eligible, conflict, stale, skip });

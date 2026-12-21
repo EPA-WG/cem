@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium, firefox } from 'playwright';
-import { checkDenseScalars, recordDenseScalars } from './priority-dense-scalar-check.mjs';
+import { checkDenseScalars, recordDenseScalars, recordSecondReturn } from './priority-dense-scalar-check.mjs';
 import { installLateChooser } from './priority-late-chooser.mjs';
 import { traceChoiceModule } from './priority-chooser-writes.mjs';
 import { installOriginalReplay, originalReplayModule } from './priority-original-replay.mjs';
@@ -19,12 +19,22 @@ function functions(first, end) {
 const model = functions('synchronizeModel', 'renderSlices') +
     functions('firstSelectedOrEnabledIndex', 'isEnabledIndex') + functions('isDisabled', 'hasExternalFocus');
 
-// Optional previous profiles are read-only controls. Replay metadata only
-// up to the first model read, without inventing a subsequent event order.
+// Previous profiles are read-only. Replay each decision independently,
+// with the second-return recovery checked on the same model as its conflict.
 const scalars = { chromium: [], firefox: [] };
 const recorded = { chromium: [], firefox: [] };
-for (const path of process.argv.slice(2)) {
-    const { engine, originalReplay, lateChooser, closeReconcile, denseScalar, rows } = JSON.parse(await readFile(path, 'utf8'));
+const guardDenseEdits = process.argv.includes('--guard-dense-edits');
+const second = [];
+for (const path of process.argv.slice(2).filter(arg => arg !== '--guard-dense-edits')) {
+    const { engine, originalReplay, lateChooser, closeReconcile, denseScalar, secondReturn, rows } =
+        JSON.parse(await readFile(path, 'utf8'));
+    if (secondReturn) {
+        assert.ok(originalReplay === 'guard' && lateChooser === 'guard' && ['observe', 'guard'].includes(denseScalar) &&
+            ['apply', 'veto'].includes(closeReconcile) && rows.length === 24, path);
+        for (const [i, row] of rows.entries())
+            recordSecondReturn([...row.trace, ...row.reopened.trace.slice(1)], second, guardDenseEdits, path + '#' + i);
+        continue;
+    }
     assert.ok(originalReplay && (!lateChooser || closeReconcile) && !denseScalar && rows.length === 24, path);
     for (const row of rows) {
         const history = [...row.trace, ...row.reopened.trace.slice(1)];
@@ -41,6 +51,9 @@ for (const path of process.argv.slice(2)) {
         recorded[engine].push({ events, read, reversed: read.local === read.value && after.local !== read.value });
     }
 }
+
+if (guardDenseEdits) assert.ok(second.some(entry => entry.follow),
+    'Pass second-return profiles containing dense-to-dense rollbacks');
 
 for (const type of [chromium, firefox]) {
     const browser = await type.launch();
@@ -63,7 +76,7 @@ for (const type of [chromium, firefox]) {
                 } };
         });
         await page.locator('main').evaluate(installOriginalReplay, { observer, mode: 'guard' });
-        await page.locator('main').evaluate(installLateChooser, { observer, mode: 'guard', denseScalar: 'guard' });
+        await page.locator('main').evaluate(installLateChooser, { observer, mode: 'guard', denseScalar: 'guard', guardDenseEdits });
         const results = await observer.evaluate(probe => {
             const owner = document.querySelector('main'), original = owner.querySelector('cem-select');
             const state = window.cemPlaygroundRuntime.instanceStates.get(owner);
@@ -118,6 +131,9 @@ for (const type of [chromium, firefox]) {
         }
         console.log(type.name(), Object.keys(chooser).length, 'controlled late chooser checks passed');
         await checkDenseScalars(observer, scalars[type.name()], type.name());
+        // Run the same recorded inputs in both engines, independent of
+        // which browser happened to encounter a particular ordering.
+        if (second.length) await checkDenseScalars(observer, second, type.name(), guardDenseEdits);
         const cases = recorded[type.name()];
         if (cases.length) {
             const skips = await observer.evaluate((probe, cases) => {

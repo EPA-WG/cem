@@ -143,10 +143,8 @@ node tools/cem-components/priority-second-return-report.mjs \
 Local evidence is under `dist/reports/priority-second-return-01/`.
 Timing-dependent counts can vary across runs.
 
-## Next step
+## Follow-up
 
-Replay the recorded dense-to-dense reversals in isolation. Test whether
-a fixture-only check for a newer dense capture can prevent each reversal
-while still consuming the next current write, including a return to an
-older scalar value. Keep chooser conflicts and marker mismatches separate.
-Stop before any shared behavior or [scheduling change](../../../docs/cem-paired-selection-contract.md#scheduling-constraint).
+The [isolated replay](priority-dense-edit.md) compares the four recorded
+rollbacks with and without protection for newer dense edits. Its controlled
+results leave these keyboard observations open.
