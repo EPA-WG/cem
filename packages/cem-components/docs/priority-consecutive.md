@@ -106,12 +106,9 @@ and earlier raw failures.
 
 ## Next step
 
-Compare the same consecutive keys on the unmodified chooser after it is
-open, with the first selection established before the burst. Record
-markers, row visibility and publications without the pairing or render
-shortcuts. Use that control to determine which findings also occur with
-ordinary single-list editing. Keep rapid modal entry as a separate open
-issue. Stop before changing update timing, key handling or focus policy.
+The [unmodified open chooser](priority-open-chooser.md) reproduced stale
+markers and High clipping without the pairing or processing shortcuts.
+Rapid entry and the scheduling stop remain open.
 
 ## Reproduction and retained evidence
 

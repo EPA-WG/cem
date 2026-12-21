@@ -7,6 +7,7 @@ import { chromium, firefox, expect } from 'playwright/test';
 import { focusProbeModule } from './priority-focus.mjs';
 import { scalarProbeModule } from './priority-scalar-revision.mjs';
 import { verifyPriorityTask, verifyPriorityViews } from './priority-task.mjs';
+import { verifyOpenChooser } from './priority-open-chooser.mjs';
 import { tracePriorityPreparation } from './priority-sequencing.mjs';
 import { priorityCandidate, verifyPrioritySecondEdits } from './priority-second-edits.mjs';
 import { priorityExample, verifyPriorityKeyboard } from './priority-page-checks.mjs';
@@ -56,7 +57,10 @@ if (traceFocus) assert.ok(focusRoutes.includes(ps01));
 const immediate = process.argv.includes('--immediate');
 const secondEdit = process.argv.includes('--second-edit');
 const sameChoice = process.argv.includes('--same-choice');
-const ps01Modes = ['control', 'task', 'views', 'keyboard-open',
+const openModes = { 'open-chooser': 'rapid', 'open-chooser-page': 'page', 'open-chooser-ordered': 'ordered' };
+const openChooser = Object.hasOwn(openModes, ps01);
+if (openChooser) assert.ok(!scalar && !traceChooser && !refocus && !entryScroll);
+const ps01Modes = [...Object.keys(openModes), 'control', 'task', 'views', 'keyboard-open',
     ...focusModes, ...galleryFocusModes, 'boundary', 'guarded', 'boundary-views', 'guarded-reopen', 'trace-reopen', 'selection-reopen', 'selection-only', 'selection-views',
     'dense-reopen', 'dense-order', 'dense-joined', 'scalar-contract', 'metadata-contract', 'processing-contract', 'guarded-entry'];
 assert.ok(ps01 === undefined || (ps01Modes.includes(ps01) && !immediate && !secondEdit));
@@ -74,7 +78,7 @@ const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
 assert.ok(['fine', 'coarse'].includes(pointer) || ((secondEdit || ps01) && pointer === 'keyboard'));
-if (traceFocus || ps01 === 'guarded-entry' || galleryFocusModes.includes(ps01)) assert.equal(pointer, 'keyboard');
+if (openChooser || traceFocus || ps01 === 'guarded-entry' || galleryFocusModes.includes(ps01)) assert.equal(pointer, 'keyboard');
 await mkdir(output);
 const root = resolve(import.meta.dirname, '../..');
 const fixture = 'cem-select';
@@ -318,7 +322,13 @@ try {
         'boundary-views': ['boundary', 'guarded'],
         'selection-views': ['selection-only'],
     };
-    if (viewModes[ps01]) {
+    if (openChooser) {
+        assert.ok(!instrumented && !candidate);
+        await load(false);
+        await profile(matrix[0]);
+        await verifyOpenChooser({ page, engine, width, revision, pace: openModes[ps01], settle, save });
+        assert.deepEqual(errors, []);
+    } else if (viewModes[ps01]) {
         assert.ok(width === 320 && pointer === 'fine');
         for (const mode of viewModes[ps01]) {
             for (const item of matrix.filter(m => m.theme === 'light' && m.mode !== 'text')) {
