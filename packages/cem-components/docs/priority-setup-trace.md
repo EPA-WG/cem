@@ -87,11 +87,8 @@ existing first-key record. Ten altered publication samples were
 rejected. Earlier comparisons reproduced and 6,093 retained files
 matched their hashes. The added reads can affect timing.
 
-## Decision
+## Follow-up
 
-Test a controlled delay of the chooser worker response after the live
-High assignment through the first Home key in the disposable fixture.
-Compare with an unheld control and check whether the older response
-can overwrite the newer Low selection. Keep this experiment separate
-from natural timing. Approval is pending because it deliberately
-changes response timing. No shared behavior change is proposed.
+The [controlled Home experiment](priority-home-response.md) delayed a
+completed High response through Home keyup. The natural Firefox failure
+remains open.

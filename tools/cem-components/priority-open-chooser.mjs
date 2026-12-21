@@ -11,6 +11,7 @@ import { installConsumption } from './priority-consumption.mjs';
 import { installDenseMarkerCorrection } from './priority-dense-marker-correction.mjs';
 import { installMarkerCorrection } from './priority-marker-correction.mjs';
 import { collectMarkerPlans, installMarkerTrace } from './priority-marker-trace.mjs';
+import { installHomeResponse } from './priority-home-response.mjs';
 import { installSetupTrace } from './priority-setup-trace.mjs';
 import { installChooserGeometry } from './priority-chooser-geometry.mjs';
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
@@ -313,7 +314,7 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
@@ -323,7 +324,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         rapidEndpoints: rapidEndpoints || undefined,
         chooserGeometry: chooserGeometry || undefined,
         revealChooser: revealChooser || undefined,
-        traceSetup: traceSetup || undefined,
+        traceSetup: traceSetup || undefined, homeResponse,
         protectSilentRepeat: protectSilentRepeat || undefined,
         activeMarkers: activeMarkers || undefined,
         correctRepeatMarkers: correctRepeatMarkers || undefined,
@@ -344,6 +345,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         if (traceDenseMarkers) await demo.evaluate(installMarkerTrace, { observer, original: true, activeMarkers });
         if (chooserGeometry) await demo.evaluate(installChooserGeometry, { observer, revealChooser });
         if (traceSetup) await demo.evaluate(installSetupTrace, observer);
+        if (homeResponse) await demo.evaluate(installHomeResponse, { observer, mode: homeResponse });
         return observer;
     };
     let observer = await install();
@@ -370,7 +372,9 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         report.rows.push(row);
         try {
             await original.press(endpoint(row.first));
-            await settle();
+            // Launch before the child response. Holding a pre-admission
+            // response would block native dialog readiness.
+            if (!homeResponse || row.first !== 'high') await settle();
             await press('Tab');
             await expect(trigger).toBeFocused();
             await press('Enter');
