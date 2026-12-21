@@ -37,9 +37,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Test uninterrupted Priority launcher keys](../packages/cem-components/docs/priority-initial-local.md#next-check)
-   in the isolated fixture at both widths. Separate trusted delivery from
-   owner publication and retain the observed control. PS-02 stays blocked.
+1. [Check rapid Priority mouse and emulated touch delivery](../packages/cem-components/docs/priority-launch-keys.md#next-check)
+   at both widths. Compare trusted targets and publication against observed
+   controls. Keep the scheduling stop and PS-02 block.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -295,9 +295,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Test [initial local marker updates](../packages/cem-components/docs/priority-initial-local.md)
       before input and change. All 96 changes aligned and 96 repeats stayed
       silent. Retain the 192 hidden keyup and 94 page-return failures.
-    - [ ] Send Tab, Enter, Shift+Tab and Home without intermediate browser
-      checks in both engines at 320 and 1280 CSS px. Compare actual targets,
-      native opening, focus and captures against the observed route.
+    - [x] Test [uninterrupted Tab, Enter, Shift+Tab and Home](../packages/cem-components/docs/priority-launch-keys.md)
+      at 320 and 1280 CSS px. All 48 rapid launches and 48 controls
+      delivered Home and published Low once.
+    - [ ] Check mouse and emulated touch activation on the guarded fixture
+      in both engines at both widths. Prepare hit coordinates in advance,
+      then compare trusted targets, native opening and owner captures.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.

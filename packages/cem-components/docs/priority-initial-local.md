@@ -62,10 +62,8 @@ The audit rejected ten altered records covering missing, late, incorrect
 and redundant writes, repeat mutations, event capture and publication.
 Earlier comparisons reproduced and 6,587 retained files matched their hashes.
 
-## Next check
+## Follow-up
 
-Test uninterrupted Tab, Enter, Shift+Tab and Home with the same fixture
-at 320 and 1280 CSS px. Record the actual trusted targets, native opening,
-focus and owner captures without intervening assertions or browser reads.
-Keep the observed route above as a separate control. Stop before any
-change to scheduling or native readiness. PS-02 remains blocked.
+The [launch comparison](priority-launch-keys.md) separates uninterrupted
+Tab, Enter, Shift+Tab and Home from the observed keyboard route at both
+widths. The earlier strict results above remain unchanged.
