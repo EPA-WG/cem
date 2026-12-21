@@ -25,9 +25,11 @@ export function traceChooserWrites(demo, observer) {
     const revision = () => state().eventPayloads.priority?.revision ?? 0;
     const token = node => runtime.renderTokens.get(node);
     const record = (op, host, detail) => {
-        if (!observer.recording) return;
-        observer.write({ op, host: names.get(host), rev: revision(), value: state().slices.priority,
-            token: token(host), live: chooser.value, attribute: chooser.getAttribute('value'), ...detail });
+        if (!observer.recording && !observer.setupActive) return;
+        const event = { op, host: names.get(host), rev: revision(), value: state().slices.priority,
+            token: token(host), live: chooser.value, attribute: chooser.getAttribute('value'), ...detail };
+        if (observer.setupActive) observer.setupSample('write', event);
+        if (observer.recording) observer.write(event);
     };
     const wrap = (object, method, watch) => {
         const original = object[method];
@@ -55,7 +57,7 @@ export function traceChooserWrites(demo, observer) {
         return call();
     });
     wrap(runtime, 'renderRetainedUpdate', (call, host, compiled, snapshot, renderToken) => {
-        if (names.has(host) && observer.recording) {
+        if (names.has(host) && (observer.recording || observer.setupActive)) {
             const child = host === dialog && snapshot.payload.nodes.find(node => node.tag === 'cem-select');
             const dataRevision = host === dialog ? host.getAttribute('data-cem-data-revision') : undefined;
             record('snapshot', host, { renderToken, dataRevision, request: child?.attributes?.['value-request'], rendered: host === owner ? snapshot.slices.priority :
@@ -68,7 +70,11 @@ export function traceChooserWrites(demo, observer) {
         const previous = commit;
         commit = { source: names.get(host), renderToken };
         record('publish', host, commit);
-        try { return call(); }
+        try {
+            const result = call();
+            if (observer.setupActive) observer.setupSample('published', { ...commit, status: result.status });
+            return result;
+        }
         finally { commit = previous; }
     });
     for (const host of [dialog, dense, chooser]) {

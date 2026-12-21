@@ -11,6 +11,7 @@ import { installConsumption } from './priority-consumption.mjs';
 import { installDenseMarkerCorrection } from './priority-dense-marker-correction.mjs';
 import { installMarkerCorrection } from './priority-marker-correction.mjs';
 import { collectMarkerPlans, installMarkerTrace } from './priority-marker-trace.mjs';
+import { installSetupTrace } from './priority-setup-trace.mjs';
 import { installChooserGeometry } from './priority-chooser-geometry.mjs';
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
@@ -312,7 +313,7 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
@@ -322,6 +323,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         rapidEndpoints: rapidEndpoints || undefined,
         chooserGeometry: chooserGeometry || undefined,
         revealChooser: revealChooser || undefined,
+        traceSetup: traceSetup || undefined,
         protectSilentRepeat: protectSilentRepeat || undefined,
         activeMarkers: activeMarkers || undefined,
         correctRepeatMarkers: correctRepeatMarkers || undefined,
@@ -341,6 +343,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         if (traceMarkers) await demo.evaluate(installMarkerTrace, { observer, activeMarkers });
         if (traceDenseMarkers) await demo.evaluate(installMarkerTrace, { observer, original: true, activeMarkers });
         if (chooserGeometry) await demo.evaluate(installChooserGeometry, { observer, revealChooser });
+        if (traceSetup) await demo.evaluate(installSetupTrace, observer);
         return observer;
     };
     let observer = await install();
@@ -417,6 +420,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
                 row.result = classifyDenseReturn(row);
             }
             if (reopen) row.reopened.result = classifyReopen(row);
+            if (traceSetup) await collectMarkerPlans(page, row.reopened.setup);
             if (traceMarkers) await collectMarkerPlans(page, row.reopened.markers);
             if (traceDenseMarkers) await collectMarkerPlans(page, row.reopened.denseMarkers);
             const keys = denseReturn ? [...row.keys, 'Shift+Tab', row.denseKey] : row.keys;

@@ -97,6 +97,7 @@ assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
     ['trace', 'wait', 'chain', 'prime', 'pair', 'handoff'].includes(sequence)));
 const reconcileEntry = process.argv.includes('--reconcile-entry');
 const rapidEndpoints = process.argv.includes('--rapid-endpoints');
+const traceSetup = process.argv.includes('--trace-setup');
 const revealChooser = process.argv.includes('--reveal-chooser');
 const chooserGeometry = process.argv.includes('--trace-chooser-geometry');
 const protectSilentRepeat = process.argv.includes('--protect-silent-repeat');
@@ -120,6 +121,7 @@ if (denseReturn === 'newer') assert.ok(originalReplay && !reopen && openModes[ps
 if (originalReplay !== undefined) assert.ok(['observe', 'guard'].includes(originalReplay) && traceWrites &&
     candidate === 'dense-replay' && (denseReturn === 'newer' || (denseReturn === 'single' && correctMarkers)));
 if (rapidEndpoints) assert.ok(correctRepeatMarkers && closeReconcile === 'apply', 'Endpoint burst requires the guarded ordinary close');
+if (traceSetup) assert.ok(revealChooser, 'Setup trace requires list reveal');
 if (revealChooser) assert.ok(chooserGeometry, 'Chooser reveal requires geometry tracing');
 if (chooserGeometry) assert.ok(protectSilentRepeat, 'Geometry trace requires silent repeat protection');
 if (protectSilentRepeat) assert.ok(activeMarkers, 'Silent repeat protection requires active markers');
@@ -140,7 +142,7 @@ if (lateChooser !== undefined) assert.ok(['observe', 'guard'].includes(lateChoos
 const replay = openChooser && (reopen || fourthEdit || originalReplay) && candidate === 'dense-replay';
 assert.ok(!candidate || replay || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
-    process.argv.slice(2).filter(arg => !['--reveal-chooser', '--trace-chooser-geometry', '--protect-silent-repeat', '--rapid-endpoints', '--active-markers', '--correct-repeat-markers', '--protect-late-markers', '--correct-dense-markers', '--trace-dense-markers', '--guard-dense-edits', '--second-return', '--newer-frame', '--inspect-open', '--correct-markers', '--trace-markers', '--fresh-reopen', '--reconcile-entry', '--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
+    process.argv.slice(2).filter(arg => !['--trace-setup', '--reveal-chooser', '--trace-chooser-geometry', '--protect-silent-repeat', '--rapid-endpoints', '--active-markers', '--correct-repeat-markers', '--protect-late-markers', '--correct-dense-markers', '--trace-dense-markers', '--guard-dense-edits', '--second-return', '--newer-frame', '--inspect-open', '--correct-markers', '--trace-markers', '--fresh-reopen', '--reconcile-entry', '--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
         && !arg.startsWith('--dense-scalar=') && !arg.startsWith('--close-reconcile=') && !arg.startsWith('--reopen-scroll=') && !arg.startsWith('--late-chooser=') && !arg.startsWith('--original-replay=') && !arg.startsWith('--dense-return=') && !arg.startsWith('--consumption=') && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
         && !arg.startsWith('--entry-edit=') && !arg.startsWith('--initial-focus=') && !arg.startsWith('--entry-scroll=') && !arg.startsWith('--processing=') && !arg.startsWith('--refocus='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
@@ -201,9 +203,12 @@ page.on('pageerror', error => errors.push(error.message));
 page.setDefaultTimeout(10000);
 const content = page.locator('cem-gallery-page > [part=content]');
 const settle = () => page.evaluate(async () => {
+    window.prioritySetupSample?.('wait');
     await Promise.all([...document.querySelectorAll('template[data-cem-island=instance]')]
         .map(n => window.cemPlaygroundRuntime.whenRenderSettled(n.parentElement)));
+    window.prioritySetupSample?.('promises');
     await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    window.prioritySetupSample?.('frames');
 });
 const activate = async target => {
     await target.scrollIntoViewIfNeeded();
@@ -405,7 +410,7 @@ try {
         };
         await prepare();
         await verifyOpenChooser({ page, engine, width, revision, pace: openModes[ps01], candidate, reopen, immediateReopen,
-            reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh: freshReopen ? prepare : undefined, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
+            reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh: freshReopen ? prepare : undefined, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
         assert.deepEqual(errors, []);
     } else if (viewModes[ps01]) {
         assert.ok(width === 320 && pointer === 'fine');

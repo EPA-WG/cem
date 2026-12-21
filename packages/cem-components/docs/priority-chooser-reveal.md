@@ -74,11 +74,8 @@ descendant, a disabled row and focus outside the list. The report
 rejected 12 altered samples. Earlier reports reproduced and all 6,013
 retained files matched their hashes.
 
-## Next check
+## Follow-up
 
-Trace the initial dense edit through the owner, dialog, chooser and
-retained marker publications before and after the setup wait. Compare
-reused Firefox at 320px with fresh pages. Preserve the first-key
-failure even if subsequent runs converge. Stop before changing
-scheduling or synchronization. Rapid launcher delivery and the
-[paired-selection constraints](priority-ps01-review.md) remain open.
+The [setup trace](priority-setup-trace.md) follows owner, dialog and
+chooser publication through the first key. The original Home failure
+remains open.

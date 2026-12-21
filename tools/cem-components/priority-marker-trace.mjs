@@ -122,6 +122,9 @@ export function installMarkerTrace(demo, { observer, original = false, activeMar
     };
     const publish = runtime.publishElementPlacements;
     runtime.publishElementPlacements = function (host, token, ...args) {
+        if (!original && observer.setupActive && host === target) {
+            observer.setupPlan({ ...pending.get(token), committed: current() });
+        }
         if (!trace || host !== target) return publish.call(this, host, token, ...args);
         outside(changes.takeRecords());
         const event = { ...pending.get(token), committed: current(), before: read() };
