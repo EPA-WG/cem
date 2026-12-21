@@ -131,11 +131,8 @@ checks including the stale closed sample before reconciliation. No
 retained nodes were lost or runtime diagnostics recorded. All earlier
 raw failures remain open.
 
-## Next step
+## Follow-up
 
-Test a fixture-only request on the dense original for published chooser
-changes. Verify the unchanged-attribute case against this baseline,
-including original edits made before an older request arrives. Keep
-existing chooser replay, live rollback evidence, native readiness,
-queued rendering and the marker correction separate. Stop before any
-shared change or decision on request precedence.
+The [original replay experiment](priority-original-replay.md) repaired
+eight unchanged-value cases and tested newer dense edits. Late requests
+in the opposite direction still temporarily reversed chooser edits.

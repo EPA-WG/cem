@@ -12,13 +12,18 @@ const center = target => target.evaluate(node => {
     return [x, y];
 });
 
-export function priorityCandidate(demo, candidate) {
+export function priorityCandidate(demo, candidate, originalReplay) {
     if (candidate === 'input') return demo.replaceAll('@slice=priority @slice-event=change', '@slice=priority @slice-event=input');
     if (candidate === 'dense-replay') {
         const tag = 'datadom.eventPayloads.priority.currentTarget.tag';
         // Before the first event there is no target to compare with a string.
-        const request = `if seq:count(${tag}) > 0 { if ${tag} == "cem-select" { datadom.eventPayloads.priority.revision } else { null } } else { null }`;
-        return demo.replace('@size=3 @indicator=outline', `@size=3 @indicator=outline @value-request={${request}}`);
+        const request = source => `if seq:count(${tag}) > 0 { if ${tag} == "${source}" { datadom.eventPayloads.priority.revision } else { null } } else { null }`;
+        if (originalReplay) {
+            const original = '@size=4 @indicator=outline';
+            assert.equal(demo.split(original).length, 2);
+            demo = demo.replace(original, `${original} @value-request={${request('cem-dialog')}}`);
+        }
+        return demo.replace('@size=3 @indicator=outline', `@size=3 @indicator=outline @value-request={${request('cem-select')}}`);
     }
     if (candidate === 'replay') return demo.replace('@size=3 @indicator=outline',
         '@size=3 @indicator=outline @value-request={datadom.eventPayloads.priority.revision}');

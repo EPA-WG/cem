@@ -82,8 +82,8 @@ export function auditEntryReplay(row, stats) {
         capture.value === requested && capture.live === requested);
     assert.equal(last.rev, capture.rev);
     assert.equal(last.value, requested);
-    const write = trace.find(e => e.op === 'attribute' && e.name === 'value-request');
-    const read = trace.find(e => e.op === 'model-before' && e.valueRequested);
+    const write = trace.find(e => e.op === 'attribute' && e.host === 'chooser' && e.name === 'value-request');
+    const read = trace.find(e => e.op === 'model-before' && e.host === 'chooser' && e.valueRequested);
     if (!write) {
         count('noRequestWrite');
         if (state(last, 1) === 'markers') count('markersWithoutWrite');

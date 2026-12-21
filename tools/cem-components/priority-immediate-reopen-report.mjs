@@ -66,8 +66,8 @@ function audit(row, stats) {
     if (!result.failures.length) stats.reopenPassed++;
     if (!row.result.failures.length && !result.failures.length) stats.passed++;
 
-    const writes = history.filter(e => e.op === 'attribute' && e.name === 'value-request');
-    const reads = history.filter(e => e.op === 'model-before' && e.valueRequested);
+    const writes = history.filter(e => e.op === 'attribute' && e.host === 'chooser' && e.name === 'value-request');
+    const reads = history.filter(e => e.op === 'model-before' && e.host === 'chooser' && e.valueRequested);
     assert.ok(writes.length <= 1 && reads.length <= writes.length);
     if (!stats.candidate) {
         assert.equal(writes.length, 0);
@@ -108,7 +108,7 @@ if (entryAudit) paths.shift();
 assert.ok(paths.length, 'Pass traced immediate-reopen.json or settled reopen.json profiles');
 const reports = [];
 for (const path of paths) {
-    const { engine, width, revision, candidate, pace, reopen, immediateReopen, reconcileEntry, freshReopen, traceMarkers, correctMarkers, inspectOpen, denseReturn, consumption, traceWrites, rows } =
+    const { engine, width, revision, candidate, pace, reopen, immediateReopen, reconcileEntry, freshReopen, traceMarkers, correctMarkers, originalReplay, inspectOpen, denseReturn, consumption, traceWrites, rows } =
         JSON.parse(await readFile(path, 'utf8'));
     assert.ok(reopen && traceWrites && rows.length === 24 && ['page', 'ordered'].includes(pace), path);
     assert.ok(!candidate || candidate === 'dense-replay', path);
@@ -117,7 +117,7 @@ for (const path of paths) {
     if (correctMarkers) assert.ok(traceMarkers, path);
     if (traceMarkers) assert.ok(reconcileEntry && immediateReopen && candidate === 'dense-replay', path);
     const stats = { engine, width, revision, candidate, pace, denseReturn, reconcileEntry, freshReopen,
-        correctMarkers, inspectOpen, markers: traceMarkers ? {} : undefined,
+        correctMarkers, originalReplay, inspectOpen, markers: traceMarkers ? {} : undefined,
         entry: entryAudit ? { change: {}, repeat: {} } : undefined, timing: immediateReopen ? 'immediate' : 'settled',
         attempts: rows.length, incomplete: 0, ownerAtAdmission: {}, firstTargets: {}, nextKeys: {}, states: {}, atEdit: {},
         write: {}, consumption: {}, newerWithoutWrite: 0, newerAtRead: 0, conflictingAtRead: 0, reopenPassed: 0, passed: 0 };

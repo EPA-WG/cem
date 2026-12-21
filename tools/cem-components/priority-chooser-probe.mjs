@@ -8,6 +8,7 @@ import { focusProbeModule } from './priority-focus.mjs';
 import { scalarProbeModule } from './priority-scalar-revision.mjs';
 import { verifyPriorityTask, verifyPriorityViews } from './priority-task.mjs';
 import { traceMarkerPlans } from './priority-marker-trace.mjs';
+import { originalReplayModule } from './priority-original-replay.mjs';
 import { traceChoiceModule } from './priority-chooser-writes.mjs';
 import { verifyOpenChooser } from './priority-open-chooser.mjs';
 import { tracePriorityPreparation } from './priority-sequencing.mjs';
@@ -62,6 +63,7 @@ const sameChoice = process.argv.includes('--same-choice');
 const openModes = { 'open-chooser-current': 'current', 'open-chooser': 'rapid', 'open-chooser-page': 'page', 'open-chooser-ordered': 'ordered' };
 const openChooser = Object.hasOwn(openModes, ps01);
 const denseReturn = process.argv.find(arg => arg.startsWith('--dense-return='))?.slice('--dense-return='.length);
+const originalReplay = process.argv.find(arg => arg.startsWith('--original-replay='))?.slice('--original-replay='.length);
 const immediateReopen = process.argv.includes('--immediate-reopen');
 const reopen = process.argv.includes('--reopen') || immediateReopen;
 if (reopen) assert.ok(denseReturn && ['page', 'ordered'].includes(openModes[ps01]));
@@ -71,7 +73,7 @@ const consumption = process.argv.find(arg => arg.startsWith('--consumption='))?.
 const currentControl = ps01 === 'open-chooser-current';
 if (currentControl) assert.ok(consumption && !fourthEdit);
 if (denseReturn !== undefined) assert.ok(openChooser && !currentControl && !fourthEdit &&
-    ((denseReturn === 'single' && !consumption) || (denseReturn === 'burst' && consumption === 'guard')));
+    ((['single', 'newer'].includes(denseReturn) && !consumption) || (denseReturn === 'burst' && consumption === 'guard')));
 if (consumption !== undefined) assert.ok((fourthEdit || currentControl || denseReturn) && ['observe', 'guard'].includes(consumption));
 const traceWrites = !!consumption || process.argv.includes('--trace-writes');
 if (traceWrites) assert.ok(openChooser, 'Write tracing requires an open chooser profile');
@@ -96,11 +98,16 @@ if (traceMarkers) assert.ok(reconcileEntry, 'Marker traces require entry reconci
 const freshReopen = process.argv.includes('--fresh-reopen');
 if (reconcileEntry || freshReopen) assert.ok(immediateReopen && traceWrites && candidate === 'dense-replay',
     'Entry reconciliation requires immediate reopening with traced dense replay');
-const replay = openChooser && (reopen || fourthEdit) && candidate === 'dense-replay';
+const newerFrame = process.argv.includes('--newer-frame');
+if (newerFrame) assert.equal(denseReturn, 'newer');
+if (denseReturn === 'newer') assert.ok(originalReplay && !reopen && openModes[ps01] === 'rapid');
+if (originalReplay !== undefined) assert.ok(['observe', 'guard'].includes(originalReplay) && traceWrites &&
+    candidate === 'dense-replay' && (denseReturn === 'newer' || (denseReturn === 'single' && correctMarkers)));
+const replay = openChooser && (reopen || fourthEdit || originalReplay) && candidate === 'dense-replay';
 assert.ok(!candidate || replay || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
-    process.argv.slice(2).filter(arg => !['--inspect-open', '--correct-markers', '--trace-markers', '--fresh-reopen', '--reconcile-entry', '--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
-        && !arg.startsWith('--dense-return=') && !arg.startsWith('--consumption=') && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
+    process.argv.slice(2).filter(arg => !['--newer-frame', '--inspect-open', '--correct-markers', '--trace-markers', '--fresh-reopen', '--reconcile-entry', '--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
+        && !arg.startsWith('--original-replay=') && !arg.startsWith('--dense-return=') && !arg.startsWith('--consumption=') && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
         && !arg.startsWith('--entry-edit=') && !arg.startsWith('--initial-focus=') && !arg.startsWith('--entry-scroll=') && !arg.startsWith('--processing=') && !arg.startsWith('--refocus='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
 assert.ok(output && ['chromium', 'firefox'].includes(engine) && [320, 1280].includes(width));
@@ -121,7 +128,7 @@ if (candidate) {
     const end = html.indexOf('</template>', start);
     assert.ok(start >= 0 && end > start);
     const demo = html.slice(start, end);
-    const variant = priorityCandidate(demo, candidate);
+    const variant = priorityCandidate(demo, candidate, originalReplay);
     assert.notEqual(variant, demo);
     pilotHtml = html.slice(0, start) + variant + html.slice(end);
     await writeFile(resolve(output, 'candidate.html'), pilotHtml);
@@ -129,7 +136,8 @@ if (candidate) {
 const engineModule = resolve(root, 'packages/cem-elements/dist/lib/internal/runtime-support/processing-engine.js');
 const markerEngine = traceMarkers && traceMarkerPlans(await readFile(engineModule, 'utf8'));
 const choiceModule = resolve(root, 'packages/cem-elements/dist/lib/choice-select-capability.js');
-const instrumented = consumption ? scalarProbeModule(traceChoiceModule(await readFile(choiceModule, 'utf8'))) :
+const instrumented = originalReplay ? originalReplayModule(traceChoiceModule(await readFile(choiceModule, 'utf8'))) :
+    consumption ? scalarProbeModule(traceChoiceModule(await readFile(choiceModule, 'utf8'))) :
     traceWrites ? traceChoiceModule(await readFile(choiceModule, 'utf8')) :
     traceFocus || refocus ? focusProbeModule(await readFile(choiceModule, 'utf8'), refocus) :
     scalar && scalarProbeModule(await readFile(choiceModule, 'utf8'));
@@ -362,7 +370,7 @@ try {
         };
         await prepare();
         await verifyOpenChooser({ page, engine, width, revision, pace: openModes[ps01], candidate, reopen, immediateReopen,
-            reconcileEntry, traceMarkers, correctMarkers, inspectOpen, prepareFresh: freshReopen ? prepare : undefined, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
+            reconcileEntry, traceMarkers, correctMarkers, inspectOpen, originalReplay, newerFrame, prepareFresh: freshReopen ? prepare : undefined, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
         assert.deepEqual(errors, []);
     } else if (viewModes[ps01]) {
         assert.ok(width === 320 && pointer === 'fine');
