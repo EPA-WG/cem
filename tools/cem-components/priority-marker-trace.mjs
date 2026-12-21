@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+
+// Only the disposable worker response exposes its existing plan cache.
+// Keep the actual diff, transport and publication pipeline intact.
+export function traceMarkerPlans(source) {
+    const store = 'this.renderPlans.set(renderPlanId, lowered.renderPlan);';
+    assert.equal(source.split(store).length, 2, 'Missing processing plan store');
+    return source.replace(store, store + '\n            globalThis.priorityPlans = this.renderPlans;');
+}
+
+export function installMarkerTrace(demo, observer) {
+    const runtime = window.cemPlaygroundRuntime;
+    const chooser = demo.querySelector('cem-dialog cem-select');
+    const list = chooser.querySelector('[role=listbox]');
+    const nodes = [list, ...list.querySelectorAll('[role=option]')];
+    const ids = nodes.map(node => node.getAttribute('data-cem-render-node-id'));
+    if (ids.length !== 4 || ids.includes(null) || new Set(ids).size !== 4) throw Error('Missing retained marker targets');
+    const names = ['aria-activedescendant', 'aria-selected', 'data-active'];
+    const current = () => runtime.processingRenderPlans.get(chooser).renderPlanId;
+    const read = () => nodes.map((node, i) => Object.fromEntries(
+        (i ? names.slice(1) : names.slice(0, 1)).map(name => [name, node.getAttribute(name)])));
+    const pending = new Map();
+    let trace;
+    function writes(records) {
+        return records.map(({ target, attributeName: name, oldValue: from }, i) => {
+            const next = records.slice(i + 1).find(r => r.target === target && r.attributeName === name);
+            return { id: ids[nodes.indexOf(target)], name, from, to: next ? next.oldValue : target.getAttribute(name) };
+        });
+    }
+    function outside(records) {
+        if (records.length) trace.outside.push(...writes(records));
+    }
+    const changes = new MutationObserver(outside);
+    observer.markers = step => {
+        if (step === 'before-reconcile') {
+            trace = { ids, plan: current(), before: read(), outside: [], publications: [] };
+            for (const node of nodes) changes.observe(node, { attributeOldValue: true, attributeFilter: names });
+        } else if (step === 'admission') {
+            trace.entry = writes(changes.takeRecords());
+            trace.admitted = read();
+        } else if (step === 'settled' && trace) {
+            outside(changes.takeRecords());
+            changes.disconnect();
+            const result = { ...trace, final: read(), finalPlan: current() };
+            trace = undefined;
+            return result;
+        }
+    };
+    // Record even preparations that began before entry. Only attribute a
+    // diff to the DOM if its exact token reaches the publication callback.
+    const submit = runtime.submitProcessingRender;
+    runtime.submitProcessingRender = function (host, transport, token, input, ...rest) {
+        if (host === chooser) pending.set(token, { token, previous: input.previousRenderPlan?.renderPlanId });
+        return submit.call(this, host, transport, token, input, ...rest);
+    };
+    const prepare = runtime.prepareSelectionInputs;
+    runtime.prepareSelectionInputs = function (host, compiled, frames, token) {
+        if (host === chooser) {
+            const operations = frames.flatMap(frame => frame.ops ?? []);
+            const batch = pending.get(token);
+            batch.ops = operations.filter(op => op.op === 'setAttribute' && names.includes(op.name))
+                .map(op => ({ id: op.target.id, name: op.name, to: op.value }));
+            batch.structural = operations.filter(op => !['setAttribute', 'setText'].includes(op.op)).map(op => op.op);
+        }
+        return prepare.call(this, host, compiled, frames, token);
+    };
+    const publish = runtime.publishElementPlacements;
+    runtime.publishElementPlacements = function (host, token, ...args) {
+        if (!trace || host !== chooser) return publish.call(this, host, token, ...args);
+        outside(changes.takeRecords());
+        const event = { ...pending.get(token), committed: current(), before: read() };
+        const result = publish.call(this, host, token, ...args);
+        event.status = result.status;
+        event.next = current();
+        event.writes = writes(changes.takeRecords());
+        event.after = read();
+        trace.publications.push(event);
+        return result;
+    };
+}
+
+// Inspect only the four target nodes, after the entire keyboard route.
+export async function collectMarkerPlans(page, trace) {
+    const keys = [...new Set([trace.plan, trace.finalPlan,
+        ...trace.publications.flatMap(e => [e.previous, e.committed, e.next]).filter(Boolean)])];
+    const workers = page.workers().filter(worker => worker.url().endsWith('/processing-worker.js'));
+    assert.equal(workers.length, 1);
+    trace.plans = await workers[0].evaluate(({ keys, ids }) => {
+        const plans = {};
+        for (const key of keys) {
+            const plan = globalThis.priorityPlans.get(key);
+            const targets = new Map();
+            function visit(nodes) {
+                for (const node of nodes) {
+                    if (node.kind !== 'element') continue;
+                    if (ids.includes(node.renderNodeId)) {
+                        const attrs = Object.fromEntries(node.attributes.map(a => [a.name, a.value]));
+                        targets.set(node.renderNodeId, { role: attrs.role, id: attrs.id,
+                            'aria-selected': attrs['aria-selected'], 'data-active': attrs['data-active'],
+                            'aria-activedescendant': attrs['aria-activedescendant'] });
+                    }
+                    visit(node.children);
+                }
+            }
+            visit(plan.nodes);
+            plans[key] = ids.map(id => targets.get(id));
+        }
+        return plans;
+    }, { keys, ids: trace.ids });
+}

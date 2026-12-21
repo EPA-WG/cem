@@ -5,6 +5,7 @@ import { expect } from 'playwright/test';
 import { inspectKey, publications, publishedBetween, selection } from './priority-list-state.mjs';
 import { classifyReopen, runReopen } from './priority-native-reopen.mjs';
 import { installConsumption } from './priority-consumption.mjs';
+import { collectMarkerPlans, installMarkerTrace } from './priority-marker-trace.mjs';
 import { traceChooserWrites } from './priority-chooser-writes.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
@@ -97,7 +98,9 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
         dialog.showModal = function (...args) {
             if (reopening && reconcileEntry) {
                 sample('before-reconcile');
+                observer.markers?.('before-reconcile');
                 alignChooser();
+                observer.markers?.('admission');
             }
             if (reopening) sample('admission');
             const result = show.apply(this, args);
@@ -112,7 +115,7 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
         }, passive);
     }
     if (immediateReopen) watchAdmission();
-    return {
+    const observer = {
         get recording() { return !!trace; },
         write(detail) { trace?.push({ step: 'write', at: performance.now(), ...detail }); },
         start() { trace = []; sample('ready'); },
@@ -125,7 +128,7 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
         },
         finish(again = false) {
             sample('settled');
-            const result = { trace, retained: rows.every((group, i) => group.every(node => hosts[i].contains(node))),
+            const result = { trace, markers: observer.markers?.('settled'), retained: rows.every((group, i) => group.every(node => hosts[i].contains(node))),
                 diagnostics: [owner, surface, dense, chooser].flatMap(node => runtime.diagnosticsFor(node)) };
             if (again) {
                 // Keep the guard's receipts intact across the closed sample.
@@ -141,6 +144,7 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry }) {
             return result;
         },
     };
+    return observer;
 }
 
 const names = ['low', 'normal', 'high'];
@@ -262,17 +266,18 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
         candidate, reopen: reopen || undefined, immediateReopen: immediateReopen || undefined, reconcileEntry: reconcileEntry || undefined,
-        freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
+        traceMarkers: traceMarkers || undefined, freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
         consumption, traceWrites: traceWrites || undefined, rows: [] };
     const install = async () => {
         const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry });
         if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
         if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
+        if (traceMarkers) await demo.evaluate(installMarkerTrace, observer);
         return observer;
     };
     let observer = await install();
@@ -338,6 +343,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
                 row.result = classifyDenseReturn(row);
             }
             if (reopen) row.reopened.result = classifyReopen(row);
+            if (traceMarkers) await collectMarkerPlans(page, row.reopened.markers);
             const keys = denseReturn ? [...row.keys, 'Shift+Tab', row.denseKey] : row.keys;
             console.log(i, keys.join(' '), row.result.failures.join(', '));
             if (reopen) console.log(i, 'reopen', row.reopened.key, row.reopened.result.failures.join(', '));

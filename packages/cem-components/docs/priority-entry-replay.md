@@ -160,16 +160,10 @@ include the stale closed sample taken before reconciliation, visibility
 and both settlement samples. All retained nodes survived and diagnostics
 were empty. No earlier failures were replaced.
 
-## Next step
+## Retained marker follow-up
 
-Trace the chooser's retained marker updates in the disposable fixture.
-For a changed endpoint with no dense request write, compare the last
-published plan, the direct entry patch, the next plan and the actual
-option and listbox attribute operations. Use intentional repeats and a
-dense publication between the two edits as controls. This tests whether
-the renderer considers a marker current after the fixture changed the
-DOM outside its retained plan.
-
-Keep the separate stale request reads, original control divergence and
-High clipping open. The burst guard covers ordinary scalar writes only.
-Stop before changing request precedence, the renderer or shared scheduling.
+The [marker trace](priority-retained-markers.md) confirmed that the
+direct entry patch can leave DOM selection out of sync with the retained
+plan. Returning to the previous endpoint produced no marker operations
+when no intervening selection reached publication. Keep conflicting
+request reads, stale original controls and clipping separate.
