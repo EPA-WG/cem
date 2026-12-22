@@ -20,7 +20,7 @@ import { runLaunchPointer } from './priority-launch-pointer.mjs';
 import { runLaunchKeys } from './priority-launch-keys.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
-function observe(demo, { denseReturn, immediateReopen, reconcileEntry, initialAdmission, traceInitialDense, clickReturn, returnEdit, lowReopen, closeReconcile, correctRepeatMarkers }) {
+function observe(demo, { denseReturn, immediateReopen, reconcileEntry, initialAdmission, traceInitialDense, clickReturn, returnEdit, lowReopen, highEntry, closeReconcile, correctRepeatMarkers }) {
     const runtime = window.cemPlaygroundRuntime;
     const hosts = [...demo.querySelectorAll('cem-select')];
     const [dense, chooser] = hosts;
@@ -140,6 +140,12 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, initialAd
         const id = rows[route][index].id;
         if (list.getAttribute('aria-activedescendant') !== id) list.setAttribute('aria-activedescendant', id);
     }
+    function replayAt(phase) {
+        if (!highEntry || observer.phase !== phase) return;
+        sample('replay-start');
+        observer.replayHigh(highEntry);
+        sample('replay-end');
+    }
     function watchAdmission() {
         const show = dialog.showModal;
         dialog.showModal = function (...args) {
@@ -158,12 +164,16 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, initialAd
             }
             if (reopening && reconcileEntry) {
                 sample('before-reconcile');
+                replayAt('before');
                 observer.markers?.('before-reconcile');
                 vetoNext = closeReconcile === 'veto';
                 reconcile(1);
                 observer.markers?.('admission');
             }
-            if (reopening) sample('admission');
+            if (reopening) {
+                sample('admission');
+                replayAt('after');
+            }
             observer.launchSample?.('show');
             const result = show.apply(this, args);
             observer.launchSample?.('shown');
@@ -220,6 +230,7 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, initialAd
             return result;
         },
     };
+    if (highEntry) observer.highEntry = true;
     if (lowReopen) observer.reopenPointer = (step, event) => {
         if (step === 'relaunch-down') reopening = true;
         sample(step, event);
@@ -346,7 +357,7 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, protectInitialHigh, lowReopen, observeOpen, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, protectInitialHigh, lowReopen, observeOpen, highEntry, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
@@ -365,7 +376,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
         consumption, traceWrites: traceWrites || undefined, rows: [] };
     const install = async () => {
-        const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry, initialAdmission, traceInitialDense, clickReturn, returnEdit, lowReopen, closeReconcile, correctRepeatMarkers });
+        const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry, initialAdmission, traceInitialDense, clickReturn, returnEdit, lowReopen, highEntry, closeReconcile, correctRepeatMarkers });
         if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
         if (originalReplay) await demo.evaluate(installOriginalReplay, { observer, mode: originalReplay });
         if (lateChooser) await demo.evaluate(installLateChooser, { observer, mode: lateChooser, denseScalar, guardDenseEdits, initialAdmission });
@@ -390,7 +401,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         return observer;
     };
     if (launchPointer) return runLaunchPointer({ page, demo, original, trigger, dialog, list, install,
-        pointer, clickMarkers, clickReturn, returnEdit, lowReopen, observeOpen, done, prepareFresh, settle, save, report });
+        pointer, clickMarkers, clickReturn, returnEdit, lowReopen, observeOpen, highEntry, done, prepareFresh, settle, save, report });
     if (launchKeys) return runLaunchKeys({ page, demo, original, trigger, dialog, done, install,
         prepareFresh, settle, save, report });
     let observer = await install();

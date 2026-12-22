@@ -44,6 +44,22 @@ export function installLateChooser(demo, { observer, mode, denseScalar, guardDen
             if (event.step === 'write' && event.host !== 'original') track(event);
         }
     };
+    // Isolate historical tokens from the live maps. The live capture,
+    // current owner and both guard predicates remain authoritative.
+    if (observer.highEntry) observer.replayHigh = record => {
+        const saved = { capture, payload, receipt };
+        const [origin, snapshot, data, projection, scalar, stamp] = record.chain;
+        try {
+            for (const e of [origin, snapshot, data, projection, scalar, stamp])
+                track({ ...e, renderToken: 'recorded-' + e.renderToken });
+            capture = saved.capture;
+            globalThis.priorityReadHigh(chooser, record);
+        } finally {
+            owners.delete('recorded-' + snapshot.renderToken);
+            dialogs.delete('recorded-' + projection.renderToken);
+            ({ capture, payload, receipt } = saved);
+        }
+    };
     observer.write = event => {
         track(event);
         write(event);

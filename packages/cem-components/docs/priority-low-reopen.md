@@ -51,14 +51,11 @@ without observing admission before timeout. Keep all four incomplete
 runs separately. The visibility row uses the original Chromium profiles
 and a separate Firefox-only run. The cause of the timeouts is unresolved.
 
-## Next check
+## Follow-up
 
-Replay the recorded Firefox revision 1 High request in a disposable
-fixture immediately before reconciliation and after admission, before
-the next edit. Confirm the request actually reaches consumption and
-distinguish a hidden write from a visible or ARIA reversal. Keep missed
-delivery separate. Stop before changing either guard, native readiness
-or batching. PS-02 remains blocked.
+The [controlled High replay](priority-high-entry.md) checks consumption
+on either side of reconciliation. It leaves the original delivery and
+hidden failures open.
 
 ## Reproduction
 

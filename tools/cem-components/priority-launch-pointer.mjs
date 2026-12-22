@@ -52,7 +52,7 @@ const center = locator => locator.evaluate(node => {
 });
 
 export async function runLaunchPointer({ page, demo, original, trigger, dialog, list, install,
-    pointer, clickMarkers, clickReturn, returnEdit, lowReopen, observeOpen, done, prepareFresh, settle, save, report }) {
+    pointer, clickMarkers, clickReturn, returnEdit, lowReopen, observeOpen, highEntry, done, prepareFresh, settle, save, report }) {
     report.pointer = pointer;
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
     const position = async () => {
@@ -79,7 +79,8 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
         if (observeOpen) report.observeOpen = true;
         report.high = await center(list.getByRole('option', { name: 'High', exact: true }));
     }
-    const trials = observeOpen ? 4 : lowReopen ? 8 : returnEdit ? 12 : clickReturn ? 8 : clickMarkers ? 16 : 12;
+    if (highEntry) report.highEntry = highEntry;
+    const trials = highEntry ? 8 : observeOpen ? 4 : lowReopen ? 8 : returnEdit ? 12 : clickReturn ? 8 : clickMarkers ? 16 : 12;
     for (let i = 0; i < trials; i++) {
         await prepareFresh();
         // Extra bursts repeat each endpoint before a newer chooser edit.
@@ -95,13 +96,17 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
             row.settleBeforeClose = !lowReopen && i % 4 >= 2;
             if (lowReopen) {
                 row.settleBeforeReopen = !observeOpen && i % 4 >= 2;
-                row.next = i < (observeOpen ? 2 : 4) ? 'High' : 'Low';
+                row.next = i % (highEntry ? 4 : 8) < (observeOpen ? 2 : 4) ? 'High' : 'Low';
             }
         }
         if (returnEdit) {
             // Balance each close route and pace across all three values.
             row.choice = lowReopen ? 'Low' : ['Normal', 'Low', 'High'][Math.floor(i / 4)];
             row.returnPoint = await center(original.getByRole('option', { name: row.choice, exact: true }));
+        }
+        if (highEntry) {
+            row.phase = i < 4 ? 'before' : 'after';
+            await probe.evaluate((p, phase) => { p.phase = phase; }, row.phase);
         }
         const relaunch = lowReopen ? points.length + (row.dismiss === 'done' ? 3 : 2) : undefined;
         await demo.evaluate(listen, { probe, repeat, relaunch });

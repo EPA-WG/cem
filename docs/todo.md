@@ -37,7 +37,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Replay the recorded stale Priority High request around admission](../packages/cem-components/docs/priority-low-reopen.md#next-check).
+1. [Test queued Priority High delivery after native opening](../packages/cem-components/docs/priority-high-entry.md#next-check).
    Separate hidden High requests from exposed failures at admission,
    first focus and the next edit. Keep the scheduling stop and PS-02 block.
 
@@ -316,8 +316,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       Keep 32 rapid misses and four Firefox timeouts. All 64 delivered
       clicks started on Low. Retain one hidden original Low marker failure
       after High and both prior hidden Firefox High observations.
-    - [ ] Replay the recorded revision 1 High request before reconciliation
-      and after admission. Verify consumption, first focus and the next edit.
+    - [x] Replay [recorded High before reconciliation and after admission](../packages/cem-components/docs/priority-high-entry.md).
+      All 32 early cases aligned. Retain 32 forced first-focus mismatches,
+      14 lost High edits and 12 duplicate Low publications.
+    - [ ] Test queued High consumption after native opening and before
+      the next edit. Trace revision 4 recovery separately. Keep forced
+      ordering distinct from natural delivery.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.

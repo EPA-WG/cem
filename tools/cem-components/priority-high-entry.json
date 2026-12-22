@@ -1,0 +1,148 @@
+{
+  "digest": "edc819bbdc53f4c211355f3a250e067d261fad7bff5443223fe038f781c0435a",
+  "chain": [
+    {
+      "step": "write",
+      "at": 16120,
+      "owner": "high",
+      "revision": 1,
+      "dialogRevision": "1",
+      "request": null,
+      "scalar": "normal",
+      "live": "normal",
+      "plan": "render-plan:stable-json-fnv1a64-binary-v2:d77f6ca502166878",
+      "selected": [
+        "false",
+        "true",
+        "false"
+      ],
+      "active": [
+        "false",
+        "true",
+        "false"
+      ],
+      "descendant": 1,
+      "op": "capture",
+      "host": "owner",
+      "rev": 1,
+      "value": "high",
+      "token": 4,
+      "attribute": "normal",
+      "sourceTag": "cem-select"
+    },
+    {
+      "step": "write",
+      "at": 16157,
+      "owner": "high",
+      "revision": 1,
+      "dialogRevision": "1",
+      "scalar": "normal",
+      "live": "normal",
+      "plan": "render-plan:stable-json-fnv1a64-binary-v2:d77f6ca502166878",
+      "selected": [
+        "false",
+        "true",
+        "false"
+      ],
+      "active": [
+        "false",
+        "true",
+        "false"
+      ],
+      "descendant": 1,
+      "op": "snapshot",
+      "host": "owner",
+      "rev": 1,
+      "value": "high",
+      "token": 6,
+      "attribute": "normal",
+      "renderToken": 6,
+      "rendered": "high"
+    },
+    {
+      "step": "write",
+      "at": 16306,
+      "owner": "high",
+      "revision": 1,
+      "dialogRevision": "2",
+      "request": null,
+      "scalar": "normal",
+      "live": "high",
+      "plan": "render-plan:stable-json-fnv1a64-binary-v2:d77f6ca502166878",
+      "selected": [
+        "false",
+        "false",
+        "true"
+      ],
+      "active": [
+        "false",
+        "false",
+        "true"
+      ],
+      "descendant": 2,
+      "op": "attribute",
+      "host": "dialog",
+      "rev": 1,
+      "value": "high",
+      "token": 10,
+      "attribute": "normal",
+      "name": "data-cem-data-revision",
+      "from": "1",
+      "attempted": "2",
+      "to": "2",
+      "source": "owner",
+      "renderToken": 6
+    },
+    {
+      "step": "write",
+      "at": 16602,
+      "op": "snapshot",
+      "host": "dialog",
+      "rev": 3,
+      "value": "normal",
+      "token": 14,
+      "live": "normal",
+      "attribute": "normal",
+      "renderToken": 14,
+      "dataRevision": "2",
+      "request": "1",
+      "rendered": "high"
+    },
+    {
+      "step": "write",
+      "at": 16873,
+      "op": "attribute",
+      "host": "chooser",
+      "rev": 4,
+      "value": "low",
+      "token": 8,
+      "live": "normal",
+      "attribute": "high",
+      "name": "value",
+      "from": "normal",
+      "attempted": "high",
+      "to": "high",
+      "source": "dialog",
+      "renderToken": 14
+    },
+    {
+      "step": "write",
+      "at": 16873,
+      "op": "attribute",
+      "host": "chooser",
+      "rev": 4,
+      "value": "low",
+      "token": 8,
+      "live": "normal",
+      "attribute": "high",
+      "name": "value-request",
+      "from": null,
+      "attempted": "1",
+      "to": "1",
+      "source": "dialog",
+      "renderToken": 14
+    }
+  ],
+  "value": "high",
+  "request": "1"
+}
