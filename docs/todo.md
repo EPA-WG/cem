@@ -37,8 +37,8 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Replay the revision 2 Low request after the first close](../packages/cem-components/docs/priority-high-correction.md#next-check).
-   Trace lost original clicks before and after reverse focus.
+1. [Test the original request guard with a newer dialog capture](../packages/cem-components/docs/priority-return-low.md#next-check).
+   Compare both replay timings with controls in the disposable fixture.
    Preserve the scheduling stop and PS-02 block.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
@@ -331,10 +331,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Test [fixture-only revision 5 marker correction](../packages/cem-components/docs/priority-high-correction.md).
       Each browser restored three saved cases and refused 90 altered cases.
       Preserve live failures, incomplete profiles and raw worker results.
-    - [ ] Replay the revision 2 Low request after the first close when
-      the revision 3 chooser capture is Normal. Compare delivery before and
-      after reverse focus through the original Low click and owner capture.
-      Stop before changing guard eligibility or scheduling.
+    - [x] [Replay revision 2 Low before and after reverse focus](../packages/cem-components/docs/priority-return-low.md).
+      Keep the three natural failures separate from injected reads.
+    - [ ] Test a fixture-only original request guard for a verified newer
+      dialog capture matching both owner and live original. Check both
+      timings, legitimate updates, newer edits and invalid provenance.
+      Stop before changing shared behavior or scheduling.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.

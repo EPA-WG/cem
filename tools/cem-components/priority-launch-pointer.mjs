@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 
-function listen(demo, { probe, repeat, relaunch }) {
+function listen(demo, { probe, repeat, relaunch, timing }) {
     const [original, chooser] = demo.querySelectorAll('cem-select');
     const modal = demo.querySelector('dialog');
     const name = node => {
@@ -25,6 +25,19 @@ function listen(demo, { probe, repeat, relaunch }) {
         target: name(e?.target), x: e?.clientX, y: e?.clientY, modal: modal.matches(':modal'),
         focus: name(document.activeElement), original: read(original), chooser: read(chooser)
     });
+    if (timing && timing !== 'control') {
+        let delivered = false;
+        window.addEventListener('focusin', event => {
+            if (delivered || !probe.recording || !event.isTrusted || modal.open) return;
+            if (name(event.target) !== (timing === 'before' ? 'Larger priority choices' : 'original')) return;
+            delivered = true;
+            probe.launchSample('low-before', event);
+            probe.write({ op: 'low-before', timing });
+            probe.readReturnLow();
+            probe.write({ op: 'low-after', timing });
+            probe.launchSample('low-after', event);
+        }, { capture: true, passive: true });
+    }
     let downs = 0;
     for (const type of ['pointerdown', 'pointerup', 'click', 'input', 'change', 'focusin']) {
         window.addEventListener(type, event => {
@@ -112,7 +125,8 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
             await probe.evaluate((p, phase) => { p.phase = phase; }, row.phase);
         }
         const relaunch = lowReopen ? points.length + (row.dismiss === 'done' ? 3 : 2) : undefined;
-        await demo.evaluate(listen, { probe, repeat, relaunch });
+        if (report.returnLow) row.timing = i < 4 ? 'control' : i < 6 ? 'before' : 'after';
+        await demo.evaluate(listen, { probe, repeat, relaunch, timing: row.timing });
         report.rows.push(row);
         try {
             if (route !== 'observed') {

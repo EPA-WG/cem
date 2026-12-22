@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { selection } from './priority-list-state.mjs';
+
+const record = JSON.parse(readFileSync(new URL('./priority-return-low.json', import.meta.url)));
+const [source, diagnostic, ...paths] = process.argv.slice(2);
+const bytes = readFileSync(source);
+assert.equal(createHash('sha256').update(bytes).digest('hex'), record.digest);
+const saved = JSON.parse(bytes).rows[2];
+const chain = saved.trace.filter(e => e.rev === 2 && (e.op === 'capture' ||
+    (e.op === 'snapshot' && e.host === 'owner') ||
+    (e.op === 'attribute' && e.host === 'original' && ['value', 'value-request'].includes(e.name))));
+assert.deepEqual(record, { digest: record.digest, chain, value: 'low', request: '2' });
+assert.equal(chain.length, 4);
+assert.ok(chain[1].rendered === 'low' && chain[2].to === 'low' && chain[3].to === '2' &&
+    chain.slice(2).every(e => e.source === 'owner' && e.renderToken === chain[1].renderToken));
+
+const profiles = new Set(), counts = {}, failures = [];
+const launcher = 'Larger priority choices';
+function audit(row, timing, id) {
+    const { trace, launch } = row;
+    const ready = trace.find(e => e.step === 'close-ready');
+    const tab = trace.find(e => e.step === 'keydown' && e.key === 'Tab' && e.shift);
+    const focus = trace.find(e => e.step === 'focus' && !e.modal && e.focus === 0);
+    const down = trace.find(e => e.step === 'return-down');
+    const next = trace.find(e => e.step === 'relaunch-down');
+    const ordered = (...events) => events.every((e, i) => e && (!i || trace.indexOf(events[i - 1]) < trace.indexOf(e)));
+    const restored = trace.find(e => e.step === 'focus' && !e.modal && e.button === launcher);
+    assert.ok(ordered(ready, restored, tab, focus, down, next) && tab.trusted && focus.trusted && down.trusted &&
+        ready.rev === 3 && selection(ready, 'normal', 0).aligned && down.focus === 0 && !down.modal, id);
+    const capture = trace.filter(e => e.op === 'capture').map(e => [e.rev, e.value, e.sourceTag]);
+    assert.deepEqual(capture.slice(0, 2), [[2, 'low', 'cem-dialog'], [3, 'normal', 'cem-dialog']]);
+    const injected = timing === 'before' || timing === 'after';
+    const bounds = trace.filter(e => ['low-before', 'low-after'].includes(e.op));
+    assert.equal(bounds.length, injected ? 2 : 0);
+    if (injected) {
+        const [start, end] = bounds;
+        assert.ok(start.op === 'low-before' && end.op === 'low-after' && bounds.every(e => e.timing === timing));
+        assert.ok(timing === 'before' ? ordered(restored, start, end, tab) : ordered(focus, start, end, down));
+        const samples = launch.filter(e => ['low-before', 'low-after'].includes(e.step));
+        assert.deepEqual(samples.map(e => e.step), ['low-before', 'low-after']);
+        assert.equal(samples[1].original.value, 'low');
+        assert.deepEqual({ ...samples[0].original, value: 'low' }, samples[1].original);
+        assert.ok(samples.every(e => e.trusted && !e.modal && e.target === e.focus &&
+            e.target === (timing === 'before' ? launcher : 'original')));
+    }
+    const reads = injected ? trace.slice(trace.indexOf(bounds[0]) + 1, trace.indexOf(bounds[1])) :
+        trace.slice(trace.indexOf(ready), trace.indexOf(down));
+    const read = reads.find(e => e.op === 'original-read' && e.origin === 2 && e.rev === 3);
+    if (injected || timing === 'saved') {
+        if (timing === 'saved') assert.ok(ordered(ready, read, down));
+        if (injected) assert.equal(read?.live, 'normal', id);
+        const i = reads.indexOf(read), before = reads[i + 1], after = reads[i + 2];
+        assert.ok(read && read.eligible && !read.stale && !read.skip && read.request === '2' &&
+            read.raw === 'low' && read.value === 'normal' && before.op === 'model-before' &&
+            before.valueRequested === read.fresh && after.op === 'model-after' &&
+            after.host === 'original' && after.local === 'low', id);
+    }
+    const hits = launch.filter(e => e.target === 'original:Low');
+    assert.deepEqual(hits.map(e => e.step), ['pointerdown', 'pointerup', 'click']);
+    assert.ok(hits.every(e => e.trusted && !e.modal));
+    const click = hits[2], reopen = launch.findLast(e => e.step === 'pointerdown' && e.target === launcher);
+    assert.ok(launch.indexOf(reopen) > launch.indexOf(click));
+    const events = launch.slice(launch.indexOf(click) + 1, launch.indexOf(reopen))
+        .filter(e => ['input', 'change'].includes(e.step));
+    assert.ok(reopen.trusted && !reopen.modal);
+    const lost = click.original.value === 'low';
+    assert.deepEqual(events.map(e => e.step), lost ? [] : ['input', 'change']);
+    assert.ok(events.every(e => e.target === 'original' && e.original.value === 'low'));
+    assert.deepEqual(capture.slice(2), lost ? [[4, 'high', 'cem-dialog']] :
+        [[4, 'low', 'cem-select'], [5, 'high', 'cem-dialog']]);
+    assert.equal(next.rev, lost ? 3 : 4);
+    assert.equal(next.value, lost ? 'normal' : 'low');
+    assert.equal(row.pass, !lost);
+    if (injected) assert.equal(read.fresh, true);
+    const { selected, active, descendant } = click.original;
+    const markers = selected.join();
+    assert.ok(markers === active.join() && markers === descendant);
+    if (injected && markers === 'High') {
+        const publish = trace.find(e => e.op === 'publish' && e.host === 'original' && ordered(bounds[1], e, down));
+        const patch = row.denseMarkers.publications.find(p => p.token === publish?.renderToken);
+        assert.ok(patch?.status === 'applied' && patch.before[2]['aria-selected'] === 'true' &&
+            patch.after[3]['aria-selected'] === 'true' && patch.after[3]['data-active'] === 'true' &&
+            down.lists[0].live === 'low' && selection(down, 'high', 0).markers, id);
+    }
+    const key = [timing, read?.fresh ?? 'none', click.original.value, markers, lost ? 'lost' : 'published'].join('/');
+    counts[key] = (counts[key] ?? 0) + 1;
+    if (timing === 'saved') {
+        assert.ok(lost && markers === 'Normal' && read.live === 'normal');
+        return trace.indexOf(read) < trace.indexOf(focus) ? 'before' : 'after';
+    }
+    if (lost) failures.push(id);
+}
+const other = JSON.parse(readFileSync(diagnostic)).rows;
+assert.deepEqual([saved, other[0], other[4]].map(row => audit(row, 'saved', 'saved')),
+    ['before', 'before', 'after']);
+for (const path of paths) {
+    const p = JSON.parse(readFileSync(path));
+    assert.deepEqual(p.returnLow, record);
+    assert.ok(p.correctHighReturn && p.guardOriginalCapture && p.queueHigh && p.originalReplay === 'guard' &&
+        p.lateChooser === 'guard' && p.denseScalar === 'guard' && p.guardDenseEdits && p.closeReconcile === 'apply');
+    assert.ok(['chromium', 'firefox'].includes(p.engine) && [320, 1280].includes(p.width) && ['fine', 'coarse'].includes(p.pointer));
+    profiles.add([p.engine, p.width, p.pointer].join());
+    assert.equal(p.rows.length, 8);
+    p.rows.forEach((row, i) => {
+        assert.equal(row.timing, i < 4 ? 'control' : i < 6 ? 'before' : 'after');
+        assert.equal(row.dismiss, i % 2 ? 'done' : 'escape');
+        audit(row, row.timing, path + '#' + i);
+    });
+}
+assert.equal(profiles.size, 8);
+assert.equal(paths.length, profiles.size);
+console.log(JSON.stringify({ counts, failures }, null, 2));
+if (failures.length) process.exitCode = 1;

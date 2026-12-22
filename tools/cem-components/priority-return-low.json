@@ -1,0 +1,66 @@
+{
+  "digest": "f62e7ce1161533925a0a062aa07aa82a4f235c87e970e6a74ce401d176b81936",
+  "chain": [
+    {
+      "step": "write",
+      "at": 7100.100000023842,
+      "op": "capture",
+      "host": "owner",
+      "rev": 2,
+      "value": "low",
+      "token": 6,
+      "live": "low",
+      "attribute": "normal",
+      "sourceTag": "cem-dialog"
+    },
+    {
+      "step": "write",
+      "at": 7135.700000017881,
+      "op": "snapshot",
+      "host": "owner",
+      "rev": 2,
+      "value": "low",
+      "token": 8,
+      "live": "low",
+      "attribute": "normal",
+      "renderToken": 8,
+      "rendered": "low"
+    },
+    {
+      "step": "write",
+      "at": 7180.200000017881,
+      "op": "attribute",
+      "host": "original",
+      "rev": 2,
+      "value": "low",
+      "token": 9,
+      "live": "low",
+      "attribute": "normal",
+      "name": "value",
+      "from": "high",
+      "attempted": "low",
+      "to": "low",
+      "source": "owner",
+      "renderToken": 8
+    },
+    {
+      "step": "write",
+      "at": 7180.200000017881,
+      "op": "attribute",
+      "host": "original",
+      "rev": 2,
+      "value": "low",
+      "token": 9,
+      "live": "low",
+      "attribute": "normal",
+      "name": "value-request",
+      "from": null,
+      "attempted": "2",
+      "to": "2",
+      "source": "owner",
+      "renderToken": 8
+    }
+  ],
+  "value": "low",
+  "request": "2"
+}

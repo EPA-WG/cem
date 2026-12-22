@@ -69,14 +69,11 @@ The comparison uses separate complete reruns with the same timeout.
 Keep both incomplete traces, including one additional corrected touch
 case, outside the totals. All five earlier audits reproduced unchanged.
 
-## Next check
+## Follow-up
 
-Investigate the separate lost original Low click. Replay the older
-revision 2 Low request between the first close and the original click,
-with the revision 3 chooser capture still Normal. Verify the live value,
-markers, trusted click and owner capture. Compare delivery before and
-after reverse focus. Keep the revision 5 guard separate. Stop before
-changing either request guard or scheduling. PS-02 remains blocked.
+The [revision 2 Low replay](priority-return-low.md) compares consumption
+at launcher focus and original list focus after the first dismissal.
+The three earlier lost clicks remain separate from the revision 5 results.
 
 ## Reproduction
 

@@ -21,7 +21,7 @@ export function originalReplayModule(source, denseScalar) {
     if (${accept} && (!state.initialized || payloadChanged || modeChanged || authoredValueChanged || valueRequested || freshTyped)) {`);
 }
 
-export function installOriginalReplay(demo, { observer, mode }) {
+export function installOriginalReplay(demo, { observer, mode, returnLow }) {
     const runtime = window.cemPlaygroundRuntime;
     const [original, chooser] = demo.querySelectorAll('cem-select');
     const dialog = demo.querySelector('cem-dialog');
@@ -35,7 +35,7 @@ export function installOriginalReplay(demo, { observer, mode }) {
         capture = receipt = undefined;
         start();
     };
-    observer.write = event => {
+    function track(event) {
         const { op, host, rev, value, renderToken } = event;
         if (op === 'capture') capture = event;
         if (op === 'snapshot' && host === 'owner' && capture?.sourceTag === 'cem-dialog' &&
@@ -46,7 +46,24 @@ export function installOriginalReplay(demo, { observer, mode }) {
             receipt = source && event.source === 'owner' && event.attempted === event.to &&
                 String(source.rev) === event.to ? source : undefined;
         }
+    }
+    observer.write = event => {
+        track(event);
         write(event);
+    };
+    // Scope the historical receipt to one synchronous model read. Keep
+    // the actual latest capture and all queued publications intact.
+    if (returnLow) observer.readReturnLow = () => {
+        const saved = { capture, receipt };
+        const token = 'return-low-' + returnLow.chain[1].renderToken;
+        try {
+            for (const e of returnLow.chain) track({ ...e, renderToken: 'return-low-' + e.renderToken });
+            capture = saved.capture;
+            globalThis.priorityReadHigh(original, returnLow);
+        } finally {
+            snapshots.delete(token);
+            ({ capture, receipt } = saved);
+        }
     };
     globalThis.priorityReplayRequest = (host, request, fresh, raw, previous, ordinary) => {
         if (host !== original || !observer.recording) return false;
