@@ -1,6 +1,7 @@
 // Check the actual DOM at dispatch separately from owner capture and settlement.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { auditClickReturn } from './priority-click-return.mjs';
 import { selection } from './priority-list-state.mjs';
 import { verifyLocalReceipt } from './priority-local-receipt.mjs';
 
@@ -72,6 +73,14 @@ function audit(row, profile, stats) {
         count(host + 'Changes');
         previous = label;
     }
+    if (row.dismiss === 'done') {
+        for (const step of ['pointerdown', 'pointerup', 'click']) {
+            const e = take(step);
+            assert.ok(e.trusted && e.target === 'Done' && e.modal);
+            assert.ok(Math.abs(e.x - profile.done[0]) <= 1 && Math.abs(e.y - profile.done[1]) <= 1);
+            if (step !== 'click') assert.equal(e.pointer, profile.pointer === 'coarse' ? 'touch' : 'mouse');
+        }
+    }
     assert.equal(cursor, events.length);
     const captures = history => history.filter(e => e.op === 'capture').map(e => [e.sourceTag, e.value, e.rev]);
     assert.deepEqual(captures(setup.events), [['cem-select', 'high', 1]]);
@@ -89,6 +98,7 @@ function audit(row, profile, stats) {
     assert.equal(final.rev, expected.at(-1)[2]);
     const value = expected.at(-1)[1];
     assert.ok(selection(final, value, 1).aligned);
+    if (profile.done) return auditClickReturn(row, count);
     const original = selection(final, value, 0);
     assert.ok(original.live);
     if (original.markers) count('bothAligned');
@@ -118,9 +128,18 @@ for (const file of process.argv.slice(2)) {
         p.lateChooser === 'guard' && p.denseScalar === 'guard' && p.revealChooser && p.protectSilentRepeat);
     const name = [p.engine, p.width, p.pointer].join('-');
     assert.ok(!results[name]);
-    const stats = results[name] = { rapid: {}, observed: {}, repeat: {} };
-    assert.equal(p.rows.length, 16);
+    const stats = results[name] = p.done ? {} : { rapid: {}, observed: {}, repeat: {} };
+    assert.equal(p.rows.length, p.done ? 8 : 16);
     for (const [i, row] of p.rows.entries()) {
+        if (p.done) {
+            assert.equal(p.closeReconcile, 'apply');
+            assert.equal(row.route, 'repeat');
+            assert.equal(row.dismiss, i % 2 ? 'done' : 'escape');
+            assert.equal(row.settleBeforeClose, i % 4 >= 2);
+            const mode = row.dismiss + (row.settleBeforeClose ? 'Settled' : 'Immediate');
+            audit(row, p, stats[mode] ??= {});
+            continue;
+        }
         assert.equal(row.route, i >= 12 ? 'repeat' : ['rapid', 'observed', 'observed', 'rapid'][i % 4]);
         audit(row, p, stats[row.route]);
     }
@@ -129,4 +148,7 @@ for (const engine of ['chromium', 'firefox']) for (const width of [320, 1280])
     for (const pointer of ['fine', 'coarse']) assert.ok(results[[engine, width, pointer].join('-')]);
 assert.equal(Object.keys(results).length, 8);
 console.log(JSON.stringify(results, null, 2));
-if (Object.values(results).some(p => p.repeat.hiddenHighAtSettlement)) process.exitCode = 1;
+const profiles = Object.values(results);
+assert.ok(profiles.every(p => !!p.repeat === !!profiles[0].repeat));
+if (profiles.some(p => p.repeat?.hiddenHighAtSettlement || Object.values(p).some(s => s.hiddenAfterSettlement || s.exposedLag || s.clipped)))
+    process.exitCode = 1;

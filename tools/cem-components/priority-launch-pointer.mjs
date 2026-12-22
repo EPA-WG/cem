@@ -50,7 +50,7 @@ const center = locator => locator.evaluate(node => {
 });
 
 export async function runLaunchPointer({ page, demo, original, trigger, dialog, list, install,
-    pointer, clickMarkers, prepareFresh, settle, save, report }) {
+    pointer, clickMarkers, clickReturn, done, prepareFresh, settle, save, report }) {
     report.pointer = pointer;
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
     const position = async () => {
@@ -70,10 +70,12 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
         report.clickMarkers = true;
         report.normal = await center(list.getByRole('option', { name: 'Normal', exact: true }));
     }
-    for (let i = 0; i < (clickMarkers ? 16 : 12); i++) {
+    if (clickReturn) report.done = await center(done);
+    const trials = clickReturn ? 8 : clickMarkers ? 16 : 12;
+    for (let i = 0; i < trials; i++) {
         await prepareFresh();
         // Extra bursts repeat each endpoint before a newer chooser edit.
-        const repeat = i >= 12;
+        const repeat = clickReturn || i >= 12;
         const [first, button] = await position();
         const points = repeat ? [first, first, button, report.low, report.low, report.normal] :
             [first, button, report.low];
@@ -81,6 +83,10 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
         await demo.evaluate(listen, { probe, repeat });
         const route = repeat ? 'repeat' : i % 4 === 0 || i % 4 === 3 ? 'rapid' : 'observed';
         const row = { route, points };
+        if (clickReturn) {
+            row.dismiss = i % 2 ? 'done' : 'escape';
+            row.settleBeforeClose = i % 4 >= 2;
+        }
         report.rows.push(row);
         try {
             if (route !== 'observed') {
@@ -93,6 +99,19 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
                 await settle();
                 await hit(points[2]);
             }
+            if (clickReturn) {
+                if (row.settleBeforeClose) {
+                    await settle();
+                    await probe.evaluate(async p => {
+                        await p.drain('before-dismiss');
+                        p.sampleOpen();
+                    });
+                }
+                // Never inspect focus or wait between dismissal and reverse Tab.
+                if (row.dismiss === 'escape') await page.keyboard.press('Escape');
+                else await hit(report.done);
+                await page.keyboard.press('Shift+Tab');
+            }
             await settle();
             await probe.evaluate(p => p.drain('page-return'));
         } finally {
@@ -103,6 +122,7 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
         const captures = row.trace?.filter(e => e.op === 'capture') ?? [];
         const targets = ['original:High', 'Larger priority choices', 'chooser:Low'];
         if (repeat) targets.splice(0, 3, targets[0], targets[0], targets[1], targets[2], targets[2], 'chooser:Normal');
+        if (row.dismiss === 'done') targets.push('Done');
         const expected = repeat ? ['low', 'normal'] : ['low'];
         row.pass = ['pointerdown', 'click'].every(step => {
             const events = row.launch.filter(e => e.step === step);

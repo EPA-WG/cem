@@ -37,9 +37,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Trace original Priority markers after pointer edits and dismissal](../packages/cem-components/docs/priority-click-markers.md#next-check)
-   with Escape and Done. Separate hidden lag from exposed failures on
-   return. Keep the scheduling stop and PS-02 block.
+1. [Check immediate original Priority clicks after reverse navigation](../packages/cem-components/docs/priority-click-return.md#next-check)
+   with Normal repeats and endpoint changes. Retain the hidden failures,
+   scheduling stop and PS-02 block.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -304,9 +304,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Test [trusted click markers](../packages/cem-components/docs/priority-click-markers.md)
       before input and change, including refusal checks, silent repeats
       and newer edits. Retain eight hidden Chromium failures.
-    - [ ] Trace original markers at Escape and Done dismissal, launcher
-      focus and immediate reverse navigation after choosing Normal.
-      Preserve existing close reconciliation and separate hidden lag.
+    - [x] Trace [Escape and Done dismissal through reverse navigation](../packages/cem-components/docs/priority-click-return.md).
+      All 64 returns aligned. Retain 13 hidden Chromium settlement failures.
+    - [ ] Test an immediate original click after Shift+Tab with Normal
+      repeats and endpoint changes. Verify silent repeats, owner captures
+      and protection against late writes. Preserve close reconciliation.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.

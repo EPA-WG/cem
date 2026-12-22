@@ -60,12 +60,11 @@ the stale markers survive dismissal or become visible at focus return.
 The audit rejected 14 altered traces. The previous keyboard and pointer
 reports reproduced and 6,757 retained files matched their hashes.
 
-## Next check
+## Follow-up
 
-Trace the original at native dismissal, launcher focus and immediate
-reverse navigation after the newer Normal edit. Compare Escape and Done.
-Keep the eight raw failures and the existing close reconciliation.
-Stop before changing marker or scheduling policy. PS-02 remains blocked.
+The [dismissal trace](priority-click-return.md) checks Escape, Done,
+launcher focus and immediate reverse navigation. Keep the eight hidden
+failures above as a separate baseline.
 
 ## Reproduction
 
