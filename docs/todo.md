@@ -37,9 +37,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Test retaining the original scalar revision across setup](../packages/cem-components/docs/priority-first-high.md#next-check).
-   Replay unstamped High after reverse focus in the fixture only.
-   Preserve guard eligibility, scheduling and the PS-02 block.
+1. [Replay the High read at reverse focus through a trusted click](../packages/cem-components/docs/priority-scalar-handoff.md#next-check).
+   Compare High and Low with the fixture handoff off and on. Keep
+   existing guards, native navigation and batching. PS-02 remains blocked.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -339,9 +339,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] [Trace the 320px High value and marker mismatches](../packages/cem-components/docs/priority-first-high.md).
       Preserve the plain scalar failure, both late marker publications
       and five successful marker protections separately.
-    - [ ] Test retaining verified original scalar provenance across setup
-      in the fixture only. Compare the unstamped High read after reverse
-      focus with current writes, unknown origins and newer edits.
+    - [x] [Test original scalar revision handoff across setup](../packages/cem-components/docs/priority-scalar-handoff.md).
+      Both engines prevented the recorded rollback. The 32 live trials
+      did not reproduce that read after reverse focus.
+    - [ ] Replay the unstamped High read at reverse focus through trusted
+      original High and Low clicks with the fixture handoff off and on.
+      Require matching setup evidence and distinguish repeats from skips.
       Stop before changing shared behavior or scheduling.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,

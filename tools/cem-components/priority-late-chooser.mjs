@@ -1,6 +1,6 @@
 // Disposable Priority fixture. Follow the dense capture through both
 // publications. The revision at either commit can already be newer.
-export function installLateChooser(demo, { observer, mode, denseScalar, guardDenseEdits = false, initialAdmission = false, guardOriginalCapture = false }) {
+export function installLateChooser(demo, { observer, mode, denseScalar, guardDenseEdits = false, initialAdmission = false, guardOriginalCapture = false, handoffScalar = false }) {
     const runtime = window.cemPlaygroundRuntime;
     const [dense, chooser] = demo.querySelectorAll('cem-select');
     const dialog = demo.querySelector('cem-dialog');
@@ -41,11 +41,40 @@ export function installLateChooser(demo, { observer, mode, denseScalar, guardDen
             receipt = entry && source === 'dialog' && attempted === to && to === String(entry.origin) ? entry : undefined;
         }
     }
+    // Carry only a verified plain value across the setup reset. Do not
+    // replay original writes or seed the independent request guard.
+    function setupScalar(events) {
+        const writes = events.filter(e => e.step === 'write');
+        const edits = writes.filter(e => e.op === 'capture');
+        const attrs = writes.filter(e => e.op === 'attribute' && e.host === 'original' &&
+            (e.name === 'value' || e.name === 'value-request'));
+        if (edits.length !== 1 || attrs.length !== 1) return;
+        const [edit] = edits, [attr] = attrs;
+        const token = attr.renderToken, entry = owners.get(token);
+        const plans = writes.filter(e => e.op === 'snapshot' && e.host === 'owner' && e.renderToken === token);
+        const state = runtime.instanceStates.get(owner), current = state?.eventPayloads.priority;
+        if (!entry || plans.length !== 1 || !Number.isSafeInteger(token) || token <= 0 ||
+            plans[0].token !== token || writes.indexOf(edit) >= writes.indexOf(plans[0]) ||
+            writes.indexOf(plans[0]) >= writes.indexOf(attr) || edit.host !== 'owner' ||
+            edit.sourceTag !== 'cem-select' || !Number.isSafeInteger(edit.rev) || edit.rev <= 0 ||
+            attr.name !== 'value' || attr.source !== 'owner' || attr.attempted !== attr.to ||
+            attr.to !== entry.scalar || attr.rev !== edit.rev || attr.value !== edit.value ||
+            current?.revision !== edit.rev || current.currentTarget?.tag !== edit.sourceTag ||
+            state.slices.priority !== edit.value || !owner.isConnected || ownerOf(dense) !== owner ||
+            ownerOf(dialog) !== owner || !demo.contains(dense) || !demo.contains(dialog) ||
+            !dialog.contains(chooser) || dense.hasAttribute('value-request') ||
+            dense.getAttribute('value') !== entry.scalar) return;
+        return { ...entry, setupScalar: true };
+    }
     // Set up the same provenance across the initial key boundary without
     // replaying edits, dispatching events or touching the original guard.
     if (initialAdmission) observer.seedChooser = events => {
         for (const event of events) {
             if (event.step === 'write' && event.host !== 'original') track(event);
+        }
+        if (handoffScalar) {
+            scalarWrite = setupScalar(events);
+            write({ op: 'scalar-handoff', host: 'original', ...scalarWrite });
         }
     };
     // Isolate historical tokens from the live maps. The live capture,

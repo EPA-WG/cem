@@ -6,6 +6,8 @@ import { auditHighQueue } from './priority-high-queue.mjs';
 import { recordedHigh } from './priority-high-entry.mjs';
 
 const paths = process.argv.slice(2);
+const handoff = paths[0] === '--handoff-scalar-320';
+if (handoff) paths.shift();
 const correctHighReturn = paths[0] === '--correct-high-return';
 if (correctHighReturn) paths.shift();
 const traceHighReturn = paths[0] === '--trace-high-return';
@@ -183,6 +185,8 @@ function audit(p, row, i) {
 
 for (const path of paths) {
     const p = JSON.parse(readFileSync(path, 'utf8'));
+    assert.equal(!!p.handoffScalar, handoff);
+    if (handoff) assert.ok(p.width === 320 && p.guardDialogCapture && p.returnLow && p.correctHighReturn);
     assert.ok(p.lowReopen && p.protectInitialHigh && p.originalReplay === 'guard' && p.lateChooser === 'guard' &&
         p.guardDenseEdits && p.denseScalar === 'guard' && p.reconcileEntry && p.reopenScroll === 'reveal');
     assert.ok(['chromium', 'firefox'].includes(p.engine) && [320, 1280].includes(p.width) && ['fine', 'coarse'].includes(p.pointer));
@@ -196,7 +200,7 @@ for (const path of paths) {
     assert.equal(p.rows.length, p.observeOpen && !replay ? 4 : 8);
     p.rows.forEach((row, i) => audit(p, row, i));
 }
-assert.equal(profiles.size, replay ? 8 : 16);
+assert.equal(profiles.size, handoff ? 4 : replay ? 8 : 16);
 assert.equal(paths.length, profiles.size);
 console.log(JSON.stringify({ counts, failures }, null, 2));
 if (failures.length) process.exitCode = 1;

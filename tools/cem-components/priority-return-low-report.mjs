@@ -5,6 +5,8 @@ import { selection } from './priority-list-state.mjs';
 
 const record = JSON.parse(readFileSync(new URL('./priority-return-low.json', import.meta.url)));
 const args = process.argv.slice(2);
+const handoff = args[0] === '--handoff-scalar-320';
+if (handoff) args.shift();
 const guarded = args[0] === '--guard-dialog-capture';
 if (guarded) args.shift();
 const [source, diagnostic, ...paths] = args;
@@ -24,6 +26,36 @@ const mismatches = [];
 const launcher = 'Larger priority choices';
 function audit(row, timing, id) {
     const { trace, launch } = row;
+    if (handoff && timing !== 'saved') {
+        const events = row.setup.events;
+        const receipts = trace.filter(e => e.op === 'scalar-handoff');
+        assert.equal(receipts.length, 1);
+        const [receipt] = receipts;
+        const attrs = events.filter(e => e.op === 'attribute' && e.host === 'original' && e.name === 'value');
+        if (attrs.length) {
+            const [attr] = attrs;
+            const edit = events.find(e => e.op === 'capture');
+            const plan = events.find(e => e.op === 'snapshot' && e.host === 'owner' && e.renderToken === attr.renderToken);
+            assert.ok(attrs.length === 1 && edit.rev === 1 && edit.sourceTag === 'cem-select' && edit.value === 'high' &&
+                events.indexOf(edit) < events.indexOf(plan) && events.indexOf(plan) < events.indexOf(attr) &&
+                plan.rev === 1 && plan.rendered === 'high' && attr.source === 'owner' && attr.to === 'high' &&
+                attr.attempted === attr.to && receipt.setupScalar && receipt.origin === 1 &&
+                receipt.ownerToken === plan.renderToken && receipt.scalar === attr.to, id);
+        } else assert.ok(!receipt.setupScalar && receipt.origin === undefined && receipt.scalar === undefined, id);
+        const key = attrs.length ? 'setup High retained' : 'no setup value write';
+        counts[key] = (counts[key] ?? 0) + 1;
+        for (const read of trace.filter(e => e.op === 'dense-scalar' && e.setupScalar)) {
+            assert.ok(receipt.setupScalar && read.ownerToken === receipt.ownerToken && read.raw === 'high' && read.origin === 1);
+            const prefix = trace.slice(0, trace.indexOf(read));
+            assert.ok(!prefix.some(e => e.op === 'attribute' && e.host === 'original' && e.name === 'value'));
+            const latest = prefix.findLast(e => e.op === 'capture');
+            if (latest) assert.ok(latest.rev === read.rev && latest.value === read.value);
+            const stale = read.eligible && read.rev > read.origin && read.raw !== read.value && read.live === read.value;
+            assert.equal(read.skip, stale, id);
+            const outcome = read.skip ? 'setup read refused' : 'setup read accepted';
+            counts[outcome] = (counts[outcome] ?? 0) + 1;
+        }
+    }
     const ready = trace.find(e => e.step === 'close-ready');
     const tab = trace.find(e => e.step === 'keydown' && e.key === 'Tab' && e.shift);
     const focus = trace.find(e => e.step === 'focus' && !e.modal && e.focus === 0);
@@ -132,6 +164,8 @@ assert.deepEqual([saved, other[0], other[4]].map(row => audit(row, 'saved', 'sav
     ['before', 'before', 'after']);
 for (const path of paths) {
     const p = JSON.parse(readFileSync(path));
+    assert.equal(!!p.handoffScalar, handoff);
+    if (handoff) assert.ok(p.width === 320 && p.guardDialogCapture && p.guardDenseEdits);
     assert.equal(!!p.guardDialogCapture, guarded);
     assert.deepEqual(p.returnLow, record);
     assert.ok(p.correctHighReturn && p.guardOriginalCapture && p.queueHigh && p.originalReplay === 'guard' &&
@@ -145,7 +179,7 @@ for (const path of paths) {
         audit(row, row.timing, path + '#' + i);
     });
 }
-assert.equal(profiles.size, 8);
+assert.equal(profiles.size, handoff ? 4 : 8);
 assert.equal(paths.length, profiles.size);
 console.log(JSON.stringify({ counts, failures, mismatches: guarded ? mismatches : undefined }, null, 2));
 if (failures.length || mismatches.length) process.exitCode = 1;

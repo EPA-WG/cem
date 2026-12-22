@@ -74,11 +74,8 @@ node tools/cem-components/priority-first-high-report.mjs \
   "$d"/chromium-320-*/pointer-launch.json "$d"/verified/firefox-320-*/pointer-launch.json
 ```
 
-## Next check
+## Follow-up
 
-Test preserving the verified original scalar's revision across the
-setup boundary in the fixture only. Replay the unstamped High read
-after reverse focus with the handoff off and on. Check legitimate
-current writes, missing provenance and newer original edits. Keep
-both request guards and the marker agreement requirement. Stop before
-changing shared behavior or scheduling. PS-02 remains blocked.
+The [scalar handoff comparison](priority-scalar-handoff.md) replays
+the recorded High read in both engines and checks the opt-in fixture
+against fresh 320px interaction profiles.
