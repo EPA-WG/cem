@@ -37,9 +37,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Decide whether to extend fixture-only late marker protection](../packages/cem-components/docs/priority-return-edit.md#decision)
-   across initial High snapshots and both chooser revisions. Preserve
-   newer edits, the scheduling stop and the PS-02 block.
+1. [Trace immediate Priority reopening after the original Low click](../packages/cem-components/docs/priority-high-protection.md#next-check).
+   Separate hidden High requests from exposed failures at admission,
+   first focus and the next edit. Keep the scheduling stop and PS-02 block.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -309,9 +309,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Trace [immediate original clicks after Shift+Tab](../packages/cem-components/docs/priority-return-edit.md).
       All 32 repeats stayed silent and 64 endpoint edits published once.
       Retain six pre-commit and five post-repeat marker rollbacks.
-    - [ ] Decide whether to test fixture-only protection against late High
-      patches across both chooser revisions. Verify silent repeats and
-      newer endpoint edits. Keep the hidden chooser request separate.
+    - [x] Test [late High protection across both chooser revisions](../packages/cem-components/docs/priority-high-protection.md).
+      Each browser restored all 11 recorded patches. All 10 live patches
+      were corrected. Keep the 14 hidden settlement failures open.
+    - [ ] Compare immediate and settled reopening after the original Low
+      click. Trace the late High request at admission, first focus and the
+      next trusted edit. Preserve both hidden Firefox observations.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.

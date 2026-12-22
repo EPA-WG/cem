@@ -342,7 +342,7 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, protectInitialHigh, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
@@ -353,7 +353,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         chooserGeometry: chooserGeometry || undefined,
         revealChooser: revealChooser || undefined,
         traceSetup: traceSetup || undefined, homeResponse, initialHome, initialAdmission: initialAdmission || undefined, traceInitialDense: traceInitialDense || undefined, initialLocalMarkers: initialLocalMarkers || undefined, ownerMarkers: ownerMarkers || undefined,
-        protectSilentRepeat: protectSilentRepeat || undefined,
+        protectSilentRepeat: protectSilentRepeat || undefined, protectInitialHigh: protectInitialHigh || undefined,
         activeMarkers: activeMarkers || undefined,
         correctRepeatMarkers: correctRepeatMarkers || undefined,
         protectLateMarkers: protectLateMarkers || undefined,
@@ -368,7 +368,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         if (reopenScroll) await demo.evaluate(installReopenScroll, { observer, mode: reopenScroll });
         if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
         if (correctMarkers) await demo.evaluate(installMarkerCorrection, observer);
-        if (correctDenseMarkers) await demo.evaluate(installDenseMarkerCorrection, { observer, protectLateMarkers, protectSilentRepeat });
+        if (correctDenseMarkers) await demo.evaluate(installDenseMarkerCorrection, { observer, protectLateMarkers, protectSilentRepeat, protectInitialHigh });
         if (traceMarkers) await demo.evaluate(installMarkerTrace, { observer, activeMarkers, clickMarkers });
         if (traceDenseMarkers) await demo.evaluate(installMarkerTrace, { observer, original: true, activeMarkers, initialLocalMarkers, clickMarkers });
         if (chooserGeometry) await demo.evaluate(installChooserGeometry, { observer, revealChooser });

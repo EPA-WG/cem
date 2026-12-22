@@ -61,6 +61,7 @@ export function installSetupTrace(demo, observer) {
         sample('ready');
         start();
         observer.seedChooser?.(setup.events);
+        observer.seedHigh?.(setup.events);
     };
     observer.finish = (...args) => {
         const result = finish(...args);

@@ -59,13 +59,11 @@ and thirteen prior hidden failures. All 6,829 retained files matched
 their hashes. The audit rejected eleven inconsistent records and counted
 an injected late live-value reversal separately.
 
-## Decision
+## Follow-up
 
-Test a fixture-only extension of late marker protection across verified
-initial High snapshots and both chooser revisions. Require the retained
-nodes, matching publication token and current owner value. Preserve
-silent repeats and newer endpoint edits. Keep the hidden chooser request
-separate. Stop before changing either guard or production behavior.
+The [late High protection fixture](priority-high-protection.md) tests
+the eleven recorded patches and a separate live comparison. Preserve
+the original failures and the unrelated hidden chooser observation.
 
 ## Reproduction
 

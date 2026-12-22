@@ -19,7 +19,7 @@ export function attachDenseMarkers(handle, plan) {
     if (markers.length === 4 && markers[0].role === 'listbox') handle.priorityMarkers = markers;
 }
 
-export function installDenseMarkerCorrection(demo, { observer, protectLateMarkers, protectSilentRepeat }) {
+export function installDenseMarkerCorrection(demo, { observer, protectLateMarkers, protectSilentRepeat, protectInitialHigh }) {
     const runtime = window.cemPlaygroundRuntime;
     const [dense, chooser] = demo.querySelectorAll('cem-select');
     const dialog = demo.querySelector('cem-dialog');
@@ -29,6 +29,33 @@ export function installDenseMarkerCorrection(demo, { observer, protectLateMarker
     const values = ['low', 'normal', 'high'];
     const { write, start } = observer;
     let capture, snapshot, pending, armed, candidate, repeated;
+    // Only the pointer fixture starts recording after the initial High
+    // capture. Keep its provenance separate from ordinary keyboard replay.
+    let initial;
+    function trackHigh(event) {
+        if (!initial) return;
+        if (event.op === 'capture') {
+            const rev = initial.rev + 1;
+            if (rev > 3 || event.rev !== rev || event.value !== ['high', 'low', 'normal'][rev - 1] ||
+                event.sourceTag !== (rev === 1 ? 'cem-select' : 'cem-dialog')) {
+                initial = undefined;
+                return;
+            }
+            initial.rev = rev;
+        } else if (event.host === 'original' && event.op === 'snapshot') {
+            const matches = (initial.rev === 1 && event.value === 'high') ||
+                (initial.rev === 2 && event.value === 'low');
+            initial.patch = matches && event.rev === initial.rev && event.rendered === 'high' &&
+                event.renderToken === event.token && Number.isSafeInteger(event.token) ? event : undefined;
+        } else if (event.host === 'original' && event.op === 'publish') {
+            initial.patch = undefined;
+        }
+    }
+    if (protectInitialHigh) observer.seedHigh = events => {
+        initial = { rev: 0 };
+        for (const event of events) if (event.step === 'write') trackHigh(event);
+        if (initial?.rev !== 1) initial = undefined;
+    };
     function expire() {
         candidate = armed = repeated = undefined;
     }
@@ -55,10 +82,19 @@ export function installDenseMarkerCorrection(demo, { observer, protectLateMarker
     }
     observer.start = () => {
         expire();
-        capture = snapshot = pending = undefined;
+        initial = capture = snapshot = pending = undefined;
         start();
     };
     observer.write = event => {
+        if (protectInitialHigh) trackHigh(event);
+        // Suspend on the returned list's setter. Only a verified silent
+        // Normal click can re-arm the exact patch. Endpoint edits expire it.
+        if (armed?.initialHigh && event.op === 'slices' && event.host === 'original' && !event.silent) {
+            const old = armed;
+            expire();
+            if (event.incoming === 'normal' && dense.value === 'normal')
+                candidate = { old, value: 'normal' };
+        }
         if (candidate && event.host === 'original') {
             if (event.op === 'slices') {
                 if (!event.silent && event.rev === capture.rev && event.incoming === candidate.value &&
@@ -89,7 +125,11 @@ export function installDenseMarkerCorrection(demo, { observer, protectLateMarker
     observer.closeRevision = () => {
         const rev = state().eventPayloads.priority.revision;
         if (pending && !snapshot && pending.rev + 1 === rev) armed = pending;
-        pending = undefined;
+        if (initial?.rev === 3 && initial.patch && rev === 3 && !snapshot &&
+            capture?.rev === rev && capture.value === 'normal' && capture.sourceTag === 'cem-dialog' &&
+            runtime.renderTokens.get(dense) === initial.patch.renderToken)
+            armed = { ...initial.patch, initialHigh: true };
+        initial = pending = undefined;
         return rev;
     };
     observer.correctDenseMarkers = (trace, event, nodes) => {
@@ -105,9 +145,11 @@ export function installDenseMarkerCorrection(demo, { observer, protectLateMarker
         let source, receipt;
         if (late) {
             if (trace.publications.length !== latest.published || event.ops.length !== 7 || event.writes.length !== 7 ||
-                armed.value !== armed.rendered || armed.rev + 1 !== latest.rev) return;
+                (armed.initialHigh ? latest.rev !== 3 || dialog.querySelector('dialog')?.open !== false :
+                    armed.value !== armed.rendered || armed.rev + 1 !== latest.rev)) return;
             source = { before: event.before, after: event.after, writes: event.writes.filter(w => w.from !== w.to) };
             receipt = { late: true, close: trace.closes.length - 1 };
+            if (armed.initialHigh) receipt.highSnapshotRev = armed.rev;
             if (repeated) {
                 if (document.activeElement !== nodes[0] || dialog.querySelector('dialog')?.open !== false) return;
                 receipt.afterRepeat = true;

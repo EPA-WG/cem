@@ -11,7 +11,37 @@ function checkState(event, choice, marker = choice) {
     assert.equal(event.original.descendant, marker);
 }
 
-export function auditReturnEdit(row, pointer, take, count) {
+function verifyProtection(p, local, source, close, afterCommit) {
+    const proof = p.protection;
+    assert.equal(proof.highSnapshotRev, source.rev);
+    assert.ok(source.rev === 1 && source.value === 'high' || source.rev === 2 && source.value === 'low');
+    assert.equal(source.token, p.token);
+    assert.equal(p.previous, p.committed);
+    assert.deepEqual(p.structural, []);
+    assert.equal(p.writes.length, 7);
+    assert.deepEqual(p.ops, p.writes.map(({ id, name, to }) => ({ id, name, to })));
+    for (const [i, attrs] of p.after.entries()) {
+        for (const [name, to] of Object.entries(attrs)) {
+            assert.equal(to, i ? String(i === 3) : local.rowIds[2]);
+            assert.ok(p.writes.some(w => w.id === local.ids[i] && w.name === name &&
+                w.from === p.before[i][name] && w.to === to));
+        }
+    }
+    assert.equal(proof.rev, 3);
+    assert.equal(proof.value, 'normal');
+    assert.equal(proof.close, 0);
+    assert.equal(!!proof.afterRepeat, afterCommit);
+    if (afterCommit) assert.ok(local.value === 'normal' && !local.writes.length);
+    assert.deepEqual(p.before, close.after);
+    assert.deepEqual(proof.after, p.before);
+    // Preserve the raw High patch and check all five inverse mutations.
+    const inverse = p.writes.filter(w => w.from !== w.to).map(({ id, name, from, to }) =>
+        ({ id, name, from: to, to: from }));
+    assert.equal(inverse.length, 5);
+    assert.deepEqual(proof.writes, inverse);
+}
+
+export function auditReturnEdit(row, pointer, take, count, protectInitialHigh) {
     const { trace, denseMarkers, choice, returnPoint } = row;
     const value = choice.toLowerCase(), repeat = value === 'normal';
     let before, firstLag;
@@ -29,7 +59,10 @@ export function auditReturnEdit(row, pointer, take, count) {
     }
     const sample = take('local'), local = sample.local;
     assert.equal(sample.previous, 'normal');
-    if (firstLag) count('firstLag-' + firstLag);
+    if (firstLag) {
+        count('firstLag-' + firstLag);
+        if (protectInitialHigh) count('staleAtClick');
+    }
     // Same-choice setters preserve the actual DOM, including any stale
     // marker. Validate the observed diff without treating lag as a pass.
     const marker = repeat ? before : choice;
@@ -79,7 +112,7 @@ export function auditReturnEdit(row, pointer, take, count) {
         current = p.protection?.after ?? p.correction?.after ?? p.after;
     }
     assert.deepEqual(current, local.before);
-    if (earlier.some(p => p.after[0]['aria-activedescendant'] !== close.after[0]['aria-activedescendant']))
+    if (earlier.some(p => (p.protection?.after ?? p.after)[0]['aria-activedescendant'] !== close.after[0]['aria-activedescendant']))
         count('beforeCommitRollback');
     const updates = publications.slice(local.published);
     if (updates.length) count('laterPublications');
@@ -90,10 +123,13 @@ export function auditReturnEdit(row, pointer, take, count) {
     }
     assert.deepEqual(current, denseMarkers.final);
     const desired = local.rowIds[['low', 'normal', 'high'].indexOf(value)];
-    if (updates.some(p => p.after[0]['aria-activedescendant'] !== desired)) count('markerRollback');
+    if (updates.some(p => (p.protection?.after ?? p.after)[0]['aria-activedescendant'] !== desired)) count('markerRollback');
     for (const p of publications.slice(close.published)) {
         const wanted = publications.indexOf(p) < local.published ? close.after[0]['aria-activedescendant'] : desired;
-        if (p.after[0]['aria-activedescendant'] === wanted) continue;
+        if (p.after[0]['aria-activedescendant'] === wanted) {
+            assert.ok(!p.protection);
+            continue;
+        }
         const sources = [...row.setup.events, ...trace].filter(e => e.op === 'snapshot' &&
             e.host === 'original' && e.renderToken === p.token);
         assert.equal(sources.length, 1);
@@ -101,6 +137,12 @@ export function auditReturnEdit(row, pointer, take, count) {
         assert.ok(p.status === 'applied' && source.rendered === 'high' && p.writes.length === 7);
         assert.equal(p.after[0]['aria-activedescendant'], local.rowIds[2]);
         count('highSnapshotRev' + source.rev);
+        if (p.protection) {
+            assert.ok(protectInitialHigh);
+            const afterCommit = publications.indexOf(p) >= local.published;
+            verifyProtection(p, local, source, close, afterCommit);
+            count(afterCommit ? 'restoredAfterRepeat' : 'restoredBeforeCommit');
+        }
     }
     if (updates.some(p => p.protection)) count('protected');
     const final = trace.at(-1);

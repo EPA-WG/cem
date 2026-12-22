@@ -82,7 +82,7 @@ function audit(row, profile, stats) {
             if (step !== 'click') assert.equal(e.pointer, profile.pointer === 'coarse' ? 'touch' : 'mouse');
         }
     }
-    if (profile.returnEdit) auditReturnEdit(row, profile.pointer, take, count);
+    if (profile.returnEdit) auditReturnEdit(row, profile.pointer, take, count, profile.protectInitialHigh);
     assert.equal(cursor, events.length);
     const captures = history => history.filter(e => e.op === 'capture').map(e => [e.sourceTag, e.value, e.rev]);
     assert.deepEqual(captures(setup.events), [['cem-select', 'high', 1]]);
@@ -134,8 +134,12 @@ function audit(row, profile, stats) {
 }
 
 const results = {};
+let protection;
 for (const file of process.argv.slice(2)) {
     const p = JSON.parse(readFileSync(file, 'utf8'));
+    protection ??= !!p.protectInitialHigh;
+    assert.equal(!!p.protectInitialHigh, protection);
+    if (protection) assert.ok(p.returnEdit && p.protectLateMarkers);
     assert.ok(p.clickMarkers && p.initialLocalMarkers && p.activeMarkers && p.freshReopen &&
         p.initialAdmission && p.ownerMarkers && p.guardDenseEdits && p.originalReplay === 'guard' &&
         p.lateChooser === 'guard' && p.denseScalar === 'guard' && p.revealChooser && p.protectSilentRepeat);
@@ -166,5 +170,6 @@ console.log(JSON.stringify(results, null, 2));
 const profiles = Object.values(results);
 assert.ok(profiles.every(p => !!p.repeat === !!profiles[0].repeat));
 if (profiles.some(p => p.repeat?.hiddenHighAtSettlement || Object.values(p).some(s => s.hiddenAfterSettlement ||
-    s.exposedLag || s.clipped || s.hiddenChooserLag || s.hiddenOldRequestApplied || s.liveRollback || s.beforeCommitRollback || s.markerRollback || s.finalMismatch)))
+    s.exposedLag || s.clipped || s.hiddenChooserLag || s.hiddenOldRequestApplied || s.liveRollback ||
+    s.beforeCommitRollback || s.markerRollback || s.staleAtClick || s.finalMismatch)))
     process.exitCode = 1;
