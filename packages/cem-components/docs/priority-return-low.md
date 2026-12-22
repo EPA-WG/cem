@@ -61,14 +61,12 @@ the Normal markers. A trusted Low click then repeats the live value
 and produces neither input nor change. The next High edit takes
 revision 4. Eventual agreement on High obscures the missing edit.
 
-## Next check
+## Follow-up
 
-Test a fixture-only extension of the original request guard for a
-verified newer dialog capture. Require the retained owner and live
-original to agree with that capture. Check both timings against the
-same controls, including fresh and repeated stamps, newer original
-edits and unverified provenance. Keep scheduling and native defaults
-unchanged. PS-02 remains blocked.
+The [dialog capture guard](priority-dialog-guard.md) tests whether the
+original can safely decline a conflicting request when both live lists
+and the owner agree with a newer dialog edit. Preserve the guard-off
+results and the separate High scalar and marker findings above.
 
 ## Reproduction
 

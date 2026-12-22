@@ -25,12 +25,28 @@ const model = functions('synchronizeModel', 'renderSlices') +
 const scalars = { chromium: [], firefox: [] };
 const recorded = { chromium: [], firefox: [] };
 const guardDenseEdits = process.argv.includes('--guard-dense-edits');
+const guardDialogCapture = process.argv.includes('--guard-dialog-capture');
 const guardOriginalCapture = process.argv.includes('--guard-original-capture');
 const second = [];
-const queue = [];
-for (const path of process.argv.slice(2).filter(arg => arg !== '--guard-dense-edits' && arg !== '--guard-original-capture')) {
+const queue = [], returns = [];
+for (const path of process.argv.slice(2).filter(arg => arg !== '--guard-dialog-capture' && arg !== '--guard-dense-edits' && arg !== '--guard-original-capture')) {
     const profile = JSON.parse(await readFile(path, 'utf8'));
     const { engine, originalReplay, lateChooser, closeReconcile, denseScalar, secondReturn, guardDenseEdits: recordedGuard, rows } = profile;
+    if (guardDialogCapture && profile.correctHighReturn && !profile.returnLow) {
+        for (const row of rows) {
+            if (row.pass !== false) continue;
+            const start = row.trace.findIndex(e => e.step === 'close-ready');
+            const index = row.trace.findIndex(e => e.op === 'original-read' && e.origin === 2 && e.rev === 3);
+            assert.ok(start >= 0 && index > start && index < row.trace.findIndex(e => e.step === 'return-down'));
+            const read = row.trace[index], prefix = row.trace.slice(0, index);
+            const sample = prefix.findLast(e => e.lists);
+            assert.ok(read.eligible && !read.skip && read.live === 'normal' && read.raw === 'low' &&
+                sample.lists[1].live === 'normal' && row.trace[index + 2].local === 'low');
+            returns.push({ read, chooserValue: sample.lists[1].live,
+                events: prefix.filter(e => ['capture', 'snapshot', 'attribute'].includes(e.op)) });
+        }
+        continue;
+    }
     if (profile.queueHigh) {
         assert.ok(guardOriginalCapture && !profile.guardOriginalCapture && rows.length === 8);
         assert.deepEqual(profile.highEntry, await recordedHigh('recorded'));
@@ -71,6 +87,7 @@ for (const path of process.argv.slice(2).filter(arg => arg !== '--guard-dense-ed
     }
 }
 
+if (guardDialogCapture) assert.equal(returns.length, 3, 'Supply both original lost-click reports');
 if (guardDenseEdits) assert.ok(second.some(entry => entry.follow),
     'Pass second-return profiles containing dense-to-dense conflicts');
 
@@ -94,7 +111,7 @@ for (const type of [chromium, firefox]) {
                     if (e.op === 'dense-scalar') scalars.push(e);
                 } };
         });
-        await page.locator('main').evaluate(installOriginalReplay, { observer, mode: 'guard' });
+        await page.locator('main').evaluate(installOriginalReplay, { observer, mode: 'guard', guardDialogCapture });
         await page.locator('main').evaluate(installLateChooser, { observer, mode: 'guard', denseScalar: 'guard', guardDenseEdits, guardOriginalCapture });
         const results = await observer.evaluate(probe => {
             const owner = document.querySelector('main'), original = owner.querySelector('cem-select');
@@ -140,6 +157,18 @@ for (const type of [chromium, firefox]) {
             assert.deepEqual(result, [value, value, '2', guard ? [[true, true], [false, true]] : [[true, false]]], test);
         }
         console.log(type.name(), Object.keys(results).length, 'controlled original replay checks passed');
+        if (guardDialogCapture) {
+            const cases = await observer.evaluate(checkDialogCapture, returns);
+            for (const [test, [first, second, stamp, reads]] of Object.entries(cases)) {
+                const blocked = test.startsWith('saved-') || ['late', 'early', 'newer-original', 'newer-dialog', 'current-followup'].includes(test);
+                const follow = test === 'current-followup';
+                assert.equal(first, blocked ? 'normal' : 'low', test);
+                assert.equal(second, follow ? 'low' : test.startsWith('newer-') ? 'high' : first, test);
+                assert.equal(stamp, follow ? '4' : '2', test);
+                assert.deepEqual(reads, blocked ? [[true, true], [follow, !follow]] : [[true, false]], test);
+            }
+            console.log(type.name(), Object.keys(cases).length, 'controlled dialog capture checks passed');
+        }
         const chooser = await observer.evaluate(checkChooser);
         for (const [test, result] of Object.entries(chooser)) {
             const guarded = ['before-write', 'after-write', 'before-payload', 'same-scalar'].includes(test);
@@ -295,4 +324,93 @@ function replayQueue(probe, { queue, fixture }) {
         window.synchronizeModel(chooser, local);
         return [first, chooser.value, local.valueRequest, [...probe.reads]];
     });
+}
+
+// Exercise synchronization itself, including the repeated scalar after a
+// consumed stamp. Negative cases keep ordinary model handling authoritative.
+function checkDialogCapture(probe, returns) {
+    const owner = document.querySelector('main'), [dense, chooser] = owner.querySelectorAll('cem-select');
+    const dialog = chooser.parentNode, runtime = window.cemPlaygroundRuntime;
+    const state = runtime.instanceStates.get(owner), binding = runtime.sliceEventBindings.get(dialog);
+    const outcomes = {};
+    for (const test of [...returns.map((_, i) => 'saved-' + i),
+        'early', 'late', 'current', 'current-followup', 'newer-original', 'newer-dialog',
+        'missing-scalar', 'scalar-token', 'scalar-source', 'scalar-value', 'stamp-token', 'stamp-source',
+        'stamp-value', 'snapshot', 'old-source', 'capture-host', 'capture-source', 'event-source',
+        'revision', 'owner-value', 'live', 'chooser', 'binding', 'detached', 'multiple', 'typed',
+        'pending', 'reset', 'missing-snapshot', 'missing-stamp', 'same-value', 'zero-token', 'bad-token', 'stamp-first']) {
+        probe.start();
+        const local = { initialized: true, mode: 'single-listbox', radio: false,
+            context: { snapshot: () => ({ payload: { nodes: [] } }) }, payloadSignature: '[]',
+            options: ['low', 'normal', 'high'].map(value => ({ value })),
+            selection: new Set([test === 'live' ? 'high' : 'normal']), authoredValue: 'high' };
+        Object.defineProperty(dense, 'value', { configurable: true, get: () => [...local.selection][0] });
+        Object.defineProperty(chooser, 'value', { configurable: true, writable: true, value: 'low' });
+        const capture = (rev, value, sourceTag = 'cem-dialog') => {
+            state.slices.priority = value;
+            state.eventPayloads.priority = { revision: rev, currentTarget: { tag: sourceTag } };
+            if (sourceTag === 'cem-dialog') chooser.value = value;
+            probe.write({ op: 'capture', host: test === 'capture-host' && rev === 3 ? 'dialog' : 'owner',
+                rev, value, sourceTag });
+        };
+        const update = () => capture(3, test === 'same-value' ? 'low' : 'normal',
+            test === 'capture-source' ? 'unknown' : 'cem-dialog');
+        const publish = rev => {
+            const renderToken = test === 'zero-token' ? 0 : test === 'bad-token' ? 'invalid' : rev + 10;
+            if (test !== 'missing-snapshot') probe.write({ op: 'snapshot', host: 'owner', rev, value: 'low',
+                rendered: test === 'snapshot' ? 'normal' : 'low', renderToken });
+            if (test === 'late') update();
+            const attrs = [['scalar', 'value', 'low'], ['stamp', 'value-request', String(rev)]];
+            if (test === 'stamp-first') attrs.reverse();
+            for (const [key, name, to] of attrs) {
+                dense.setAttribute(name, to);
+                if (test !== 'missing-' + key) probe.write({ op: 'attribute', host: 'original', name, to,
+                    attempted: test === key + '-value' ? 'other' : to,
+                    source: test === key + '-source' ? 'dialog' : 'owner',
+                    renderToken: test === key + '-token' ? 99 : renderToken });
+            }
+        };
+        if (test.startsWith('saved-')) {
+            const { read, events, chooserValue } = returns[Number(test.slice(6))];
+            for (const event of events) probe.write(event);
+            const latest = events.findLast(e => e.op === 'capture');
+            state.slices.priority = read.value;
+            state.eventPayloads.priority = { revision: read.rev, currentTarget: { tag: latest.sourceTag } };
+            chooser.value = chooserValue;
+            local.authoredValue = read.previous;
+            local.selection = new Set([read.live]);
+            dense.setAttribute('value', read.raw);
+            dense.setAttribute('value-request', read.request);
+        } else {
+            capture(2, 'low', test === 'old-source' ? 'unknown' : 'cem-dialog');
+            publish(2);
+            if (!['late', 'current'].includes(test)) update();
+        }
+        if (test === 'event-source') state.eventPayloads.priority.currentTarget.tag = 'cem-select';
+        if (test === 'revision') state.eventPayloads.priority.revision++;
+        if (test === 'owner-value') state.slices.priority = 'high';
+        if (test === 'chooser') chooser.value = 'high';
+        if (test === 'binding') runtime.sliceEventBindings.delete(dialog);
+        if (test === 'detached') chooser.remove();
+        if (test === 'multiple') chooser.multiple = true;
+        if (test === 'pending') local.pendingValues = ['low'];
+        if (test === 'reset') probe.start();
+        const prepared = test === 'typed' ? { input: { values: ['low'] }, equal: true } : undefined;
+        window.synchronizeModel(dense, local, prepared);
+        const first = dense.value;
+        if (test.startsWith('newer-')) {
+            local.selection = new Set(['high']);
+            capture(4, 'high', test === 'newer-original' ? 'cem-select' : 'cem-dialog');
+        }
+        if (test === 'current-followup') {
+            capture(4, 'low');
+            publish(4);
+        }
+        window.synchronizeModel(dense, local, prepared);
+        outcomes[test] = [first, dense.value, local.valueRequest, [...probe.reads]];
+        if (test === 'binding') runtime.sliceEventBindings.set(dialog, binding);
+        if (test === 'detached') dialog.append(chooser);
+        if (test === 'multiple') delete chooser.multiple;
+    }
+    return outcomes;
 }

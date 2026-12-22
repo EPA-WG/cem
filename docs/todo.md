@@ -37,9 +37,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Test the original request guard with a newer dialog capture](../packages/cem-components/docs/priority-return-low.md#next-check).
-   Compare both replay timings with controls in the disposable fixture.
-   Preserve the scheduling stop and PS-02 block.
+1. [Trace the plain High value and High marker updates after first dismissal](../packages/cem-components/docs/priority-dialog-guard.md#next-check).
+   Use the retained 320px reports to separate model writes from worker
+   patches before testing another guard. Keep PS-02 blocked.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -333,9 +333,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       Preserve live failures, incomplete profiles and raw worker results.
     - [x] [Replay revision 2 Low before and after reverse focus](../packages/cem-components/docs/priority-return-low.md).
       Keep the three natural failures separate from injected reads.
-    - [ ] Test a fixture-only original request guard for a verified newer
-      dialog capture matching both owner and live original. Check both
-      timings, legitimate updates, newer edits and invalid provenance.
+    - [x] [Test verified newer dialog captures in the fixture guard](../packages/cem-components/docs/priority-dialog-guard.md).
+      Keep silent repeats separate from rejected requests and preserve
+      guard-off results, legitimate updates and invalid provenance checks.
+    - [ ] Trace the original list's plain High value and late High marker
+      writes between first dismissal and the Low click. Identify which
+      values were visible at reverse focus and which reached the click.
       Stop before changing shared behavior or scheduling.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
