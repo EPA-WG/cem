@@ -37,8 +37,8 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Trace hidden original Low markers after a chooser High edit](../packages/cem-components/docs/priority-original-guard.md#next-check).
-   Check revision 5 publication, native dismissal and reverse navigation.
+1. [Test fixture-only original marker correction at revision 5 publication](../packages/cem-components/docs/priority-high-return.md#next-check).
+   Require evidence of the unchanged High plan and local Low writes.
    Preserve the scheduling stop and PS-02 block.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
@@ -326,9 +326,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Compare the [fixture-only chooser guard for newer original captures](../packages/cem-components/docs/priority-original-guard.md).
       Each engine prevented all 32 recorded reversals. Retain strict
       failures, matching reads and incomplete runs independently.
-    - [ ] Trace hidden original Low markers through revision 5 High
-      publication, native dismissal and immediate reverse navigation.
-      Stop before changing marker correction, shared eligibility or scheduling.
+    - [x] Trace [revision 5 High publication, dismissal and reverse navigation](../packages/cem-components/docs/priority-high-return.md).
+      Keep hidden Low failures separate from successful focus returns.
+    - [ ] Test fixture-only correction after a verified revision 5 High
+      publication with no marker changes. Refuse newer edits, changed nodes
+      and invalid provenance. Stop before shared changes or scheduling.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.

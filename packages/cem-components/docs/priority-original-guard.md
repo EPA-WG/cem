@@ -57,14 +57,11 @@ failure in the 320px mouse run. The table uses separate complete reruns
 of Firefox 320px mouse and 1280px touch with the same timeout. All eight
 complete delivery runners exited 0.
 
-## Next check
+## Follow-up
 
-Trace hidden original Low markers after the chooser publishes High at
-revision 5. Inspect the retained worker plan and actual DOM writes at
-publication, then test whether the mismatch survives native dismissal
-and immediate reverse navigation. Keep the matching High reads separate
-from conflicting assignments. Stop before changing marker correction,
-shared eligibility or scheduling. PS-02 remains blocked.
+The [revision 5 return trace](priority-high-return.md) checks the
+worker plan, actual marker mutations and immediate reverse navigation.
+Keep the hidden failures and the incomplete profiles separately.
 
 ## Reproduction
 

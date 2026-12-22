@@ -11,7 +11,7 @@ export function traceMarkerPlans(source, correctDenseMarkers = false) {
     return source.replace(store, store + '\n            globalThis.priorityPlans = this.renderPlans;' + proof);
 }
 
-export function installMarkerTrace(demo, { observer, original = false, activeMarkers, initialLocalMarkers, clickMarkers }) {
+export function installMarkerTrace(demo, { observer, original = false, activeMarkers, initialLocalMarkers, clickMarkers, traceHighReturn }) {
     const runtime = window.cemPlaygroundRuntime;
     const target = demo.querySelector(original ? 'cem-select' : 'cem-dialog cem-select');
     const list = target.querySelector('[role=listbox]');
@@ -144,7 +144,9 @@ export function installMarkerTrace(demo, { observer, original = false, activeMar
         if (!trace || host !== target) return publish.call(this, host, token, ...args);
         outside(changes.takeRecords());
         const event = { ...pending.get(token), committed: current(), before: read() };
+        if (traceHighReturn) event.priorMarkers = runtime.processingRenderPlans.get(target).priorityMarkers;
         const result = publish.call(this, host, token, ...args);
+        if (traceHighReturn) event.nextMarkers = runtime.processingRenderPlans.get(target).priorityMarkers;
         event.status = result.status;
         event.next = current();
         event.writes = writes(changes.takeRecords());
