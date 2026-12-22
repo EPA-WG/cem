@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { selection } from './priority-list-state.mjs';
 
 const names = ['low', 'normal', 'high'];
-function markers(plan, value) {
+export function markers(plan, value) {
     const index = names.indexOf(value);
     assert.ok(index >= 0);
     return [{ 'aria-activedescendant': plan[index + 1].id }, ...names.map(name => ({
@@ -10,7 +10,7 @@ function markers(plan, value) {
     }))];
 }
 
-function planValue(plan, ids) {
+export function planValue(plan, ids) {
     assert.deepEqual(plan.map(node => node.key), ids);
     assert.deepEqual(plan.map(node => node.role), ['listbox', 'option', 'option', 'option']);
     const value = names[plan.slice(1).findIndex(n => n.selected === 'true')];
@@ -20,7 +20,7 @@ function planValue(plan, ids) {
     return value;
 }
 
-function verifyWrites(event, ids) {
+export function verifyWrites(event, ids) {
     const state = event.before.map(node => ({ ...node }));
     for (const { id, name, from, to } of event.writes) {
         const node = state[ids.indexOf(id)];

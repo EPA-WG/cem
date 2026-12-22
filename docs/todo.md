@@ -37,9 +37,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Trace the plain High value and High marker updates after first dismissal](../packages/cem-components/docs/priority-dialog-guard.md#next-check).
-   Use the retained 320px reports to separate model writes from worker
-   patches before testing another guard. Keep PS-02 blocked.
+1. [Test retaining the original scalar revision across setup](../packages/cem-components/docs/priority-first-high.md#next-check).
+   Replay unstamped High after reverse focus in the fixture only.
+   Preserve guard eligibility, scheduling and the PS-02 block.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -336,9 +336,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] [Test verified newer dialog captures in the fixture guard](../packages/cem-components/docs/priority-dialog-guard.md).
       Keep silent repeats separate from rejected requests and preserve
       guard-off results, legitimate updates and invalid provenance checks.
-    - [ ] Trace the original list's plain High value and late High marker
-      writes between first dismissal and the Low click. Identify which
-      values were visible at reverse focus and which reached the click.
+    - [x] [Trace the 320px High value and marker mismatches](../packages/cem-components/docs/priority-first-high.md).
+      Preserve the plain scalar failure, both late marker publications
+      and five successful marker protections separately.
+    - [ ] Test retaining verified original scalar provenance across setup
+      in the fixture only. Compare the unstamped High read after reverse
+      focus with current writes, unknown origins and newer edits.
       Stop before changing shared behavior or scheduling.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,

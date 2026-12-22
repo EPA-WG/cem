@@ -73,14 +73,11 @@ at settlement. Seven publications needed the existing marker correction.
 The guard-off return audit reproduced byte for byte, including its
 exit of 1. All 150 files in the two earlier manifests remained unchanged.
 
-## Next check
+## Follow-up
 
-Trace the separate [320px High observations](priority-return-low.md#results)
-through the original list's model and worker publications. Determine
-when the plain High value and the two High marker changes became
-visible relative to reverse focus and the click. This guard only
-handles requests with a stamp. Preserve the earlier failures and stop
-before changing another guard or scheduling. PS-02 remains blocked.
+The [320px trace](priority-first-high.md) separates the plain High
+value from the two late High marker publications. It preserves the
+original evidence and compares the protected patches.
 
 ## Reproduction
 
