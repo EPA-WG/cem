@@ -6,6 +6,8 @@ import { auditHighQueue } from './priority-high-queue.mjs';
 import { recordedHigh } from './priority-high-entry.mjs';
 
 const paths = process.argv.slice(2);
+const correctHighReturn = paths[0] === '--correct-high-return';
+if (correctHighReturn) paths.shift();
 const traceHighReturn = paths[0] === '--trace-high-return';
 if (traceHighReturn) paths.shift();
 const guardOriginalCapture = paths[0] === '--guard-original-capture';
@@ -75,7 +77,24 @@ function audit(p, row, i) {
     assert.ok(launch.trusted && !launch.modal && edit.trusted && edit.modal === down.modal && ordered(launch, edit));
     assert.equal(trace.some(e => e.step === 'before-reopen'), settled);
     const history = [[2, 'low', 'cem-dialog'], [3, 'normal', 'cem-dialog'], [4, 'low', 'cem-select']];
-    assert.deepEqual(captures(trace.slice(0, trace.indexOf(launch))), history);
+    const prefixCaptures = captures(trace.slice(0, trace.indexOf(launch)));
+    if (correctHighReturn && prefixCaptures.length === 2) {
+        // Keep an earlier lost Low click as a delivery failure. There is
+        // no revision 5 publication in this route to score as a correction.
+        assert.deepEqual(prefixCaptures, history.slice(0, 2));
+        const ready = trace.find(e => e.step === 'close-ready');
+        const attempt = one('return-down');
+        const read = trace.find(e => e.op === 'original-read' && e.origin === 2 && e.rev === 3);
+        const applied = trace[trace.indexOf(read) + 2];
+        assert.ok(ordered(ready, read, applied, attempt, launch) && selection(ready, 'normal', 0).aligned &&
+            read.raw === 'low' && read.eligible && !read.skip && applied.op === 'model-after' &&
+            applied.host === 'original' && applied.local === 'low' && attempt.lists[0].live === 'low' &&
+            selection(attempt, 'normal', 0).markers && launch.rev === 3 && launch.value === 'normal');
+        assert.ok(row.pass === false && !row.denseMarkers.publications.some(e => e.correction?.localLow));
+        check(false, 'lost original Low before revision 5');
+        return;
+    }
+    assert.deepEqual(prefixCaptures, history);
     check(selection(launch, 'low', 0).aligned && launch.rev === 4, 'original Low');
     count('before reconciliation ' + before.lists[1].live);
     check(!admission.modal && low(admission) && row.markers.entryRevision === 4, 'admission');
@@ -148,7 +167,7 @@ function audit(p, row, i) {
         events.every(e => ordered(edit, e) && e.modal && e.route === 1 && e.lists[1].live === 'high' && selection(e, 'high').markers),
         changed ? 'High published once' : delivered ? 'silent Low' : 'silent miss');
     const end = traceHighReturn ? one('open-settled') : trace.at(-1);
-    if (traceHighReturn) auditHighReturn({ row, end, count, check });
+    if (traceHighReturn) auditHighReturn({ row, end, count, check, correctHighReturn });
     if (injected || queueHigh) {
         const [, finalValue] = actual.at(-1);
         check(end.value === finalValue && end.rev === actual.at(-1)[0] &&
@@ -167,6 +186,7 @@ for (const path of paths) {
     assert.ok(p.lowReopen && p.protectInitialHigh && p.originalReplay === 'guard' && p.lateChooser === 'guard' &&
         p.guardDenseEdits && p.denseScalar === 'guard' && p.reconcileEntry && p.reopenScroll === 'reveal');
     assert.ok(['chromium', 'firefox'].includes(p.engine) && [320, 1280].includes(p.width) && ['fine', 'coarse'].includes(p.pointer));
+    assert.equal(!!p.correctHighReturn, correctHighReturn);
     assert.equal(!!p.traceHighReturn, traceHighReturn);
     assert.equal(!!p.guardOriginalCapture, guardOriginalCapture);
     assert.equal(!!p.queueHigh, queueHigh);

@@ -8,6 +8,7 @@ import { installReopenScroll } from './priority-reopen-scroll.mjs';
 import { installLateChooser } from './priority-late-chooser.mjs';
 import { installOriginalReplay } from './priority-original-replay.mjs';
 import { installConsumption } from './priority-consumption.mjs';
+import { installHighCorrection } from './priority-high-correction.mjs';
 import { installDenseMarkerCorrection } from './priority-dense-marker-correction.mjs';
 import { installMarkerCorrection } from './priority-marker-correction.mjs';
 import { collectMarkerPlans, installMarkerTrace } from './priority-marker-trace.mjs';
@@ -203,6 +204,9 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, initialAd
             retained: dense.contains(lists[0]) && rows[0].every(node => lists[0].contains(node)),
         }) : undefined,
         get recording() { return !!trace; },
+        // Some guards use the original writer captured at installation.
+        // Read the complete trace at publication, including their receipts.
+        get recordedWrites() { return trace?.filter(e => e.step === 'write'); },
         write(detail) { trace?.push({ step: 'write', at: performance.now(), ...detail }); },
         start() {
             vetoNext = closeReconcile === 'veto';
@@ -364,7 +368,7 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, protectInitialHigh, lowReopen, observeOpen, highEntry, queueHigh, guardOriginalCapture, traceHighReturn, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, protectInitialHigh, lowReopen, observeOpen, highEntry, queueHigh, guardOriginalCapture, traceHighReturn, correctHighReturn, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
@@ -391,6 +395,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         if (traceWrites) await demo.evaluate(traceChooserWrites, observer);
         if (correctMarkers) await demo.evaluate(installMarkerCorrection, observer);
         if (correctDenseMarkers) await demo.evaluate(installDenseMarkerCorrection, { observer, protectLateMarkers, protectSilentRepeat, protectInitialHigh });
+        if (correctHighReturn) await demo.evaluate(installHighCorrection, observer);
         if (traceMarkers) await demo.evaluate(installMarkerTrace, { observer, activeMarkers, clickMarkers });
         if (traceDenseMarkers) await demo.evaluate(installMarkerTrace, { observer, original: true, activeMarkers, initialLocalMarkers, clickMarkers, traceHighReturn });
         if (chooserGeometry) await demo.evaluate(installChooserGeometry, { observer, revealChooser });
@@ -407,6 +412,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         if (homeResponse) await demo.evaluate(installHomeResponse, { observer, mode: homeResponse });
         return observer;
     };
+    if (correctHighReturn) report.correctHighReturn = true;
     if (guardOriginalCapture) report.guardOriginalCapture = true;
     if (launchPointer) return runLaunchPointer({ page, demo, original, trigger, dialog, list, install,
         pointer, clickMarkers, clickReturn, returnEdit, lowReopen, observeOpen, highEntry, queueHigh, traceHighReturn, done, prepareFresh, settle, save, report });

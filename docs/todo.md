@@ -37,8 +37,8 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Test fixture-only original marker correction at revision 5 publication](../packages/cem-components/docs/priority-high-return.md#next-check).
-   Require evidence of the unchanged High plan and local Low writes.
+1. [Replay the revision 2 Low request after the first close](../packages/cem-components/docs/priority-high-correction.md#next-check).
+   Trace lost original clicks before and after reverse focus.
    Preserve the scheduling stop and PS-02 block.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
@@ -328,9 +328,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       failures, matching reads and incomplete runs independently.
     - [x] Trace [revision 5 High publication, dismissal and reverse navigation](../packages/cem-components/docs/priority-high-return.md).
       Keep hidden Low failures separate from successful focus returns.
-    - [ ] Test fixture-only correction after a verified revision 5 High
-      publication with no marker changes. Refuse newer edits, changed nodes
-      and invalid provenance. Stop before shared changes or scheduling.
+    - [x] Test [fixture-only revision 5 marker correction](../packages/cem-components/docs/priority-high-correction.md).
+      Each browser restored three saved cases and refused 90 altered cases.
+      Preserve live failures, incomplete profiles and raw worker results.
+    - [ ] Replay the revision 2 Low request after the first close when
+      the revision 3 chooser capture is Normal. Compare delivery before and
+      after reverse focus through the original Low click and owner capture.
+      Stop before changing guard eligibility or scheduling.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.

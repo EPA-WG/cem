@@ -64,15 +64,11 @@ partial report independently. The table uses a separate complete run
 with unchanged timing. Nine altered traces were rejected. The previous
 four audits reproduced byte for byte.
 
-## Next check
+## Follow-up
 
-Test a fixture-only correction at successful revision 5 publication
-when the worker retains High and emits no marker changes. Require the
-same retained nodes, the recorded local Low writes, current owner and
-live High, matching publication token and no intervening marker writes.
-Exercise newer edits and invalid evidence as refusal cases. Retain
-close reconciliation and the earlier failures. Stop before shared
-changes. PS-02 remains blocked.
+The [revision 5 fixture correction](priority-high-correction.md)
+tests the three recorded failures, refusal cases and fresh live runs.
+The raw worker patches and pre-correction failures remain separate.
 
 ## Reproduction
 

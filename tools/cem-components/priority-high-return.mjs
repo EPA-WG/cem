@@ -59,7 +59,7 @@ export function hiddenLowSource(row) {
     return prior.protection ? 'late patch protection' : 'first close reconciliation';
 }
 
-export function auditHighReturn({ row, end, count, check }) {
+export function auditHighReturn({ row, end, count, check, correctHighReturn }) {
     const { trace, denseMarkers: m } = row;
     const capture = trace.find(e => e.op === 'capture' && e.rev === 5);
     assert.ok(capture?.sourceTag === 'cem-dialog' && capture.value === 'high');
@@ -78,8 +78,18 @@ export function auditHighReturn({ row, end, count, check }) {
     verifyWrites(patch, m.ids);
     verifyWrites(close, m.ids);
     count(previous + ' to high, ' + patch.writes.length + ' marker writes');
-    assert.ok(!patch.correction && !patch.protection);
-    assert.deepEqual(patch.after, close.before);
+    assert.ok(!patch.protection);
+    if (patch.correction) {
+        const fix = patch.correction;
+        assert.ok(correctHighReturn && fix.localLow && fix.rev === 5 && fix.value === 'high' &&
+            fix.token === patch.token && previous === 'high' && !patch.ops.length && !close.writes.length);
+        assert.equal(fix.writes.length, 5);
+        assert.deepEqual(patch.after, markers(patch.nextMarkers, 'low'));
+        verifyWrites({ ...fix, before: patch.after }, m.ids);
+        assert.deepEqual(fix.after, markers(patch.nextMarkers, 'high'));
+        assert.deepEqual(fix.after, close.before);
+        count('corrected at publication from ' + hiddenLowSource(row));
+    } else assert.deepEqual(patch.after, close.before);
     const value = end.lists[0].selected.join();
     assert.deepEqual(close.before, markers(patch.nextMarkers, value));
     if (value === 'low') {
