@@ -55,13 +55,11 @@ failures, including the six later recoveries. Preserve the earlier
 rapid misses, timeouts, hidden original marker failure and both
 naturally observed Firefox High reads independently.
 
-## Next check
+## Follow-up
 
-Test delivery of the historical request through queued chooser work
-after native opening and before the next edit. Record whether the real
-model consumes it in that window, and when the revision 4 update arrives.
-Keep forced ordering separate from natural observations. Stop before
-widening guard eligibility or changing scheduling. PS-02 remains blocked.
+The [queued consumption test](priority-high-queue.md) separates
+natural delivery from a controlled late attribute publication after
+native opening. Keep these synchronous failures as an independent set.
 
 ## Reproduction
 

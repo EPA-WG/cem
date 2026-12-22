@@ -46,14 +46,22 @@ export function installLateChooser(demo, { observer, mode, denseScalar, guardDen
     };
     // Isolate historical tokens from the live maps. The live capture,
     // current owner and both guard predicates remain authoritative.
-    if (observer.highEntry) observer.replayHigh = record => {
+    if (observer.highEntry) observer.replayHigh = (record, queued = false) => {
         const saved = { capture, payload, receipt };
         const [origin, snapshot, data, projection, scalar, stamp] = record.chain;
         try {
             for (const e of [origin, snapshot, data, projection, scalar, stamp])
                 track({ ...e, renderToken: 'recorded-' + e.renderToken });
             capture = saved.capture;
-            globalThis.priorityReadHigh(chooser, record);
+            if (queued) {
+                // The trace sees both host writes. Preserve their recorded
+                // provenance until the next real dialog publication.
+                const historical = receipt;
+                chooser.setAttribute('value', record.value);
+                chooser.setAttribute('value-request', record.request);
+                saved.receipt = historical;
+                runtime.behaviorContext(chooser).requestRender();
+            } else globalThis.priorityReadHigh(chooser, record);
         } finally {
             owners.delete('recorded-' + snapshot.renderToken);
             dialogs.delete('recorded-' + projection.renderToken);

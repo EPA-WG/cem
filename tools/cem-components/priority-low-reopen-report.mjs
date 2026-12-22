@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { selection } from './priority-list-state.mjs';
+import { auditHighQueue } from './priority-high-queue.mjs';
 import { recordedHigh } from './priority-high-entry.mjs';
 
 const paths = process.argv.slice(2);
+const queueHigh = paths[0] === '--queue-high';
+if (queueHigh) paths.shift();
 const replay = paths[0]?.startsWith('--replay-high=') ? await recordedHigh(paths.shift().slice('--replay-high='.length)) : undefined;
 const counts = {};
 const profiles = new Set();
@@ -18,7 +21,8 @@ function audit(p, row, i) {
     const observed = !!p.observeOpen;
     const settled = !observed && i % 4 >= 2;
     const next = (replay ? i % 4 : i) < (observed ? 2 : 4) ? 'High' : 'Low';
-    if (replay) assert.equal(row.phase, i < 4 ? 'before' : 'after');
+    if (queueHigh) assert.equal(row.phase, i < 4 ? 'natural' : 'queued');
+    else if (replay) assert.equal(row.phase, i < 4 ? 'before' : 'after');
     const mode = replay ? row.phase : observed ? 'observed' : settled ? 'settled' : 'rapid';
     const stats = counts[mode] ??= {};
     const count = key => stats[key] = (stats[key] ?? 0) + 1;
@@ -72,7 +76,9 @@ function audit(p, row, i) {
         e.chooser.active.join() === 'Low' && e.chooser.descendant === 'Low')), 'click state');
     const returned = trace.findIndex(e => e.op === 'capture' && e.rev === 4);
     let injected;
-    if (replay) {
+    if (queueHigh) {
+        injected = auditHighQueue({ trace, mode, replay, shown, edit, click, one, ordered, count, check });
+    } else if (replay) {
         const start = one('replay-start'), end = one('replay-end');
         assert.ok(mode === 'before' ? ordered(before, start, end, admission) :
             ordered(admission, start, end, one('opening'), focus));
@@ -132,7 +138,7 @@ function audit(p, row, i) {
         events.every(e => ordered(edit, e) && e.modal && e.route === 1 && e.lists[1].live === 'high' && selection(e, 'high').markers),
         changed ? 'High published once' : delivered ? 'silent Low' : 'silent miss');
     const end = trace.at(-1);
-    if (injected) {
+    if (injected || queueHigh) {
         const [, finalValue] = actual.at(-1);
         check(end.value === finalValue && end.rev === actual.at(-1)[0] &&
             [0, 1].every(j => selection(end, finalValue, j).aligned), 'both lists match actual owner');
@@ -150,6 +156,7 @@ for (const path of paths) {
     assert.ok(p.lowReopen && p.protectInitialHigh && p.originalReplay === 'guard' && p.lateChooser === 'guard' &&
         p.guardDenseEdits && p.denseScalar === 'guard' && p.reconcileEntry && p.reopenScroll === 'reveal');
     assert.ok(['chromium', 'firefox'].includes(p.engine) && [320, 1280].includes(p.width) && ['fine', 'coarse'].includes(p.pointer));
+    assert.equal(!!p.queueHigh, queueHigh);
     assert.deepEqual(p.highEntry, replay);
     if (replay) assert.ok(p.observeOpen);
     profiles.add([p.engine, p.width, p.pointer, !!p.observeOpen].join());

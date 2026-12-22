@@ -177,7 +177,14 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, initialAd
             observer.launchSample?.('show');
             const result = show.apply(this, args);
             observer.launchSample?.('shown');
-            if (reopening) sample('shown');
+            if (reopening) {
+                sample('shown');
+                if (observer.phase === 'queued') {
+                    sample('queue-start');
+                    observer.replayHigh(highEntry, true);
+                    sample('queue-end');
+                }
+            }
             return result;
         };
         dialog.addEventListener('beforetoggle', event => {
@@ -357,7 +364,7 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, protectInitialHigh, lowReopen, observeOpen, highEntry, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, protectInitialHigh, lowReopen, observeOpen, highEntry, queueHigh, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
@@ -401,7 +408,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         return observer;
     };
     if (launchPointer) return runLaunchPointer({ page, demo, original, trigger, dialog, list, install,
-        pointer, clickMarkers, clickReturn, returnEdit, lowReopen, observeOpen, highEntry, done, prepareFresh, settle, save, report });
+        pointer, clickMarkers, clickReturn, returnEdit, lowReopen, observeOpen, highEntry, queueHigh, done, prepareFresh, settle, save, report });
     if (launchKeys) return runLaunchKeys({ page, demo, original, trigger, dialog, done, install,
         prepareFresh, settle, save, report });
     let observer = await install();

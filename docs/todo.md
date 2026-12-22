@@ -37,9 +37,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Test queued Priority High delivery after native opening](../packages/cem-components/docs/priority-high-entry.md#next-check).
-   Separate hidden High requests from exposed failures at admission,
-   first focus and the next edit. Keep the scheduling stop and PS-02 block.
+1. [Compare a fixture-only chooser guard for newer original captures](../packages/cem-components/docs/priority-high-queue.md#next-check).
+   Keep natural observations separate from queued replays. Preserve the
+   scheduling stop and PS-02 block.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -319,9 +319,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] Replay [recorded High before reconciliation and after admission](../packages/cem-components/docs/priority-high-entry.md).
       All 32 early cases aligned. Retain 32 forced first-focus mismatches,
       14 lost High edits and 12 duplicate Low publications.
-    - [ ] Test queued High consumption after native opening and before
-      the next edit. Trace revision 4 recovery separately. Keep forced
-      ordering distinct from natural delivery.
+    - [x] Test [queued High after native opening](../packages/cem-components/docs/priority-high-queue.md).
+      No natural pre-click reversal in 32 trials. Keep 16 lost edits and
+      16 extra Low publications from the controlled queue, three matching
+      late reads and one hidden marker failure from the natural trials.
+    - [ ] Compare a fixture-only chooser guard for a verified newer
+      original capture and already aligned live chooser. Check fresh and
+      repeated stamps, invalid provenance, current requests and newer edits.
+      Stop before changing shared eligibility or scheduling.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.
