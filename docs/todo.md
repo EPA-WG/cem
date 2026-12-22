@@ -37,9 +37,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Compare a fixture-only chooser guard for newer original captures](../packages/cem-components/docs/priority-high-queue.md#next-check).
-   Keep natural observations separate from queued replays. Preserve the
-   scheduling stop and PS-02 block.
+1. [Trace hidden original Low markers after a chooser High edit](../packages/cem-components/docs/priority-original-guard.md#next-check).
+   Check revision 5 publication, native dismissal and reverse navigation.
+   Preserve the scheduling stop and PS-02 block.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -323,10 +323,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       No natural pre-click reversal in 32 trials. Keep 16 lost edits and
       16 extra Low publications from the controlled queue, three matching
       late reads and one hidden marker failure from the natural trials.
-    - [ ] Compare a fixture-only chooser guard for a verified newer
-      original capture and already aligned live chooser. Check fresh and
-      repeated stamps, invalid provenance, current requests and newer edits.
-      Stop before changing shared eligibility or scheduling.
+    - [x] Compare the [fixture-only chooser guard for newer original captures](../packages/cem-components/docs/priority-original-guard.md).
+      Each engine prevented all 32 recorded reversals. Retain strict
+      failures, matching reads and incomplete runs independently.
+    - [ ] Trace hidden original Low markers through revision 5 High
+      publication, native dismissal and immediate reverse navigation.
+      Stop before changing marker correction, shared eligibility or scheduling.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.

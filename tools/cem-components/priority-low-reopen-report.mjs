@@ -5,6 +5,8 @@ import { auditHighQueue } from './priority-high-queue.mjs';
 import { recordedHigh } from './priority-high-entry.mjs';
 
 const paths = process.argv.slice(2);
+const guardOriginalCapture = paths[0] === '--guard-original-capture';
+if (guardOriginalCapture) paths.shift();
 const queueHigh = paths[0] === '--queue-high';
 if (queueHigh) paths.shift();
 const replay = paths[0]?.startsWith('--replay-high=') ? await recordedHigh(paths.shift().slice('--replay-high='.length)) : undefined;
@@ -77,7 +79,7 @@ function audit(p, row, i) {
     const returned = trace.findIndex(e => e.op === 'capture' && e.rev === 4);
     let injected;
     if (queueHigh) {
-        injected = auditHighQueue({ trace, mode, replay, shown, edit, click, one, ordered, count, check });
+        injected = auditHighQueue({ guardOriginalCapture, trace, mode, replay, shown, edit, click, one, ordered, count, check });
     } else if (replay) {
         const start = one('replay-start'), end = one('replay-end');
         assert.ok(mode === 'before' ? ordered(before, start, end, admission) :
@@ -156,6 +158,7 @@ for (const path of paths) {
     assert.ok(p.lowReopen && p.protectInitialHigh && p.originalReplay === 'guard' && p.lateChooser === 'guard' &&
         p.guardDenseEdits && p.denseScalar === 'guard' && p.reconcileEntry && p.reopenScroll === 'reveal');
     assert.ok(['chromium', 'firefox'].includes(p.engine) && [320, 1280].includes(p.width) && ['fine', 'coarse'].includes(p.pointer));
+    assert.equal(!!p.guardOriginalCapture, guardOriginalCapture);
     assert.equal(!!p.queueHigh, queueHigh);
     assert.deepEqual(p.highEntry, replay);
     if (replay) assert.ok(p.observeOpen);

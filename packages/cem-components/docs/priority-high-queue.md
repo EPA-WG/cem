@@ -62,15 +62,11 @@ reads following High clicks. Those reads matched the current revision
 the original behind the modal with Low markers and a live High value
 at settlement. Preserve the earlier raw evidence independently.
 
-## Next check
+## Follow-up
 
-Compare a fixture-only chooser guard with the existing guard. Require
-a verified newer original capture, exact older request provenance,
-the same retained pair and a live chooser already aligned with the owner.
-Test fresh reads and scalar repeats separately, including current
-requests, mismatched provenance and newer local edits. Keep the
-uncontrolled observations separate. Stop before shared changes or
-scheduling changes. PS-02 remains blocked.
+The [original capture guard](priority-original-guard.md) compares these
+saved failures with a separate live fixture run. All guard-off outcomes
+remain in the evidence.
 
 ## Reproduction
 

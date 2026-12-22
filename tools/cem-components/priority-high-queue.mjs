@@ -3,7 +3,7 @@ import { selection } from './priority-list-state.mjs';
 
 // Count a read only when the chooser actually assigned High. An attribute
 // write, a queued render and a request superseded by Low are distinct.
-export function auditHighQueue({ trace, mode, replay, shown, edit, click, one, ordered, count, check }) {
+export function auditHighQueue({ guardOriginalCapture, trace, mode, replay, shown, edit, click, one, ordered, count, check }) {
     const queued = mode === 'queued';
     const between = (a, b) => trace.slice(trace.indexOf(a) + 1, trace.indexOf(b));
     const chooser = op => e => e.host === 'chooser' && e.op === op;
@@ -27,7 +27,8 @@ export function auditHighQueue({ trace, mode, replay, shown, edit, click, one, o
     const reads = tasks.filter(e => chooser('chooser-read')(e) && historical(e));
     const injected = reads.find(e => e.ownerToken === 'recorded-' + replay.chain[1].renderToken);
     assert.ok(queued || !injected);
-    if (queued) check(!!injected && ordered(injected, edit) && !injected.skip, 'recorded read before pointerdown');
+    if (queued) check(!!injected && ordered(injected, edit) && injected.skip === guardOriginalCapture,
+        guardOriginalCapture ? 'recorded refusal before pointerdown' : 'recorded read before pointerdown');
     for (const read of reads) {
         const perform = tasks.slice(0, tasks.indexOf(read)).findLast(chooser('perform'));
         assert.ok(perform && read.origin === 1 && read.eligible);
@@ -36,6 +37,13 @@ export function auditHighQueue({ trace, mode, replay, shown, edit, click, one, o
             assert.equal(read.dialogToken, 'recorded-' + replay.chain[3].renderToken);
             assert.equal(read.dataRevision, replay.chain[2].to);
         }
+        if (guardOriginalCapture && read.originalCapture) {
+            assert.ok(read.eligible && read.rev === 4 && read.live === 'low' && read.value === read.live);
+            const next = tasks[tasks.indexOf(read) + 1];
+            check(read.skip && read.stale && !chooser('model-before')(next), 'original capture protected');
+        }
+        if (guardOriginalCapture && read === injected && ordered(read, edit))
+            assert.ok(read.originalCapture && read.request === '1' && (read.fresh || read.previous !== read.raw));
         const timing = ordered(read, edit) ? 'before pointerdown' : read.at < click.at ? 'during click' : 'at or after click';
         const kind = read.fresh ? 'fresh' : 'echo';
         if (read.skip) {

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium, firefox } from 'playwright';
 import { checkDenseScalars, recordDenseScalars, recordSecondReturn } from './priority-dense-scalar-check.mjs';
+import { recordedHigh } from './priority-high-entry.mjs';
 import { installLateChooser } from './priority-late-chooser.mjs';
 import { traceChoiceModule } from './priority-chooser-writes.mjs';
 import { installOriginalReplay, originalReplayModule } from './priority-original-replay.mjs';
@@ -24,10 +25,28 @@ const model = functions('synchronizeModel', 'renderSlices') +
 const scalars = { chromium: [], firefox: [] };
 const recorded = { chromium: [], firefox: [] };
 const guardDenseEdits = process.argv.includes('--guard-dense-edits');
+const guardOriginalCapture = process.argv.includes('--guard-original-capture');
 const second = [];
-for (const path of process.argv.slice(2).filter(arg => arg !== '--guard-dense-edits')) {
-    const { engine, originalReplay, lateChooser, closeReconcile, denseScalar, secondReturn, guardDenseEdits: recordedGuard, rows } =
-        JSON.parse(await readFile(path, 'utf8'));
+const queue = [];
+for (const path of process.argv.slice(2).filter(arg => arg !== '--guard-dense-edits' && arg !== '--guard-original-capture')) {
+    const profile = JSON.parse(await readFile(path, 'utf8'));
+    const { engine, originalReplay, lateChooser, closeReconcile, denseScalar, secondReturn, guardDenseEdits: recordedGuard, rows } = profile;
+    if (profile.queueHigh) {
+        assert.ok(guardOriginalCapture && !profile.guardOriginalCapture && rows.length === 8);
+        assert.deepEqual(profile.highEntry, await recordedHigh('recorded'));
+        const token = 'recorded-' + profile.highEntry.chain[1].renderToken;
+        assert.equal(rows.filter(row => row.phase === 'queued').length, 4);
+        for (const { phase, trace } of rows) {
+            if (phase !== 'queued') continue;
+            const read = trace.find(e => e.op === 'chooser-read' && e.ownerToken === token);
+            const capture = trace.slice(0, trace.indexOf(read)).findLast(e => e.op === 'capture');
+            assert.ok(capture.sourceTag === 'cem-select' && capture.rev === 4 && capture.value === 'low');
+            assert.ok(read.eligible && !read.skip && read.rev === capture.rev && read.live === capture.value && read.raw === 'high' &&
+                read.request === '1' && trace[trace.indexOf(read) + 2].local === read.raw);
+            queue.push({ capture, read });
+        }
+        continue;
+    }
     if (secondReturn) {
         assert.ok(originalReplay === 'guard' && lateChooser === 'guard' && ['observe', 'guard'].includes(denseScalar) &&
             ['apply', 'veto'].includes(closeReconcile) && rows.length === 24, path);
@@ -76,7 +95,7 @@ for (const type of [chromium, firefox]) {
                 } };
         });
         await page.locator('main').evaluate(installOriginalReplay, { observer, mode: 'guard' });
-        await page.locator('main').evaluate(installLateChooser, { observer, mode: 'guard', denseScalar: 'guard', guardDenseEdits });
+        await page.locator('main').evaluate(installLateChooser, { observer, mode: 'guard', denseScalar: 'guard', guardDenseEdits, guardOriginalCapture });
         const results = await observer.evaluate(probe => {
             const owner = document.querySelector('main'), original = owner.querySelector('cem-select');
             const state = window.cemPlaygroundRuntime.instanceStates.get(owner);
@@ -130,6 +149,28 @@ for (const type of [chromium, firefox]) {
             assert.deepEqual(result, [value, value, '3', reads], test);
         }
         console.log(type.name(), Object.keys(chooser).length, 'controlled late chooser checks passed');
+        if (guardOriginalCapture) {
+            await observer.evaluate(p => { p.fromOriginal = true; });
+            const original = await observer.evaluate(checkChooser);
+            for (const [test, result] of Object.entries(original)) {
+                const protectedRead = ['before-write', 'after-write', 'before-payload', 'same-scalar', 'newer-local', 'newer-original'].includes(test);
+                const first = protectedRead ? 'high' : 'low';
+                const second = test.startsWith('newer-') ? 'normal' : first;
+                const reads = [[true, protectedRead]];
+                if (protectedRead && test !== 'same-scalar') reads.push([false, true]);
+                assert.deepEqual(result, [first, second, '3', reads], test);
+            }
+            console.log(type.name(), Object.keys(original).length, 'controlled original capture checks passed');
+        }
+        if (queue.length) {
+            const fixture = await recordedHigh('recorded');
+            const outcomes = await observer.evaluate(replayQueue, { queue, fixture });
+            for (const [i, outcome] of outcomes.entries()) {
+                const { read } = queue[i];
+                assert.deepEqual(outcome, ['low', 'low', '1', [[read.fresh, true], [false, true]]]);
+            }
+            console.log(type.name(), outcomes.length, 'recorded queued reversals prevented');
+        }
         await checkDenseScalars(observer, scalars[type.name()], type.name());
         // Run the same recorded inputs in both engines, independent of
         // which browser happened to encounter a particular ordering.
@@ -164,10 +205,13 @@ function checkChooser(probe) {
     const owner = document.querySelector('main'), dialog = owner.querySelector('cem-dialog');
     const chooser = dialog.querySelector('cem-select');
     const state = window.cemPlaygroundRuntime.instanceStates.get(owner);
+    const dense = owner.querySelector('cem-select');
+    const extra = probe.fromOriginal ? ['missing-scalar', 'scalar-source', 'scalar-token', 'scalar-value',
+        'different-dense', 'different-revision', 'different-source', 'newer-local', 'newer-original'] : [];
     const outcomes = {};
     for (const test of ['before-write', 'after-write', 'before-payload', 'same-scalar', 'current',
         'current-unchanged', 'wrong-origin', 'owner-token', 'payload', 'dialog-token', 'wrong-request',
-        'wrong-source', 'different-live', 'different-owner', 'pending', 'typed', 'detached', 'reset']) {
+        'wrong-source', 'different-live', 'different-owner', 'pending', 'typed', 'detached', 'reset', ...extra]) {
         probe.start();
         const local = { initialized: true, mode: 'single-listbox', radio: false,
             context: { snapshot: () => ({ payload: { nodes: [] } }) }, payloadSignature: '[]',
@@ -180,7 +224,12 @@ function checkChooser(probe) {
             state.eventPayloads.priority = { revision: rev, currentTarget: { tag: sourceTag } };
             probe.write({ op: 'capture', sourceTag, rev, value });
         };
-        const edit = () => capture('cem-dialog', 4, 'high');
+        const edit = () => {
+            if (probe.fromOriginal) {
+                Object.defineProperty(dense, 'value', { configurable: true, value: test === 'different-dense' ? 'normal' : 'high' });
+                capture('cem-select', 4, 'high');
+            } else capture('cem-dialog', 4, 'high');
+        };
         capture(test === 'wrong-origin' ? 'cem-dialog' : 'cem-select', 3, 'low');
         probe.write({ op: 'snapshot', host: 'owner', renderToken: 7, rendered: 'low', rev: 3, value: 'low' });
         if (test === 'before-payload') edit();
@@ -190,20 +239,60 @@ function checkChooser(probe) {
             rendered: 'low', request: test === 'wrong-request' ? '2' : '3' });
         if (test === 'before-write') edit();
         chooser.setAttribute('value', 'low');
+        if (probe.fromOriginal && test !== 'missing-scalar')
+            probe.write({ op: 'attribute', host: 'chooser', source: test === 'scalar-source' ? 'owner' : 'dialog',
+                name: 'value', attempted: 'low', to: test === 'scalar-value' ? 'normal' : 'low',
+                renderToken: test === 'scalar-token' ? 20 : 19 });
         chooser.setAttribute('value-request', '3');
         probe.write({ op: 'attribute', host: 'chooser', source: test === 'wrong-source' ? 'owner' : 'dialog',
             name: 'value-request', attempted: '3', to: '3', renderToken: test === 'dialog-token' ? 20 : 19 });
         if (test === 'reset') probe.start();
         if (!['before-payload', 'before-write', 'current', 'current-unchanged'].includes(test)) edit();
+        if (test === 'different-revision') state.eventPayloads.priority.revision++;
+        if (test === 'different-source') state.eventPayloads.priority.currentTarget.tag = 'cem-dialog';
         if (test === 'different-owner') state.slices.priority = 'normal';
         if (test === 'pending') local.pendingValues = ['low'];
         if (test === 'detached') chooser.remove();
         const prepared = test === 'typed' ? { input: { values: ['low'] }, equal: true } : undefined;
         window.synchronizeModel(chooser, local, prepared);
         const first = chooser.value;
+        if (test.startsWith('newer-')) {
+            local.selection = new Set(['normal']);
+            if (test === 'newer-original')
+                Object.defineProperty(dense, 'value', { configurable: true, value: 'normal' });
+            capture(test === 'newer-local' ? 'cem-dialog' : 'cem-select', 5, 'normal');
+        }
         window.synchronizeModel(chooser, local, prepared);
         outcomes[test] = [first, chooser.value, local.valueRequest, [...probe.reads]];
         if (test === 'detached') dialog.append(chooser);
     }
     return outcomes;
+}
+
+// Reuse the actual initial stamp state for each historical failure. The
+// second read checks the scalar echo after the stamp has been consumed.
+function replayQueue(probe, { queue, fixture }) {
+    const owner = document.querySelector('main'), dense = owner.querySelector('cem-select');
+    const chooser = owner.querySelector('cem-dialog cem-select');
+    const state = window.cemPlaygroundRuntime.instanceStates.get(owner);
+    return queue.map(({ read, capture }) => {
+        probe.start();
+        for (const event of fixture.chain) probe.write(event);
+        probe.write(capture);
+        state.slices.priority = capture.value;
+        state.eventPayloads.priority = { revision: capture.rev, currentTarget: { tag: capture.sourceTag } };
+        const local = { initialized: true, mode: 'single-listbox', radio: false,
+            context: { snapshot: () => ({ payload: { nodes: [] } }) }, payloadSignature: '[]',
+            options: ['low', 'normal', 'high'].map(value => ({ value })),
+            selection: new Set([read.live]), authoredValue: read.previous,
+            valueRequest: read.fresh ? null : read.request };
+        Object.defineProperty(chooser, 'value', { configurable: true, get: () => [...local.selection][0] });
+        Object.defineProperty(dense, 'value', { configurable: true, value: capture.value });
+        chooser.setAttribute('value', read.raw);
+        chooser.setAttribute('value-request', read.request);
+        window.synchronizeModel(chooser, local);
+        const first = chooser.value;
+        window.synchronizeModel(chooser, local);
+        return [first, chooser.value, local.valueRequest, [...probe.reads]];
+    });
 }

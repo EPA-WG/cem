@@ -1,6 +1,6 @@
 // Disposable Priority fixture. Follow the dense capture through both
 // publications. The revision at either commit can already be newer.
-export function installLateChooser(demo, { observer, mode, denseScalar, guardDenseEdits = false, initialAdmission = false }) {
+export function installLateChooser(demo, { observer, mode, denseScalar, guardDenseEdits = false, initialAdmission = false, guardOriginalCapture = false }) {
     const runtime = window.cemPlaygroundRuntime;
     const [dense, chooser] = demo.querySelectorAll('cem-select');
     const dialog = demo.querySelector('cem-dialog');
@@ -8,11 +8,11 @@ export function installLateChooser(demo, { observer, mode, denseScalar, guardDen
     const owner = ownerOf(dense);
     const { write, start } = observer;
     const owners = new Map(), dialogs = new Map();
-    let capture, payload, receipt, scalarWrite;
+    let capture, payload, receipt, scalarWrite, chooserScalar;
     observer.start = () => {
         owners.clear();
         dialogs.clear();
-        capture = payload = receipt = scalarWrite = undefined;
+        capture = payload = receipt = scalarWrite = chooserScalar = undefined;
         start();
     };
     function track(event) {
@@ -32,6 +32,10 @@ export function installLateChooser(demo, { observer, mode, denseScalar, guardDen
         if (op === 'snapshot' && host === 'dialog' && payload && event.dataRevision === payload.dataRevision &&
             rendered === payload.scalar && event.request === String(payload.origin))
             dialogs.set(renderToken, { ...payload, dialogToken: renderToken });
+        if (guardOriginalCapture && op === 'attribute' && host === 'chooser' && name === 'value') {
+            const entry = dialogs.get(renderToken);
+            chooserScalar = entry && source === 'dialog' && attempted === to && to === entry.scalar ? entry : undefined;
+        }
         if (op === 'attribute' && host === 'chooser' && name === 'value-request') {
             const entry = dialogs.get(renderToken);
             receipt = entry && source === 'dialog' && attempted === to && to === String(entry.origin) ? entry : undefined;
@@ -47,7 +51,7 @@ export function installLateChooser(demo, { observer, mode, denseScalar, guardDen
     // Isolate historical tokens from the live maps. The live capture,
     // current owner and both guard predicates remain authoritative.
     if (observer.highEntry) observer.replayHigh = (record, queued = false) => {
-        const saved = { capture, payload, receipt };
+        const saved = { capture, payload, receipt, chooserScalar };
         const [origin, snapshot, data, projection, scalar, stamp] = record.chain;
         try {
             for (const e of [origin, snapshot, data, projection, scalar, stamp])
@@ -57,6 +61,7 @@ export function installLateChooser(demo, { observer, mode, denseScalar, guardDen
                 // The trace sees both host writes. Preserve their recorded
                 // provenance until the next real dialog publication.
                 const historical = receipt;
+                saved.chooserScalar = chooserScalar;
                 chooser.setAttribute('value', record.value);
                 chooser.setAttribute('value-request', record.request);
                 saved.receipt = historical;
@@ -65,7 +70,7 @@ export function installLateChooser(demo, { observer, mode, denseScalar, guardDen
         } finally {
             owners.delete('recorded-' + snapshot.renderToken);
             dialogs.delete('recorded-' + projection.renderToken);
-            ({ capture, payload, receipt } = saved);
+            ({ capture, payload, receipt, chooserScalar } = saved);
         }
     };
     observer.write = event => {
@@ -105,12 +110,20 @@ export function installLateChooser(demo, { observer, mode, denseScalar, guardDen
             demo.contains(dense) && demo.contains(dialog) && dialog.contains(chooser) &&
             !chooser.form && !chooser.multiple && !chooser.hasAttribute('selected-values');
         const eligible = !!(ordinary && retained && receipt && receipt.scalar === raw && String(receipt.origin) === request);
+        // Only the paired fixture can use a newer original capture.
+        // Require both projected attributes from the same dialog snapshot.
+        const original = guardOriginalCapture && eligible && receipt === chooserScalar &&
+            Number.isSafeInteger(receipt.origin) && receipt.origin > 0 && Number.isSafeInteger(rev) &&
+            event?.currentTarget?.tag === 'cem-select' && capture?.sourceTag === 'cem-select' &&
+            dense.value === value && !dense.form && !dense.multiple && !dense.hasAttribute('selected-values') &&
+            chooser.getAttribute('value') === raw && chooser.getAttribute('value-request') === request;
+        const local = event?.currentTarget?.tag === 'cem-dialog' && capture?.sourceTag === 'cem-dialog';
         const stale = eligible && receipt.origin < rev && raw !== value && live === value &&
-            event.currentTarget?.tag === 'cem-dialog' && capture?.sourceTag === 'cem-dialog' &&
-            capture.rev === rev && capture.value === value;
+            (local || original) && capture.rev === rev && capture.value === value;
         const skip = mode === 'guard' && stale;
         write({ op: 'chooser-read', host: 'chooser', request, fresh, raw, previous, ...receipt,
-            rev, value, live, eligible, stale, skip });
+            rev, value, live, eligible, stale, skip,
+            originalCapture: guardOriginalCapture ? !!original : undefined });
         return skip;
     };
 }
