@@ -20,7 +20,7 @@ import { runLaunchPointer } from './priority-launch-pointer.mjs';
 import { runLaunchKeys } from './priority-launch-keys.mjs';
 import { priorityExample } from './priority-page-checks.mjs';
 
-function observe(demo, { denseReturn, immediateReopen, reconcileEntry, initialAdmission, traceInitialDense, clickReturn, closeReconcile, correctRepeatMarkers }) {
+function observe(demo, { denseReturn, immediateReopen, reconcileEntry, initialAdmission, traceInitialDense, clickReturn, returnEdit, closeReconcile, correctRepeatMarkers }) {
     const runtime = window.cemPlaygroundRuntime;
     const hosts = [...demo.querySelectorAll('cem-select')];
     const [dense, chooser] = hosts;
@@ -67,7 +67,7 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, initialAd
             rev: state.eventPayloads.priority?.revision ?? 0, lists: hosts.map(read),
             pageY: scrollY, scrollTop: lists[1].scrollTop,
             densePaint: closeReconcile && (['closing', 'close-ready', 'focusin', 'keydown', 'settled'].includes(step) ||
-                clickReturn && ['focus', 'open-settled'].includes(step)) ?
+                clickReturn && ['focus', 'open-settled', 'return-down'].includes(step)) ?
                 paint(0) : undefined,
             scroll, paint: modal && (step === 'keydown' || scroll && ['focus', 'focusin', 'shown'].includes(step)) ?
                 paint() : undefined });
@@ -76,6 +76,9 @@ function observe(demo, { denseReturn, immediateReopen, reconcileEntry, initialAd
     const passive = { capture: true, passive: true };
     for (const type of ['keydown', 'input', 'change', 'focusin'])
         document.addEventListener(type, event => sample(type, event), passive);
+    if (returnEdit) document.addEventListener('pointerdown', event => {
+        if (trace && !dialog.open) sample('return-down', event);
+    }, passive);
     if (clickReturn) document.addEventListener('focus', event => sample('focus', event), passive);
     if (denseReturn) document.addEventListener('keyup', event => {
         if (!trace || (event.key !== 'Home' && event.key !== 'End')) return;
@@ -339,7 +342,7 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
@@ -358,7 +361,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         freshReopen: prepareFresh ? true : undefined, denseReturn, fourthEdit: fourthEdit || undefined,
         consumption, traceWrites: traceWrites || undefined, rows: [] };
     const install = async () => {
-        const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry, initialAdmission, traceInitialDense, clickReturn, closeReconcile, correctRepeatMarkers });
+        const observer = await demo.evaluateHandle(observe, { denseReturn, immediateReopen, reconcileEntry, initialAdmission, traceInitialDense, clickReturn, returnEdit, closeReconcile, correctRepeatMarkers });
         if (consumption) await demo.evaluate(installConsumption, { observer, mode: consumption });
         if (originalReplay) await demo.evaluate(installOriginalReplay, { observer, mode: originalReplay });
         if (lateChooser) await demo.evaluate(installLateChooser, { observer, mode: lateChooser, denseScalar, guardDenseEdits, initialAdmission });
@@ -383,7 +386,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         return observer;
     };
     if (launchPointer) return runLaunchPointer({ page, demo, original, trigger, dialog, list, install,
-        pointer, clickMarkers, clickReturn, done, prepareFresh, settle, save, report });
+        pointer, clickMarkers, clickReturn, returnEdit, done, prepareFresh, settle, save, report });
     if (launchKeys) return runLaunchKeys({ page, demo, original, trigger, dialog, done, install,
         prepareFresh, settle, save, report });
     let observer = await install();

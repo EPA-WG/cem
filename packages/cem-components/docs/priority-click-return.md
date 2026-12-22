@@ -48,12 +48,11 @@ Nine altered traces were rejected. Injected rollback and clipping were
 counted independently. Prior reports reproduced, including the eight
 earlier strict failures, and 6,793 retained files matched their hashes.
 
-## Next check
+## Follow-up
 
-Test an immediate original-list click after reverse navigation. Compare
-a repeat of Normal with a change to an endpoint. Check for redundant
-events, late overwrites and stale markers before the next interaction.
-Keep the existing guards and close handling. PS-02 remains blocked.
+The [immediate return click trace](priority-return-edit.md) extends
+observation past reverse focus through the next click and settlement.
+The earlier 13 hidden failures remain separate.
 
 ## Reproduction
 

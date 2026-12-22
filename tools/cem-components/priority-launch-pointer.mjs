@@ -50,7 +50,7 @@ const center = locator => locator.evaluate(node => {
 });
 
 export async function runLaunchPointer({ page, demo, original, trigger, dialog, list, install,
-    pointer, clickMarkers, clickReturn, done, prepareFresh, settle, save, report }) {
+    pointer, clickMarkers, clickReturn, returnEdit, done, prepareFresh, settle, save, report }) {
     report.pointer = pointer;
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
     const position = async () => {
@@ -71,7 +71,8 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
         report.normal = await center(list.getByRole('option', { name: 'Normal', exact: true }));
     }
     if (clickReturn) report.done = await center(done);
-    const trials = clickReturn ? 8 : clickMarkers ? 16 : 12;
+    if (returnEdit) report.returnEdit = true;
+    const trials = returnEdit ? 12 : clickReturn ? 8 : clickMarkers ? 16 : 12;
     for (let i = 0; i < trials; i++) {
         await prepareFresh();
         // Extra bursts repeat each endpoint before a newer chooser edit.
@@ -86,6 +87,11 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
         if (clickReturn) {
             row.dismiss = i % 2 ? 'done' : 'escape';
             row.settleBeforeClose = i % 4 >= 2;
+        }
+        if (returnEdit) {
+            // Balance each close route and pace across all three values.
+            row.choice = ['Normal', 'Low', 'High'][Math.floor(i / 4)];
+            row.returnPoint = await center(original.getByRole('option', { name: row.choice, exact: true }));
         }
         report.rows.push(row);
         try {
@@ -111,6 +117,7 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
                 if (row.dismiss === 'escape') await page.keyboard.press('Escape');
                 else await hit(report.done);
                 await page.keyboard.press('Shift+Tab');
+                if (returnEdit) await hit(row.returnPoint);
             }
             await settle();
             await probe.evaluate(p => p.drain('page-return'));
@@ -124,11 +131,16 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
         if (repeat) targets.splice(0, 3, targets[0], targets[0], targets[1], targets[2], targets[2], 'chooser:Normal');
         if (row.dismiss === 'done') targets.push('Done');
         const expected = repeat ? ['low', 'normal'] : ['low'];
+        const modalEnd = targets.length;
+        if (returnEdit) {
+            targets.push('original:' + row.choice);
+            if (row.choice !== 'Normal') expected.push(row.choice.toLowerCase());
+        }
         row.pass = ['pointerdown', 'click'].every(step => {
             const events = row.launch.filter(e => e.step === step);
-            return events.length === targets.length && events.every((e, j) => e.trusted && e.target === targets[j] && e.modal === (j >= (repeat ? 3 : 2)));
+            return events.length === targets.length && events.every((e, j) => e.trusted && e.target === targets[j] && e.modal === (j >= (repeat ? 3 : 2) && j < modalEnd));
         }) && captures.length === expected.length && captures.every((e, j) =>
-            e.sourceTag === 'cem-dialog' && e.value === expected[j]) && row.trace.at(-1).value === expected.at(-1);
+            e.sourceTag === (j === 2 ? 'cem-select' : 'cem-dialog') && e.value === expected[j]) && row.trace.at(-1).value === expected.at(-1);
         console.log(i, route, row.launch.filter(e => e.step === 'pointerdown').map(e => e.target).join('/'), captures.length, row.pass);
         await save('pointer-launch', report);
     }

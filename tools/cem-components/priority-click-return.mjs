@@ -6,7 +6,7 @@ const launcher = 'Larger priority choices';
 
 export function auditClickReturn(row, count) {
     const { trace, denseMarkers, dismiss, settleBeforeClose } = row;
-    const history = trace.slice(trace.findLastIndex(e => e.op === 'capture') + 1).filter(e => e.lists);
+    const history = trace.slice(trace.findIndex(e => e.op === 'capture' && e.rev === 3) + 1).filter(e => e.lists);
     const samples = step => history.filter(e => e.step === step);
     const once = step => {
         const events = samples(step);
@@ -30,15 +30,19 @@ export function auditClickReturn(row, count) {
     assert.ok(focus.every(e => e.trusted));
     assert.ok(focus.slice(0, 2).every(e => e.button === launcher && e.label === launcher));
     assert.ok(focus.slice(2).every(e => e.focus === 0 && e.listTarget === 0));
+    const end = row.choice ? once('return-down') : once('settled');
+    if (row.choice) assert.ok(end.trusted && end.route === 0 && end.focus === 0);
     const order = [...opened, ...(dismiss === 'escape' ? [keys[0]] : []), request, closing, ready,
-        ...focus.slice(0, 2), shift, tab, ...focus.slice(2), once('page-return'), once('settled')];
+        ...focus.slice(0, 2), shift, tab, ...focus.slice(2), end];
+    assert.ok(history.indexOf(once('page-return')) < history.indexOf(once('settled')));
+    if (row.choice) assert.ok(history.indexOf(end) < history.indexOf(once('page-return')));
     assert.ok(order.every((e, i) => !i || history.indexOf(order[i - 1]) < history.indexOf(e)));
     assert.ok([request, closing, ready, ...opened].every(e => e.modal && selection(e, 'normal', 1).aligned));
     assert.ok(exposed.every(e => !e.modal));
     assert.ok(order.every(e => e.value === 'normal' && e.rev === 3));
     assert.equal(once('settled').focus, 0);
     assert.equal(samples('cem-close').length, 1);
-    for (const e of [closing, ready, ...opened, ...focus, shift, tab, once('settled')]) {
+    for (const e of [closing, ready, ...opened, ...focus, shift, tab, end]) {
         assert.deepEqual(e.densePaint.filter(x => x.outlined).map(x => x.name), e.lists[0].selected);
     }
     if (opened.length && !selection(opened[0], 'normal', 0).aligned) {
@@ -59,8 +63,8 @@ export function auditClickReturn(row, count) {
     verifyLocalReceipt({ ...local, value: 'normal', before: close.before, after: close.after,
         writes: close.writes }, 'original', denseMarkers.ids, previous, 'normal');
     assert.ok(selection(ready, 'normal', 0).aligned);
-    if (exposed.some(e => !selection(e, 'normal', 0).aligned)) count('exposedLag');
-    if ([...focus, shift, tab, once('settled')].some(e => !e.densePaint.find(x => x.name === 'normal').visible))
+    if (exposed.slice(0, exposed.indexOf(end) + 1).some(e => !selection(e, 'normal', 0).aligned)) count('exposedLag');
+    if ([...focus, shift, tab, end].some(e => !e.densePaint.find(x => x.name === 'normal').visible))
         count('clipped');
     count('returns');
 }

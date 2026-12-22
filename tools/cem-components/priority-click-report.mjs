@@ -1,6 +1,7 @@
 // Check the actual DOM at dispatch separately from owner capture and settlement.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { auditReturnEdit } from './priority-return-edit.mjs';
 import { auditClickReturn } from './priority-click-return.mjs';
 import { selection } from './priority-list-state.mjs';
 import { verifyLocalReceipt } from './priority-local-receipt.mjs';
@@ -81,6 +82,7 @@ function audit(row, profile, stats) {
             if (step !== 'click') assert.equal(e.pointer, profile.pointer === 'coarse' ? 'touch' : 'mouse');
         }
     }
+    if (profile.returnEdit) auditReturnEdit(row, profile.pointer, take, count);
     assert.equal(cursor, events.length);
     const captures = history => history.filter(e => e.op === 'capture').map(e => [e.sourceTag, e.value, e.rev]);
     assert.deepEqual(captures(setup.events), [['cem-select', 'high', 1]]);
@@ -88,8 +90,18 @@ function audit(row, profile, stats) {
     assert.equal(trace[0].rev, 1);
     const expected = [['cem-dialog', 'low', 2]];
     if (repeat) expected.push(['cem-dialog', 'normal', 3]);
+    if (row.choice && row.choice !== 'Normal') expected.push(['cem-select', row.choice.toLowerCase(), 4]);
     assert.deepEqual(captures(trace), expected);
     for (const read of trace.filter(e => e.op === 'chooser-read' && e.origin < e.rev && e.raw !== e.value)) {
+        if (row.choice && read.rev === 4) {
+            // Revision four comes from the original. The chooser guard only
+            // rejects reversals of a current local chooser selection.
+            assert.ok(read.eligible && !read.stale && !read.skip && read.value === row.choice.toLowerCase());
+            const after = trace[trace.indexOf(read) + 2];
+            assert.ok(after.op === 'model-after' && after.host === 'chooser' && after.local === read.raw);
+            count('hiddenOldRequestApplied');
+            continue;
+        }
         assert.ok(read.stale && read.skip && read.live === read.value);
         count('staleReadsRejected');
     }
@@ -97,7 +109,8 @@ function audit(row, profile, stats) {
     assert.equal(final.step, 'settled');
     assert.equal(final.rev, expected.at(-1)[2]);
     const value = expected.at(-1)[1];
-    assert.ok(selection(final, value, 1).aligned);
+    if (profile.returnEdit && !selection(final, value, 1).aligned) count('hiddenChooserLag');
+    else assert.ok(selection(final, value, 1).aligned);
     if (profile.done) return auditClickReturn(row, count);
     const original = selection(final, value, 0);
     assert.ok(original.live);
@@ -129,14 +142,16 @@ for (const file of process.argv.slice(2)) {
     const name = [p.engine, p.width, p.pointer].join('-');
     assert.ok(!results[name]);
     const stats = results[name] = p.done ? {} : { rapid: {}, observed: {}, repeat: {} };
-    assert.equal(p.rows.length, p.done ? 8 : 16);
+    assert.equal(p.rows.length, p.returnEdit ? 12 : p.done ? 8 : 16);
     for (const [i, row] of p.rows.entries()) {
         if (p.done) {
             assert.equal(p.closeReconcile, 'apply');
             assert.equal(row.route, 'repeat');
             assert.equal(row.dismiss, i % 2 ? 'done' : 'escape');
             assert.equal(row.settleBeforeClose, i % 4 >= 2);
-            const mode = row.dismiss + (row.settleBeforeClose ? 'Settled' : 'Immediate');
+            const choice = p.returnEdit ? ['Normal', 'Low', 'High'][Math.floor(i / 4)] : undefined;
+            assert.equal(row.choice, choice);
+            const mode = row.dismiss + (row.settleBeforeClose ? 'Settled' : 'Immediate') + (choice ?? '');
             audit(row, p, stats[mode] ??= {});
             continue;
         }
@@ -150,5 +165,6 @@ assert.equal(Object.keys(results).length, 8);
 console.log(JSON.stringify(results, null, 2));
 const profiles = Object.values(results);
 assert.ok(profiles.every(p => !!p.repeat === !!profiles[0].repeat));
-if (profiles.some(p => p.repeat?.hiddenHighAtSettlement || Object.values(p).some(s => s.hiddenAfterSettlement || s.exposedLag || s.clipped)))
+if (profiles.some(p => p.repeat?.hiddenHighAtSettlement || Object.values(p).some(s => s.hiddenAfterSettlement ||
+    s.exposedLag || s.clipped || s.hiddenChooserLag || s.hiddenOldRequestApplied || s.liveRollback || s.beforeCommitRollback || s.markerRollback || s.finalMismatch)))
     process.exitCode = 1;

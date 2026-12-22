@@ -85,6 +85,7 @@ export function installMarkerTrace(demo, { observer, original = false, activeMar
             if (!trace) changes.disconnect();
             const local = { op: 'local-markers', host: original ? 'original' : 'chooser',
                 value: slices.value, ids, rowIds: rows.map(row => row.id), before, writes: mutations, after: read() };
+            if (click && original && trace) local.published = trace.publications.length;
             if (click) observer.launchSample('local', undefined, { previous, local });
             if (initial) observer.setupSample('initial-local', { previous, local });
             else observer.write(local);

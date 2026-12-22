@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 const names = ['low', 'normal', 'high'];
 
-export function verifyLocalReceipt(local, host, ids, previous, value) {
+export function verifyLocalReceipt(local, host, ids, previous, value, marked = value) {
     assert.equal(local.op, 'local-markers');
     assert.equal(local.host, host);
     assert.equal(local.value, value);
@@ -14,7 +14,7 @@ export function verifyLocalReceipt(local, host, ids, previous, value) {
         ...names.map(name => ({ 'aria-selected': String(name === value), 'data-active': String(name === value) }))
     ];
     assert.deepEqual(local.before, markers(previous));
-    assert.deepEqual(local.after, markers(value));
+    assert.deepEqual(local.after, markers(marked));
     const expected = [];
     // Rows first, then the list's active descendant. Reject redundant writes too.
     for (const i of [1, 2, 3, 0]) {

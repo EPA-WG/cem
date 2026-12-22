@@ -37,9 +37,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Check immediate original Priority clicks after reverse navigation](../packages/cem-components/docs/priority-click-return.md#next-check)
-   with Normal repeats and endpoint changes. Retain the hidden failures,
-   scheduling stop and PS-02 block.
+1. [Decide whether to extend fixture-only late marker protection](../packages/cem-components/docs/priority-return-edit.md#decision)
+   across initial High snapshots and both chooser revisions. Preserve
+   newer edits, the scheduling stop and the PS-02 block.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -306,9 +306,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       and newer edits. Retain eight hidden Chromium failures.
     - [x] Trace [Escape and Done dismissal through reverse navigation](../packages/cem-components/docs/priority-click-return.md).
       All 64 returns aligned. Retain 13 hidden Chromium settlement failures.
-    - [ ] Test an immediate original click after Shift+Tab with Normal
-      repeats and endpoint changes. Verify silent repeats, owner captures
-      and protection against late writes. Preserve close reconciliation.
+    - [x] Trace [immediate original clicks after Shift+Tab](../packages/cem-components/docs/priority-return-edit.md).
+      All 32 repeats stayed silent and 64 endpoint edits published once.
+      Retain six pre-commit and five post-repeat marker rollbacks.
+    - [ ] Decide whether to test fixture-only protection against late High
+      patches across both chooser revisions. Verify silent repeats and
+      newer endpoint edits. Keep the hidden chooser request separate.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
       late patch protection, vetoes, list-only reveal and raw failures.
