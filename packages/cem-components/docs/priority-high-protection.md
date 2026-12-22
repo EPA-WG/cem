@@ -65,13 +65,11 @@ The audit rejected eleven altered protection records. Prior keyboard,
 pointer and guard checks reproduced. All 6,865 retained evidence files
 matched their hashes.
 
-## Next check
+## Follow-up
 
-Trace immediate reopening after the original Low click. Check whether
-the old High request can reach native admission, first focus or the
-next trusted edit. Compare with a settled reopening and keep the hidden
-request distinct from exposed failures. Stop before changing request
-handling, native readiness or scheduling. PS-02 remains blocked.
+The [Low reopening trace](priority-low-reopen.md) separates immediate
+delivery from first focus and the next delivered edit. Both hidden
+Firefox observations remain open.
 
 ## Reproduction
 

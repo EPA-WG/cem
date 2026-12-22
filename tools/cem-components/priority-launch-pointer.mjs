@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 
-function listen(demo, { probe, repeat }) {
+function listen(demo, { probe, repeat, relaunch }) {
     const [original, chooser] = demo.querySelectorAll('cem-select');
     const modal = demo.querySelector('dialog');
     const name = node => {
@@ -31,6 +31,8 @@ function listen(demo, { probe, repeat }) {
             probe.launchSample(type, event);
             if (type !== 'pointerdown' || !event.isTrusted) return;
             downs++;
+            if (relaunch && downs === relaunch) probe.reopenPointer('relaunch-down', event);
+            if (relaunch && downs === relaunch + 1) probe.reopenPointer('edit-down', event);
             if (downs === 1) probe.beginSetup();
             if (downs === (repeat ? 4 : 3)) {
                 // Start on the attempted edit even if it hits the background.
@@ -50,7 +52,7 @@ const center = locator => locator.evaluate(node => {
 });
 
 export async function runLaunchPointer({ page, demo, original, trigger, dialog, list, install,
-    pointer, clickMarkers, clickReturn, returnEdit, done, prepareFresh, settle, save, report }) {
+    pointer, clickMarkers, clickReturn, returnEdit, lowReopen, observeOpen, done, prepareFresh, settle, save, report }) {
     report.pointer = pointer;
     const hit = ([x, y]) => pointer === 'coarse' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
     const position = async () => {
@@ -72,7 +74,12 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
     }
     if (clickReturn) report.done = await center(done);
     if (returnEdit) report.returnEdit = true;
-    const trials = returnEdit ? 12 : clickReturn ? 8 : clickMarkers ? 16 : 12;
+    if (lowReopen) {
+        report.lowReopen = true;
+        if (observeOpen) report.observeOpen = true;
+        report.high = await center(list.getByRole('option', { name: 'High', exact: true }));
+    }
+    const trials = observeOpen ? 4 : lowReopen ? 8 : returnEdit ? 12 : clickReturn ? 8 : clickMarkers ? 16 : 12;
     for (let i = 0; i < trials; i++) {
         await prepareFresh();
         // Extra bursts repeat each endpoint before a newer chooser edit.
@@ -81,18 +88,23 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
         const points = repeat ? [first, first, button, report.low, report.low, report.normal] :
             [first, button, report.low];
         const probe = await install();
-        await demo.evaluate(listen, { probe, repeat });
         const route = repeat ? 'repeat' : i % 4 === 0 || i % 4 === 3 ? 'rapid' : 'observed';
         const row = { route, points };
         if (clickReturn) {
             row.dismiss = i % 2 ? 'done' : 'escape';
-            row.settleBeforeClose = i % 4 >= 2;
+            row.settleBeforeClose = !lowReopen && i % 4 >= 2;
+            if (lowReopen) {
+                row.settleBeforeReopen = !observeOpen && i % 4 >= 2;
+                row.next = i < (observeOpen ? 2 : 4) ? 'High' : 'Low';
+            }
         }
         if (returnEdit) {
             // Balance each close route and pace across all three values.
-            row.choice = ['Normal', 'Low', 'High'][Math.floor(i / 4)];
+            row.choice = lowReopen ? 'Low' : ['Normal', 'Low', 'High'][Math.floor(i / 4)];
             row.returnPoint = await center(original.getByRole('option', { name: row.choice, exact: true }));
         }
+        const relaunch = lowReopen ? points.length + (row.dismiss === 'done' ? 3 : 2) : undefined;
+        await demo.evaluate(listen, { probe, repeat, relaunch });
         report.rows.push(row);
         try {
             if (route !== 'observed') {
@@ -118,6 +130,15 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
                 else await hit(report.done);
                 await page.keyboard.press('Shift+Tab');
                 if (returnEdit) await hit(row.returnPoint);
+                if (lowReopen) {
+                    if (row.settleBeforeReopen) {
+                        await settle();
+                        await probe.evaluate(p => p.drain('before-reopen'));
+                    }
+                    await hit(button);
+                    if (observeOpen) await expect(dialog).toBeVisible();
+                    await hit(row.next === 'High' ? report.high : report.low);
+                }
             }
             await settle();
             await probe.evaluate(p => p.drain('page-return'));
@@ -136,9 +157,13 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
             targets.push('original:' + row.choice);
             if (row.choice !== 'Normal') expected.push(row.choice.toLowerCase());
         }
+        if (lowReopen) {
+            targets.push('Larger priority choices', 'chooser:' + row.next);
+            if (row.next === 'High') expected.push('high');
+        }
         row.pass = ['pointerdown', 'click'].every(step => {
             const events = row.launch.filter(e => e.step === step);
-            return events.length === targets.length && events.every((e, j) => e.trusted && e.target === targets[j] && e.modal === (j >= (repeat ? 3 : 2) && j < modalEnd));
+            return events.length === targets.length && events.every((e, j) => e.trusted && e.target === targets[j] && e.modal === ((j >= (repeat ? 3 : 2) && j < modalEnd) || (lowReopen && j === targets.length - 1)));
         }) && captures.length === expected.length && captures.every((e, j) =>
             e.sourceTag === (j === 2 ? 'cem-select' : 'cem-dialog') && e.value === expected[j]) && row.trace.at(-1).value === expected.at(-1);
         console.log(i, route, row.launch.filter(e => e.step === 'pointerdown').map(e => e.target).join('/'), captures.length, row.pass);
