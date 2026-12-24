@@ -37,12 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Isolate named-registry remount visibility in one runtime.** The
-   [admission review](../packages/cem-components/docs/registry-admission-review.md)
-   found that styles transferred while new hosts failed after named
-   owner removal. Compare replacement with original reconnect inside
-   and outside the registry. Keep first-alias admissions open and
-   stop before changing loader policy.
+1. **Review a bounded loader correction.** The
+   [remount comparison](../packages/cem-components/docs/registry-remount-review.md)
+   isolated lookup of a detached original despite an accepted replacement.
+   Review live owner selection alongside first-alias admission and
+   unscoped duplicate rejection. Preserve registry boundaries, disposal
+   and style handoff. Stop before adoption.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -611,12 +611,15 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Compare packed and traced loaders across page, named, sibling and nested registries](../packages/cem-components/docs/registry-admission-review.md#matched-results).
         All 68 pairs agreed. Keep the admissions, named-host failures
         and Firefox worker fallback observations open.
-      - [ ] Isolate named-registry remount visibility in one runtime.
-        Compare accepted replacement and original reconnect, new hosts
-        inside and outside, sibling boundaries and style handoff.
-      - [ ] Review a bounded loader correction after the named controls.
-        Preserve legitimate remounts, duplicate rejection and disposal.
-        Stop before adoption.
+      - [x] [Isolate named-registry remount visibility in one runtime](../packages/cem-components/docs/registry-remount-review.md).
+        Keep eight replacement failures open. All eight original reconnects worked.
+      - [x] [Compare installed declaration callbacks for inline and icon replacements and reconnects](../packages/cem-components/docs/registry-remount-review.md#one-runtime-two-ways-to-remount).
+        All 24 pairs matched. Keep previously refused hosts and their
+        reconnection evidence separate from fresh host visibility.
+      - [ ] Review a bounded loader correction for unscoped aliases,
+        first admission across registry owners and same-registry remounts.
+        Preserve boundaries, duplicate rejection, disposal and style
+        handoff. Stop before adoption or adding host recovery behavior.
       - [ ] Decide whether to design declaration-level dependency acquisition
         for both icon and button dependencies. Preserve automatic standalone
         loading and resolved source bases. Stop before adoption.

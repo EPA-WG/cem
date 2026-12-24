@@ -80,14 +80,12 @@ roots.
 - **After last removal**, the style node detached. Existing rendered
   content alone cannot establish that a live owner remains.
 
-## Next investigation
+## Remount comparison
 
-Isolate [same-registry remount visibility](registry-alias-review.md#named-registry-findings)
-in one runtime with the original detached. Compare the accepted replacement
-and original reconnect, including new hosts inside and outside the named
-registry, sibling boundaries and style handoff. Keep the first-alias
-admission finding open. Stop before deciding how to coordinate ownership
-across runtimes or change loader behavior.
+The [single-runtime comparison](registry-remount-review.md) isolated
+visibility from style placement. The original's connection determined
+whether new hosts rendered while the style stayed on the replacement.
+The first-alias admission finding remains open.
 
 ## Reproduction
 
@@ -108,5 +106,8 @@ pairs recorded the worker startup fallback and used main-thread processing.
 The [report](../../../tools/cem-components/registry-admission-report.mjs)
 exits 1 for retained findings. Its admission and visibility findings
 overlap. Local `dist/reports/registry-admission-*` retains the original
-collection, both audits, process logs and checksums. Previous standalone,
-navigation and super-compact sizing evidence remains separate.
+collection, audits, process logs and checksums. After extracting the
+[shared browser runner](../../../tools/cem-components/registry-browser.mjs),
+collection 02 reproduced all 136 original JSON records byte for byte.
+Previous standalone, navigation and super-compact sizing evidence remains
+separate.
