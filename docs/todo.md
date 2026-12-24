@@ -37,13 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide how to isolate compact touch sizing in the gallery fixture.**
-   The [slider inset pilot](../packages/cem-components/docs/slider-gallery-insets.md)
-   found no new failures from 0.5rem page padding. Both layouts inherited
-   a zero minimum in 84 compact touch profiles each. Test keeping the
-   original normal content boundary and applying the requested demo density
-   below it. Preserve the super-compact header and explicitly super-compact
-   examples. Stop before changing shared density rules or gallery padding.
+1. **Trace the zero-width theme trigger during Chromium startup.**
+   The [nested density trial](../packages/cem-components/docs/slider-gallery-insets.md#density-on-the-price-demo)
+   restored the compact touch minimum in all 84 profiles per inset. One
+   original 320px mouse sample again caught an empty trigger. Trace when
+   the button appears relative to the first visible header and keyboard
+   access. Keep ready-state repeats separate. Stop before changing gallery
+   padding, density rules or startup behavior.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -512,10 +512,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Pilot page-only 0.5rem padding on the original slider gallery](../packages/cem-components/docs/slider-gallery-insets.md).
         Compare header, links, keyboard focus, shared and split prices and
         native reset. Keep failed runs and separate ready-header repeats.
-      - [ ] Decide whether to test compact demo density below the original
-        normal content boundary in the fixture. Keep the 84 paired density
-        findings, two zero-width startup samples, earlier spacing and glyph
-        failures and any shared gallery change separate.
+      - [x] [Test demo density below the original normal content boundary](../packages/cem-components/docs/slider-gallery-insets.md#density-on-the-price-demo).
+        Check both insets, native controls, the super-compact header and
+        explicitly super-compact prices. Preserve the direct-content failures.
+      - [ ] Trace Chromium's zero-width theme trigger at 320px on the slider
+        gallery. Separate startup exposure from successful ready-state checks
+        and keep earlier spacing and glyph failures open.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

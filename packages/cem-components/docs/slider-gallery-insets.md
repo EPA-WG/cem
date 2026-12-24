@@ -64,16 +64,53 @@ profiles passed. This finding concerns the nested compact test profile.
 A separate 320px emulated-touch control kept the content compact and changed
 only the host density from super-compact to normal and back. At both insets
 Reset measured 15 → 48 → 15px in Chromium and 17 → 48 → 17px in Firefox.
-The computed zone followed 0px → 3rem → 0px. Keep these failures open.
-The next proposed fixture would leave the normal content boundary in place
-and set density on the example below it. A shared theme change needs
-separate review.
+The computed zone followed 0px → 3rem → 0px. The original failures remain
+recorded against the direct-content configuration.
 
 Chromium's first 320px default-text sample recorded a zero-width theme
 trigger on the original page with both mouse and emulated touch. Separate
 Light repeats after the trigger button became visible measured 13.97px
 with either inset. The original measurement comes first, so the later
 candidate cannot establish a startup fix.
+
+## Density on the price demo
+
+**Keep the gallery content at normal density for this fixture.** With
+`--demo-density`, the probe sets the requested density on the existing
+demo slot inside “Native form and reset”. It leaves the super-compact
+page host and the normal content boundary intact, then removes the
+temporary attribute after each batch. No shared CSS or markup changed.
+
+Both insets passed all 567 density checks each. The probe records the
+actual pointer media queries, header and content minima and the computed
+zone and guard on the checkbox label, both ranges and Reset. The report
+also checks the measured target dimensions, including split-track inputs
+when exercised.
+
+| Price profile | Cases per inset | Minimum zone | Guard |
+| --- | ---: | ---: | ---: |
+| Normal | 189 | 3rem | 0.5rem |
+| Compact, precise input | 105 | 1.5rem | 0.5rem |
+| Compact, emulated touch | 84 | 3rem | 0.5rem |
+| Explicit super-compact | 189 | 0px | 0px |
+
+In all 84 compact touch profiles per inset, the original 0px minimum
+became 3rem. Reset and both range envelopes measured 48px high at a
+16px root and 96px at a 32px root. The clickable label met or exceeded
+the same minimum. For the other 483 profiles per inset, label and
+control dimensions matched the previous run within 0.01px. The header
+kept its zero zone and guard throughout. The Light interaction checks
+again passed all 81 price sequences, 648 focus observations and 306
+link activations per inset.
+
+The headless collector and combined report exited 1 for one separate
+startup observation. In Chromium with a mouse at 320px, the first
+original header again showed a zero-width theme trigger. Light repeats
+after waiting for the trigger button measured 13.97px with both insets
+and both pointer configurations. The three native zoom runs exited 0.
+Trace first paint, button creation and keyboard reachability before
+deciding whether startup needs a change. This trial does not establish
+a gallery-wide padding policy.
 
 ## Coverage and reproduction
 
@@ -111,3 +148,12 @@ density to an icon's nested content part. The corrected probe requires
 the gallery's direct content to contain the form and checks the minimum
 on Reset. The rejected runs, screenshots, and original and corrected
 reports are retained locally with the process logs.
+
+To reproduce the nested trial use a fresh base and append `--demo-density`
+to both collectors and the report. The report rejects mixed density
+configurations. Evidence uses `slider-demo-density-01`, the three
+`slider-demo-density-<mode>-01` directories and their process logs.
+`slider-demo-density-samples-01` holds the paired comparison, separate
+ready-state samples and final `audit.json`. The earlier direct-content
+report still reproduces byte for byte. The working copy of the gallery
+already included the text-scale meta tag during both runs.

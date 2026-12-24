@@ -12,19 +12,20 @@ const scope = 'cem-demo-element[legend="Native form and reset"] > [slot=demo]';
 const destinations = ['index.html', 'cem-field-gallery.html', 'cem-timepicker-gallery.html',
     'cem-slider-gallery.html', 'cem-slider.html', 'cem-slider.stories.ts'];
 
-function inspect({ scope, theme, density, style, reduced }) {
+function inspect({ scope, theme, density, style, reduced, demoDensity }) {
     const page = document.querySelector('cem-gallery-page');
     const content = page.querySelector(':scope > [part=content]');
+    const demo = content.querySelector(scope);
     content.dataset.theme = 'cem-theme-' + theme;
-    content.dataset.cemDensity = density;
+    // Keep the gallery's authored normal boundary between the super-compact
+    // header and the demo. Compact only overrides that boundary on fine input.
+    (demoDensity ? demo : content).dataset.cemDensity = density;
     style.sheet.disabled = !reduced;
     const box = node => node.getBoundingClientRect().toJSON();
     const nav = page.querySelector('nav[aria-label="Gallery navigation"]');
     const header = ['title', 'index', 'theme-label', 'theme'].map(part => box(nav.querySelector('[part~=' + part + ']')));
     const title = nav.querySelector('h1');
-    const demo = document.querySelector(scope);
     const form = demo.querySelector('form');
-    if (!content.contains(form)) throw new Error('Price form outside gallery content');
     const links = [...page.querySelectorAll('a[href]')].filter(a => a.checkVisibility()).map(a => {
         a.scrollIntoView({ block: 'center', behavior: 'instant' });
         const pieces = [...a.getClientRects()].filter(r => r.width && r.height);
@@ -36,7 +37,19 @@ function inspect({ scope, theme, density, style, reduced }) {
         const css = getComputedStyle(node);
         return { type: node.type, box: box(node), metrics: [css.minHeight, css.padding, css.fontSize, css.borderWidth] };
     });
-    return { width: innerWidth, documentWidth: document.documentElement.scrollWidth, root: parseFloat(getComputedStyle(document.documentElement).fontSize),
+    const coupling = node => {
+        const css = getComputedStyle(node);
+        return ['--cem-coupling-zone-min', '--cem-coupling-guard-min'].map(key => css.getPropertyValue(key).trim());
+    };
+    const boundary = demoDensity && {
+        densities: [page, content, demo].map(node => node.dataset.cemDensity),
+        precise: matchMedia('(hover: hover) and (pointer: fine) and (not (any-pointer: coarse))').matches,
+        coarse: matchMedia('(pointer: coarse)').matches,
+        header: coupling(nav), content: coupling(content),
+        targets: [demo.querySelector('label'), ...form.querySelectorAll('input[type=range],button[type=reset]')].map(coupling),
+    };
+    return { ...(demoDensity && { boundary }),
+        width: innerWidth, documentWidth: document.documentElement.scrollWidth, root: parseFloat(getComputedStyle(document.documentElement).fontSize),
         page: box(page), padding: getComputedStyle(page).paddingInline, slot: getComputedStyle(demo).paddingInline,
         header, title: title.innerText, titleExcess: title.scrollWidth - title.clientWidth, links, controls,
         form: box(form), label: box(demo.querySelector('label')), values: [...new FormData(form)],
@@ -194,17 +207,19 @@ function validate(row) {
     }
 }
 
-export async function measureGalleryInsets({ page, target = page, themes, kind, pointer, output }) {
+export async function measureGalleryInsets({ page, target = page, themes, kind, pointer, output, demoDensity = false }) {
     await target.locator(scope + ' form button[type=reset]').waitFor();
     await target.locator(scope + ' input[type=checkbox]').waitFor();
     await target.evaluate(() => document.fonts.ready);
+    const demo = target.locator(scope);
+    if (demoDensity) assert.equal(await demo.getAttribute('data-cem-density'), null);
     const style = await target.addStyleTag({ content: 'body > cem-gallery-page:has(' + scope + ') { padding-inline: var(--cem-dim-x-small); }' });
     const rows = [];
     try {
         for (const theme of themes) for (const scheme of theme === 'native' ? ['light', 'dark'] : [theme.includes('dark') ? 'dark' : 'light']) {
             await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
             for (const density of ['normal', 'compact', 'super-compact']) {
-                const read = reduced => target.evaluate(inspect, { scope, theme, density, style, reduced });
+                const read = reduced => target.evaluate(inspect, { scope, theme, density, style, reduced, demoDensity });
                 const baseline = await read(false);
                 for (const reduced of [false, true]) {
                     const row = { kind, theme, scheme, density, reduced, pointer, issues: [], ...(reduced ? await read(true) : baseline) };
@@ -226,6 +241,7 @@ export async function measureGalleryInsets({ page, target = page, themes, kind, 
         }
     } finally {
         await style.evaluate(node => node.remove());
+        if (demoDensity) await demo.evaluate(node => node.removeAttribute('data-cem-density'));
         await writeFile(resolve(output, kind + '.json'), JSON.stringify(rows) + '\n', { flag: 'wx' });
     }
     const failed = rows.filter(row => row.issues.length);
@@ -237,6 +253,7 @@ export async function measureGalleryInsets({ page, target = page, themes, kind, 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
     const root = resolve(import.meta.dirname, '../..');
     const output = resolve(process.argv[2]);
+    const demoDensity = process.argv.includes('--demo-density');
     await mkdir(output);
     const themes = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
     await runSliderBrowsers({ chromium, firefox }, async (engine, browser, touch) => {
@@ -255,7 +272,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
         await page.waitForLoadState('networkidle');
         for (const width of [320, 390]) {
             await page.setViewportSize({ width, height: 900 });
-            const run = mode => measureGalleryInsets({ page, themes, pointer, output, kind: [engine, pointer, width, mode].join('-') });
+            const run = mode => measureGalleryInsets({ page, themes, pointer, output, demoDensity,
+                kind: [engine, pointer, width, mode].join('-') });
             await run('default');
             await page.evaluate(installTextSpacing);
             await run('spacing');

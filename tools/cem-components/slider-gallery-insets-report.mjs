@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const [headless, chromiumPage, firefoxPage, firefoxText] = process.argv.slice(2);
+const demoDensity = process.argv.includes('--demo-density');
 const profiles = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'].flatMap(theme =>
     (theme === 'native' ? ['light', 'dark'] : [theme.includes('dark') ? 'dark' : 'light']).flatMap(scheme =>
         ['normal', 'compact', 'super-compact'].map(density => ({ theme, scheme, density }))));
@@ -13,6 +14,22 @@ const counts = () => ({ observations: 0, linkPieces: 0, activations: 0, focus: 0
 const summary = { original: counts(), reduced: counts(), shorterTitle: 0, tallerTitle: 0,
     added: 0, retained: 0, originalOnly: 0, failures: [] };
 const read = async (directory, file) => JSON.parse(await readFile(join(directory, file + '.json'), 'utf8'));
+
+function verifyBoundary(row) {
+    const { boundary, density, root, kind } = row;
+    assert.deepEqual(boundary.densities, ['super-compact', 'normal', density], kind);
+    assert.deepEqual(boundary.header, ['0px', '0px'], kind);
+    assert.deepEqual(boundary.content, ['3rem', '0.5rem'], kind);
+    assert.equal(boundary.coarse, row.pointer === 'touch', kind);
+    assert.equal(boundary.precise, row.pointer !== 'touch', kind);
+    const zone = density === 'super-compact' ? 0 : density === 'compact' && boundary.precise ? 1.5 : 3;
+    const expected = zone ? [zone + 'rem', '0.5rem'] : ['0px', '0px'];
+    assert.deepEqual(boundary.targets, Array(4).fill(expected), kind);
+    // The native checkbox uses its label for the full target. Include both
+    // shared-track range envelopes and the split tracks after activation.
+    const boxes = [row.label, ...row.controls.slice(1).map(c => c.box), ...(row.split?.controls ?? [])];
+    assert.ok(boxes.every(box => Math.min(box.width, box.height) + .1 >= zone * root), kind + ' ' + density);
+}
 
 function audit(rows, kind, width, pointer) {
     assert.equal(rows.length, profiles.length * 2, kind);
@@ -27,7 +44,14 @@ function audit(rows, kind, width, pointer) {
             assert.equal(row.kind, kind);
             assert.equal(row.width, width);
             assert.equal(row.root, root);
+            assert.equal(Boolean(row.boundary), demoDensity, 'Use --demo-density for the nested demo evidence only');
             const counts = reduced ? summary.reduced : summary.original;
+            if (demoDensity) {
+                verifyBoundary(row);
+                const sizes = counts.densityChecks ??= {};
+                const key = density === 'compact' ? (row.boundary.precise ? 'compactFine' : 'compactTouch') : density;
+                sizes[key] = (sizes[key] ?? 0) + 1;
+            }
             counts.observations++;
             counts.linkPieces += row.links.reduce((sum, link) => sum + link.pieces.length, 0);
             counts.activations += row.clicks?.length ?? 0;

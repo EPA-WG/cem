@@ -31,6 +31,8 @@ const interactions = process.argv.includes('--interactions');
 const priceReset = process.argv.includes('--price-reset');
 const actionType = process.argv.includes('--action-typography');
 const sliderInsets = process.argv.includes('--slider-insets');
+const demoDensity = process.argv.includes('--demo-density');
+assert.ok(!demoDensity || sliderInsets, '--demo-density requires --slider-insets');
 const comparison = actionComparison(process.argv);
 assert.ok(!comparison || actionType, 'Action layout comparisons require --action-typography');
 assert.ok([priceReset, actionType, sliderInsets].filter(Boolean).length <= 1);
@@ -187,7 +189,7 @@ try {
                 const metrics = await advance(2, baseline);
                 const kind = mode + (narrow ? '-narrow' : '-wide');
                 const rows = sliderInsets
-                    ? await measureGalleryInsets({ page, target, themes, kind, output })
+                    ? await measureGalleryInsets({ page, target, themes, kind, output, demoDensity })
                     : await measureActions({ page, target, themes, kind, touch: false, output, comparison });
                 reports.push(...rows.map(row => ({ ...row, baselineMetrics: baseline, metrics })));
                 await reset();
