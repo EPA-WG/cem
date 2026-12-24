@@ -212,9 +212,9 @@ until a compatible runtime and package version can be required together.
 
 ## Next experiment
 
-I recommend a **fixture-only comparison of explicit and acquired ownership**
-before changing syntax or runtime code. Use fresh Chromium and Firefox
-documents with the same package controls. Keep the original audits unchanged.
+The [fixture-only comparison](icon-acquisition-review.md) completed the
+first step below. Continue with incompatible sources and lifecycle checks
+in fresh Chromium and Firefox documents. Keep the original audits unchanged.
 
 1. Compare standalone individual and bundle buttons, sibling buttons,
    both dependency levels and both explicit owners in all three arrival

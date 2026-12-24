@@ -37,12 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide whether to test icon and button acquisition in a fixture only.**
-   The [design](../packages/cem-components/docs/icon-dependency-design.md#next-experiment)
-   proposes comparing automatic requests with explicit declarations before,
-   during and after loading. Preserve standalone loading, resolved bases,
-   duplicate rejection and raw failures. Keep production changes and
-   recovery of previously refused hosts separate.
+1. **Test incompatible icon and button sources in the fixture only.**
+   The [ownership comparison](../packages/cem-components/docs/icon-acquisition-review.md#results)
+   covered compatible requests in both orders. Next, try identical bytes
+   under a different source base, wrong targets and invalid authority.
+   Require refusal before acquiring ownership or moving styles. Preserve
+   standalone loading, duplicate rejection and raw failures. Stop before
+   changing production behavior.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -657,11 +658,21 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Checked five dependency paths in workspace and saved package sources,
         bundle bases and distributed headers. Three historical audits retained
         their exact failures. No implementation or migration approved.
-      - [ ] Decide whether to run the [fixture-only ownership comparison](../packages/cem-components/docs/icon-dependency-design.md#next-experiment).
-        Check standalone and sibling buttons, both dependency levels,
-        explicit owners in both orders and in flight, and deliberate duplicates.
-      - [ ] In the fixture, verify mirror refusal, authority, cancellation,
-        cycle handling, rollback, style handoff, last release and remount.
+      - [x] [Compare automatic and explicit ownership in isolated package fixtures](../packages/cem-components/docs/icon-acquisition-review.md).
+        Verify standalone and sibling buttons, individual and bundle sources,
+        both gallery headers, Theme and navigation. All 60 measured controls
+        kept their expected glyphs, resolved bases and super-compact dimensions.
+      - [x] Reverse source completion for both tags in flight and compare two
+        runtimes with explicit owners in both orders. All eight reversed
+        completions and four shared-root pairs passed.
+      - [x] Audit direct ownership, constructors, style identity and deliberate
+        duplicates. The fixture accepted 24 late first claims and refused all
+        64 deliberate duplicates. Keep the 68 packed startup diagnostics,
+        incomplete pilot and historical failures separate.
+      - [ ] Test mirror refusal in both orders, invalid targets and read
+        authority in the fixture. Check for partial ownership or style changes.
+      - [ ] In the fixture, verify cancellation, cycle handling, rollback,
+        scope disposal, style handoff, last release and remount.
       - [ ] Compare slow, missing and denied dependencies against native
         keyboard access and standalone fallback. Stop for a loading-policy
         decision before changing the runtime or migrating declarations.
