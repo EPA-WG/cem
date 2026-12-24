@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { cases, key, icon, button, nav, source, bundle, parent } from './icon-source-cases.mjs';
 
 const [original, guarded, fixture = 'guarded'] = process.argv.slice(2);
-assert.ok(['guarded', 'lifecycle'].includes(fixture));
+assert.ok(['guarded', 'lifecycle', 'handoff'].includes(fixture));
 const origin = 'http://127.0.0.1';
 const tags = [icon, button, nav];
 const totals = { pairs: 0, mirror: 0, edge: 0, invalidTargets: 0, authority: 0, permitted: 0,

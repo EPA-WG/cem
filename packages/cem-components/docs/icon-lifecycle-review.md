@@ -89,10 +89,10 @@ diagnostic separate from the root's `fixture.dependency_unavailable`.
   [scope](icon-scope-review.md#reproduce) audits reproduced their exact
   logs and exit code 1. Preserve all raw failures separately.
 
-**Next** — test scope disposal, registry changes, style handoff, last
-release and remount in isolation. The pending-read checks do not establish
-post-publication cleanup, SSR behavior or keyboard readiness with slow,
-missing or denied dependencies. Stop before adopting a loading policy.
+The [handoff follow-up](icon-handoff-review.md) tested scope disposal,
+registry changes, style handoff, last release and remount in isolation.
+SSR behavior and keyboard readiness with slow, missing or denied
+dependencies remain open. Stop before adopting a loading policy.
 
 ## Reproduction
 

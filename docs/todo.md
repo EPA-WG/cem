@@ -37,13 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Test scope disposal, registry changes, style handoff, last release
-   and remount in the fixture only.** Build on the
-   [pending dependency checks](../packages/cem-components/docs/icon-lifecycle-review.md).
-   Verify that removing one owner preserves the remaining owner's styles,
-   that the last release detaches managed nodes and that remount reacquires
-   once. Preserve read authority, duplicate rejection, native behavior and
-   raw failures. Stop before changing production behavior.
+1. **Compare slow, missing and denied icon dependencies in the fixture only.**
+   Compare the [handoff fixture](../packages/cem-components/docs/icon-handoff-review.md)
+   with the saved package for standalone button fallback, first usable
+   native focus and keyboard activation. Keep early Tab skips separate.
+   Preserve native timing, read authority, duplicate rejection, style
+   ownership, super-compact sizing and raw failures. Stop for a loading-policy
+   decision before runtime changes or declaration migration.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -689,8 +689,15 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Keep the control's six leaked branches and eight unsuccessful retries.
       - [x] [Rerun source authority and compatible ownership checks](../packages/cem-components/docs/icon-lifecycle-review.md#regression-evidence).
         All 66 source pairs and 32 ownership pairs matched. Retain raw failures.
-      - [ ] Verify scope disposal, registry changes, style handoff, last
-        release and remount in the fixture.
+      - [x] [Verify style handoff, last release and remount](../packages/cem-components/docs/icon-handoff-review.md#owners-and-style-placement).
+        All 14 owner sequences released their handles, preserved style identity
+        and reacquired once. Six live or reserved duplicates were refused.
+      - [x] [Test registry changes, scope disposal and loss of read authority](../packages/cem-components/docs/icon-handoff-review.md#scope-registry-and-authority).
+        Check surviving borrowers and reject ineligible reconnects. All six
+        pending attempts settled before the held response returned.
+      - [x] [Repeat cancellation, rollback, authority and ownership checks](../packages/cem-components/docs/icon-handoff-review.md#retained-evidence).
+        All 32 lifecycle, 66 source and 32 compatible pairs matched. Preserve
+        earlier failures and the initial shared-owner audit assertion.
       - [ ] Compare slow, missing and denied dependencies against native
         keyboard access and standalone fallback. Stop for a loading-policy
         decision before changing the runtime or migrating declarations.

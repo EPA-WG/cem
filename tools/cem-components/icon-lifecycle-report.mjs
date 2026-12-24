@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { cases, key } from './icon-lifecycle-cases.mjs';
 
-const [control, candidate] = process.argv.slice(2);
+const [control, candidate, fixture = 'lifecycle'] = process.argv.slice(2);
+assert.ok(['lifecycle', 'handoff'].includes(fixture));
 const icon = 'cem-icon', button = 'cem-icon-button', nav = 'cem-nav', theme = 'cem-theme-switch';
 const base = [icon, button];
 const leaf = [button, icon];
@@ -193,14 +194,14 @@ function audit({ result, trace, test }, fixed) {
 
 for (const engine of ['chromium', 'firefox']) for (const test of cases) {
     const name = key(engine, 'candidate', test);
-    for (const [directory, variant] of [[control, 'guarded'], [candidate, 'lifecycle']]) {
+    for (const [directory, variant] of [[control, 'guarded'], [candidate, fixture]]) {
         id = variant + ' ' + name;
         const row = JSON.parse(await readFile(join(directory, name + '.json'), 'utf8'));
         assert.ok(row.version, id);
         versions[engine] ??= row.version;
         check([row.engine, row.version, row.mode, row.test, row.errors, row.result.variant],
             [engine, versions[engine], 'candidate', test, [], variant]);
-        audit(row, variant === 'lifecycle');
+        audit(row, variant === fixture);
     }
     totals.pairs++;
 }

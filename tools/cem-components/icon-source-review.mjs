@@ -169,8 +169,9 @@ async function inspect({ group, scenario, seed, attempt, allowed, variant }) {
 }
 
 const variant = process.argv[4];
-assert.ok(['original', 'guarded', 'lifecycle'].includes(variant));
+assert.ok(['original', 'guarded', 'lifecycle', 'handoff'].includes(variant));
 const candidate = variant === 'original' ? acquisitionResponses :
+    variant === 'handoff' ? (await import('./icon-handoff-fixture.mjs')).handoffResponses :
     variant === 'lifecycle' ? (await import('./icon-lifecycle-fixture.mjs')).lifecycleResponses :
     (await import('./icon-source-fixture.mjs')).guardedResponses;
 const selected = cases.filter(test => !process.argv[5] || key('', '', test).includes(process.argv[5]));

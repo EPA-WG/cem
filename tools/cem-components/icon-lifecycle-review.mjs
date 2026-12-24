@@ -6,8 +6,9 @@ import { guardedResponses } from './icon-source-fixture.mjs';
 import { cases, key } from './icon-lifecycle-cases.mjs';
 
 const variant = process.argv[4];
-assert.ok(['guarded', 'lifecycle'].includes(variant));
+assert.ok(['guarded', 'lifecycle', 'handoff'].includes(variant));
 const responses = variant === 'guarded' ? guardedResponses :
+    variant === 'handoff' ? (await import('./icon-handoff-fixture.mjs')).handoffResponses :
     (await import('./icon-lifecycle-fixture.mjs')).lifecycleResponses;
 
 // Read the actual dependency sets on both sides, independently of the

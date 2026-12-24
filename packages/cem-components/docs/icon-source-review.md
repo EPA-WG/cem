@@ -89,7 +89,8 @@ exit code 1 and exact logs. Earlier timing and navigation failures stay open.
 
 The [lifecycle follow-up](icon-lifecycle-review.md) tested pending
 cancellation, stale completion, cycles and native definition rollback.
-Disposal, last release and remount remain open. The source comparison covers a
+The [handoff follow-up](icon-handoff-review.md) tested disposal, last
+release and remount. The source comparison covers a
 fixed acyclic page-root graph. It does not establish production application
 admission, SSR, compiled declarations or native keyboard behavior during
 a delayed or failed icon load. Stop before adopting a loading policy.
