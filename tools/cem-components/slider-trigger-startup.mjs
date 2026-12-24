@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { observeStartup, startupProbes } from './slider-startup-probes.mjs';
 import { chromium } from 'playwright';
 import { handoffResponse, menuModule } from './slider-menu-handoff.mjs';
 import { entryResponses, rapidEntryResponses, sharedEntryResponses } from './slider-menu-entry-trace.mjs';
@@ -17,7 +18,8 @@ const gates = { switch: 'cem-theme-switch.xhtml', icon: 'cem-icon.xhtml', dropdo
 const guarded = process.argv.includes('--guard');
 const reopenUp = process.argv.includes('--reopen-up');
 const rapid = reopenUp || process.argv.includes('--rapid-keys');
-const standaloneLinks = rapid || process.argv.includes('--standalone-links');
+const timing = process.argv.includes('--startup-timing');
+const standaloneLinks = timing || rapid || process.argv.includes('--standalone-links');
 const afterConsumption = process.argv.includes('--after-consumption');
 const matched = standaloneLinks || process.argv.includes('--match-focus');
 const frameReady = standaloneLinks || process.argv.includes('--frame-ready');
@@ -262,6 +264,7 @@ async function run(browser, mode, touch, iteration) {
         }
     }
     try {
+        if (timing) await page.addInitScript(observeStartup);
         if (matched) await page.addInitScript(observeFocus, { trigger, traceEntry, rapid, reopenUp });
         await page.addInitScript(install, { index, trigger, field, guarded, matched });
         await page.goto(url, { waitUntil: mode === 'inset' ? 'load' : 'commit' });
@@ -275,7 +278,9 @@ async function run(browser, mode, touch, iteration) {
             await page.evaluate(() => document.fonts.ready);
             await mark('price-ready');
         }
+        if (timing) row.driver = { waiting: Date.now() };
         await page.locator(index).waitFor({ timeout: 10000 });
+        if (timing) row.driver.first = Date.now();
         await press('Tab');
         if (mode === 'created' || mode === 'icon') {
             await page.locator(trigger).waitFor({ state: 'attached', timeout: 10000 });
@@ -283,6 +288,7 @@ async function run(browser, mode, touch, iteration) {
         if (mode === 'dropdown') {
             await page.locator(trigger + ' [part~=glyph]').waitFor({ timeout: 10000 });
         }
+        if (timing) row.driver.second = Date.now();
         await press('Tab');
         const entry = await mark('entry');
         if (gates[mode]) {
@@ -292,7 +298,7 @@ async function run(browser, mode, touch, iteration) {
                 release();
             }
         }
-        if (!rapid && entry.active === 'trigger') await activate('entry');
+        if (!timing && !rapid && entry.active === 'trigger') await activate('entry');
         // The locator can observe the glyph hundreds of milliseconds after
         // it appears. A separate matched batch checks readiness each frame.
         if (!frameReady) await page.locator(trigger + ' [part~=glyph]').waitFor({ timeout: 10000 });
@@ -310,9 +316,11 @@ async function run(browser, mode, touch, iteration) {
         if (entry.active === 'field' && ready.active === 'field') {
             await press('Shift+Tab');
             const recovered = await mark('recover');
-            if (!rapid && (guarded || matched) && recovered.active === 'trigger') await activate('recover');
+            if (!timing && !rapid && (guarded || matched) && recovered.active === 'trigger') await activate('recover');
         }
-        if (reopenUp) {
+        if (timing) {
+            row.timing = await page.evaluate(() => window.startupTiming);
+        } else if (reopenUp) {
             await reopenWithArrowUp(page, row.reopenUp, press, mark);
         } else if (rapid) {
             await rapidKeys(page, row.rapid, press, mark);
@@ -324,10 +332,12 @@ async function run(browser, mode, touch, iteration) {
             const settled = await mark('settled');
             if (settled.active === 'trigger') await activate('settled');
         }
-        await press('Tab');
-        await mark('forward');
-        await press('Shift+Tab');
-        await mark('reverse');
+        if (!timing) {
+            await press('Tab');
+            await mark('forward');
+            await press('Shift+Tab');
+            await mark('reverse');
+        }
     } catch (error) {
         row.errors.push(error.message);
     } finally {
@@ -342,7 +352,7 @@ async function run(browser, mode, touch, iteration) {
         await page.close();
     }
     const at = type => row.trace?.events.find(e => e.type === type)?.active;
-    console.log(id, at('entry'), at('ready'), at(reopenUp ? 'rapid-up' : rapid ? 'arrow-reopen' : 'settled'), row.errors.length);
+    console.log(id, at('entry'), at('ready'), at(timing ? 'recover' : reopenUp ? 'rapid-up' : rapid ? 'arrow-reopen' : 'settled'), row.errors.length);
     if (row.errors.length) process.exitCode = 1;
 }
 
@@ -423,10 +433,11 @@ async function rapidKeys(page, first, press, mark) {
     }
 }
 
-const flags = ['--rapid-keys', '--reopen-up', '--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item',
+const flags = ['--startup-timing', '--rapid-keys', '--reopen-up', '--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item',
     '--handoff', '--trace-entry', '--defer-entry', '--standalone-links', '--after-consumption'];
 assert.ok(process.argv.slice(3).every(flag => flags.includes(flag)));
-if (reopenUp) assert.ok(process.argv.slice(3).every(flag => ['--reopen-up', '--guard'].includes(flag)));
+if (timing) assert.ok(process.argv.slice(3).every(flag => ['--startup-timing', '--guard'].includes(flag)));
+else if (reopenUp) assert.ok(process.argv.slice(3).every(flag => ['--reopen-up', '--guard'].includes(flag)));
 else if (rapid) assert.ok(process.argv.slice(3).every(flag => ['--rapid-keys', '--guard', '--after-consumption'].includes(flag)));
 assert.ok(!afterConsumption || standaloneLinks);
 assert.ok(!handoff || matched);
@@ -438,6 +449,7 @@ assert.ok(!standaloneLinks || !handoff);
 const candidate = handoff && await handoffResponse();
 const instrumented = rapid ? await rapidEntryResponses() : standaloneLinks ? await sharedEntryResponses() :
     traceEntry ? await entryResponses(candidate, deferEntry) : null;
+if (timing) await startupProbes(instrumented);
 assert.ok(!waitForItem || frameReady);
 assert.ok(!frameReady || matched);
 assert.ok(!matched || !process.argv.includes('--hold-dropdown'));

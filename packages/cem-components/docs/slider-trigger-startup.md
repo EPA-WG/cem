@@ -598,6 +598,100 @@ The super-compact trigger retained its 13.96875×16 CSS pixel size and zero
 coupling and height minima. The results cover fully rendered menus in
 Chromium. They do not establish physical input or spoken feedback coverage.
 
+## Early Tab timing and the render queue
+
+**The second Tab passed an absent button on 158 of 160 saved loads.**
+In both direct visits the first Tab arrived after the button was usable.
+The interval between keys was typical for the original batch. The new
+measurements locate a long wait in the Theme trigger's first stylesheet
+installation. The early keyboard failure remains open.
+
+### Saved browser events
+
+Times below are milliseconds since the mutation observer first saw the
+index anchor. Each column gives a median for groups and the recorded
+value for individual visits. The final column is the first sampled frame
+with a visible glyph and a bound, non-inert button that passed hit testing.
+
+| Chromium loads | Last icon-button response | First Tab | Second Tab | Between keys | Button inserted | Usable frame |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Standalone 03–04, 62 skips | 149.9 | 384.3 | 411.9 | 22.4 | 716.0 | 854.3 |
+| Plain 03, early-touch-2, direct | 57.4 | 1656.0 | 1678.5 | 22.5 | 1142.9 | 1319.7 |
+| Plain 03, early-touch-7, direct | 75.1 | 1054.8 | 1076.4 | 21.6 | 896.8 | 1014.8 |
+| Rapid and ArrowUp batches, 96 skips | 134.2 | 338.3 | 355.9 | 13.8 | 628.7 | 752.9 |
+
+All first Tabs reached the index. On the 158 skips the next trusted Tab
+reached the field link 107–1622 ms before button insertion, measured
+from keydown. Shift+Tab recovered visible trigger focus after readiness.
+The two direct visits used touch emulation with a keyboard. These traces
+record browser delivery only. They cannot explain why the first Tab
+arrived later on those visits.
+
+In 157 skips the last icon-button response had already finished. In
+plain 03 early-mouse-8, Tab arrived at 595.4 ms, the nested host
+appeared at 667.5 ms, the response ended at 679.6 ms and the button
+appeared at 1617.9 ms. Even here another 938.3 ms elapsed after the
+response. The fixture guard can only act once a button exists.
+
+### Instrumented startup
+
+[Response probes](../../../tools/cem-components/slider-startup-probes.mjs)
+followed the trigger instance, its stylesheet job, the associated
+compile request and dispatches on the same worker slot. The page used
+the existing text-scale meta tag. Both arms used the built runtime,
+local Playwright responses and a 320×900 viewport. Each arm used
+eight mouse and eight touch-emulated contexts in Chromium 148.0.7778.96.
+The collector waited for the index locator and sent consecutive Tabs.
+It added no inter-key page reads, focus calls, replay or intentional delay.
+
+| Stage, relative to index observation | Median ms | Range ms |
+| --- | ---: | ---: |
+| Trigger icon-button host connects | 9.0 | 6.7–11.8 |
+| Stylesheet preflight compile enters queue | 13.8 | 10.5–18.8 |
+| Last icon-button response ends | 129.7 | 84.4–158.6 |
+| Nested declaration loader returns parsed document | 314.8 | 288.1–379.4 |
+| First Tab keydown | 326.2 | 288.3–374.0 |
+| Second Tab keydown | 337.4 | 301.4–397.7 |
+| Preflight compile dispatched | 522.4 | 469.1–629.4 |
+| Stylesheet ready | 553.6 | 502.1–675.9 |
+| Trigger render submitted | 555.1 | 503.3–677.4 |
+| Native button observed | 622.6 | 568.0–745.6 |
+| First usable frame | 737.4 | 668.1–858.5 |
+
+The gallery, Theme switch, icon button and dropdown had respectively
+one, two, three and two resource entries per load in the saved and
+instrumented batches. The outer declaration list, gallery page and Theme
+switch requested the same icon-button URL through three distinct
+[source cache keys](../../cem-elements/src/lib/cem-elements.ts#L3264).
+The module specifier and two relative paths have different resolution
+contexts. A response ending does not imply parsing or registration has
+finished. The local routes do not measure production network transfers.
+
+The [initial render](../../cem-elements/src/lib/cem-elements.ts#L5607)
+waits for retained styles. The [processing host](../../cem-elements/src/lib/internal/runtime-support/processing-host-runtime.ts#L1002)
+checks the compiled artifact before beginning stylesheet work. On all
+32 loads **the second Tab arrived while that compile was queued**.
+In 28 cases the nested declaration loader had already returned. All
+32 showed 31 intervening dispatches on the same slot, including 27
+slider renders and one action render already queued before the compile.
+The median queue wait was 505.5 ms out of a 539.5 ms median stylesheet
+wait. Button insertion followed stylesheet readiness by a median 71 ms.
+These are elapsed intervals. Main-thread work and worker processing
+can overlap, so they do not measure worker CPU time.
+
+The driver issued the first Tab about 317 ms after index observation.
+Estimated median delivery times were 10.4 ms and 2.1 ms using the
+driver clock and browser time origin. The ordering above uses the page
+clock alone. All 32 skips reached the field link and recovered on
+Shift+Tab. None involved an inert button. The trigger retained
+13.96875×16 CSS pixels and zero coupling and height minima.
+
+Next compare the full gallery with fewer slider examples in a fixture,
+keeping the declarations, header and field link fixed. Check queue wait
+and button availability relative to the index as well as Tab outcomes.
+A later first Tab can mask a delay. No navigation, readiness, scheduling
+or cache policy changed.
+
 ## Reproduction
 
 Use built playground dependencies and fresh directories. The collector
@@ -768,3 +862,32 @@ Local records under `dist/reports/slider-reopen-*` retain batch 01, process
 logs, the audit and checksums. The earlier rapid reports reproduced their
 saved outputs and exit codes. The new audit rejected separate altered copies
 with a late Light focus or a pending flag left set after the arrow request.
+
+### Reproduce early Tab timing
+
+Use fresh paths and separate Chromium launches. The
+[timing report](../../../tools/cem-components/slider-startup-timing-report.mjs)
+prints the per-load evidence and minimum, median and maximum values.
+A completed report exits 1 for any skipped trigger. Incomplete traces
+and inconsistent job identities fail assertions before a report is printed.
+
+```sh
+base=dist/reports/slider-tab
+node tools/cem-components/slider-trigger-startup.mjs "$base-plain-04" --startup-timing
+node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-04" --startup-timing --guard
+node tools/cem-components/slider-startup-timing-report.mjs "$base-plain-04" "$base-guarded-04"
+```
+
+To review the original local traces separately, run each command in Bash.
+
+```bash
+node tools/cem-components/slider-startup-timing-report.mjs dist/reports/slider-standalone-{plain,guarded}-{03,04}
+node tools/cem-components/slider-startup-timing-report.mjs dist/reports/slider-{rapid-{plain,guarded}-{01,02},reopen-{plain,guarded}-01}
+```
+
+Local `dist/reports/slider-tab-*` evidence retains the preliminary 01
+and 02 traces (48 skips with recovery), final 03 traces with explicit
+job associations, three audits, process logs and checksums. The
+preliminary traces lack the complete job associations required by the
+final report. Separate altered copies failed checks for untrusted Tab,
+a broken preflight association, changed density and missing recovery.

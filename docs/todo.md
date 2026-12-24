@@ -37,13 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Locate the startup delay behind early Tab skips.** Compare the
-   [two direct Tab visits](../packages/cem-components/docs/slider-trigger-startup.md#shared-runtime-startup)
-   with absent-trigger loads. Separate the time between the index link
-   and the Theme button appearing from the time to the second Tab.
-   Use saved traces first. Identify repeated declaration requests and
-   distinguish loading from rendering before proposing any change.
-   Preserve native navigation and stop before changing readiness policy.
+1. **Isolate the effect of slider rendering on early Tab skips.** Compare
+   the [measured queue wait](../packages/cem-components/docs/slider-trigger-startup.md#early-tab-timing-and-the-render-queue)
+   with fewer slider examples in a fixture only. Keep the declaration
+   list, header, field link and native keyboard sequence fixed. Compare
+   queue wait, button availability and both Tab times relative to index
+   insertion. Stop before changing gallery delivery or runtime policy.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -575,10 +574,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         All 32 pending requests cleared before reopening. System received
         focus once in every rapid, processed and standalone ArrowUp case.
         Native timing and super-compact sizing remain unchanged.
-      - [ ] Compare early Tab timing on direct visits and absent-trigger
-        loads. Separate declaration loading, button creation and keyboard
-        delivery. Retain the original misses and raw traces. The readiness
-        guard remains fixture-only and cannot provide an absent button.
+      - [x] [Compare saved early Tab visits and trace stylesheet and render jobs in the startup fixture](../packages/cem-components/docs/slider-trigger-startup.md#early-tab-timing-and-the-render-queue).
+        Retain two direct visits and 158 saved skips. All 32 instrumented
+        second Tabs arrived while the stylesheet preflight was queued.
+        Keep the skips open and the readiness guard fixture-only.
+      - [ ] Compare full and reduced slider rendering in the startup
+        fixture. Measure the queued work, Theme readiness and both Tab
+        deliveries independently. Preserve native navigation, super-compact
+        sizing and raw failures. Stop before changing production behavior.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.
