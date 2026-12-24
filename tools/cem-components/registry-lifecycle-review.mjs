@@ -4,7 +4,9 @@ import { fixtureResponses } from './registry-loader-fixture.mjs';
 import { buildSsr } from './registry-lifecycle-ssr.mjs';
 
 const mode = process.argv[4];
-if (mode && !['--ssr-control', '--ssr-late', '--ssr-ancestry', '--ssr-commit'].includes(mode)) throw Error('Unknown lifecycle mode');
+if (mode && !['--ssr-control', '--ssr-late', '--ssr-ancestry', '--ssr-commit', '--filtered-styles'].includes(mode)) {
+    throw Error('Unknown lifecycle mode');
+}
 const ssr = await buildSsr(process.argv[2] + '-ssr');
 const scenarios = ['upgrade', 'rollback', 'ancestry', 'rename', 'receipt',
     'ssr-valid', 'ssr-wrong-path', 'ssr-no-path', 'ssr-no-source',
@@ -276,10 +278,14 @@ async function inspect({ scenario, html, traceSsr }) {
     return { registrations, trace, snapshots };
 }
 
-const guarded = mode && mode !== '--ssr-control';
-const ancestry = guarded && (await import('./registry-ancestry-fixture.mjs')).ancestryResponses;
+let candidate = fixtureResponses;
+if (mode === '--filtered-styles') {
+    candidate = (await import('./registry-style-fixture.mjs')).filteredResponses;
+} else if (mode && mode !== '--ssr-control') {
+    const { ancestryResponses } = await import('./registry-ancestry-fixture.mjs');
+    candidate = (loader, styles) => ancestryResponses(loader, styles, mode);
+}
 await collectRegistryComparison({ cases, key: (engine, mode, test) => [engine, mode, test.scenario].join('-'),
-    candidate: guarded ? (loader, styles) => ancestry(loader, styles, mode) : fixtureResponses,
-    controls: !reference, inspect,
+    candidate, controls: !reference, inspect,
     resources: new Map([['/entry.html', { contentType: 'text/html', body: ssr.source }]]),
     assets: test => test.scenario.startsWith('ssr-') ? { html: ssr.html, traceSsr: !!mode } : {} });

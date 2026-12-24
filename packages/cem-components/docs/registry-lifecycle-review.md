@@ -79,8 +79,9 @@ host visibility. Reuse of the retained record was not demonstrated.
 
 The [follow-up comparison](registry-ancestry-review.md) tested full ancestry
 validation and publication timing in a separate fixture. Both original
-failures remain in this audit. Next, test narrowly filtered attribute
-observation for style reconciliation. Stop before runtime adoption.
+failures remain in this audit. The [filtered observer fixture](registry-style-review.md)
+addressed the four attribute-only cases separately. Runtime adoption
+remains open.
 
 ## Reproduction
 

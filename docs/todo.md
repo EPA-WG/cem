@@ -37,11 +37,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Test filtered style reconciliation in the fixture.** Observe registry
-   names and registry receipts without requiring host insertion. Retain
-   the [four stale style findings](../packages/cem-components/docs/registry-lifecycle-review.md#registry-changes-and-style-handoff)
-   and the [SSR comparison](../packages/cem-components/docs/registry-ancestry-review.md).
-   Stop before runtime adoption.
+1. **Decision needed before shared loader adoption.** The
+   [filtered observer fixture](../packages/cem-components/docs/registry-style-review.md#decision-before-runtime-adoption)
+   cleared all four stale styles. Decide whether to implement the bounded
+   loader correction with permanent admission, remount, SSR and style
+   regressions. Keep icon dependency acquisition and host recovery separate.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -635,9 +635,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Compare publication after settlement, before definition with rollback and immediately after successful definition](../packages/cem-components/docs/registry-ancestry-review.md#when-to-publish-verification).
         The final fixture adopted both valid cases and made no verification
         writes across 26 refusals. Keep the late adoption failures separate.
-      - [ ] Test filtered observation of registry names and registry receipts
-        in the fixture. Reconcile stale styles without requiring host insertion.
-        Retain the four raw failures and stop before runtime adoption.
+      - [x] [Test filtered registry name and receipt observation before host insertion](../packages/cem-components/docs/registry-style-review.md#lifecycle-comparison).
+        All four stale styles cleared in the fixture. Retain the original failures.
+      - [x] [Compare attribute-only invalidation, restoration, alias handoff, batching and disposal](../packages/cem-components/docs/registry-style-review.md#attribute-only-checks).
+        All 94 paired steps preserved the rendered node and super-compact dimensions.
+      - [ ] Decide whether to adopt the bounded loader correction with
+        permanent runtime regressions. Stop before shared runtime changes.
       - [ ] Decide whether to design declaration-level dependency acquisition
         for both icon and button dependencies. Preserve automatic standalone
         loading and resolved source bases. Stop before adoption.

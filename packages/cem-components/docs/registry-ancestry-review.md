@@ -75,9 +75,9 @@ recorded. Earlier reports and checksums were replayed separately.
 
 The result covers one external declaration in one installed module graph.
 It does not establish behavior for all adoption groups or mutations inside
-a successful native definition. Keep the runtime unchanged pending review.
-Next, test filtered observation of registry names and registry receipts
-without inserting a host to trigger style reconciliation.
+a successful native definition. The [filtered observer comparison](registry-style-review.md)
+tested registry names and receipts without inserting a host. Runtime
+adoption remains open.
 
 ## Reproduction
 

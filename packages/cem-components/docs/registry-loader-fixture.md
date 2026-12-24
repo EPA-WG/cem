@@ -95,6 +95,7 @@ The override depends on exact package code and one module graph. The
 [lifecycle checks](registry-lifecycle-review.md) cover synchronous upgrades,
 failed definition rollback, changes to registry ancestry and server receipts.
 The [SSR comparison](registry-ancestry-review.md) found a fixture that
-avoids retained source records. Stale styles still block adoption. Separate
+avoids retained source records. The [filtered observer](registry-style-review.md)
+cleared all four stale styles in the follow-up fixture. Multiple
 module copies, general server resume, icon dependency acquisition and
 recovery of previously refused hosts remain outside this result.
