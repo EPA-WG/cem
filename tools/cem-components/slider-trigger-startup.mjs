@@ -1,5 +1,5 @@
-// Chromium startup only. Observe the original page without changing its
-// declaration, styles, default focus, event delivery or runtime scheduling.
+// Chromium startup only. The opt-in guard runs in the browser fixture.
+// Neither mode intercepts input, replays keys or changes runtime scheduling.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -12,8 +12,9 @@ const index = 'cem-gallery-page > header [part=index] a';
 const trigger = 'cem-gallery-page > header cem-theme-switch [part=trigger] button';
 const field = 'cem-gallery-page > [part=content] a[href="./cem-field-gallery.html"]';
 const gates = { switch: 'cem-theme-switch.xhtml', icon: 'cem-icon.xhtml', dropdown: 'cem-dropdown.xhtml' };
+const guarded = process.argv.includes('--guard');
 
-function install({ index, trigger, field }) {
+function install({ index, trigger, field, guarded }) {
     performance.setResourceTimingBufferSize(4096);
     const events = [];
     const select = selector => document.querySelector(selector);
@@ -27,11 +28,27 @@ function install({ index, trigger, field }) {
             glyph: host?.querySelector('[part=trigger] [part~=glyph]'), popup: host?.querySelector('[part=popup]'),
             field: select(field), reset: select('cem-demo-element[legend="Native form and reset"] [slot=demo] button') };
     };
+    // Keep layout measurable while withholding just this button. Do not
+    // claim an existing inert state, move focus or touch its native binding.
+    let pending;
+    if (guarded) {
+        const css = new CSSStyleSheet();
+        css.replaceSync(trigger + '[inert] { opacity: 0; }');
+        document.adoptedStyleSheets.push(css);
+    }
+    const bound = (button, popup) => !!popup && popup.popover === 'auto' &&
+        button?.popoverTargetElement === popup && button.popoverTargetAction === 'toggle' &&
+        button.getAttribute('aria-controls') === popup.id;
     // Mutation callbacks record insertion separately from pre-paint layout.
     // Avoid forcing a layout for every mutation or replacing any native methods.
     let previous = {};
     const observer = new MutationObserver(() => {
         const current = nodes();
+        if (guarded && current.button && current.button !== previous.button &&
+            !current.button.inert && current.button !== document.activeElement) {
+            pending = current.button;
+            pending.inert = true;
+        }
         const changes = Object.keys(current).filter(key => (current[key] ?? null) !== (previous[key] ?? null));
         if (changes.length) events.push({ at: performance.now(), type: 'dom',
             changes: Object.fromEntries(changes.map(key => [key, Boolean(current[key])])) });
@@ -52,6 +69,7 @@ function install({ index, trigger, field }) {
             header: rect(header), label: rect(label), index: rect(index), host: rect(host),
             button: box, glyph: rect(glyph), field: rect(field), open: !!popup?.matches(':popover-open'),
             named: button?.getAttribute('aria-label'), enabled: !!button && !button.disabled && button.tabIndex >= 0,
+            ...(guarded && { inert: !!button?.inert, bound: bound(button, popup) }),
             focusVisible: !!button?.matches(':focus-visible'),
             hit: !!box?.visible && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)),
             ...detail };
@@ -60,6 +78,17 @@ function install({ index, trigger, field }) {
     }
     let frame;
     function tick(timestamp) {
+        if (pending) {
+            const { button, glyph, popup } = nodes();
+            if (button === pending && bound(button, popup) && !button.matches(':disabled,[aria-disabled=true]') &&
+                glyph?.checkVisibility({ visibilityProperty: true }) &&
+                [button, glyph].every(node => node.offsetWidth && node.offsetHeight)) {
+                sample('before-admission');
+                pending.inert = false;
+                pending = undefined;
+                sample('admission');
+            }
+        }
         sample('frame', { timestamp });
         frame = requestAnimationFrame(tick);
     }
@@ -87,7 +116,7 @@ async function run(browser, mode, touch, iteration) {
     const id = [mode, pointer, iteration].join('-');
     const viewport = { width: 320, height: 900 };
     const page = await browser.newPage({ hasTouch: touch, viewport: mode === 'inset' ? { width: 1280, height: 720 } : viewport });
-    const row = { id, mode, pointer, version: browser.version(), held: [], errors: [] };
+    const row = { id, mode, pointer, guarded, version: browser.version(), held: [], errors: [] };
     page.on('pageerror', error => row.errors.push(error.message));
     page.on('requestfailed', req => {
         if (req.url().startsWith('http://127.0.0.1/')) row.errors.push([req.url(), req.failure()]);
@@ -118,12 +147,19 @@ async function run(browser, mode, touch, iteration) {
         if (opened) {
             await press('Escape');
             await menu.waitFor({ state: 'hidden', timeout: 2000 });
-            await page.waitForFunction(selector => document.activeElement.matches(selector), trigger, { timeout: 2000 });
+            try {
+                await page.waitForFunction(selector => document.activeElement.matches(selector), trigger, { timeout: 2000 });
+            } catch (error) {
+                // A closed menu with missing return focus still permits the
+                // independent settled check. Leave the failed focus untouched.
+                if (!guarded || error.name !== 'TimeoutError') throw error;
+                row.errors.push(phase + '-escape: ' + error.message);
+            }
             await mark(phase + '-escape');
         }
     }
     try {
-        await page.addInitScript(install, { index, trigger, field });
+        await page.addInitScript(install, { index, trigger, field, guarded });
         await page.goto(url, { waitUntil: mode === 'inset' ? 'load' : 'commit' });
         if (mode === 'inset') {
             // Match the ordering of the original gallery pilot before inspection.
@@ -154,12 +190,16 @@ async function run(browser, mode, touch, iteration) {
         }
         if (entry.active === 'trigger') await activate('entry');
         await page.locator(trigger + ' [part~=glyph]').waitFor({ timeout: 10000 });
-        await page.waitForLoadState('networkidle');
+        if (guarded) {
+            await page.waitForFunction(selector => document.querySelector(selector)?.inert === false, trigger, { timeout: 10000 });
+        } else await page.waitForLoadState('networkidle');
         const ready = await mark('ready');
         if (entry.active === 'field' && ready.active === 'field') {
             await press('Shift+Tab');
-            await mark('recover');
+            const recovered = await mark('recover');
+            if (guarded && recovered.active === 'trigger') await activate('recover');
         }
+        if (guarded) await page.waitForLoadState('networkidle');
         // Independent settled check. Only this control starts with explicit focus.
         await page.locator(index).focus();
         await press('Tab');
@@ -184,8 +224,8 @@ async function run(browser, mode, touch, iteration) {
     if (row.errors.length) process.exitCode = 1;
 }
 
-assert.ok(process.argv.length === 3 || (process.argv.length === 4 && process.argv[3] === '--hold-dropdown'));
-const modes = process.argv[3] ? ['dropdown'] : ['early', 'created', 'inset', 'switch', 'icon'];
+assert.ok(process.argv.slice(3).every(flag => ['--guard', '--hold-dropdown'].includes(flag)));
+const modes = process.argv.includes('--hold-dropdown') ? ['dropdown'] : ['early', 'created', 'inset', 'switch', 'icon'];
 await mkdir(output);
 const browser = await chromium.launch();
 try {

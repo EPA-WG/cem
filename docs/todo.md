@@ -37,13 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide whether to test theme trigger readiness in a fixture.**
-   The [Chromium trace](../packages/cem-components/docs/slider-trigger-startup.md)
-   found that Tab could skip the missing button, focus it at zero size,
-   or reach it before Enter could open the menu. Pilot exposing the
-   trigger only when it has a visible icon and an operable dropdown.
-   Keep early Tab skips separate. Preserve existing focus and native keys
-   without replay. Stop before changing shared startup or gallery CSS.
+1. **Trace Chromium theme popup focus loss before Escape.**
+   The [fixture-only guard](../packages/cem-components/docs/slider-trigger-startup.md#focus-loss-before-escape)
+   avoided zero-size focus and missed Enter, but two open menus lost
+   focus to the document body. Compare guarded and unguarded runs with
+   matching reverse-navigation and settled activation. Record popup node
+   identity, focus changes and native dismissal. Preserve early Tab skips
+   separately and stop before changing shared focus or startup behavior.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -518,9 +518,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Trace Chromium's theme trigger from first paint to keyboard access](../packages/cem-components/docs/slider-trigger-startup.md).
         Separate unmodified loads, delayed declarations and settled checks.
         Retain the raw failures and earlier spacing and glyph findings.
-      - [ ] Decide whether to test trigger readiness in a fixture, including
-        skipped Tab, zero-size focus and Enter before popup creation. Leave
-        production timing, super-compact sizing and density policy unchanged.
+      - [x] [Test the theme trigger readiness guard in a fixture](../packages/cem-components/docs/slider-trigger-startup.md#fixture-only-readiness-guard).
+        Separate absent and inert Tab skips. Verify unchanged focus at
+        readiness, native activation without replay and super-compact sizing.
+      - [ ] Trace the two open-menu focus losses before Escape with matching
+        guarded and unguarded activation. Preserve both raw failures.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

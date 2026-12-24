@@ -84,11 +84,65 @@ All final buttons measured 13.96875×16 CSS pixels with a zero zone minimum.
 This preserves the earlier failures and does not establish target-size
 conformance or physical touch behavior.
 
-**Next decision.** Test a fixture that exposes the trigger only when it
-has a visible icon and an operable dropdown. Keep focus wherever the user
-moved it. Do not replay keys. A user who already passed the trigger may
-still need reverse navigation. Track that separately before deciding on
-any change to startup or page layout.
+## Fixture-only readiness guard
+
+The guard prevented zero-size focus and premature activation in two
+Chromium batches. **Early Tab still bypassed the trigger, and two menus
+lost focus before Escape.** Production behavior remains unchanged.
+
+With `--guard`, the fixture makes the newly inserted, unfocused button
+inert and transparent. It keeps the layout measurable. A frame check
+requires a rendered glyph, positive button and glyph dimensions, an
+enabled button and a native toggle target matching the auto popover and
+`aria-controls`. The fixture clears its inert state without moving focus.
+The report checks the visible glyph, accessible label, button center hit,
+native binding and unchanged focus at that point. Every admitted button
+measured 13.96875×16 CSS pixels in super-compact density.
+
+Each batch used the original 18 ordinary and six delayed scenarios.
+The two numbers in each cell are the counts for batch 01 and batch 02,
+respectively. A skip means the second Tab reached the cem-field link.
+The button state at keydown distinguishes the two reasons.
+
+| Second Tab timing | Runs per batch | Button absent | Button inert | Reached ready trigger |
+| --- | ---: | ---: | ---: | ---: |
+| Immediately after first Tab | 6 | 6 / 6 | 0 / 0 | 0 / 0 |
+| After button insertion | 6 | 0 / 0 | 2 / 5 | 4 / 1 |
+| After resize and price checks | 6 | 0 / 0 | 0 / 0 | 6 / 6 |
+| Switch held | 2 | 2 / 2 | 0 / 0 | 0 / 0 |
+| Icon held | 2 | 0 / 0 | 2 / 2 | 0 / 0 |
+| Dropdown held with glyph present | 2 | 0 / 0 | 2 / 2 | 0 / 0 |
+
+Focus stayed on the field link through readiness in all 14 skips in
+batch 01 and all 17 in batch 02. Shift+Tab reached the ready trigger
+in each case. The guarded probe then pressed **a fresh Enter**. The
+original probe only checked reverse focus at this point. No key was
+intercepted or replayed. Each Enter generated one trusted trigger click
+and opened the menu, including the later settled checks (47/47 and 48/48).
+
+### Focus loss before Escape
+
+- Batch 01, `early-mouse-2`. After the reverse Tab and Enter, the
+  popup received focus as Theme. By the open-menu sample, focus was
+  on the document body. Escape closed the menu, but the trigger did
+  not regain focus within two seconds. This terminated that trace.
+  The other 23 settled checks passed.
+- Batch 02, `created-mouse-2`. All 17 reverse-navigation activations
+  returned focus. In the separate settled sequence this case showed
+  the same Theme → body transition before Escape and the same timeout.
+  The collector recorded the failure and continued without restoring
+  focus. Tab reached the field and Shift+Tab reached the trigger.
+  The other 23 settled checks passed.
+
+The two primary collectors and both guarded reports exited 1. Both
+delayed-dropdown collectors exited 0. The enclosing shell for batch 01
+reported 143 after the observers recorded the child exits. All 24 raw
+records are present for each batch. The original 16 findings reproduce
+unchanged. The different activation sequences leave causality open.
+
+**Next** trace popup focus, node replacement and dismissal in matched
+guarded and unguarded keyboard sequences. Compare fresh reverse-navigation
+activation with settled activation before considering a shared fix.
 
 ## Reproduction
 
@@ -104,8 +158,21 @@ node tools/cem-components/slider-trigger-startup.mjs "$base-dropdown-02" --hold-
 node tools/cem-components/slider-trigger-startup-report.mjs "$base-02" "$base-dropdown-02"
 ```
 
+For a guarded batch, run the following commands separately so a recorded
+focus timeout does not prevent collection of the delayed dropdown or
+analysis. The report lists early skips separately from failures.
+
+```sh
+base=dist/reports/slider-guard
+node tools/cem-components/slider-trigger-startup.mjs "$base-03" --guard
+node tools/cem-components/slider-trigger-startup.mjs "$base-dropdown-03" --guard --hold-dropdown
+node tools/cem-components/slider-trigger-startup-report.mjs "$base-03" "$base-dropdown-03" --guard
+```
+
 Local evidence uses `slider-trigger-01`, `slider-trigger-dropdown-01`,
 their process logs and `slider-trigger-audit-01/results.json`. The earlier
 exploratory trace is separate. Chromium 148.0.7778.96 loaded repository
 sources via local Playwright routes. The working copy already included
 the text-scale meta tag. No gallery markup or native event was rewritten.
+Guarded evidence uses `slider-guard-01` and `slider-guard-02` with matching
+`slider-guard-dropdown-*`, process logs and `slider-guard-audit-*/results.json`.
