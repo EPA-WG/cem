@@ -3,6 +3,9 @@ import { applicationCssIsNetworkFree } from './internal/runtime-support/applicat
 import {
     assertCemDeclarationScopeActive, onCemDeclarationScopeDispose, type CemDeclarationScope,
 } from './declaration-scope.js';
+import {
+    DECLARATION_REGISTRY_ATTR, SSR_REGISTRY_ATTR, registryCurrent, type DeclarationRegistry,
+} from './declaration-registry.js';
 
 import type { CemProcessingStylesheetResult } from './internal/runtime-support/processing-host.js';
 import { declarationStylesheetAttributes } from './declaration-style-markup.js';
@@ -78,6 +81,7 @@ export function reconcileStylesheetContextMarker(element: HTMLElement): void {
 interface Owner {
     element: WeakRef<HTMLElement>;
     scope: CemDeclarationScope;
+    registry?: DeclarationRegistry;
     connectedOnce: boolean;
 }
 
@@ -106,7 +110,10 @@ export class DeclarationStyleOwnership {
         if (!ownership && document.defaultView) {
             const registrations = new Set<WeakRef<DeclarationStyleOwnership>>();
             const observer = new document.defaultView.MutationObserver(records => reconcileDocument(registrations, records));
-            observer.observe(document, { childList: true, subtree: true });
+            observer.observe(document, {
+                childList: true, subtree: true, attributes: true,
+                attributeFilter: [DECLARATION_REGISTRY_ATTR, SSR_REGISTRY_ATTR],
+            });
             const moveObserver: CemRenderOrderMoveObserver = {
                 before: () => reconcileDocument(registrations, observer.takeRecords()),
                 after: (node, parent, previousParent = parent) => {
@@ -127,7 +134,8 @@ export class DeclarationStyleOwnership {
         this.observeScope(processingScope);
     }
 
-    add(element: HTMLElement, scope: CemDeclarationScope, connectedOnce = element.isConnected): void {
+    add(element: HTMLElement, scope: CemDeclarationScope, connectedOnce = element.isConnected,
+        registry?: DeclarationRegistry): void {
         assertCemDeclarationScopeActive(scope);
         assertCemDeclarationScopeActive(this.processingScope);
         for (const owner of this.owners) {
@@ -136,7 +144,7 @@ export class DeclarationStyleOwnership {
                 return;
             }
         }
-        this.owners.add({ element: new WeakRef(element), scope, connectedOnce });
+        this.owners.add({ element: new WeakRef(element), scope, connectedOnce, registry });
         for (const style of element.querySelectorAll<HTMLStyleElement>(':scope > style[data-cem-declaration-style][data-cem-style-key]')) {
             this.serverStyles.add(style);
         }
@@ -149,6 +157,27 @@ export class DeclarationStyleOwnership {
             if (owner.element.deref() === element) this.owners.delete(owner);
         }
         this.reconcile();
+    }
+
+    /** Do not let a moved live owner authorize a new alias. */
+    hasInvalidOwner(): boolean {
+        for (const owner of this.owners) {
+            const element = owner.element.deref();
+            if (element?.isConnected && active(owner.scope)
+                && (!owner.registry || !registryCurrent(owner.registry, element))) return true;
+        }
+        return false;
+    }
+
+    /** Check the current DOM before observer delivery without moving styles. */
+    visibleAt(consumer: Element): boolean {
+        if (!active(this.processingScope)) return false;
+        for (const owner of this.owners) {
+            const element = owner.element.deref();
+            if (element?.isConnected && owner.registry
+                && registryCurrent(owner.registry, element, consumer)) return true;
+        }
+        return false;
     }
 
     canRemount(scope: CemDeclarationScope): boolean {
@@ -483,7 +512,8 @@ export class DeclarationStyleOwnership {
             owner.connectedOnce ||= connected || records.some(record =>
                 Array.from(record.addedNodes).some(node => node === element || node.contains(element)));
             if (owner.connectedOnce) this.mountedScopes.add(owner.scope);
-            if (connected && processingActive && active(owner.scope)) liveOwners.push(owner);
+            if (connected && processingActive
+                && (owner.registry ? registryCurrent(owner.registry, element) : active(owner.scope))) liveOwners.push(owner);
         }
         if (!this.currentOwner || !liveOwners.includes(this.currentOwner)) this.currentOwner = liveOwners[0];
         for (const style of this.serverStyles) {

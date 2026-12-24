@@ -76,8 +76,8 @@ host reconnection or retry.
 
 The [bounded correction review](registry-loader-review.md) separates
 the compiled source, the DOM boundary required for admission and the
-live owner checked for rendering. The shared-root scope choice remains
-open. No correction or host retry was adopted.
+live owner checked for rendering. The [shared loader correction](registry-loader-adoption.md)
+subsequently adopted the shared child scope. Host retry remains separate.
 
 ## Reproduction
 

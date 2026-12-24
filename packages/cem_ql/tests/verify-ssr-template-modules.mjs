@@ -127,6 +127,36 @@ async function observe(browser, url, grants, mode, iframe = false, deniedPath = 
                     processingWorkerFactory: () => { throw new Error('Use main-thread runtime'); },
                 }),
             });
+            const innerDeclaration = document.querySelector('cem-element[tag=x-module-inner]');
+            const writes = [];
+            if (registryMode) {
+                const records = runtime.verifiedSsrDeclarations;
+                records.set = function (element, value) {
+                    writes.push(element === innerDeclaration ? 'inner' : 'other');
+                    return WeakMap.prototype.set.call(this, element, value);
+                };
+            }
+            if (registryMode === 'replaced-ancestor') {
+                const fetch = window.fetch.bind(window);
+                window.fetch = async (...args) => {
+                    const response = await fetch(...args);
+                    if (new URL(response.url).pathname === '/external/child.html') {
+                        // Keep every path name, the direct owner and its parent.
+                        const ancestor = document.querySelector('[data-cem-registry="outer"]');
+                        const replacement = ancestor.cloneNode(false);
+                        ancestor.replaceWith(replacement);
+                        replacement.append(...ancestor.childNodes);
+                    }
+                    return response;
+                };
+            }
+            if (registryMode === 'failed-definition') {
+                const define = customElements.define.bind(customElements);
+                customElements.define = (name, ...args) => {
+                    if (name === 'x-module-inner') throw new DOMException('Test definition failure', 'NotSupportedError');
+                    return define(name, ...args);
+                };
+            }
             runtime.install(window);
             const settle = (promise, phase) => {
                 let timeout;
@@ -165,6 +195,8 @@ async function observe(browser, url, grants, mode, iframe = false, deniedPath = 
             }
             return {
                 siblingContents,
+                writes,
+                verified: runtime.verifiedSsrDeclarations.has(innerDeclaration),
                 text: [...(article?.querySelectorAll('strong') ?? [])].map(node => node.textContent),
                 retained: !!originalOutput && originalChild === child && originalOutput === article,
                 unchanged: article?.outerHTML === content,
@@ -307,14 +339,14 @@ try {
     assert.equal(await readFile(path.join(temp, 'out.html'), 'utf8'), mapOutput);
     assert.equal(await readFile(path.join(temp, 'ready.json'), 'utf8'), mapReady);
     const scopedAuthored = mapAuthored.replace('<body>', '<body><section data-cem-registry="outer">')
-        .replace('<cem-element tag="x-module-inner"', '<section data-cem-registry="consumer"><cem-element tag="x-module-inner"')
-        .replace('</body>', '</section></section><section data-cem-registry="sibling"></section></body>');
+        .replace('<cem-element tag="x-module-inner"', '<section data-cem-registry="middle"><section data-cem-registry="consumer"><cem-element tag="x-module-inner"')
+        .replace('</body>', '</section></section></section><section data-cem-registry="sibling"></section></body>');
     await writeFile(path.join(temp, 'page.html'), scopedAuthored);
     const scopedBuild = transform(resourceOrigin, true);
     assert.equal(scopedBuild.status, 0, scopedBuild.stderr);
     const scopedOutput = await readFile(path.join(temp, 'out.html'), 'utf8');
     assert.match(scopedOutput, /data-cem-ssr-registry="outer"/u);
-    assert.match(scopedOutput, /data-cem-ssr-registry="outer\/consumer"/u);
+    assert.match(scopedOutput, /data-cem-ssr-registry="outer\/middle\/consumer"/u);
     pages.set('/scoped-registry/', scopedOutput);
     pages.set('/frame/scoped-registry/', '<!doctype html><iframe src="/scoped-registry/"></iframe>');
     const siblingAuthored = scopedAuthored.replace('<x-module-outer></x-module-outer>', '')
@@ -439,11 +471,25 @@ try {
                 const scoped = await observe(browser, url, mapGrants, 'stateful', iframe, '', 'matched');
                 assert.deepEqual(scoped.diagnostics, [], JSON.stringify(scoped));
                 assert.deepEqual(scoped.markers, [false, false]);
+                assert.deepEqual(scoped.writes, ['inner']);
+                assert.equal(scoped.verified, true);
                 assert.deepEqual(scoped.initialMutations, []);
                 assert.ok(scoped.retained && scoped.focus && scoped.inputRetained);
                 assert.equal(scoped.siblingContents, '');
                 assert.equal(scoped.updated, 'Edited after hydration');
                 assert.deepEqual(resourceReads.map(entry => entry.path), [externalPath, externalMapPath, externalMapTarget, relativeModule]);
+                for (const scenario of ['replaced-ancestor', 'failed-definition']) {
+                    resourceReads.length = 0;
+                    const refused = await observe(browser, url, mapGrants, 'hydrate', iframe, '', scenario);
+                    assert.deepEqual(refused.writes, [], JSON.stringify(refused));
+                    assert.equal(refused.verified, false);
+                    assert.deepEqual(refused.markers, [true, true]);
+                    assert.ok(refused.unchanged && refused.retained);
+                    assert.ok(refused.diagnostics.some(([code, message]) => scenario === 'replaced-ancestor'
+                        ? message === 'cem.ssr.resume_stale_declaration'
+                        : code === 'cem-element.browser_define_failed'), JSON.stringify(refused));
+                    assert.deepEqual(resourceReads.map(entry => entry.path), [externalPath]);
+                }
                 for (const scenario of ['moved-host', 'moved-declaration', 'moved-registry', 'denied-map']) {
                     resourceReads.length = 0;
                     const refused = await observe(browser, url, mapGrants, 'hydrate', iframe,

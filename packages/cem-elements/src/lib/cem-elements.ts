@@ -131,7 +131,6 @@ import {
     CemDeclarationScopeError,
     assertCemDeclarationScopeActive,
     bindCemDeclarationScopeRegistration,
-    createCemDeclarationScope,
     getDefaultCemDeclarationScope,
     lookupCemDeclarationScopeRegistration,
     onCemDeclarationScopeDispose,
@@ -141,6 +140,10 @@ import {
     type CemDeclarationScope,
     type CemControlInputPolicy,
 } from './declaration-scope.js';
+import {
+    DECLARATION_REGISTRY_ATTR, SSR_REGISTRY_ATTR, declarationRegistryOwner, registryCurrent,
+    resolveDeclarationRegistry, sameDeclarationRegistry, validDomDeclarationRegistry, type DeclarationRegistry,
+} from './declaration-registry.js';
 import { DeclarationStyleOwnership, reconcileStylesheetContextMarker } from './declaration-style-ownership.js';
 import { CemStylesheetRegistry, type CemStylesheetConnection } from './internal/runtime-support/stylesheet-registry.js';
 import type { CemStylesheetInstallationOptions } from './internal/runtime-support/stylesheet-installation.js';
@@ -968,6 +971,14 @@ interface SliceDeclaration {
     defaultValue: TemplateValue;
 }
 
+interface VerifiedSsrDeclaration {
+    receipt: string;
+    source: string;
+    src: string;
+    base: string;
+    scope?: string;
+}
+
 interface CompiledDeclaration {
     payloadContract: CemRetainedPayloadContract | null;
     pinnedDeclaration?: AdmittedCompiledDeclaration;
@@ -983,6 +994,7 @@ interface CompiledDeclaration {
     sourceHash: string;
     registrationIdentity: string | null;
     declarationScope: CemDeclarationScope;
+    registry: DeclarationRegistry;
     sharedStyleScope: string | null;
     scopeUid: string;
     artifactId: string;
@@ -1465,6 +1477,19 @@ function styleOwnership(compiled: CompiledDeclaration): DeclarationStyleOwnershi
     }
     return ownership;
 }
+
+function canReuseDeclaration(compiled: CompiledDeclaration, incoming: DeclarationRegistry): boolean {
+    const ownership = declarationStyleOwners.get(compiled);
+    return !!ownership && sameDeclarationRegistry(compiled.registry, incoming) && !ownership.hasInvalidOwner();
+}
+
+function declarationVisible(compiled: CompiledDeclaration, consumer: HTMLElement): boolean {
+    // Page definitions survive a gap between owners. Named definitions need
+    // a connected owner, while source and processing stay with the original.
+    if (!compiled.registry.lineage.length) return registryCurrent(compiled.registry, compiled.declarationElement, consumer);
+    return declarationStyleOwners.get(compiled)?.visibleAt(consumer) ?? false;
+}
+
 let runtimeUidSeedSequence = 0;
 const locationTrackers = new WeakSet<Window>();
 
@@ -1619,15 +1644,6 @@ interface ExactSemVer {
     minor: string;
     patch: string;
     prerelease: string | null;
-}
-
-const DECLARATION_REGISTRY_ATTR = 'data-cem-registry';
-const SSR_REGISTRY_ATTR = 'data-cem-ssr-registry';
-const DECLARATION_REGISTRY_SELECTOR = `[${DECLARATION_REGISTRY_ATTR}]`;
-const DECLARATION_REGISTRY_TAGS = new Set(['div', 'section', 'main', 'article', 'aside', 'cem-application']);
-
-function declarationRegistryOwner(declaration: HTMLElement): Element | null {
-    return declaration.parentElement?.closest(DECLARATION_REGISTRY_SELECTOR) ?? null;
 }
 
 const EXACT_SEMVER_PATTERN =
@@ -2039,8 +2055,8 @@ export class CemElementRuntime {
     private readonly checkpointPresentationResume = new WeakMap<HTMLElement, HTMLElement>();
     private readonly checkpointResumeRevisions = new WeakMap<HTMLElement, CemCheckpointResumeContext>();
     private readonly domDeclarationScopes = new WeakMap<Element, CemDeclarationScope>();
-    private readonly domDeclarationOwners = new WeakMap<HTMLElement, Element | null>();
-    private readonly verifiedSsrDeclarations = new WeakMap<HTMLElement, { receipt: string; source: string; src: string; base: string; scope?: string }>();
+    private readonly declarationRegistries = new WeakMap<HTMLElement, DeclarationRegistry>();
+    private readonly verifiedSsrDeclarations = new WeakMap<HTMLElement, VerifiedSsrDeclaration>();
     private readonly ssrCrossOriginReads: ReturnType<typeof compileSsrCrossOriginReads>;
     private readonly loadSrcDocumentOption?: CemElementRuntimeOptions['loadSrcDocument'];
     private readonly resolveScopedModuleUrlOption?: CemElementRuntimeOptions['resolveScopedModuleUrl'];
@@ -2302,7 +2318,7 @@ export class CemElementRuntime {
             if (!host.isConnected || region.parentElement !== host || region.getAttribute('slot') !== 'demo'
                 || (registry && (registry.parentElement !== region
                     || !registry.getAttribute(DECLARATION_REGISTRY_ATTR)?.startsWith('ssr-demo-')
-                    || !this.validDomDeclarationRegistry(registry)))) throw new Error('cem.ssr.resume_demo_registry');
+                    || !validDomDeclarationRegistry(registry)))) throw new Error('cem.ssr.resume_demo_registry');
         };
         current();
         let changed = false;
@@ -2401,35 +2417,8 @@ export class CemElementRuntime {
         const document = declarationElement.ownerDocument;
         try {
             const root = this.declarationScopeOption ?? getDefaultCemDeclarationScope(document);
-            const owner = declarationRegistryOwner(declarationElement);
-            let scope = root;
-            if (owner) {
-                if (owner !== declarationElement.parentElement) {
-                    throw new Error('A scoped declaration must be a direct registry child');
-                }
-                const lineage: Element[] = [];
-                for (let ancestor: Element | null = owner; ancestor;
-                    ancestor = ancestor.parentElement?.closest(DECLARATION_REGISTRY_SELECTOR) ?? null) {
-                    if (lineage.length >= 64 || !this.validDomDeclarationRegistry(ancestor)) {
-                        throw new Error('Invalid or duplicate declaration registry owner');
-                    }
-                    lineage.push(ancestor);
-                }
-                for (const ancestor of lineage.reverse()) {
-                    let child = this.domDeclarationScopes.get(ancestor);
-                    if (!child) {
-                        child = createCemDeclarationScope({ document, parent: scope });
-                        this.domDeclarationScopes.set(ancestor, child);
-                    }
-                    if (child.parent !== scope) throw new Error('A declaration registry changed scope ancestry');
-                    scope = child;
-                }
-            }
-            const receipt = declarationElement.getAttribute(SSR_REGISTRY_ATTR);
-            if (receipt !== null && receipt !== this.domDeclarationRegistryPath(owner)) {
-                throw new Error('cem.ssr.resume_declaration_registry');
-            }
-            this.domDeclarationOwners.set(declarationElement, owner);
+            const registry = resolveDeclarationRegistry(declarationElement, root, this.domDeclarationScopes);
+            const { scope } = registry;
             assertCemDeclarationScopeActive(scope);
             if (scope.document !== document) {
                 this.recordDiagnostics(declarationElement, [
@@ -2441,6 +2430,7 @@ export class CemElementRuntime {
                 ]);
                 return undefined;
             }
+            this.declarationRegistries.set(declarationElement, registry);
             return scope;
         } catch (error) {
             this.recordDiagnostics(declarationElement, [
@@ -2450,60 +2440,10 @@ export class CemElementRuntime {
         }
     }
 
-    private validDomDeclarationRegistry(owner: Element): boolean {
-        const name = owner.getAttribute(DECLARATION_REGISTRY_ATTR);
-        if (name?.startsWith('ssr-demo-')) {
-            const region = owner.parentElement;
-            const demo = region?.parentElement;
-            const island = demo?.firstElementChild;
-            if (owner.localName !== 'div' || owner !== region?.firstChild || owner !== region.lastChild
-                || region.getAttribute('slot') !== 'demo' || demo?.localName !== 'cem-demo-element'
-                || !(island instanceof owner.ownerDocument.defaultView!.HTMLTemplateElement)
-                || island.getAttribute('data-cem-island') !== 'instance'
-                || island.getAttribute('data-cem-ssr-demo-profile') !== 'cem-demo-element/1') return false;
-            const identity = island.content.firstElementChild?.firstElementChild;
-            const instance = Array.from(identity?.children ?? []).find(field => field.getAttribute('name') === 'instanceId');
-            if (name !== `ssr-demo-${instance?.textContent}`) return false;
-        }
-        return name !== null && /^[A-Za-z0-9_-]{1,64}$/u.test(name)
-            && owner.namespaceURI === 'http://www.w3.org/1999/xhtml' && DECLARATION_REGISTRY_TAGS.has(owner.localName)
-            && owner.ownerDocument.querySelectorAll(`[${DECLARATION_REGISTRY_ATTR}="${name}"]`).length === 1;
-    }
-
-    private domDeclarationRegistryPath(owner: Element | null): string | undefined {
-        const names = [];
-        for (let current = owner; current; current = current.parentElement?.closest(DECLARATION_REGISTRY_SELECTOR) ?? null) {
-            if (names.length >= 64 || !this.validDomDeclarationRegistry(current)) return undefined;
-            names.push(current.getAttribute(DECLARATION_REGISTRY_ATTR));
-        }
-        return names.reverse().join('/');
-    }
-
-    private declarationVisibleAt(declaration: HTMLElement, consumer: Element): boolean {
-        const current = declarationRegistryOwner(declaration);
-        if (this.domDeclarationOwners.has(declaration) && this.domDeclarationOwners.get(declaration) !== current) return false;
-        const receipt = declaration.getAttribute(SSR_REGISTRY_ATTR);
-        if (receipt !== null && receipt !== this.domDeclarationRegistryPath(current)) return false;
-        if (!current) return true;
-        if (current !== declaration.parentElement || !current.contains(consumer) || !this.validDomDeclarationRegistry(current)) {
-            return false;
-        }
-        const scope = this.domDeclarationScopes.get(current);
-        const parent = current.parentElement?.closest(DECLARATION_REGISTRY_SELECTOR);
-        const parentScope = parent ? this.domDeclarationScopes.get(parent)
-            : this.declarationScopeOption ?? getDefaultCemDeclarationScope(declaration.ownerDocument);
-        if (!scope || scope.parent !== parentScope) return false;
-        try {
-            assertCemDeclarationScopeActive(scope);
-            return true;
-        } catch {
-            return false;
-        }
-    }
-
     private matchesSsrDeclarationRegistry(declaration: HTMLElement, consumer: Element): boolean {
         const owner = declarationRegistryOwner(declaration);
-        return this.declarationVisibleAt(declaration, consumer)
+        const registry = this.declarationRegistries.get(declaration);
+        return !!registry && registryCurrent(registry, declaration, consumer)
             && (owner ? declaration.hasAttribute(SSR_REGISTRY_ATTR)
                 : declaration.parentElement === declaration.ownerDocument.body && !declaration.hasAttribute(SSR_REGISTRY_ATTR));
     }
@@ -2661,7 +2601,13 @@ export class CemElementRuntime {
                         )]);
                         return false;
                     }
-                    styleOwnership(owner.compiled).add(declarationElement, owner.scope);
+                    const registry = this.declarationRegistries.get(declarationElement);
+                    if (!registry || registry.scope !== owner.scope || !registryCurrent(registry, declarationElement)) {
+                        this.recordDiagnostics(declarationElement, [declarationDiagnostic('cem-element.registry_unavailable',
+                            'The declaration registry changed before reconnect', owner.compiled.producedTag)]);
+                        return false;
+                    }
+                    styleOwnership(owner.compiled).add(declarationElement, owner.scope, declarationElement.isConnected, registry);
                 } catch (error) {
                     this.recordDiagnostics(declarationElement, [declarationScopeDiagnostic(error, owner.compiled.producedTag)]);
                     return false;
@@ -2828,11 +2774,18 @@ export class CemElementRuntime {
         declarationScope: CemDeclarationScope,
         source: ResolvedDeclarationSource,
         pinnedDeclaration?: AdmittedCompiledDeclaration,
+        proof?: { current(): void; record: VerifiedSsrDeclaration },
     ): Promise<void> {
+        const incoming = this.declarationRegistries.get(declarationElement);
+        if (!incoming || incoming.scope !== declarationScope) {
+            this.recordDiagnostics(declarationElement, [declarationDiagnostic('cem-element.registry_unavailable',
+                'Missing declaration registry at registration', tag)]);
+            return;
+        }
         const registrationOptions = this.registrationOptions.get(declarationElement);
         const capabilityName = (pinnedDeclaration ? pinnedDeclaration.metadata.capability ?? ''
             : declarationElement.getAttribute('capability') ?? template.getAttribute('capability') ?? '').trim();
-        if (this.domDeclarationOwners.get(declarationElement) && (capabilityName || registrationOptions?.behavior)) {
+        if (incoming.lineage.length && (capabilityName || registrationOptions?.behavior)) {
             this.recordDiagnostics(declarationElement, [declarationDiagnostic(
                 'cem-element.registry_behavior_unsupported',
                 'Named DOM registries require declarations without JavaScript behavior', tag)]);
@@ -2872,12 +2825,12 @@ export class CemElementRuntime {
             return;
         }
         const compiled = compileInlineDeclaration(declarationElement, tag, template, {
+            registry: incoming,
             payloadContract,
             pinnedDeclaration,
             declarationTag: this.declarationTag,
             scopePolicyStamp: this.scopePolicyStamp,
             declarationVersion,
-            declarationScope,
             source,
             uidSeed: this.uidSeedOption,
             uidSeedFallback: this.uidSeedFallback,
@@ -2902,16 +2855,14 @@ export class CemElementRuntime {
             await this.surfaceDeclarationDiagnostics(declarationElement, compiled);
         }
 
-        if (this.domDeclarationOwners.get(declarationElement)
-            && !this.declarationVisibleAt(declarationElement, declarationElement)) {
+        if (this.declarationRegistries.get(declarationElement) !== incoming || !registryCurrent(incoming, declarationElement)) {
             this.recordDiagnostics(declarationElement, [declarationDiagnostic('cem-element.registry_unavailable',
                 'The declaration registry changed during registration', tag)]);
             return;
         }
 
         const existing = this.declarationsByDocument.get(declarationElement.ownerDocument)?.get(tag);
-        if (existing && this.domDeclarationOwners.get(existing.declarationElement)
-            !== this.domDeclarationOwners.get(declarationElement)) {
+        if (existing && !canReuseDeclaration(existing, incoming)) {
             this.recordDiagnostics(declarationElement, [declarationDiagnostic('cem-element.browser_tag_collision',
                 'A produced tag cannot be registered by two DOM registry owners', tag)]);
             return;
@@ -2957,6 +2908,15 @@ export class CemElementRuntime {
             return;
         }
 
+        // A new runtime can inherit or reuse a browser declaration without a local entry.
+        if (effectiveDeclaration !== compiled && effectiveDeclaration !== existing
+            && !canReuseDeclaration(effectiveDeclaration, incoming)) {
+            this.recordDiagnostics(declarationElement, [declarationDiagnostic('cem-element.browser_tag_collision',
+                'A produced tag cannot be registered by two DOM registry owners', tag)]);
+            return;
+        }
+
+        proof?.current();
         if (decision.action === 'define-browser-tag' && !this.validateGeneratedDeclarationIds(compiled)) {
             return Promise.resolve();
         }
@@ -2976,7 +2936,7 @@ export class CemElementRuntime {
         const documentDeclarations = this.declarationsForDocument(declarationElement.ownerDocument);
         documentDeclarations.set(tag, effectiveDeclaration);
         styleOwnership(effectiveDeclaration).add(declarationElement, declarationScope,
-            this.connectedDeclarations.has(declarationElement));
+            this.connectedDeclarations.has(declarationElement), incoming);
         this.declarationOwners.set(declarationElement, { compiled: effectiveDeclaration, scope: declarationScope });
 
         if (decision.action === 'define-browser-tag' && !this.defineProducedElement(declarationElement, compiled)) {
@@ -2992,6 +2952,12 @@ export class CemElementRuntime {
             styleOwnership(effectiveDeclaration).remove(declarationElement);
             this.declarationOwners.delete(declarationElement);
             return Promise.resolve();
+        }
+        // Native definition may synchronously upgrade existing hosts. Publish
+        // only after it succeeds, before asynchronous stylesheet settlement.
+        if (proof) {
+            proof.current();
+            this.verifiedSsrDeclarations.set(declarationElement, proof.record);
         }
         this.installDeclarationStylesheets(effectiveDeclaration);
 
@@ -3043,6 +3009,7 @@ export class CemElementRuntime {
         declarationScope: CemDeclarationScope,
     ): Promise<void> {
         const ownerDocument = declarationElement.ownerDocument;
+        const pending = this.declarationRegistries.get(declarationElement);
         let raw = declarationElement.getAttribute(SSR_DECLARATION_RECEIPT);
         if (ownerDocument.defaultView && ownerDocument.readyState === 'loading' && declarationElement.isConnected
             && reference.id === tag && declarationVersion) {
@@ -3078,6 +3045,22 @@ export class CemElementRuntime {
                     || new URL(reference.path, document.baseURI).href !== receipt.url) {
                     throw new Error('cem.ssr.resume_declaration_resource');
                 }
+                const current = (consumer: Element) => {
+                    assertCemDeclarationScopeActive(declarationScope);
+                    if (!pending || pending.scope !== declarationScope
+                        || this.declarationRegistries.get(declarationElement) !== pending
+                        || !declarationElement.isConnected || !registryCurrent(pending, declarationElement, consumer)
+                        || declarationElement.getAttribute(SSR_DECLARATION_RECEIPT) !== raw
+                        || declarationElement.getAttribute('src') !== src
+                        || declarationElement.getAttribute('tag') !== tag
+                        || declarationElement.getAttribute('version') !== declarationVersion
+                        || (declarationElement.getAttribute('scope') ?? undefined) !== scope
+                        || new URL(reference.path, document.baseURI).href !== receipt.url
+                        || !analyzeDeclarationElement(declarationElement).ok) {
+                        throw new Error('cem.ssr.resume_stale_declaration');
+                    }
+                };
+                current(declarationElement);
                 const consumers = [...document.getElementsByTagName(tag)].filter(host =>
                     this.matchesSsrDeclarationRegistry(declarationElement, host)
                     && directDataIslands(host).some(island => island.hasAttribute(NATIVE_SSR_PROFILE_ATTR)));
@@ -3096,37 +3079,32 @@ export class CemElementRuntime {
                     } catch { /* A denied consumer cannot confer authority on another host. */ }
                 }
                 if (!authority || !authorizedConsumer) throw new Error('cem.ssr.resume_resource_authority');
+                const checkConsumer = () => {
+                    authority.current();
+                    current(authorizedConsumer);
+                    if (!this.matchesSsrDeclarationRegistry(declarationElement, authorizedConsumer)) {
+                        throw new Error('cem.ssr.resume_stale_declaration');
+                    }
+                };
                 const { bytes } = await fetchSsrSource(document, receipt, ['text/html', 'application/xhtml+xml'],
                     this.ssrCrossOriginReads, controller.signal, transport ? [transport] : []);
+                checkConsumer();
                 const source = await this.renderSupport(declarationScope).verifyCanonicalSsrSource(
                     raw, bytes, tag, declarationVersion, scope);
-                authority.current();
-                assertCemDeclarationScopeActive(declarationScope);
-                if (declarationElement.ownerDocument !== document || !declarationElement.isConnected
-                    || declarationElement.getAttribute(SSR_DECLARATION_RECEIPT) !== raw
-                    || declarationElement.getAttribute('src') !== src
-                    || declarationElement.getAttribute('tag') !== tag
-                    || !this.matchesSsrDeclarationRegistry(declarationElement, authorizedConsumer)
-                    || declarationElement.getAttribute('version') !== declarationVersion
-                    || (declarationElement.getAttribute('scope') ?? undefined) !== scope
-                    || new URL(reference.path, document.baseURI).href !== receipt.url
-                    || !analyzeDeclarationElement(declarationElement).ok) {
-                    throw new Error('cem.ssr.resume_stale_declaration');
-                }
+                checkConsumer();
                 const template = document.createElement('template');
                 template.setAttribute('type', 'text/cem-ml');
                 template.id = tag;
                 template.content.textContent = source;
-                this.verifiedSsrDeclarations.set(declarationElement, { receipt: raw, source, src, base, scope });
                 await this.registerResolvedDeclaration(declarationElement, tag, declarationVersion, template, [], declarationScope, {
                     sourceRef: { kind: 'url', value: `${receipt.url}#${tag}` },
                     resolverIdentity: `ssr-resource:${receipt.hash}`,
                     resourceBaseUrl: receipt.url,
                     contentType: receipt.contentType,
-                });
+                }, undefined, { current: checkConsumer, record: { receipt: raw, source, src, base, scope } });
             } catch (error) {
                 this.verifiedSsrDeclarations.delete(declarationElement);
-                this.registeredDeclarationElements.delete(declarationElement);
+                if (!this.declarationOwners.has(declarationElement)) this.registeredDeclarationElements.delete(declarationElement);
                 this.recordDiagnostics(declarationElement, [declarationDiagnostic(
                     'cem-element.hydration_native_refused',
                     error instanceof Error ? error.message : String(error), tag,
@@ -6856,7 +6834,7 @@ export class CemElementRuntime {
                 tag => {
                     const target = this.declarationsByDocument.get(instance.ownerDocument)?.get(tag);
                     return target?.behavior === CEM_CHOICE_SELECT_CAPABILITY
-                        && !target.declarationScope.disposed && this.declarationVisibleAt(target.declarationElement, instance);
+                        && !target.declarationScope.disposed && declarationVisible(target, instance);
                 },
                 (value, attribute) => this.renderSupport(compiled.declarationScope).readStringSequence(value, attribute, this.nativeValueLimits), guard);
             return () => { try { guard(new Set()); check(); } catch (error) { failed(error); } };
@@ -10326,7 +10304,7 @@ export class CemElementRuntime {
 
     private declarationForInstance(instance: HTMLElement): CompiledDeclaration | undefined {
         const declaration = this.declarationsByDocument.get(instance.ownerDocument)?.get(instance.localName);
-        return declaration && this.declarationVisibleAt(declaration.declarationElement, instance) ? declaration : undefined;
+        return declaration && declarationVisible(declaration, instance) ? declaration : undefined;
     }
 
     private declarationsForDocument(document: Document): Map<string, CompiledDeclaration> {
@@ -10574,7 +10552,8 @@ function compileInlineDeclaration(
         occurrencePath,
         sourceHash,
         registrationIdentity: registration.registrationIdentity,
-        declarationScope: options.declarationScope,
+        declarationScope: options.registry.scope,
+        registry: options.registry,
         sharedStyleScope: sharedStyleScope.value,
         scopeUid: generateScopeUid({ producedTag, uidSeed: uidSeedResolution.seed, occurrencePath }),
         artifactId: `template-artifact-${++artifactSequence}`,
@@ -10689,7 +10668,7 @@ interface InlineDeclarationCompileOptions {
     scopePolicyStamp: string;
     declarationTag: string;
     declarationVersion: string | null;
-    declarationScope: CemDeclarationScope;
+    registry: DeclarationRegistry;
     source: ResolvedDeclarationSource;
     uidSeed?: CemElementRuntimeOptions['uidSeed'];
     uidSeedFallback: NonNullable<CemElementRuntimeOptions['uidSeedFallback']>;

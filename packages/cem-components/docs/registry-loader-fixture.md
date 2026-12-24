@@ -1,10 +1,10 @@
 # Shared child scope and bounded loader fixture
 
-**Fixture passed. Runtime adoption remains open.** Two runtimes in the
-same module graph share a child scope when the parent scope object and
-the named registry element are both identical. A live second declaration
-in that scope receives the same duplicate diagnostic as a page duplicate.
-Distinct logical roots keep separate scopes.
+**Fixture passed.** See the subsequent [runtime verification](registry-loader-adoption.md).
+Two runtimes in the same module graph share a child scope when they use
+the same parent scope object and named registry element. A live second
+declaration in that scope receives the same duplicate diagnostic as a page
+duplicate. Distinct logical roots keep separate scopes.
 
 The [Playwright override](../../../tools/cem-components/registry-loader-fixture.mjs)
 changes the loader and style ownership responses in memory. It records

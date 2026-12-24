@@ -406,8 +406,16 @@ An identical declaration can remount after its previous same-scope owners have
 disconnected. It reuses the browser constructor, processing scope and managed
 stylesheet nodes. Styles move to another live compatible declaration when their
 owner disconnects, and detach when the last owner leaves. Concurrent new
-same-scope duplicates and incompatible replacements still fail; remounts cannot
-revive disposed processing scopes. See the
+same-scope duplicates and incompatible replacements still fail. Remounts cannot
+revive disposed processing scopes.
+
+Runtimes with the same logical parent scope and `data-cem-registry` element
+share its child scope. A named declaration must remain a direct child of its
+registry. A new host can use a compatible replacement within the original
+registry chain. Changing an ancestor's name, replacing it with another
+element or changing the declaration's registry receipt invalidates that
+owner immediately. Managed styles follow eligible owners at mutation
+delivery. See the
 [registration lifecycle](../../docs/cem-element-design.md).
 
 Native declaration and inert-payload CSS is enabled by default.

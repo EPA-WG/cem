@@ -104,8 +104,9 @@ processing policy. Registration is decided before calling `CustomElementRegistry
    the collision as the policy-controlled diagnostic required by AC-R-3, but the
    runtime registration gate is fail-closed.
 4. A document-global browser definition may be reused only when it is owned by the
-   CEM runtime and carries the identical registration identity. A different CEM
-   identity, a legacy `@epa-wg/custom-element` definition, or any foreign
+   CEM runtime and carries the identical registration identity in the same DOM
+   registry boundary. A different CEM identity, a legacy
+   `@epa-wg/custom-element` definition, or any foreign
    constructor is a hard collision (`cem-element.browser_tag_collision`).
 5. Therefore every public produced tag has one compatible definition per browser
    document. During the coexistence window, CEM and legacy declarations may share
@@ -133,9 +134,19 @@ The logical-scope host API is `CemDeclarationScope` plus
 - `getDefaultCemDeclarationScope(document)` returns one weakly held root per
   `Document`. A disposed default root is replaced on the next request.
 - `createCemDeclarationScope({ document, parent })` creates an explicit root or
-  child. Parentage is immutable, the optional parent must own the same `Document`,
-  and no scope relationship is inferred from declaration-element or arbitrary DOM
-  ancestry.
+  child. Parentage is immutable and the optional parent must own the same
+  `Document`. Ordinary DOM nesting does not introduce logical scopes.
+- A named `data-cem-registry` container introduces a child scope. Within one
+  runtime module graph, runtimes using the same parent scope object and
+  container share that child. A declaration must be a direct child of its
+  nearest registry. The loader records the document and the names and element
+  identities of the entire registry chain. Replacing a container with a
+  same-named element changes the boundary. An empty chain denotes the page.
+- Every reuse path checks the actual registration selected by the logical or
+  browser lookup, including a runtime's first alias. Descendants can consume a
+  visible declaration without acquiring permission to redeclare its tag.
+  A named definition needs a live eligible owner for new lookups. A page
+  definition remains available between owners while its scope chain is active.
 - Inline and external declarations use the same selected runtime scope. Logical
   lookup reports a same-scope binding separately from the nearest inherited binding
   so `analyzeDeclarationRegistration()` remains the only collision-policy decision
@@ -154,6 +165,12 @@ The logical-scope host API is `CemDeclarationScope` plus
   processing scope invalidates all its stylesheet ownership and prevents a fresh
   scope or reconnecting declaration from reviving that retained registration.
   Ownership changes never replace its processing policy, limits or scope.
+  Lookup checks the current registry immediately. Style handoff also follows
+  changes to `data-cem-registry` and `data-cem-ssr-registry` at observer delivery.
+- External SSR declarations retain element-specific authority. Registry
+  ancestry is checked before reads, around source verification and at
+  publication. The verified-source record becomes visible only after
+  registration succeeds and before asynchronous stylesheet settlement.
 - `controlInputBytes` is an optional positive local ceiling inherited through
   explicit parents; it may only lower the parent and environment limit. The
   environment supplies `CemElementRuntimeOptions.controlInputBytes` (default

@@ -102,7 +102,8 @@ The [recorded matrix](registry-admission-review.md#matched-results)
 had 10 of 40 matching cross-owner claims refused. The
 [fixture results](registry-loader-fixture.md#results) match the shared
 scope column, including two additional duplicate refusals for shared-root
-declarations inside one named container. Runtime adoption remains open.
+declarations inside one named container. See the subsequent
+[runtime verification](registry-loader-adoption.md).
 
 ## Verification before adoption
 

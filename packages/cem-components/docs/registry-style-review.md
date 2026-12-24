@@ -3,8 +3,9 @@
 **All four stale styles cleared in the fixture.** Chromium 148.0.7778.96
 and Firefox 150.0.2 removed the declaration style after an ancestor
 rename or registry receipt removal, before a new host was inserted.
-Production code and the [original failure captures](registry-lifecycle-review.md#registry-changes-and-style-handoff)
-remain unchanged.
+The fixture left production code and the
+[original failure captures](registry-lifecycle-review.md#registry-changes-and-style-handoff)
+unchanged.
 
 The [response override](../../../tools/cem-components/registry-style-fixture.mjs)
 extends the existing document observer in the [SSR commit fixture](registry-ancestry-review.md#when-to-publish-verification).
@@ -59,13 +60,12 @@ manual reconciliation intervened between edits and measurements.
   coupling zone stayed at zero. All six Firefox documents in this
   comparison recorded worker startup fallback.
 
-## Decision before runtime adoption
+## Runtime adoption
 
-I recommend implementing the bounded loader correction with permanent
-runtime regressions for admission, remounts, SSR publication and style
-ownership. This needs approval because it changes shared registration
-behavior and document observation. Keep icon dependency acquisition
-and recovery of previously refused hosts separate.
+The [shared loader correction](registry-loader-adoption.md) includes
+permanent regressions for admission, remounts, SSR publication and style
+ownership. Icon dependency acquisition and recovery of previously refused
+hosts remain separate.
 
 The fixtures cover one installed module graph. The filter limits which
 attributes trigger work. Each delivered batch still visits the document's
