@@ -1,9 +1,9 @@
 # Standalone menu entry review
 
-**Automatic entry can focus ARIA-disabled items without invoking them.**
-The [revised fixture](#aria-disabled-entry-fixture) tested this rule
-together with [one move on delayed entry](#policy-fixture-results).
-Shared runtime behavior remains unchanged.
+**The [compiled declaration check](#compiled-declaration-verification)
+found 48 disabled-link focus misses.** The fixture focused all 100
+ARIA-disabled button endpoints. The [disabled link decision](#disabled-link-decision)
+remains open. Shared runtime behavior is unchanged.
 
 The [Theme fixture](slider-trigger-startup.md#fixture-only-deferred-menu-entry)
 fixed the two Enter paths it tested. Broader checks found that it can
@@ -317,10 +317,111 @@ launcher after guarded attempts.
 
 These are fixture results. The shared runtime misses, the original
 policy findings, the failed projected run, startup failures and early
-Tab skips remain separate. The next check should load the actual
-compiled dropdown, menu and item declarations with the fixture.
-Verify the projected button, the disabled link branch and the Theme
-trigger during startup before deciding on shared adoption.
+Tab skips remain separate. The [compiled check](#compiled-declaration-verification)
+below tests the actual declarations. Theme trigger startup still needs
+a separate check before shared adoption.
+
+## Compiled declaration verification
+
+**Automatic entry reached every ARIA-disabled button in the fixture.
+It missed every disabled link.** The earlier direct links had an
+`href` and no disabled wrapper. The [actual item declaration](../src/components/cem-menu-item/cem-menu-item.xhtml)
+retains `disabled` on the host and removes the anchor's `href`.
+
+The [collector](../../../tools/cem-components/standalone-menu-compiled.mjs)
+uses the playground import map and the public runtime loader to compile
+the [dropdown](../src/components/cem-dropdown/cem-dropdown.xhtml),
+[menu](../src/components/cem-menu/cem-menu.xhtml) and item XHTML. The
+loader connects the capabilities and keyboard navigation. The probe
+uses Tab, native launcher input and Escape without assigning focus or
+replaying input. For delayed entry it holds the item declaration until
+the registered empty menu owns focus.
+
+Chromium 148.0.7778.96 and Firefox 150.0.2 each tested internal and
+external launchers, normal and super-compact densities, and a 320px
+viewport. Chromium also ran emulated taps. Each version ran 164
+openings across 52 documents. Repeated openings used the same menu
+after dismissal. The [case list](../../../tools/cem-components/standalone-menu-compiled-cases.mjs)
+separates entry-only observations from activation attempts.
+
+| Requested endpoint | Openings per version | Built runtime reached | ARIA fixture reached |
+| --- | ---: | ---: | ---: |
+| Ready ARIA-disabled button | 92 | 0 | 92 |
+| Delayed ARIA-disabled button | 8 | 0 | 8 |
+| Ready disabled link | 40 | 0 | 0 |
+| Delayed disabled link | 8 | 0 | 0 |
+| Enabled middle button between native disabled buttons | 16 | 16 | 16 |
+
+The 40 ready link misses kept focus on the launcher. For all eight
+delayed links the fixture cancelled the pending transfer while the
+container still had focus. Removing its temporary `tabindex` left focus
+on the body, where it stayed after Escape. These eight return failures
+are included in the 48 misses.
+
+### Activation and sizing
+
+In the fixture, arrow navigation reached the disabled anchor in all
+36 independent attempts starting from a focused item. Its role was
+`menuitem`, with `aria-disabled="true"` and `tabindex="-1"`. All 36 link
+attempts and 44 ARIA-disabled button attempts kept focus on the item and
+the popup open. Enter and Space produced no item click. Mouse clicks
+and emulated taps hit the intended control and were cancelled. There
+were zero item-handler calls, commands, fragment changes or dismissals
+on those attempts. The enabled comparisons delivered 28 individual
+host commands and eight fragment navigations. An attempt that missed
+its intended control in the built runtime provides no guard evidence.
+
+All 52 matched document pairs had identical item heights. The
+`--cem-menu-row-height` token was `3rem` in normal density and `1lh`
+in super-compact. The latter measured about 19.2 CSS pixels for both
+buttons and links. No production CSS, XHTML or runtime code changed.
+These checks do not cover physical touch, pen input, spoken feedback,
+nested menu branches or Theme trigger startup.
+
+### Separate template diagnostic
+
+Both versions recorded identical diagnostics in 20 documents each.
+The 28 button hosts per version without an authored `aria-disabled`
+produced `cem.ql.type_error` and `cem.ql.render.eval_failed` for
+`datadom.attributes.aria-disabled == "true"`. This included enabled
+and natively disabled buttons. Explicit `true` and `false` controls
+did not produce the comparison error. Keep the missing-attribute
+repair separate from entry policy. The rendered controls still
+participated in the interaction checks.
+
+### Disabled link decision
+
+**Should automatic entry focus the compiled disabled link that arrow
+navigation already reaches?** I recommend a fixture-only exception for
+the projected anchor with `aria-disabled="true"`, no `href` and
+`tabindex="-1"` inside its disabled item host. The [current fixture](../../../tools/cem-components/standalone-menu-entry-policy.mjs)
+rejects the host via `closest('[hidden],[inert],[disabled]')`.
+The [menu navigation list](../../cem-elements/src/lib/composite-menu-capability.ts)
+excludes natively disabled controls but includes this anchor.
+
+Limit the proposed exception to the automatic menu endpoint. Retain
+native disabled, hidden, inert and disabled-ancestor exclusions beyond
+that item, explicit target validation, activation guards and the absent
+`href`. Rejecting the link as an entry candidate instead would require
+choosing another destination, including for a menu containing only
+disabled links. No exception was implemented in this review.
+
+### Reproduce the compiled comparison
+
+Local `dist/reports/standalone-compiled-*` records retain the initial
+Chromium observations in 01, the fixture in 02 and the unmodified
+runtime in 03. The [report](../../../tools/cem-components/standalone-menu-compiled-report.mjs)
+reads both collections and exits 1 for retained findings, including
+diagnostics. Use fresh directories for collection.
+
+```sh
+base=dist/reports/standalone-compiled
+for engine in chromium firefox; do
+  node tools/cem-components/standalone-menu-compiled.mjs "$base-$engine-04" "$engine" aria
+  node tools/cem-components/standalone-menu-compiled.mjs "$base-$engine-05" "$engine" runtime
+done
+node tools/cem-components/standalone-menu-compiled-report.mjs dist/reports 04 05
+```
 
 ## Reproduction
 
