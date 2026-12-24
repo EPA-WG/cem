@@ -1,0 +1,137 @@
+// Browser-side observations only. The driver waits on attachment, never a
+// layout or accessibility query, before issuing the early keyboard input.
+export function observeHeader() {
+    performance.setResourceTimingBufferSize(4096);
+    const events = [];
+    const ids = new WeakMap();
+    let next = 0;
+    function id(node) {
+        if (!node) return null;
+        if (!ids.has(node)) ids.set(node, ++next);
+        return ids.get(node);
+    }
+    const targets = {
+        link: 'header [part=index] a',
+        theme: 'header cem-theme-switch [part=trigger] button',
+    };
+    const find = name => document.querySelector(targets[name]);
+    const label = node => Object.keys(targets).find(k => node?.matches?.(targets[k])) ?? node?.localName;
+    const attached = {};
+    for (const key of Object.keys(targets)) {
+        let resolve;
+        const promise = new Promise(done => { resolve = done; });
+        attached[key] = { promise, resolve };
+    }
+    function record(type, detail) {
+        events.push({ type, at: performance.now(), ...detail });
+    }
+    for (const tag of ['cem-icon-button', 'cem-theme-switch', 'cem-icon']) {
+        customElements.whenDefined(tag).then(() => record('defined', { tag }));
+    }
+    const previous = {};
+    const observer = new MutationObserver(() => {
+        for (const key of Object.keys(targets)) {
+            const node = find(key);
+            const glyph = node?.querySelector('[part~=glyph]');
+            const state = [id(node), id(node?.querySelector('cem-icon')), id(glyph), node?.textContent.trim()];
+            const signature = JSON.stringify(state);
+            if (previous[key] !== signature && (node || previous[key])) {
+                record('dom', { key, node: state[0], icon: state[1], glyph: state[2], text: state[3] });
+                previous[key] = signature;
+                if (node) attached[key].resolve();
+            }
+        }
+    });
+    observer.observe(document, { childList: true, subtree: true, characterData: true });
+
+    const visible = node => node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    function textVisible(node, text) {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const run = walker.currentNode;
+            if (run.data.trim() !== text || !visible(run.parentElement)) continue;
+            const range = document.createRange();
+            range.selectNodeContents(run);
+            const box = range.getBoundingClientRect();
+            if (box.width > 0 && box.height > 0) return true;
+        }
+        return false;
+    }
+    function sample(key) {
+        const node = find(key);
+        if (!node) return null;
+        const { x, y, width, height } = node.getBoundingClientRect();
+        const glyph = node.querySelector('[part~=glyph]');
+        const popup = document.querySelector('header cem-theme-switch [part=popup]');
+        const css = getComputedStyle(node);
+        return {
+            id: id(node), width, height, visible: visible(node) && width > 0 && height > 0,
+            hit: width > 0 && height > 0 && node.contains(document.elementFromPoint(x + width / 2, y + height / 2)),
+            focused: node === document.activeElement, ring: node.matches(':focus-visible'),
+            name: node.getAttribute('aria-label'), inert: !!node.closest('[inert]'),
+            enabled: node.tabIndex >= 0 && !node.matches(':disabled,[aria-disabled=true]'),
+            density: node.closest('[data-cem-density]')?.dataset.cemDensity,
+            minHeight: css.minHeight, zone: css.getPropertyValue('--cem-coupling-zone-min').trim(),
+            text: key === 'link' && textVisible(node, 'Playground'),
+            glyph: glyph && textVisible(glyph, key === 'link' ? '⌂' : '◐') ? glyph.textContent.trim() : null,
+            bound: key === 'theme' && !!popup && popup.popover === 'auto' && node.popoverTargetElement === popup
+                && node.popoverTargetAction === 'toggle' && node.getAttribute('aria-controls') === popup.id,
+        };
+    }
+    const view = () => ({ active: label(document.activeElement), link: sample('link'), theme: sample('theme') });
+    for (const type of ['keydown', 'keyup', 'focusin', 'focusout', 'click']) {
+        document.addEventListener(type, event => {
+            const at = performance.now();
+            record(type, { at, target: label(event.target), trusted: event.isTrusted, key: event.key, shift: event.shiftKey,
+                ...view() });
+        }, true);
+    }
+    let last, frame;
+    function observeFrame() {
+        const at = performance.now();
+        const snapshot = view();
+        const signature = JSON.stringify(snapshot);
+        if (signature !== last) record('frame', { at, ...snapshot });
+        last = signature;
+        frame = requestAnimationFrame(observeFrame);
+    }
+    frame = requestAnimationFrame(observeFrame);
+    window.headerTrace = {
+        async wait(key) {
+            let timer;
+            try {
+                const ready = key === 'upgrade'
+                    ? Promise.all([attached.link.promise, customElements.whenDefined('cem-icon')])
+                    : attached[key].promise;
+                await Promise.race([ready, new Promise((_, fail) => {
+                    timer = setTimeout(() => fail(Error('missing ' + key)), 45000);
+                })]);
+                record('dispatch', { key });
+            } finally { clearTimeout(timer); }
+        },
+        async settle() {
+            const runtime = window.cemPlaygroundRuntime;
+            const all = selector => [...document.querySelectorAll(selector)];
+            const declarations = all('cem-element[tag="cem-icon"],cem-element[tag="cem-icon-button"]');
+            await Promise.all(declarations.map(node => runtime.whenDeclarationSettled(node)));
+            await Promise.all(all('header cem-icon-button,header cem-icon,header cem-theme-switch')
+                .map(node => runtime.whenRenderSettled(node)));
+            await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+            record('settled', view());
+            return declarations.map(node => ({
+                tag: node.getAttribute('tag'), owner: node.parentElement.localName,
+                src: node.getAttribute('src'), header: !!node.closest('header'),
+                diagnostics: runtime.diagnosticsFor(node).map(d => d.code),
+            }));
+        },
+        finish() {
+            observer.disconnect();
+            cancelAnimationFrame(frame);
+            record('end', view());
+            const resources = performance.getEntriesByType('resource')
+                .filter(e => e.name.endsWith('.xhtml'))
+                .map(e => [new URL(e.name).pathname, e.startTime, e.responseEnd]);
+            return { events, resources };
+        },
+    };
+}

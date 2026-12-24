@@ -37,13 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Ready next.** Trace the interval from native header control insertion
-   to visible Playground text and Theme glyphs on a real gallery page
-   with normal network completion. Compare first focus in the workspace
-   and package. Keep [held-request evidence](../packages/cem-components/docs/icon-startup-review.md)
-   and [settled bundle navigation](../packages/cem-components/docs/icon-bundle-focus.md#adopted-demo-repair)
-   separate. Preserve native Tab, super-compact sizing and raw failures.
-   Stop before changing shared loading or focus behavior.
+1. **Ready next.** Compare independent visible Playground text and the
+   authored Unicode Theme fallback on full slider and action galleries in
+   a fixture only. Use the [normal network baseline](../packages/cem-components/docs/icon-gallery-header-review.md)
+   for both deliveries. Verify continuous visibility, single glyph handoff,
+   native focus and super-compact sizes. Keep pre-insertion Tab skips and
+   raw failures separate. Stop before shared loading or focus changes.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -735,9 +734,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         All eight traces verified Enter and Escape with unchanged sizing.
       - [x] [Verify the adopted page without response substitutions](../packages/cem-components/docs/icon-bundle-focus.md#verify-the-adopted-page).
         Keep the original Firefox failure audit separate.
-      - [ ] Investigate zero-size first focus between native control
-        insertion and visible icon content. Preserve native navigation
-        and super-compact sizing independently of declaration ownership.
+      - [x] [Trace first focus on real gallery headers with normal network completion](../packages/cem-components/docs/icon-gallery-header-review.md#native-routes).
+        Across 56 workspace and packaged visits, retain 18 zero-size link
+        hits, 16 zero-size Theme hits and 16 absent-button skips. All eight
+        settled routes passed separately.
+      - [ ] [Compare stable text and literal glyph fallbacks on both gallery headers in a fixture](../packages/cem-components/docs/icon-gallery-header-review.md#next-comparison).
+        Keep native Tab, duplicate rejection, read authority and super-compact
+        dimensions. Preserve the original failures and stop before adoption.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.
