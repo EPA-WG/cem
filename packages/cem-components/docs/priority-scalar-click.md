@@ -98,10 +98,8 @@ done
 node tools/cem-components/priority-scalar-click-report.mjs "$d"/*/*/pointer-launch.json
 ```
 
-## Next check
+## Follow-up
 
-Reconcile the [PS-01 evidence review](priority-ps01-review.md) against
-the [acceptance contract](../../../docs/cem-paired-selection-contract.md#verification-and-adoption).
-Separate the controlled return result from rapid launch failures,
-the unreached delayed-work checks and the remaining approval decision.
-Keep PS-02 blocked.
+The [PS-01 review](priority-ps01-review.md#decision-required) records
+this controlled return separately from the rapid delivery failures.
+PS-02 remains blocked pending a decision on the direction of the pilot.

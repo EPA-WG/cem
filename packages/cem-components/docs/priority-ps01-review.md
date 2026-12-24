@@ -1,19 +1,82 @@
 # Priority PS-01 acceptance review
 
-**2026-12-21 · PS-01 failed. PS-02 remains blocked.** The
-[contract](../../../docs/cem-paired-selection-contract.md#what-counts-as-ready)
-allows a hidden peer to lag until exposure. It requires the active list
-to show the current value before the next interaction. In the latest
-fixture, users could Tab away from a list or continue after a cancelled
-close while the previous option still had the selected outline and ARIA
-state. Correct event delivery and eventual convergence do not satisfy
-that requirement.
+**PS-01 failed the delivery requirement. PS-02 remains blocked.**
+This review covers the retained evidence through `46193d40`.
+The [contract](../../../docs/cem-paired-selection-contract.md#what-counts-as-ready)
+requires the next trusted input to reach the intended control with the
+current selection already live, visible and accessible. A hidden peer
+may lag until exposure. A missed action remains a failure even if both
+lists agree at settlement.
 
-This is a read-only review of recorded trials. The different experiments
-use different scheduling and guard combinations. No single candidate
-has demonstrated the whole contract.
+## Decision required
 
-## Where the latest keyboard route fails
+**The recommended course is to pause paired implementation and further fixture runs.**
+Keep the ordinary Priority pilot and its unresolved target-size finding.
+The alternative is to authorize a design review of how the native dialog
+could be ready before the earliest next input. That review would need
+to explain what changes the observed ordering and how it preserves
+cancellation, native focus and event batching. Implementation, opt-in
+syntax and any change to scheduling or input handling require separate
+approval. The [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
+still applies.
+
+## Evidence that determines the verdict
+
+1. **Initial launch failed.** In the [queued candidate](priority-task-feasibility.md#rapid-candidate-results),
+   43 of 212 rapid sequences delivered the next action before both the
+   task and native opening. Of those, 37 had no injected delay. The opening
+   frame sample was current in 167 trials and unavailable before the edit in 45.
+   An unavailable frame cannot establish first-frame agreement.
+2. **Immediate reopening failed independently.** After the original
+   captured Low, [all 32 uninterrupted clicks](priority-low-reopen.md)
+   arrived before reconciliation began. Sixteen hit the original list
+   container, twelve a div and four the launcher. All 32 later showed
+   Low at admission and first focus. Waiting for visibility or settling
+   before reopening delivered 32/32 actions in each separate control.
+   The first focus sample alone would miss every delivery failure.
+3. **Delayed work remains unverified on immediate return.** The
+   [selection-only comparison](priority-selection-only.md) passed
+   195/212 immediate sequences. Five had interaction failures. In the
+   other twelve the targeted chooser render never started in time for
+   the requested hold. All 72 holds ran in the separate settled-reopen
+   comparisons. Those cannot fill the twelve missing observations.
+
+## What the later fixtures establish
+
+These results apply to different disposable candidates. Counts overlap
+across boundaries. No single candidate has demonstrated every requirement.
+
+| Contract boundary | Evidence | Limit |
+| --- | --- | --- |
+| Enter and receive the first edit | [Launch keys](priority-launch-keys.md) delivered Home in 48 uninterrupted and 48 observed sequences. [Click markers](priority-click-markers.md) aligned all 48 rapid and 48 observed pointer launches. | Specific initial routes passed. Neither result resolves the earlier task race or the 32 immediate reopening misses. |
+| Active selection before the next action | [Initial local markers](priority-initial-local.md) aligned the original in 192 keyboard sequences. [Active markers](priority-active-markers.md) corrected the sampled Tab, Escape and veto boundaries. [List-only reveal](priority-chooser-reveal.md) removed sampled clipping in 288 sequences. | Reveal still recorded ten first-focus selection mismatches and one at the first endpoint key. Geometry alone cannot establish current selection. |
+| Change versus repeat | [Trusted clicks](priority-click-markers.md) aligned 288 changes and kept 64 repeats silent. Eight hidden originals still lagged at settlement. | Preserve hidden failures separately. An inert peer must agree before exposure. |
+| Done, Escape and reverse navigation | [All 64 returns](priority-click-return.md) agreed before native launcher focus. [Late High protection](priority-high-protection.md) aligned all 96 return clicks across Normal, Low and High. | Later work can still change a live value or markers after focus. The [320px trace](priority-first-high.md) separated one scalar rollback from two late marker patches. |
+| Superseded requests | The [dialog capture guard](priority-dialog-guard.md) retained all 64 Low edits. It rejected 31 older requests. One identical, already-consumed request bypassed the guard. | Keep 29 accepted older High reads matching revision 5 as strict failures. Equal values alone cannot establish revision safety. |
+| Unstamped scalar after reverse focus | The [scalar handoff](priority-scalar-handoff.md) prevented the saved rollback in both engines. In the [controlled click comparison](priority-scalar-click.md), seven High clicks went silent with the handoff off. All 16 clicks published with it on. | The enabled arm rejected 12 reads. Four were superseded, plus two in the disabled arm. Setup waited for visibility and the test ended before reopening. This is controlled return evidence only. |
+| Presentation and accessibility | The [presentation samples](priority-task-feasibility.md#separate-presentation-evidence) covered stationary Light and emulated forced colors at 320px. Chromium included tree checks. Firefox snapshots were DOM-derived. | Rapid first-frame paint, focus and hover treatment, forced-color outlines, accessible names and tree selection still need evidence together. Spoken acceptance remains separate. |
+
+## Scope of any future verification
+
+Only reopen feasibility work for a specific design that addresses the
+delivery failure. Keep rapid and synchronized evidence separate. For
+the same candidate, the [verification matrix](../../../docs/cem-paired-selection-contract.md#verification-and-adoption)
+requires both browsers and widths, mouse, emulated touch and keyboard,
+all starting choices, changes, repeats, third choices, cancellation,
+immediate return and reopening. Record actual holds and first-frame
+observations separately from later focus and settlement. Preserve all
+prior controls and failures.
+
+PS-02 covers binding validation, isolation across owners, unrelated
+events, cancellation, replacement, disconnect and reconnect after
+implementation approval. PS-03 covers the compiled opt-in and the
+comparison against 68 settled profiles and 204 original option geometries.
+Neither stage is authorized. Keep dense originals, super-compact sizing,
+native selection, supplemental tooltips and the normal-density chooser.
+The 192 spacing candidates and [56 multiple-selection losses](selection-chooser-paired-verification.md)
+remain independent. No target-size exception follows.
+
+## Historical keyboard baseline
 
 The [chooser repeat fixture](priority-chooser-repeat.md) ran 240 sequences
 in Chromium and Firefox, at 320 and 1280 CSS px, with ordinary and vetoed
@@ -40,17 +103,16 @@ It cannot establish how many frames were painted or what a screen reader
 announced. The earlier [consecutive-key comparison](priority-consecutive.md)
 also found stale markers at 106 of 528 delivered third keys.
 
-## Contract coverage by experiment
+## Other retained controls
 
-| Requirement | Evidence and remaining limits |
-| --- | --- |
-| Ordinary pilot and same-value suppression | [24/24 stale opening frames](priority-chooser-pilot.md) and [40/40 lost rapid returns to the starting value](priority-second-edits.md) remain open. All 40 rapid third choices and 80 synchronized edits succeeded. Trusted delivery alone did not guarantee publication. |
-| Earliest permitted update and first frame | [Original PS-01](priority-task-feasibility.md) covered both browsers and widths with mouse, emulated touch and keyboard. Control passed 0/212 rapid and 0/212 synchronized. The queued candidate passed 114/212 and 207/212. Of 212 rapid opening frames, 167 were current and 45 had no usable pre-edit sample. **43 trusted actions beat both task and modal**, including 37 without injected delay. The scheduling stop still applies. |
-| Values, input and dismissal | The original pointer matrix crossed six ordered changes with all three next choices. Keyboard covered eight Home/End combinations. Rapid and synchronized routes used Done or Escape, reverse edits and reopening. [Normal returns](priority-keyboard-changes.md) add arrow-key evidence. The latest guarded keyboard route covers Low/High, changes, repeats and Escape. Mouse, touch, Done, Normal returns and third choices remain unverified together with these guards. |
-| Immediate reopening and delayed work | The [guarded boundary](priority-modal-boundaries.md) passed 211/212 rapid runs with settled reopening and 66/212 with immediate reopening. The [selection-only fixture](priority-selection-only.md) reached 195/212 immediate passes with five interaction failures and 12 unreached chooser holds. All 72 requested 100 ms owner, surface and chooser holds ran in its separate settled-reopen comparisons. Keep missing holds open. The [processing shortcut](priority-processing.md) passed 264/264 in Chromium touch at 320 only. |
-| Return, cancellation and stale work | The latest fixture covers two Escape returns, vetoes, reverse navigation, guarded requests and scalar reads, marker corrections and late patches. The [shared refocus guard](priority-refocus.md#shared-runtime) preserved 248 observed launcher returns. Eight sequences never reached return. Binding validation, generation changes, cancelled opening and lifecycle guarantees remain behind PS-02 approval. |
-| Visible and accessible selection | [Eight stationary samples](priority-task-feasibility.md#separate-presentation-evidence) compared Light and forced colors at 320. Chromium included accessibility-tree checks. Firefox snapshots were DOM-derived. Active focus and hover paint, forced-color outlines, accessible names and tree state across rapid boundaries, and spoken acceptance remain separate checks. |
-| Presentation baseline | The pilot's 68 settled profiles and 204 unchanged original option geometries remain the comparison baseline. They cannot certify a compiled opt-in. Preserve all densities, supplemental tooltips, native selection, 192 spacing candidates and the [56 separate multi-selection losses](selection-chooser-paired-verification.md). |
+The [ordinary pilot](priority-chooser-pilot.md) recorded 24 stale opening
+frames and [40 lost rapid returns](priority-second-edits.md). The
+[guarded modal boundary](priority-modal-boundaries.md) passed 211/212
+rapid runs with settled reopening and 66/212 with immediate reopening.
+The [processing shortcut](priority-processing.md) passed 264/264 at
+320px in Chromium touch only. The [shared refocus repair](priority-refocus.md#shared-runtime)
+preserved 248 observed launcher returns. Eight sequences never reached
+return. These studies isolate different causes and cannot be pooled.
 
 ## Reproduce the review
 
@@ -66,12 +128,22 @@ node tools/cem-components/priority-second-return-report.mjs "$d"/*/second-return
 node tools/cem-components/priority-exposure-report.mjs "$d"/*/second-return.json
 ```
 
-All 5,708 earlier files and 64 latest evidence files matched the saved
-SHA-256 manifests. The [exposure report](../../../tools/cem-components/priority-exposure-report.mjs)
-keeps missing geometry distinct from measured visibility.
+The reconciliation checked 7,012 distinct files across 70 retained
+Priority manifests. All hashes matched. The keyboard comparison and
+the two reports below reproduced byte for byte. The latter two audits
+intentionally exit 1 for retained failures. Compare their output with
+the saved reports without overwriting them. No browser runs were added.
 
-## Decision before further experiments
-
-The [isolated active-list experiment](priority-active-markers.md) tested
-local marker updates before input and change. The permission covered only
-the disposable fixture. The rapid-launch failure and scheduling stop remain.
+```bash
+set -e
+tmp=$(mktemp -d)
+d=dist/reports/priority-low-reopen-01
+node tools/cem-components/priority-low-reopen-report.mjs \
+  "$d"/run*/pointer-launch.json "$d"/observed/*chromium*/pointer-launch.json \
+  "$d"/isolated/*firefox*/pointer-launch.json >"$tmp/reopen.json" || test $? = 1
+cmp "$tmp/reopen.json" "$d/audit.json"
+d=dist/reports/priority-scalar-click-01/admitted
+node tools/cem-components/priority-scalar-click-report.mjs \
+  "$d"/*/*/pointer-launch.json >"$tmp/click.json" || test $? = 1
+cmp "$tmp/click.json" "$d/audit.json"
+```

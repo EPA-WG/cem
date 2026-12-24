@@ -8,8 +8,10 @@ when trusted input arrived before the queued update. The [isolated
 exception](../packages/cem-components/docs/priority-modal-boundaries.md)
 still missed rapid input on reopening. PS-02 is blocked.
 The [PS-01 evidence review](../packages/cem-components/docs/priority-ps01-review.md)
-separates hidden chooser lag from exposed selection failures at Tab,
-Escape and continued interaction after a veto.
+separates hidden chooser lag, controlled return results and rapid
+delivery failures. All 32 uninterrupted clicks in the
+[immediate reopening comparison](../packages/cem-components/docs/priority-low-reopen.md)
+missed the chooser even though first focus later showed the correct value.
 The [Priority pilot](../packages/cem-components/docs/priority-chooser-pilot.md)
 still runs with ordinary bindings.
 
