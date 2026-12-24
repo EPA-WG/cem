@@ -757,6 +757,111 @@ It does not establish that earlier registration alone restores both
 focus targets. Keep both failures open. No gallery or runtime behavior
 changed.
 
+## Earlier icon declaration and keyboard timing
+
+**Keep the additional declaration in the fixture.** Defining
+`cem-icon` earlier changed when the index link first acquired size.
+That changed when Playwright sent Tab in the visibility-based test.
+
+The [fixture](../../../tools/cem-components/slider-startup-probes.mjs)
+added one outer `cem-icon` declaration immediately before the outer
+`cem-icon-button` declaration. It retained the icon button's own nested
+declaration. The control kept the original gallery declaration list.
+Each comparison used both [slider workloads](#full-and-reduced-slider-rendering)
+and both plain and guarded buttons. Each group of eight visits used four
+mouse and four touch-emulated contexts with real keyboard input. Adjacent
+pairs alternated which workload ran first and balanced declaration order
+within each pointer profile. Chromium 148.0.7778.96 used a 320×900 viewport.
+
+The collector observed the successful return from `customElements.define`
+and the declaration that supplied it. At first focus, the index had to be
+visible, pass a center hit test and match `:focus-visible`. Its text can
+appear before the glyph, so the report also records glyph visibility.
+Theme needed visible focus, an enabled, non-inert button, a visible glyph,
+a successful center hit and the native popup binding. The first two Tabs
+ran consecutively without assigning focus, replaying keys or reading the
+page between them. Shift+Tab recovery after readiness was separate.
+
+### Waiting for the index to be visible
+
+The first sampled index frame had a positive area on all 32 original
+loads. The outer declaration started all 32 at 0×0. On the full gallery,
+the first visible, hittable index frame arrived a median 641 ms later
+with the outer declaration. The second Tab arrived 514 ms later. The
+first usable Theme frame moved only 28 ms earlier at the median and
+arrived later in three of the 16 pairs. These are paired differences
+relative to index insertion.
+
+| Gallery | Usable index at focus | Usable Theme at focus | Both usable |
+| --- | ---: | ---: | ---: |
+| Full, nested | 3/16 | 0/16 | 0/16 |
+| Full, outer | 16/16 | 16/16 | 16/16 |
+| Reduced, nested | 1/16 | 1/16 | 1/16 |
+| Reduced, outer | 16/16 | 9/16 | 9/16 |
+
+The full nested runs skipped an absent button 16 times. On the reduced
+gallery the nested runs had seven 0×0 Theme visits and eight inert skips.
+The outer runs had four 0×0 visits and three inert skips. The usable
+Theme frame came 72 ms earlier at the median in the reduced comparison.
+The index visibility wait still affected delivery. In the reduced outer
+runs the second Tab ranged from 345 to 914 ms after index insertion.
+
+### Waiting only for index attachment
+
+This separate control removed the visibility requirement from the
+initial locator. It still used Playwright polling. It did not send
+Tab synchronously at insertion. All 64 first Tabs reached the index,
+54 times at 0×0. A text-only link counted as usable if it was visible,
+hittable and showed keyboard focus.
+
+| Gallery | Usable index at focus | Absent Theme | Inert Theme | 0×0 Theme focus | Usable Theme |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full, nested | 2/16 | 16 | 0 | 0 | 0 |
+| Full, outer | 0/16 | 16 | 0 | 0 | 0 |
+| Reduced, nested | 2/16 | 0 | 8 | 8 | 0 |
+| Reduced, outer | 6/16 | 1 | 8 | 7 | 0 |
+
+The outer declaration advanced the browser definition by a median
+1,394 ms on the full gallery and 1,312 ms on the reduced gallery,
+relative to index insertion. The first usable Theme frame advanced
+by only 26 ms and 58 ms respectively. The second Tab came 9 ms and
+12 ms earlier. On all 32 full loads it arrived during the stylesheet
+preflight queue wait. On the reduced gallery, one nested and six outer
+zero-size visits also preceded the popup binding.
+
+All 49 skips in this control and all 27 in the visibility-based batch
+recovered on native Shift+Tab after readiness. At readiness all 128
+visits retained the 104.140625×19 index and 13.96875×16 Theme button
+in CSS pixels. The super-compact coupling and height minima stayed
+zero. These checks covered focus and binding. They did not activate
+the menu or change the earlier activation findings.
+
+### Declaration ownership
+
+Each load recorded one successful browser definition. With only the
+nested declaration, it came from a `cem-icon-button` after index
+insertion. With the extra declaration, it came from the outer list
+before insertion. The first index frame switched from a text-sized
+89.984375×19 link to a 0×0 link. The
+[icon button template](../src/components/cem-icon-button/cem-icon-button.xhtml#L322)
+projects the link text through the same icon that renders the glyph.
+
+All 128 visits across both declaration orders reported
+`cem-element.registry_same_scope_duplicate` on later nested
+`cem-icon` declarations. The observed loads resolved to the same icon
+URL. The [registration rule](../../cem-elements/src/lib/cem-elements.ts#L1706)
+rejects a second live declaration in the same scope. The
+[remount regression](../../cem-elements/src/lib/declaration-remount.stories.ts#L42)
+also checks that an identical live duplicate is refused. The evidence
+counts affected visits. The observation window ends after readiness
+and any reverse Tab, so the number of later attempts can vary.
+
+The extra declaration did not provide a reliable first Tab sequence.
+Keep native navigation, registration checks, sizing and the earlier raw
+failures intact. Next isolate declaration ownership with two sibling
+icon buttons, including a standalone control, before considering a
+shared change.
+
 ## Reproduction
 
 Use built playground dependencies and fresh directories. The collector
@@ -979,3 +1084,34 @@ failed checks for unexpected page changes, reversed pair order, missing
 slider work, untrusted reverse Tab and changed trigger height. Local
 `dist/reports/slider-workload-*` evidence retains batch 01, the audit,
 process logs and checksums.
+
+### Reproduce the icon declaration comparison
+
+Use fresh directories and built playground dependencies. The
+[collector](../../../tools/cem-components/slider-trigger-startup.mjs)
+runs the original nested declaration and the extra outer declaration
+in adjacent contexts within each workload. Keep the two index waits
+in separate batches. The [report](../../../tools/cem-components/slider-startup-timing-report.mjs)
+expects the plain directory followed by the guarded directory.
+
+```sh
+base=dist/reports/slider-icon-order
+node tools/cem-components/slider-trigger-startup.mjs "$base-plain-02" --compare-icon
+node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-02" --compare-icon --guard
+node tools/cem-components/slider-startup-timing-report.mjs --compare-icon "$base-plain-02" "$base-guarded-02"
+
+base=dist/reports/slider-icon-attached
+node tools/cem-components/slider-trigger-startup.mjs "$base-plain-02" --compare-icon --index-attached
+node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-02" --compare-icon --index-attached --guard
+node tools/cem-components/slider-startup-timing-report.mjs --compare-icon --index-attached "$base-plain-02" "$base-guarded-02"
+```
+
+Run both sets even if the first report exits 1. A completed report
+returns 1 for missed usable focus or icon diagnostics. An incomplete or
+inconsistent recording fails before the summary. Separate altered
+copies failed checks for a changed response, missing definition, wrong
+owner, mixed waits, reversed order, untrusted index focus and changed
+super-compact height. The local
+`dist/reports/slider-icon-order-*` and `slider-icon-attached-*` directories
+retain batch 01 gallery responses, raw traces, process logs, reports
+and checksums.

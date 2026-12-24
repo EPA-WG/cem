@@ -3,6 +3,14 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
+export function declareOuterIcon(html) {
+    const anchor = '{cem-element @tag=cem-icon-button ';
+    assert.equal(html.split(anchor).length, 2);
+    assert.ok(!html.includes('{cem-element @tag=cem-icon '));
+    return html.replace(anchor,
+        '{cem-element @tag=cem-icon @src="@epa-wg/cem-components/components/cem-icon/cem-icon.xhtml#cem-icon"}\n' + anchor);
+}
+
 // Vary only the five sets of four example sliders. Preserve the gallery
 // wrappers, declarations, forms, links and even the response byte count.
 export function reduceSliderMatrix(html) {
@@ -36,7 +44,7 @@ export function observeStartup() {
         events.push({ at: performance.now(), phase: 'schedule', kind, jobId, workerSlot, operation, sequence });
 }
 
-export async function startupProbes(responses) {
+export async function startupProbes(responses, compareIcon = false) {
     let path = '/packages/cem-elements/dist/lib/cem-elements.js';
     assert.ok(!responses.has(path));
     let body = await readFile(new URL('../..' + path, import.meta.url), 'utf8');
@@ -53,6 +61,13 @@ export async function startupProbes(responses) {
     after('for (const candidate of requestPaths) {', 'load', 'declarationElement', '{ candidate }');
     after('loaded = await this.loadSrcDocumentParsed(declarationElement, reference.path);', 'parsed', 'declarationElement');
     after('let effectiveDeclaration = compiled;', 'registration', 'declarationElement', '{ action: decision.action }');
+    if (compareIcon) {
+        after('registry.define(compiled.producedTag, ProducedCemElement);', 'defined', 'declarationElement');
+        const anchor = 'recordDiagnostics(target, diagnostics) {';
+        replace(anchor, anchor + `
+            if (diagnostics.length && target?.getAttribute && [target.localName, target.getAttribute('tag')].includes('cem-icon'))
+                window.observeStartup('icon-diagnostics', target, { diagnostics: diagnostics.map(d => [d.severity, d.code]) });`);
+    }
     after('const connectProducedInstance = (host) => {', 'connect', 'host');
     after('renderInstance(instance, compiled, formRefreshPass = 0, captureOnly = false) {', 'render');
     after('async ensureRetainedStylesheets(instance, compiled) {', 'styles');

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { reduceSliderMatrix } from './slider-startup-probes.mjs';
+import { declareOuterIcon, reduceSliderMatrix } from './slider-startup-probes.mjs';
 
 function one(events, description) {
     assert.equal(events.length, 1, description);
@@ -69,6 +69,38 @@ function stages(row, index, button, first, second) {
         owners: Object.fromEntries(Object.entries(Object.groupBy(renders, tag => tag)).map(([tag, list]) => [tag, list.length])) };
 }
 
+// The visible index locator gates the first key. Record initial geometry,
+// visibility at actual focus and render timing independently.
+function iconDetails(row, index, link, next, icon, dom) {
+    const events = row.trace.events;
+    const probes = row.timing.events.filter(e => e.tag === 'cem-icon');
+    const defined = one(probes.filter(e => e.phase === 'defined'), 'browser icon definition');
+    assert.equal(defined.id, icon.id);
+    const lookup = one(probes.filter(e => e.phase === 'lookup' && e.id === icon.id), 'icon declaration');
+    const outer = row.iconSource === 'outer';
+    assert.equal(lookup.key.split('\n').at(-1), outer ?
+        '@epa-wg/cem-components/components/cem-icon/cem-icon.xhtml' : '../cem-icon/cem-icon.xhtml');
+    assert.equal(defined.parent === 'cem-icon-button', !outer);
+    assert.ok(icon.at <= defined.at && defined.at <= dom('indexGlyph') && defined.at <= dom('glyph'));
+    const frames = events.filter(e => e.type === 'frame' && e.index);
+    const visible = frames.find(e => e.index.visible && e.indexHit);
+    const ready = events.find(e => e.type === 'ready');
+    assert.ok(ready.indexHit && ready.indexGlyph?.visible);
+    assert.deepEqual([ready.index.width, ready.index.height], [104.140625, 19]);
+    const diagnostics = probes.filter(e => e.phase === 'icon-diagnostics');
+    assert.ok(link.trusted && next.trusted);
+    assert.ok(row.driver.waiting <= row.timing.origin + index);
+    const indexUsable = link.index.visible && link.indexHit && link.indexFocusVisible;
+    return { iconSource: row.iconSource, indexWait: row.indexAttached ? 'attached' : 'visible',
+        defined: defined.at - index, indexGlyph: dom('indexGlyph') - index,
+        indexFirstVisible: visible.at - index, indexInitiallyZero: frames[0].index.width === 0 && frames[0].index.height === 0,
+        indexUsable, indexGlyphAtFocus: !!link.indexGlyph?.visible, indexWidth: link.index.width,
+        indexHeight: link.index.height, indexFocusTime: link.at - index, secondFocusTime: next.at - index,
+        themeBoundAtFocus: next.bound, themeGlyphAtFocus: !!next.glyph?.visible,
+        iconDiagnostics: diagnostics.flatMap(e => e.diagnostics.map(([severity, code]) =>
+            ({ severity, code, parent: e.parent, at: e.at - index }))) };
+}
+
 function review(row) {
     const { events, resources, density, zone, minHeight } = row.trace;
     assert.deepEqual(row.errors, []);
@@ -111,6 +143,7 @@ function review(row) {
         assert.equal(new Set(sliders.map(e => e.id)).size, count);
         const icon = one(probes.filter(e => e.phase === 'registration' && e.tag === 'cem-icon' &&
             e.action === 'define-browser-tag'), 'icon definition decision');
+        if (row.iconSource) Object.assign(comparison, iconDetails(row, index, link, next, icon, dom));
         const glyph = dom('glyph');
         assert.ok(button <= glyph && icon.at <= glyph && glyph <= frame.at);
         const usable = e => e.bound && e.enabled && !e.inert && e.hit && e.glyph?.visible;
@@ -148,21 +181,33 @@ function summary(rows) {
     return { count: rows.length, stats };
 }
 
-function pairedSummary(results) {
+function pairedSummary(results, byIcon = false) {
     const change = [];
+    const measures = byIcon ?
+        ['index', 'defined', 'indexFirstVisible', 'indexGlyph', 'driverFirst', 'first', 'second',
+            'compileWait', 'button', 'glyph', 'frame', 'navigationToFrame'] :
+        ['index', 'compileWait', 'styleReady', 'first', 'second', 'button', 'glyph', 'frame', 'navigationToFrame'];
     for (let i = 0; i < results.length; i += 2) {
-        const [full, reduced] = results.slice(i, i + 2);
-        const measures = ['index', 'compileWait', 'styleReady', 'first', 'second', 'button', 'glyph', 'frame', 'navigationToFrame'];
-        change.push(Object.fromEntries(measures.map(key => [key, reduced[key] - full[key]])));
+        const [baseline, candidate] = results.slice(i, i + 2);
+        if (byIcon) assert.deepEqual([baseline.iconSource, candidate.iconSource], ['nested', 'outer']);
+        else assert.deepEqual([baseline.workload, candidate.workload], ['full', 'reduced']);
+        change.push(Object.fromEntries(measures.map(key => [key, candidate[key] - baseline[key]])));
     }
-    return { reducedMinusFull: summary(change), fasterQueue: change.filter(d => d.compileWait < 0).length,
-        laterSecondTab: change.filter(d => d.second > 0).length,
-        earlierButton: change.filter(d => d.button < 0).length, earlierFrame: change.filter(d => d.frame < 0).length,
-        earlierFromNavigation: change.filter(d => d.navigationToFrame < 0).length };
+    const count = predicate => change.filter(predicate).length;
+    if (byIcon) {
+        return { outerMinusNested: summary(change), laterFirst: count(d => d.first > 0),
+            laterSecond: count(d => d.second > 0), earlierFrame: count(d => d.frame < 0),
+            earlierFromNavigation: count(d => d.navigationToFrame < 0) };
+    }
+    return { reducedMinusFull: summary(change), fasterQueue: count(d => d.compileWait < 0),
+        laterSecondTab: count(d => d.second > 0), earlierButton: count(d => d.button < 0),
+        earlierFrame: count(d => d.frame < 0), earlierFromNavigation: count(d => d.navigationToFrame < 0) };
 }
 
-const compare = process.argv[2] === '--compare-sliders';
-const directories = process.argv.slice(compare ? 3 : 2);
+const compareIcon = process.argv[2] === '--compare-icon';
+const indexAttached = compareIcon && process.argv[3] === '--index-attached';
+const compare = compareIcon || process.argv[2] === '--compare-sliders';
+const directories = process.argv.slice(indexAttached ? 4 : compare ? 3 : 2);
 assert.ok(directories.length && new Set(directories).size === directories.length);
 if (compare) assert.equal(directories.length, 2, 'Supply plain and guarded batches in that order');
 const results = [];
@@ -172,29 +217,43 @@ for (const [arm, directory] of directories.entries()) {
         const full = await readFile(join(directory, 'full.html'), 'utf8');
         source ??= full;
         assert.equal(full, source);
-        assert.equal(await readFile(join(directory, 'reduced.html'), 'utf8'), reduceSliderMatrix(full));
+        const reduced = reduceSliderMatrix(full);
+        assert.equal(await readFile(join(directory, 'reduced.html'), 'utf8'), reduced);
+        if (compareIcon) {
+            assert.equal(await readFile(join(directory, 'full-outer.html'), 'utf8'), declareOuterIcon(full));
+            assert.equal(await readFile(join(directory, 'reduced-outer.html'), 'utf8'), declareOuterIcon(reduced));
+        }
     }
     let guard;
-    for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
+    for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= (compareIcon ? 4 : 8); i++) {
         for (const workload of compare ? ['full', 'reduced'] : [undefined]) {
-            const id = ['early', pointer, i, workload].filter(Boolean).join('-');
-            const row = JSON.parse(await readFile(join(directory, id + '.json'), 'utf8'));
-            guard ??= row.guarded;
-            assert.equal(row.guarded, guard);
-            assert.equal(row.workload, workload);
-            if (compare) {
-                assert.equal(row.guarded, arm === 1);
-                assert.equal(row.position, workload === 'full' ? (i + 1) % 2 : i % 2);
+            const pair = [];
+            for (const iconSource of compareIcon ? ['nested', 'outer'] : [undefined]) {
+                const id = ['early', pointer, i, workload, iconSource].filter(Boolean).join('-');
+                const row = JSON.parse(await readFile(join(directory, id + '.json'), 'utf8'));
+                guard ??= row.guarded;
+                assert.equal(row.guarded, guard);
+                assert.equal(row.workload, workload);
+                assert.equal(row.iconSource, iconSource);
+                assert.equal(!!row.indexAttached, indexAttached);
+                if (compare) {
+                    assert.equal(row.guarded, arm === 1);
+                    const first = compareIcon ? (i <= 2 ? 'nested' : 'outer') : (i % 2 ? 'full' : 'reduced');
+                    assert.equal(row.position, (iconSource ?? workload) === first ? 0 : 1);
+                }
+                assert.equal(row.id, id);
+                assert.equal(row.pointer, pointer);
+                assert.equal(row.version, results[0]?.version ?? row.version);
+                assert.equal(!!row.driver, !!row.timing);
+                results.push({ directory, version: row.version, ...review(row) });
+                if (compareIcon) pair[row.position] = row.driver;
             }
-            assert.equal(row.id, id);
-            assert.equal(row.pointer, pointer);
-            assert.equal(row.version, results[0]?.version ?? row.version);
-            assert.equal(!!row.driver, !!row.timing);
-            results.push({ directory, version: row.version, ...review(row) });
+            if (compareIcon) assert.ok(pair[0].second < pair[1].waiting);
         }
     }
 }
-const groups = Object.groupBy(results, r => compare ? (r.guarded ? 'guarded-' : 'plain-') + r.workload :
+const groups = Object.groupBy(results, r => compare ?
+    [r.guarded ? 'guarded' : 'plain', r.workload, r.iconSource].filter(Boolean).join('-') :
     r.route + (r.styleJob === undefined ? '-saved' : '-instrumented'));
 const summaries = {};
 for (const [name, rows] of Object.entries(groups)) {
@@ -203,8 +262,21 @@ for (const [name, rows] of Object.entries(groups)) {
         const outcomes = Object.groupBy(rows, r => r.outcome);
         summaries[name].outcomes = Object.fromEntries(Object.entries(outcomes).map(([key, list]) => [key, list.length]));
         summaries[name].zeroSizeIndexVisits = rows.filter(r => r.indexZeroAtFocus).length;
+        if (compareIcon) {
+            summaries[name].initiallyZero = rows.filter(r => r.indexInitiallyZero).length;
+            summaries[name].usableIndex = rows.filter(r => r.indexUsable).length;
+            summaries[name].bothUsable = rows.filter(r => r.indexUsable && r.outcome === 'usable').length;
+            summaries[name].withDiagnostics = rows.filter(r => r.iconDiagnostics.length).length;
+        }
     }
 }
-console.log(JSON.stringify({ ranges: 'minimum, median, maximum', groups: summaries,
-    ...(compare && { pairs: pairedSummary(results) }), results }, null, 2));
+let pairs;
+if (compareIcon) {
+    pairs = {
+        full: pairedSummary(results.filter(r => r.workload === 'full'), true),
+        reduced: pairedSummary(results.filter(r => r.workload === 'reduced'), true),
+    };
+} else if (compare) pairs = pairedSummary(results);
+console.log(JSON.stringify({ ranges: 'minimum, median, maximum', groups: summaries, pairs, results }, null, 2));
 if (results.some(r => compare ? r.indexZeroAtFocus || r.outcome !== 'usable' : r.route !== 'direct')) process.exitCode = 1;
+if (compareIcon && results.some(r => !r.indexUsable || r.iconDiagnostics.length)) process.exitCode = 1;

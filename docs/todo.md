@@ -37,12 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Test earlier `cem-icon` registration in the slider fixture.** Add an
-   outer icon declaration in the fixture only. Compare with the
-   [full and reduced workloads](../packages/cem-components/docs/slider-trigger-startup.md#full-and-reduced-slider-rendering)
-   using the same native Tab sequence. Check index geometry at first focus,
-   Theme button binding, glyph visibility and queue wait separately.
-   Stop before changing gallery declarations, delivery or runtime policy.
+1. **Isolate duplicate `cem-icon` declarations in a minimal fixture.**
+   Both [header declaration orders](../packages/cem-components/docs/slider-trigger-startup.md#declaration-ownership)
+   reported same-scope duplicates. Compare one standalone icon button
+   with two siblings, then test a single declaration owner in the fixture.
+   Check the link and button at first focus. Keep same-scope rejection
+   intact and stop before changing component or registry behavior.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -582,10 +582,16 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         All 32 reduced loads reached Theme readiness earlier. Retain 32
         absent skips, 16 inert skips, 15 zero-size Theme visits and the
         single usable visit. Index focus was zero-size on 58 of 64 loads.
-      - [ ] Test an earlier outer `cem-icon` declaration in the fixture
-        across both workloads. Verify both focus targets and distinguish
-        earlier rendering from later key delivery. Preserve native Tab,
-        super-compact sizing and raw failures. Stop before adoption.
+      - [x] [Test an earlier outer `cem-icon` declaration across both slider workloads](../packages/cem-components/docs/slider-trigger-startup.md#earlier-icon-declaration-and-keyboard-timing).
+        The full gallery's second Tab arrived 514 ms later with the
+        visibility wait. Keep the outer declaration fixture-only.
+      - [x] [Compare the visible-index locator with an attachment-only control](../packages/cem-components/docs/slider-trigger-startup.md#waiting-only-for-index-attachment).
+        Retain 49 skips and 15 zero-size Theme visits in the attachment
+        control. All 128 loads reported duplicate icon declarations.
+      - [ ] Compare standalone and sibling icon buttons in a minimal
+        fixture. Check a single declaration owner, successful definition,
+        duplicate rejection and both focus targets without changing
+        native navigation or super-compact sizing.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

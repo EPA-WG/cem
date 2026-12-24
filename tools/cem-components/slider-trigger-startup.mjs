@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { observeStartup, reduceSliderMatrix, startupProbes } from './slider-startup-probes.mjs';
+import { declareOuterIcon, observeStartup, reduceSliderMatrix, startupProbes } from './slider-startup-probes.mjs';
 import { chromium } from 'playwright';
 import { handoffResponse, menuModule } from './slider-menu-handoff.mjs';
 import { entryResponses, rapidEntryResponses, sharedEntryResponses } from './slider-menu-entry-trace.mjs';
@@ -18,7 +18,9 @@ const gates = { switch: 'cem-theme-switch.xhtml', icon: 'cem-icon.xhtml', dropdo
 const guarded = process.argv.includes('--guard');
 const reopenUp = process.argv.includes('--reopen-up');
 const rapid = reopenUp || process.argv.includes('--rapid-keys');
-const compare = process.argv.includes('--compare-sliders');
+const compareIcon = process.argv.includes('--compare-icon');
+const indexAttached = process.argv.includes('--index-attached');
+const compare = compareIcon || process.argv.includes('--compare-sliders');
 const timing = compare || process.argv.includes('--startup-timing');
 const standaloneLinks = timing || rapid || process.argv.includes('--standalone-links');
 const afterConsumption = process.argv.includes('--after-consumption');
@@ -86,7 +88,7 @@ function observeFocus({ trigger, traceEntry, rapid, reopenUp }) {
     window.popupFocus = events;
 }
 
-function install({ index, trigger, field, guarded, matched }) {
+function install({ index, trigger, field, guarded, matched, compareIcon }) {
     performance.setResourceTimingBufferSize(4096);
     const events = [];
     const select = selector => document.querySelector(selector);
@@ -96,6 +98,7 @@ function install({ index, trigger, field, guarded, matched }) {
         const header = select('cem-gallery-page > header');
         const host = header?.querySelector('cem-theme-switch');
         return { header, label: header?.querySelector('[part=theme-label]'), index: select(index),
+            ...(compareIcon && { indexGlyph: header?.querySelector('[part=index] a [part~=glyph]') }),
             host, child: host?.querySelector('[part=trigger]'), button: select(trigger),
             glyph: host?.querySelector('[part=trigger] [part~=glyph]'), popup: host?.querySelector('[part=popup]'),
             field: select(field), reset: select('cem-demo-element[legend="Native form and reset"] [slot=demo] button') };
@@ -135,10 +138,13 @@ function install({ index, trigger, field, guarded, matched }) {
             x < innerWidth && y < innerHeight && x + width > 0 && y + height > 0 };
     };
     function sample(type, detail = {}) {
-        const { header, label, index, host, button, glyph, field, popup } = nodes();
+        const { header, label, index, indexGlyph, host, button, glyph, field, popup } = nodes();
         const box = rect(button);
+        const link = rect(index);
         const row = { type, at: performance.now(), width: innerWidth, active: name(document.activeElement),
-            header: rect(header), label: rect(label), index: rect(index), host: rect(host),
+            header: rect(header), label: rect(label), index: link, host: rect(host),
+            ...(compareIcon && { indexGlyph: rect(indexGlyph), indexFocusVisible: !!index?.matches(':focus-visible'),
+                indexHit: !!link?.visible && index.contains(document.elementFromPoint(link.x + link.width / 2, link.y + link.height / 2)) }),
             button: box, glyph: rect(glyph), field: rect(field), open: !!popup?.matches(':popover-open'),
             named: button?.getAttribute('aria-label'), enabled: !!button && !button.disabled && button.tabIndex >= 0,
             ...((guarded || matched) && { inert: !!button?.inert, bound: bound(button, popup) }),
@@ -183,16 +189,17 @@ function install({ index, trigger, field, guarded, matched }) {
     } };
 }
 
-async function run(browser, mode, touch, iteration, workload, position) {
+async function run(browser, mode, touch, iteration, workload, position, iconSource) {
     const pointer = touch ? 'touch' : 'mouse';
-    const id = [mode, pointer, iteration, workload].filter(Boolean).join('-');
+    const id = [mode, pointer, iteration, workload, iconSource].filter(Boolean).join('-');
     const viewport = { width: 320, height: 900 };
     const page = await browser.newPage({ hasTouch: touch, viewport: mode === 'inset' ? { width: 1280, height: 720 } : viewport });
     // Vary which opening stays open through item arrival. Keep immediate
     // dismissal in the other phase, with identical timing in both arms.
     const deferredEscape = waitForItem && !rapid ? (iteration % 2 ? 'recover' : 'settled') : null;
     const row = { id, mode, pointer, guarded, ...(matched && { matched, frameReady, deferredEscape }),
-        ...(compare && { workload, position, galleryResponses: 0 }),
+        ...(compare && { workload, position, iconSource, galleryResponses: 0 }),
+        ...(indexAttached && { indexAttached }),
         ...(handoff && { handoff: true, replacements: 0 }),
         ...(traceEntry && { entryModules: [] }),
         ...(standaloneLinks && { standaloneLinks, sharedEntry: true }),
@@ -213,7 +220,8 @@ async function run(browser, mode, touch, iteration, workload, position) {
         if (u.origin !== 'http://127.0.0.1' || !path.startsWith(root + '/')) return route.abort();
         if (compare && u.href === url) {
             row.galleryResponses++;
-            return route.fulfill({ contentType: 'text/html', body: galleries[workload] });
+            const name = iconSource === 'outer' ? workload + '-outer' : workload;
+            return route.fulfill({ contentType: 'text/html', body: galleries[name] });
         }
         if (instrumented?.has(u.pathname)) {
             row.entryModules.push(u.pathname);
@@ -272,7 +280,7 @@ async function run(browser, mode, touch, iteration, workload, position) {
     try {
         if (timing) await page.addInitScript(observeStartup);
         if (matched) await page.addInitScript(observeFocus, { trigger, traceEntry, rapid, reopenUp });
-        await page.addInitScript(install, { index, trigger, field, guarded, matched });
+        await page.addInitScript(install, { index, trigger, field, guarded, matched, compareIcon });
         await page.goto(url, { waitUntil: mode === 'inset' ? 'load' : 'commit' });
         if (mode === 'inset') {
             // Match the ordering of the original gallery pilot before inspection.
@@ -285,7 +293,9 @@ async function run(browser, mode, touch, iteration, workload, position) {
             await mark('price-ready');
         }
         if (timing) row.driver = { waiting: Date.now() };
-        await page.locator(index).waitFor({ timeout: 10000 });
+        // The separate attachment control removes the locator's visibility
+        // requirement. The browser still chooses both Tab destinations.
+        await page.locator(index).waitFor({ timeout: 10000, state: indexAttached ? 'attached' : 'visible' });
         if (timing) row.driver.first = Date.now();
         await press('Tab');
         if (mode === 'created' || mode === 'icon') {
@@ -439,10 +449,12 @@ async function rapidKeys(page, first, press, mark) {
     }
 }
 
-const flags = ['--compare-sliders', '--startup-timing', '--rapid-keys', '--reopen-up', '--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item',
+const flags = ['--index-attached', '--compare-icon', '--compare-sliders', '--startup-timing', '--rapid-keys', '--reopen-up', '--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item',
     '--handoff', '--trace-entry', '--defer-entry', '--standalone-links', '--after-consumption'];
 assert.ok(process.argv.slice(3).every(flag => flags.includes(flag)));
-if (timing) assert.ok(process.argv.slice(3).every(flag => [compare ? '--compare-sliders' : '--startup-timing', '--guard'].includes(flag)));
+const timingFlag = compareIcon ? '--compare-icon' : compare ? '--compare-sliders' : '--startup-timing';
+assert.ok(!indexAttached || compareIcon);
+if (timing) assert.ok(process.argv.slice(3).every(flag => [timingFlag, '--guard', '--index-attached'].includes(flag)));
 else if (reopenUp) assert.ok(process.argv.slice(3).every(flag => ['--reopen-up', '--guard'].includes(flag)));
 else if (rapid) assert.ok(process.argv.slice(3).every(flag => ['--rapid-keys', '--guard', '--after-consumption'].includes(flag)));
 assert.ok(!afterConsumption || standaloneLinks);
@@ -455,7 +467,7 @@ assert.ok(!standaloneLinks || !handoff);
 const candidate = handoff && await handoffResponse();
 const instrumented = rapid ? await rapidEntryResponses() : standaloneLinks ? await sharedEntryResponses() :
     traceEntry ? await entryResponses(candidate, deferEntry) : null;
-if (timing) await startupProbes(instrumented);
+if (timing) await startupProbes(instrumented, compareIcon);
 assert.ok(!waitForItem || frameReady);
 assert.ok(!frameReady || matched);
 assert.ok(!matched || !process.argv.includes('--hold-dropdown'));
@@ -466,6 +478,9 @@ const galleries = {};
 if (compare) {
     galleries.full = await readFile(resolve(root, '.' + new URL(url).pathname), 'utf8');
     galleries.reduced = reduceSliderMatrix(galleries.full);
+    if (compareIcon) {
+        for (const workload of ['full', 'reduced']) galleries[workload + '-outer'] = declareOuterIcon(galleries[workload]);
+    }
     for (const [name, body] of Object.entries(galleries)) {
         await writeFile(resolve(output, name + '.html'), body, { flag: 'wx' });
     }
@@ -473,13 +488,19 @@ if (compare) {
 const browser = await chromium.launch();
 try {
     for (const mode of modes) {
-        const repeats = matched ? 8 : gates[mode] ? 1 : 3;
+        const repeats = compareIcon ? 4 : matched ? 8 : gates[mode] ? 1 : 3;
         for (const touch of [false, true]) for (let i = 1; i <= repeats; i++) {
             if (compare) {
                 // Fresh contexts, adjacent pairs and balanced order within each pointer profile.
                 const order = i % 2 ? ['full', 'reduced'] : ['reduced', 'full'];
                 for (const [position, workload] of order.entries()) {
-                    await run(browser, mode, touch, i, workload, position);
+                    if (compareIcon) {
+                        // Compare declarations within a workload. Counterbalance both orders independently.
+                        const sources = i <= 2 ? ['nested', 'outer'] : ['outer', 'nested'];
+                        for (const [slot, source] of sources.entries()) {
+                            await run(browser, mode, touch, i, workload, slot, source);
+                        }
+                    } else await run(browser, mode, touch, i, workload, position);
                 }
             } else await run(browser, mode, touch, i);
         }
