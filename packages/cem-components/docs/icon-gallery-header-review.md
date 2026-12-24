@@ -111,11 +111,10 @@ buffer and waited for the System glyph before auditing declarations,
 after the early keys. Both historical consumer failures and the scope
 failure reproduced with exit 1 and identical logs.
 
-## Next comparison
+## Follow-up
 
-Test the [visible text](icon-independent-review.md) and
-[authored Unicode](icon-unicode-review.md) fallbacks together on these
-two real headers in a fixture only. Check continuous visibility through
-upgrade, single glyph handoff, native names, focus identity and settled
-sizes. Keep Tabs before insertion separate. No production loading, focus
-or sizing change is approved by this trace.
+The [combined gallery fixture](icon-gallery-fallback.md) compares
+independent Playground text and the authored Unicode Theme glyph on
+these same pages. The original first-focus failures and pre-insertion
+skips remain open. No production loading, focus or sizing change follows
+from the comparison.

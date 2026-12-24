@@ -1,6 +1,6 @@
 // Browser-side observations only. The driver waits on attachment, never a
 // layout or accessibility query, before issuing the early keyboard input.
-export function observeHeader() {
+export function observeHeader(fallback) {
     performance.setResourceTimingBufferSize(4096);
     const events = [];
     const ids = new WeakMap();
@@ -36,7 +36,8 @@ export function observeHeader() {
             const state = [id(node), id(node?.querySelector('cem-icon')), id(glyph), node?.textContent.trim()];
             const signature = JSON.stringify(state);
             if (previous[key] !== signature && (node || previous[key])) {
-                record('dom', { key, node: state[0], icon: state[1], glyph: state[2], text: state[3] });
+                record('dom', { key, node: state[0], icon: state[1], glyph: state[2], text: state[3],
+                    ...(fallback ? { sample: sample(key) } : {}) });
                 previous[key] = signature;
                 if (node) attached[key].resolve();
             }
@@ -62,6 +63,7 @@ export function observeHeader() {
         if (!node) return null;
         const { x, y, width, height } = node.getBoundingClientRect();
         const glyph = node.querySelector('[part~=glyph]');
+        const literal = node.querySelector('[part~=literal]');
         const popup = document.querySelector('header cem-theme-switch [part=popup]');
         const css = getComputedStyle(node);
         return {
@@ -74,6 +76,13 @@ export function observeHeader() {
             minHeight: css.minHeight, zone: css.getPropertyValue('--cem-coupling-zone-min').trim(),
             text: key === 'link' && textVisible(node, 'Playground'),
             glyph: glyph && textVisible(glyph, key === 'link' ? '⌂' : '◐') ? glyph.textContent.trim() : null,
+            ...(fallback ? {
+                literal: literal && textVisible(literal, '◐') ? '◐' : null,
+                literalHidden: literal?.getAttribute('aria-hidden'),
+                glyphs: [...node.querySelectorAll('[part~=literal],[part~=glyph]')].filter(visible).length,
+                independent: key === 'link' && [...node.childNodes].some(child =>
+                    child.nodeType === Node.TEXT_NODE && child.data.trim() === 'Playground'),
+            } : {}),
             bound: key === 'theme' && !!popup && popup.popover === 'auto' && node.popoverTargetElement === popup
                 && node.popoverTargetAction === 'toggle' && node.getAttribute('aria-controls') === popup.id,
         };
@@ -87,9 +96,11 @@ export function observeHeader() {
         }, true);
     }
     let last, frame;
+    const frames = { link: 0, theme: 0 };
     function observeFrame() {
         const at = performance.now();
         const snapshot = view();
+        for (const key of Object.keys(targets)) if (snapshot[key]) frames[key]++;
         const signature = JSON.stringify(snapshot);
         if (signature !== last) record('frame', { at, ...snapshot });
         last = signature;
@@ -131,7 +142,7 @@ export function observeHeader() {
             const resources = performance.getEntriesByType('resource')
                 .filter(e => e.name.endsWith('.xhtml'))
                 .map(e => [new URL(e.name).pathname, e.startTime, e.responseEnd]);
-            return { events, resources };
+            return { events, resources, frames };
         },
     };
 }

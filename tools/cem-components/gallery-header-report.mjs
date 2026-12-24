@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 const trials = Number(process.argv[3] ?? 2);
 assert.ok(Number.isInteger(trials) && trials > 0 && trials <= 10);
+const baseline = process.argv[4];
 const rows = [];
 const dispatches = { pair: ['link'], theme: ['link', 'theme'], upgrade: ['upgrade'], settled: [] };
 const zero = node => node?.width === 0 && node.height === 0;
@@ -56,7 +57,56 @@ function classify(event, key) {
         assert.ok(!node.visible && !node.hit && !node.text && !node.glyph);
         return 'zero';
     }
-    return node.visible && node.hit && (node.text || node.glyph) ? 'visible' : 'other';
+    return node.visible && node.hit && (node.text || node.glyph || node.literal) ? 'visible' : 'other';
+}
+
+// Compare only matching documents. A skipped Tab is a finding even when
+// every sample of the control after attachment is visible.
+function compare(row, original) {
+    assert.equal(row.fallback, true);
+    assert.ok(!original.fallback);
+    for (const key of ['engine', 'version', 'delivery', 'gallery', 'route', 'trial', 'declarations']) {
+        assert.deepEqual(row[key], original[key]);
+    }
+    assert.deepEqual([...row.requests].sort(), [...original.requests].sort());
+    const previous = audit(original);
+    for (const key of ['link', 'theme']) {
+        const link = key === 'link';
+        const final = original.events.at(-1)[key];
+        const initial = link ? original.events.find(e => e.link?.text && !e.link.glyph)?.link : final;
+        let attached = false, enhanced = false;
+        for (const event of row.events) {
+            const mutation = event.type === 'dom' && event.key === key;
+            if (!mutation && !(key in event)) continue;
+            const node = mutation ? event.sample : event[key];
+            if (!node) {
+                assert.ok(!attached && !mutation, 'lost ' + key);
+                continue;
+            }
+            if (mutation) assert.equal(node.id, event.node);
+            if (!attached) assert.ok(!node.glyph, 'missing initial fallback');
+            if (enhanced) assert.ok(node.glyph, 'lost enhanced glyph');
+            attached = true;
+            enhanced = !!node.glyph;
+            assert.ok(node.hit && node.visible && node.enabled && !node.inert);
+            for (const prop of ['density', 'minHeight', 'zone', 'name', 'height']) assert.equal(node[prop], final[prop]);
+            // Some original visits collapsed before a text-only frame.
+            // Both browsers measured the plain link within 0.1px of 90.
+            const expectedWidth = enhanced ? final.width : initial?.width ?? 90;
+            assert.ok(Math.abs(node.width - expectedWidth) < 0.1);
+            assert.equal(node.glyph, enhanced ? final.glyph : null);
+            assert.equal(node.glyphs, link && !enhanced ? 0 : 1);
+            assert.equal(node.independent, link);
+            assert.equal(node.text, link);
+            assert.equal(node.literal, link || enhanced ? null : '◐');
+            if (!link) assert.equal(node.literalHidden, 'true');
+        }
+        const frames = row.events.filter(e => e.type === 'frame' && e[key]);
+        assert.ok(attached && enhanced && row.frames[key] >= frames.length);
+        assert.ok(frames.some(e => !e[key].glyph) && frames.some(e => e[key].glyph),
+            'expected animation-frame observations before and after ' + key + ' handoff');
+    }
+    return { originalLink: previous.linkFocus, originalTheme: previous.themeFocus, frames: row.frames };
 }
 
 function audit(row) {
@@ -110,8 +160,14 @@ function audit(row) {
     const restored = link.find(e => e.glyph && e.text.includes('Playground'));
     const glyph = theme.find(e => e.glyph);
     assert.equal(link[0].text, 'Playground');
-    assert.equal(theme[0].text, '');
-    assert.ok(response <= definition && link[0].at <= empty.at && empty.at <= restored.at);
+    assert.ok(response <= definition);
+    if (row.fallback) {
+        assert.ok(!empty && link.every(e => e.text.includes('Playground')));
+        assert.equal(theme[0].text, '◐');
+    } else {
+        assert.equal(theme[0].text, '');
+        assert.ok(link[0].at <= empty.at && empty.at <= restored.at);
+    }
     const frames = of('frame');
     assert.ok(frames.some(e => e.link?.text && e.link.glyph && e.theme?.glyph && e.theme.bound));
     const bound = frames.find(e => e.theme?.bound);
@@ -129,9 +185,15 @@ function audit(row) {
         definitionFromResponse: ms(definition - response),
         linkFocusFromResponse: ms(focus[0].at - response),
         themeFocusFromResponse: focus[1]?.target === 'theme' ? ms(focus[1].at - response) : null,
-        captureFromDefinition: ms(empty.at - definition),
-        linkEmpty: ms(restored.at - empty.at),
-        themeEmpty: ms(glyph.at - theme[0].at),
+        ...(row.fallback ? {
+            linkTextOnly: ms(restored.at - link[0].at),
+            themeLiteralOnly: ms(glyph.at - theme[0].at),
+            themeLiteralAtFocus: focus[1]?.target === 'theme' ? !!focus[1].theme.literal : null,
+        } : {
+            captureFromDefinition: ms(empty.at - definition),
+            linkEmpty: ms(restored.at - empty.at),
+            themeEmpty: ms(glyph.at - theme[0].at),
+        }),
         firstBoundFrameFromInsertion: ms(bound.at - theme[0].at),
         requests: row.requests.length,
     };
@@ -144,8 +206,11 @@ for (const engine of ['chromium', 'firefox']) for (const delivery of ['source', 
             const row = JSON.parse(await readFile(join(process.argv[2], name + '.json'), 'utf8'));
             assert.deepEqual([row.engine, row.delivery, row.gallery, row.route, row.trial],
                 [engine, delivery, gallery, route, trial]);
-            try { rows.push({ name, ...audit(row) }); }
-            catch (error) { throw new Error(name, { cause: error }); }
+            try {
+                assert.equal(!!row.fallback, !!baseline, 'supply the baseline directory for the fallback comparison');
+                const match = baseline && compare(row, JSON.parse(await readFile(join(baseline, name + '.json'), 'utf8')));
+                rows.push({ name, ...audit(row), ...match });
+            } catch (error) { throw new Error(name, { cause: error }); }
         }
     }
 }
@@ -153,4 +218,10 @@ const count = key => rows.reduce((tally, row) => {
     if (row[key] != null) tally[row[key]] = (tally[row[key]] ?? 0) + 1;
     return tally;
 }, {});
-console.log(JSON.stringify({ visits: rows.length, link: count('linkFocus'), theme: count('themeFocus'), rows }, null, 2));
+const comparison = baseline && {
+    originalLink: count('originalLink'), originalTheme: count('originalTheme'),
+    themeBoundAtFocus: count('themeBoundAtFocus'), themeLiteralAtFocus: count('themeLiteralAtFocus'),
+};
+console.log(JSON.stringify({
+    visits: rows.length, link: count('linkFocus'), theme: count('themeFocus'), ...comparison, rows,
+}, null, 2));

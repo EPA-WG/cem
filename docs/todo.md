@@ -37,12 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Ready next.** Compare independent visible Playground text and the
-   authored Unicode Theme fallback on full slider and action galleries in
-   a fixture only. Use the [normal network baseline](../packages/cem-components/docs/icon-gallery-header-review.md)
-   for both deliveries. Verify continuous visibility, single glyph handoff,
-   native focus and super-compact sizes. Keep pre-insertion Tab skips and
-   raw failures separate. Stop before shared loading or focus changes.
+1. **Ready next.** Test immediate Enter and Space after Tab reaches the
+   [visible Theme fallback](../packages/cem-components/docs/icon-gallery-fallback.md)
+   in a fixture only. Compare key delivery, popup binding, opening, menu
+   focus and Escape on slider and action in both deliveries. Keep early
+   Tab skips separate. Preserve native timing and raw failures. Stop before
+   changing shared loading, readiness or focus behavior.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -738,9 +738,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Across 56 workspace and packaged visits, retain 18 zero-size link
         hits, 16 zero-size Theme hits and 16 absent-button skips. All eight
         settled routes passed separately.
-      - [ ] [Compare stable text and literal glyph fallbacks on both gallery headers in a fixture](../packages/cem-components/docs/icon-gallery-header-review.md#next-comparison).
-        Keep native Tab, duplicate rejection, read authority and super-compact
-        dimensions. Preserve the original failures and stop before adoption.
+      - [x] [Compare stable text and literal glyph fallbacks on both gallery headers in a fixture](../packages/cem-components/docs/icon-gallery-fallback.md).
+        Verify continuous sampled visibility, single glyph handoff, native
+        focus and unchanged super-compact sizing against the original traces.
+        Retain the pilot sizing failures and the pre-insertion Tab skips.
+      - [ ] Test immediate Enter and Space on the visible Theme fallback
+        before and after native popup binding. Compare actual key timing,
+        menu focus and dismissal without delaying, replaying or stealing input.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.
