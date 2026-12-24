@@ -23,7 +23,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | Autocomplete forced colors | **Verified in emulation** | The [compiled repair](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification) passed Firefox and Chromium checks. Chromium dark measured 4.5367:1. Physical high-contrast palettes remain unverified. |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Open review, paired Priority work paused** | The [acceptance review](../packages/cem-components/docs/priority-ps01-review.md) records 43 rapid actions before the queued update and 32 missed clicks on immediate reopening. Keep the ordinary pilot and raw failures. PS-01 failed and PS-02 remains blocked. The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
+| Canonical target spacing and hit areas | **Slider decision pending, paired Priority work paused** | [Slider overlap](../packages/cem-components/docs/slider-adjacency.md) blocked all 84 left drags at 100/100. The [acceptance review](../packages/cem-components/docs/priority-ps01-review.md) records 43 rapid actions before the queued update and 32 missed clicks on immediate reopening. Keep the ordinary pilot and raw failures. PS-01 failed and PS-02 remains blocked. The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -37,11 +37,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Check the two native slider thumbs at close and coincident values.**
-   The [504 trusted center hits](../packages/cem-components/docs/collection-picker-utility-link-repair.md)
-   cover the sampled positions. Check which thumb actually receives input
-   as their hit areas overlap. Keep physical touch and pen dragging separate.
-   Stop before changing native behavior, sizing or density policy.
+1. **Slider presentation needs a decision.** The [native thumb check](../packages/cem-components/docs/slider-adjacency.md)
+   found the end thumb received every shared-center press. At 100/100
+   no left drag opened the range. Decide whether to compare separate
+   native tracks in a fixture. Keep the shared track, behavior and CEM
+   density policy unchanged pending that decision.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -443,9 +443,16 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         canonical super-compact spacing findings. No target exception is established;
         review any equivalent route explicitly before closure, and stop for a
         decision before changing canonical row or density policy.
-      - [ ] Verify native paired-thumb adjacency at close/coincident values and
-        physical touch/pen dragging separately. Preserve the original hit failures,
-        trusted-hit and keyboard evidence, native selection and super-compact sizes.
+      - [x] [Verify native slider thumbs at close and coincident values](../packages/cem-components/docs/slider-adjacency.md)
+        in 168 browser profiles. Retain 224 pointer failures alongside the
+        original hit evidence and 1,344 separate keyboard passes.
+      - [x] Check two incomplete Firefox edge releases independently. Preserve
+        the original traces despite 20 complete repeats. Verify the evidence
+        audit rejects altered or missing observations.
+      - [ ] Resolve slider pointer access at overlapping and equal values.
+        Stop before changing the single-track contract, native handling or sizes.
+      - [ ] Verify physical touch dragging at close and equal values.
+      - [ ] Verify pen dragging separately at close and equal values.
       - [ ] Retain 392 vertical-tab and 3,192 condensed-tree observations as open
         canonical target-spacing findings. CEM's explicit density policy explains
         their geometry but does not establish an external target exception. Keep
@@ -480,8 +487,8 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         passing repeats do not establish their cause or authorize runtime changes.
       - [ ] Resolve remaining canonical hit-area/spacing findings before closing
         MW-10; the coverage ledger is reconciled, not accepted. Keep select/time
-        rows, tabs/tree, paginator actions and workspace popup rows open. Preserve
-        thumb/paint-ownership limits and hybrid/unknown-device, physical-touch/AT
+        rows, slider thumbs, tabs/tree, paginator actions and workspace popup
+        rows open. Preserve thumb/paint-ownership limits and hybrid/unknown-device, physical-touch/AT
         boundaries; rectangular geometry or hit-testing is not conformance.
         Stop for any canonical policy change or new exception claim.
   - [ ] MW-11: publish a per-feature browser support/refusal matrix; run WebKit

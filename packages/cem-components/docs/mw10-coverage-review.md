@@ -125,7 +125,7 @@ hashes and eight pilot files match. Only the 210 sentence-link observations rema
 | --- | --- | --- |
 | Field/choice canonical select rows | 2,744 closed candidate observations; 224 open-row observations | Keep both scopes; no automatic row exception. [Field pointer matrix](field-choice-pointer-matrix.md). |
 | Collection select rows | 224 open-row observations | Separate from the field/choice 224; [ownership review](collection-picker-target-ownership-review.md). |
-| Picker time rows and slider thumbs | 560 time-option row observations; 504 trusted thumb hits | Row policy remains open; center hits do not prove arbitrary close/coincident thumb dragging or physical touch. [Repair](collection-picker-utility-link-repair.md). |
+| Picker time rows and slider thumbs | 560 time-option row observations; 504 trusted thumb hits | Row policy remains open. Keep the [repair](collection-picker-utility-link-repair.md) separate from the [close and coincident thumb failures](slider-adjacency.md). Physical touch and pen dragging remain unverified. |
 | Navigation tabs/tree | 392 vertical-tab and 3,192 condensed tree-row observations | Effective super-compact sizing, including nested density boundaries, explains geometry but does not establish an external exception. [Ownership review](navigation-target-ownership-review.md). |
 | Paginator actions | 112 closed property observations; 168 changed property and 84 changed gallery observations | Approximately 13.33px actions with 4px gaps remain a canonical finding. [Table review](table-demo-layout-repair.md). |
 | Workspace popup rows | 672 proximity-only row pairs | Separate hit testing passes 168 conditions / 3,528 centers / 9,270 overlaps; 1,120 popup/background overlaps have paint-ownership evidence. None grants a row-spacing exemption. [Hit testing](workspace-popup-hit-verification.md). |
@@ -144,6 +144,7 @@ remain authoritative. This ledger changes no tokens, hit areas or interactions.
 | Retained failure | Separate evidence / limit |
 | --- | --- |
 | Seven historical Chromium coarse textarea edits at 320px, plus one Light/compact occurrence in the link-repair batch | Script-free reproduction retains the center-tap assertion. Wide spacing or keyboard passes do not close native editing acceptance. |
+| [Slider adjacency](slider-adjacency.md) across 168 profiles | 56 wrong recipients at 45/50 and 168 blocked left drags at equality. Keep two incomplete Firefox edge traces separate from 20 focused repeats and 1,344 keyboard passes. |
 | Two Firefox paginator tap → Home/Enter size failures; 82 unreached conditions | Requested size 10 remains 25. Separate keyboard results and 1,008 geometry states do not replace failed/unreached pointer outcomes. |
 | 42 Chromium coarse preview restoration failures; intermittent media-preview and identity pilot failures | Complete identity passes do not explain an earlier raw failure. Preserve each route and revision. |
 | 20 command-property pointer failures | Keep the prior 21 failures, 20 raw dimension differences and 8,489 immediate/settled differences. Settled-state geometry passes are separate, not a native-input repair. |
