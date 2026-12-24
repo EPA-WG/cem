@@ -37,12 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Isolate duplicate `cem-icon` declarations in a minimal fixture.**
-   Both [header declaration orders](../packages/cem-components/docs/slider-trigger-startup.md#declaration-ownership)
-   reported same-scope duplicates. Compare one standalone icon button
-   with two siblings, then test a single declaration owner in the fixture.
-   Check the link and button at first focus. Keep same-scope rejection
-   intact and stop before changing component or registry behavior.
+1. **Review how consumers load the icon dependency.** The
+   [single-owner fixture](../packages/cem-components/docs/icon-declaration-ownership.md)
+   cleared duplicate declarations while supplying `cem-icon` explicitly.
+   Map standalone, gallery and packaged loading paths. Identify where
+   one declaration can serve sibling buttons without breaking standalone
+   loading or weakening duplicate rejection. Stop before adoption.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -588,10 +588,16 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Compare the visible-index locator with an attachment-only control](../packages/cem-components/docs/slider-trigger-startup.md#waiting-only-for-index-attachment).
         Retain 49 skips and 15 zero-size Theme visits in the attachment
         control. All 128 loads reported duplicate icon declarations.
-      - [ ] Compare standalone and sibling icon buttons in a minimal
-        fixture. Check a single declaration owner, successful definition,
-        duplicate rejection and both focus targets without changing
-        native navigation or super-compact sizing.
+      - [x] [Compare standalone and sibling icon buttons with one declaration owner](../packages/cem-components/docs/icon-declaration-ownership.md).
+        The page-owned fixture cleared startup duplicates in 24 loads.
+        All 72 deliberate duplicates were refused. Keep the 35 zero-size
+        visits out of 36 page-owned attempts and earlier raw failures.
+      - [ ] Review standalone, gallery and packaged `cem-icon-button`
+        dependency ownership. Preserve standalone loading, same-scope
+        rejection and independent first-focus evidence. Stop before adoption.
+      - [ ] Investigate zero-size first focus between native control
+        insertion and visible icon content. Preserve native navigation
+        and super-compact sizing independently of declaration ownership.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

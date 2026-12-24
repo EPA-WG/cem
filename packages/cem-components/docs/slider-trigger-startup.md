@@ -857,10 +857,9 @@ counts affected visits. The observation window ends after readiness
 and any reverse Tab, so the number of later attempts can vary.
 
 The extra declaration did not provide a reliable first Tab sequence.
-Keep native navigation, registration checks, sizing and the earlier raw
-failures intact. Next isolate declaration ownership with two sibling
-icon buttons, including a standalone control, before considering a
-shared change.
+The [standalone and sibling comparison](icon-declaration-ownership.md)
+isolated the duplicate without a gallery. A single page declaration
+cleared the duplicate while early focus still landed on zero-size controls.
 
 ## Reproduction
 
