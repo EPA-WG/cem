@@ -5,14 +5,16 @@ import { createServer } from 'node:http';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
-import { headerFallback } from './gallery-header-fixture.mjs';
+import { activationRoutes, dropdownRoutes } from './gallery-header-activation.mjs';
+import { dropdownBeforeTrigger, headerFallback } from './gallery-header-fixture.mjs';
 import { observeHeader } from './gallery-header-trace.mjs';
 import { unpackPlaygroundPackages } from './playground-packages.mjs';
 
 const args = process.argv.slice(2);
-const activation = args.includes('--activation');
-const fallback = activation || args.includes('--fallback');
-const [output, archives, rounds] = args.filter(arg => arg !== '--fallback' && arg !== '--activation');
+const dropdownFirst = args.includes('--dropdown-first');
+const fallback = dropdownFirst || args.includes('--activation') || args.includes('--fallback');
+const flags = ['--fallback', '--activation', '--dropdown-first'];
+const [output, archives, rounds] = args.filter(arg => !flags.includes(arg));
 const root = resolve(import.meta.dirname, '../..');
 const out = resolve(output);
 await mkdir(out);
@@ -33,12 +35,16 @@ const server = createServer(async (req, res) => {
     if (fallback && path.endsWith('/cem-icon-button/cem-icon-button.xhtml')) {
         body = headerFallback(body.toString());
     }
+    if (dropdownFirst && path.endsWith('/cem-theme-switch/cem-theme-switch.xhtml')) {
+        body = dropdownBeforeTrigger(body.toString());
+    }
     res.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' }).end(body);
 });
 
 async function visit(browser, engine, delivery, gallery, route, trial) {
     const name = [engine, delivery, gallery, route, trial].join('-');
-    const row = { fallback, engine, version: browser.version(), delivery, gallery, route, trial, errors: [], requests: [] };
+    const activation = !!activationRoutes[route];
+    const row = { fallback, dropdownFirst, engine, version: browser.version(), delivery, gallery, route, trial, errors: [], requests: [] };
     const page = await browser.newPage({ viewport: { width: 320, height: 900 } });
     const origin = 'http://127.0.0.1:' + server.address().port;
     const prefix = delivery === 'source' ? '/packages/' : '/node_modules/@epa-wg/';
@@ -51,7 +57,7 @@ async function visit(browser, engine, delivery, gallery, route, trial) {
     });
     const settled = route.startsWith('settled');
     const key = route.endsWith('space') ? 'Space' : 'Enter';
-    await page.addInitScript(observeHeader, { fallback, activation });
+    await page.addInitScript(observeHeader, { fallback, activation, dropdownFirst });
     try {
         await page.goto(origin + folders[delivery] + 'cem-' + gallery + '-gallery.html', { waitUntil: 'domcontentloaded' });
         if (!settled) {
@@ -94,8 +100,8 @@ async function visit(browser, engine, delivery, gallery, route, trial) {
     if (row.errors.length) process.exitCode = 1;
 }
 
-const routes = activation ? ['early-enter', 'early-space', 'settled-enter', 'settled-space']
-    : ['pair', 'theme', 'upgrade', 'settled'];
+const routes = dropdownFirst ? dropdownRoutes
+    : args.includes('--activation') ? Object.keys(activationRoutes) : ['pair', 'theme', 'upgrade', 'settled'];
 const trials = Number(rounds ?? 2);
 assert.ok(Number.isInteger(trials) && trials > 0 && trials <= 10);
 await new Promise(done => server.listen(0, '127.0.0.1', done));

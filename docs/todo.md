@@ -37,11 +37,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Ready next.** Compare [rendering the Theme dropdown before the trigger](../packages/cem-components/docs/icon-gallery-activation.md#next-comparison)
-   in a fixture only. Check binding at insertion, immediate Enter and Space,
-   menu focus, Escape and consecutive Tab skips on both galleries and
-   deliveries. Preserve native timing, the visible fallback, super-compact
-   sizing and raw failures. Stop before adoption or shared behavior changes.
+1. **Ready next.** Isolate [dropdown declaration timing on the action gallery](../packages/cem-components/docs/icon-gallery-dropdown-first.md#next-comparison)
+   in a fixture only. Test an earlier page declaration with each host order.
+   Verify duplicate rejection, binding at insertion, immediate Enter and Space,
+   Escape and consecutive Tab skips. Preserve native timing, visible fallback,
+   super-compact sizing and raw failures. Stop before adoption.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -745,9 +745,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Retain 14 missed action-gallery clicks before popup insertion.
         All 18 bound early clicks and 16 settled controls opened, focused
         Light and returned to Theme on Escape.
-      - [ ] Test dropdown-first Theme rendering in a fixture only. Check
-        native target availability, activation and focus order alongside
-        pre-insertion Tab skips. Stop before adopting a declaration change.
+      - [x] [Test dropdown-first Theme rendering](../packages/cem-components/docs/icon-gallery-dropdown-first.md)
+        in a fixture only. Compare native target availability, activation
+        and focus order alongside pre-insertion Tab skips.
+      - [ ] Compare earlier page-level dropdown registration on the action
+        gallery in a fixture with each host order. Keep duplicate rejection,
+        native navigation and timing. Stop before changing shared behavior.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

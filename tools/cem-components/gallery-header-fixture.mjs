@@ -43,3 +43,18 @@ export function headerFallback(source) {
     assert.equal(branches, 2);
     return result;
 }
+
+// Move only the authored trigger line, leaving dependency order, popup body,
+// storage, interaction names, the trailing slot and native navigation intact.
+export function dropdownBeforeTrigger(source) {
+    const lines = source.split('\n');
+    const trigger = lines.findIndex(line => line.trimStart().startsWith('{cem-icon-button @part=trigger '));
+    const slot = lines.findIndex(line => line.trim() === '{slot}');
+    assert.ok(trigger > 0 && slot > trigger + 2);
+    assert.ok(lines[trigger].endsWith('}'));
+    assert.ok(lines[trigger + 1].trimStart().startsWith('{cem-dropdown @part=menu @trigger-for="@theme-trigger" '));
+    assert.equal(lines[slot - 1].trim(), '}');
+    const [button] = lines.splice(trigger, 1);
+    lines.splice(slot - 1, 0, button);
+    return lines.join('\n');
+}

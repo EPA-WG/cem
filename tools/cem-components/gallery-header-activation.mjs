@@ -7,6 +7,8 @@ export const activationRoutes = {
     'settled-enter': 'settled', 'settled-space': 'settled',
 };
 
+export const dropdownRoutes = ['pair', ...Object.keys(activationRoutes), 'settled'];
+
 export function auditActivation({ events, route }) {
     const early = activationRoutes[route] === 'theme';
     const key = route.endsWith('space') ? 'Space' : 'Enter';

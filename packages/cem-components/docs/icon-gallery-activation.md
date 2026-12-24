@@ -98,11 +98,9 @@ traces. Both previous gallery reports reproduced byte for byte. All
 165 prior manifests verified. The two historical consumer failures and
 the scope failure retained exit 1 and identical logs.
 
-## Next comparison
+## Follow-up
 
-In a fixture only, render the Theme dropdown before its trigger and
-compare the same activation routes. Check whether the native target
-exists when the trigger enters the Tab order. Measure insertion time
-and consecutive Tab skips separately. Keep the visible fallback, super-compact
-metrics and native focus order. Stop before adopting a new declaration
-order, delaying keyboard access or changing shared popup behavior.
+The [dropdown-first comparison](icon-gallery-dropdown-first.md)
+tests whether rendering the dropdown host before the trigger makes
+the native target available at insertion. Retain the 14 missed
+activations above and the separate pre-insertion skips.

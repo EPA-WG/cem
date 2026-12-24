@@ -1,6 +1,6 @@
 // Browser-side observations only. The driver waits on attachment, never a
 // layout or accessibility query, before issuing the early keyboard input.
-export function observeHeader({ fallback, activation }) {
+export function observeHeader({ fallback, activation, dropdownFirst }) {
     performance.setResourceTimingBufferSize(4096);
     const events = [];
     const ids = new WeakMap();
@@ -35,8 +35,28 @@ export function observeHeader({ fallback, activation }) {
     for (const tag of ['cem-icon-button', 'cem-theme-switch', 'cem-icon']) {
         customElements.whenDefined(tag).then(() => record('defined', { tag }));
     }
+    function bound(button, popup) {
+        return !!button && !!popup && popup.popover === 'auto' && button.popoverTargetElement === popup
+            && button.popoverTargetAction === 'toggle' && button.getAttribute('aria-controls') === popup.id;
+    }
     const previous = {};
     const observer = new MutationObserver(() => {
+        if (dropdownFirst) {
+            const dropdown = document.querySelector('header cem-theme-switch > cem-dropdown[part=menu]');
+            const host = document.querySelector('header cem-theme-switch > [part=trigger]');
+            const button = find('theme');
+            const popup = document.querySelector(popupSelector);
+            const order = {
+                dropdown: id(dropdown), host: id(host), button: id(button), popup: id(popup),
+                first: !!dropdown && dropdown.nextElementSibling === host && !!host,
+                bound: bound(button, popup),
+            };
+            const signature = JSON.stringify(order);
+            if (signature !== previous.order && (dropdown || host || previous.order)) {
+                record('order', order);
+                previous.order = signature;
+            }
+        }
         for (const key of Object.keys(targets)) {
             const node = find(key);
             const glyph = node?.querySelector('[part~=glyph]');
@@ -50,7 +70,10 @@ export function observeHeader({ fallback, activation }) {
             }
         }
     });
-    observer.observe(document, { childList: true, subtree: true, characterData: true });
+    observer.observe(document, {
+        childList: true, subtree: true, characterData: true,
+        ...(dropdownFirst && { attributeFilter: ['popover', 'popovertarget', 'popovertargetaction', 'aria-controls'] }),
+    });
 
     const visible = node => node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
     function textVisible(node, text) {
@@ -90,8 +113,7 @@ export function observeHeader({ fallback, activation }) {
                 independent: key === 'link' && [...node.childNodes].some(child =>
                     child.nodeType === Node.TEXT_NODE && child.data.trim() === 'Playground'),
             } : {}),
-            bound: key === 'theme' && !!popup && popup.popover === 'auto' && node.popoverTargetElement === popup
-                && node.popoverTargetAction === 'toggle' && node.getAttribute('aria-controls') === popup.id,
+            bound: key === 'theme' && bound(node, popup),
         };
     }
     function menu() {
