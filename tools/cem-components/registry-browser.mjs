@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { unpackPlaygroundPackages } from './playground-packages.mjs';
 
-export async function collectRegistryComparison({ cases, key, observe, inspect, candidate, story, controls, interact, assets }) {
+export async function collectRegistryComparison({ cases, key, observe, inspect, candidate, story, controls, interact, assets, resources }) {
     const output = resolve(process.argv[2]);
     await mkdir(output);
     const installed = await unpackPlaygroundPackages(resolve(import.meta.dirname, '../..'), output, process.argv[3]);
@@ -29,6 +29,7 @@ export async function collectRegistryComparison({ cases, key, observe, inspect, 
             const url = new URL(route.request().url());
             const file = resolve(installed, '.' + url.pathname);
             if (url.origin !== origin || !file.startsWith(installed + '/')) return route.abort();
+            if (resources?.has(url.pathname)) return route.fulfill(resources.get(url.pathname));
             if (url.pathname === folder + 'dist/probe.html') return route.fulfill({ contentType: 'text/html', body: html });
             if (story && url.pathname === library + 'scope-story.js') return route.fulfill({ contentType: 'text/javascript', body: story });
             if (mode === 'candidate' && url.pathname.startsWith(library)) {

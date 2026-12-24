@@ -37,11 +37,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Verify loader lifecycle boundaries in the fixture.** The
-   [shared child scope](../packages/cem-components/docs/registry-loader-fixture.md)
-   passed the admission and remount checks. Exercise synchronous upgrades,
-   failed definition rollback, changed registry ancestry and valid versus
-   stale SSR receipts. Stop before runtime adoption.
+1. **Check full registry ancestry before recording SSR verification in the fixture.**
+   The [lifecycle audit](../packages/cem-components/docs/registry-lifecycle-review.md)
+   found two retained source records and four stale styles. Test rejected
+   publication first, then attribute-only style reconciliation separately.
+   Stop before runtime adoption.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -624,10 +624,18 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Compare inline and compiled ownership, stale loads and standalone keyboard paths](../packages/cem-components/docs/registry-loader-fixture.md#additional-controls).
         Preserve duplicate rejection, style handoff, tooltip behavior
         and super-compact sizing.
-      - [ ] Test synchronous upgrades and failed definition rollback in the
-        fixture. Verify changed registry ancestry and valid versus stale
-        SSR receipts before considering adoption. Keep recovery for
-        previously refused hosts separate.
+      - [x] [Test synchronous upgrades and failed definition rollback in the fixture](../packages/cem-components/docs/registry-lifecycle-review.md#upgrade-and-rollback).
+        Fresh declarations succeeded after rollback. Keep the same-element
+        retry observation and previously refused host recovery separate.
+      - [x] [Test ancestry changes and attribute-only invalidation](../packages/cem-components/docs/registry-lifecycle-review.md#registry-changes-and-style-handoff).
+        Preserve duplicate rejection, style handoff and super-compact sizing.
+      - [x] [Generate nested SSR receipts and compare valid, missing, changed and replaced registry cases](../packages/cem-components/docs/registry-lifecycle-review.md#server-receipts).
+      - [ ] Test full ancestry validation before SSR verification in the
+        fixture. Verify that a refused registration leaves no new verified
+        record. Preserve element-specific authority and both raw failures.
+      - [ ] Test filtered observation of registry names and registry receipts
+        in the fixture. Reconcile stale styles without requiring host insertion.
+        Retain the four raw failures and stop before runtime adoption.
       - [ ] Decide whether to design declaration-level dependency acquisition
         for both icon and button dependencies. Preserve automatic standalone
         loading and resolved source bases. Stop before adoption.
