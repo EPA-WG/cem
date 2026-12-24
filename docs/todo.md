@@ -37,13 +37,14 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Trace Chromium theme popup focus loss before Escape.**
-   The [fixture-only guard](../packages/cem-components/docs/slider-trigger-startup.md#focus-loss-before-escape)
-   avoided zero-size focus and missed Enter, but two open menus lost
-   focus to the document body. Compare guarded and unguarded runs with
-   matching reverse-navigation and settled activation. Record popup node
-   identity, focus changes and native dismissal. Preserve early Tab skips
-   separately and stop before changing shared focus or startup behavior.
+1. **Test a fixture-only focus handoff for the empty Theme menu.**
+   [Matched Chromium traces](../packages/cem-components/docs/slider-trigger-startup.md#matched-popup-focus-traces)
+   show 22 losses when the focused container loses its temporary
+   `tabindex`. Try focusing the first eligible button before removal only
+   while the same popup remains open and the container still has focus.
+   Check dismissal, blur and outside focus. Keep early Tab skips and the
+   11 cases with focus still on the trigger separate. Stop before changing
+   shared behavior.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -521,8 +522,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Test the theme trigger readiness guard in a fixture](../packages/cem-components/docs/slider-trigger-startup.md#fixture-only-readiness-guard).
         Separate absent and inert Tab skips. Verify unchanged focus at
         readiness, native activation without replay and super-compact sizing.
-      - [ ] Trace the two open-menu focus losses before Escape with matching
-        guarded and unguarded activation. Preserve both raw failures.
+      - [x] [Trace focus before Escape with matched guarded and unguarded activation](../packages/cem-components/docs/slider-trigger-startup.md#what-removed-focus).
+        Retain both original failures and separate early Tab skips.
+      - [ ] Test a fixture-only handoff from the focused empty menu before
+        removing `tabindex`. Preserve native dismissal and newer focus.
+      - [ ] Review entry when the menu container is missing at Enter and
+        focus stays on the trigger even after buttons arrive.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

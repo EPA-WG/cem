@@ -1,0 +1,123 @@
+// Pair fresh Chromium loads by keyboard sequence and input profile. Keep
+// early skips, focus before Escape, and the result of closing independent.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const [plain, guarded] = process.argv.slice(2);
+const expected = ['Tab', 'Tab', 'Shift+Tab', 'Enter', 'Escape', 'Tab', 'Enter', 'Escape', 'Tab', 'Shift+Tab'];
+const results = [];
+
+// An empty panel can receive its menu container after opening. Only a
+// disappearance or a different identity after insertion indicates churn.
+function retained(events, key) {
+    const first = events.findIndex(e => e[key] !== null);
+    return first < 0 || events.slice(first).every(e => e[key] === events[first][key]);
+}
+
+function review(row) {
+    const { focus, trace, id } = row;
+    const failures = [...row.errors];
+    const check = (ok, reason) => { if (!ok) failures.push(reason); };
+    const mark = type => trace.events.find(e => e.type === type);
+    const keys = focus.filter(e => e.type === 'keydown' && e.key !== 'Shift');
+    const sequence = keys.map(e => (e.shift ? 'Shift+' : '') + e.key);
+    const tab = trace.events.filter(e => e.type === 'keydown' && e.key === 'Tab')[1];
+    const ready = mark('ready');
+    let earlySkip = null;
+    if (mark('entry').active === 'field') {
+        if (!tab.button) earlySkip = 'absent';
+        else if (tab.inert) earlySkip = 'inert';
+    }
+    check(earlySkip && tab.target === 'index', 'expected Tab from Playground to the field before readiness');
+    check(ready.active === 'field' && ready.bound && ready.hit && !ready.inert && ready.glyph?.visible,
+        'lost field focus or trigger unavailable at readiness');
+    check(trace.events.slice(trace.events.indexOf(mark('entry')), trace.events.indexOf(ready)).every(e =>
+        e.type === 'dom' || e.active === 'field'), 'focus left field during startup');
+    check(trace.events.filter(e => e.type === 'admission').length === Number(row.guarded), 'wrong admission count');
+    check(trace.density === 'super-compact' && trace.zone === '0px' && trace.minHeight === '0px', 'sizing changed');
+    check(mark('forward')?.active === 'field' && mark('reverse')?.active === 'trigger', 'final Tab sequence failed');
+    check(focus.filter(e => e.type === 'click').length === 2 && focus.every(e => e.trusted !== false),
+        'unexpected clicks or untrusted events');
+    assert.deepEqual(sequence, expected, id);
+    const phases = ['recover', 'settled'].map((phase, i) => {
+        const enter = keys[3 + 3 * i], escape = keys[4 + 3 * i];
+        const start = focus.indexOf(enter), end = focus.indexOf(escape);
+        const untilEscape = focus.slice(start, end + 1);
+        const closing = focus.slice(end, focus.indexOf(keys[5 + 3 * i]));
+        const click = untilEscape.find(e => e.type === 'click');
+        const opening = untilEscape.find(e => e.type === 'beforetoggle' && e.state === 'open');
+        const close = closing.find(e => e.type === 'beforetoggle' && e.state === 'closed');
+        const escapeUp = closing.find(e => e.type === 'keyup' && e.key === 'Escape');
+        const returned = mark(phase + '-escape');
+        check(mark(phase)?.active === 'trigger' && mark(phase).hit && enter.target === enter.trigger &&
+            click?.target === enter.trigger && opening?.source === enter.trigger && opening.target === enter.panel &&
+            mark(phase + '-menu')?.open, phase + ' activation failed');
+        check(escape.open && close?.target === enter.panel && escapeUp?.open === false && returned?.open === false,
+            phase + ' dismissal failed');
+        check(returned?.active === 'trigger' && returned?.focusVisible, phase + ' missing return focus');
+        const fallback = untilEscape.find(e => e.type === 'focusin' && e.target === e.box);
+        const blur = untilEscape.find(e => e.type === 'blur' && e.target === fallback?.target);
+        const removal = untilEscape.find(e => e.type === 'tabindex' && e.target === fallback?.target &&
+            e.old === '-1' && e.tabindex === null);
+        const stable = ['trigger', 'panel', 'host', 'box'].every(key => retained(untilEscape, key));
+        const arrived = untilEscape.find(e => e.added?.includes(e.first));
+        const lostOnRemoval = Boolean(fallback?.tabindex === '-1' && fallback.count === 0 && blur &&
+            arrived && arrived.at >= fallback.at && arrived.at <= blur?.at && arrived.active === fallback.target &&
+            blur.connected && blur.open && blur.related === null && blur.tabindex === null && blur.active === blur.body &&
+            blur.stack.includes('composite-menu-capability.js') && blur.stack.includes('synchronize') &&
+            blur.stack.includes('setAttribute') &&
+            removal && removal.at >= blur.at && stable && escape.active === escape.body);
+        const escapeFocus = escape.active === escape.body ? 'body' : escape.active === escape.trigger ? 'trigger' :
+            escape.active === escape.box ? 'menu' : escape.label;
+        check(stable, phase + ' popup identity changed');
+        check(escapeFocus !== 'body', phase + ' focus lost before Escape');
+        const waited = phase === row.deferredEscape;
+        if (waited) check(mark(phase + '-item')?.open && escape.count > 0, phase + ' missing button at Escape');
+        return {
+            phase, waited, buttonsAtEnter: enter.count, buttonsAtEscape: escape.count, stable, escapeFocus,
+            stayedOnTrigger: untilEscape.every(e => e.active === e.trigger),
+            boxAtEnter: enter.box, boxAtEscape: escape.box, panel: enter.panel, trigger: enter.trigger,
+            afterEscape: returned?.active, fallback: fallback && { at: fallback.at, tabindex: fallback.tabindex,
+                buttons: fallback.count, popupEntry: fallback.stack.includes('popup-capability.js') },
+            blur: blur && { at: blur.at, connected: blur.connected, open: blur.open, related: blur.related,
+                tabindex: blur.tabindex, buttons: blur.count, first: blur.first,
+                compositeSync: blur.stack.includes('synchronize') && blur.stack.includes('composite-menu-capability.js') },
+            arrival: arrived?.at, removal: removal?.at, escape: escape.at, close: close?.at, lostOnRemoval,
+        };
+    });
+    return { id, guarded: row.guarded, earlySkip, size: [ready.button.width, ready.button.height], phases, failures };
+}
+
+let timing, version, waitForItem;
+for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
+    const id = 'early-' + pointer + '-' + i;
+    for (const directory of [plain, guarded]) {
+        const row = JSON.parse(await readFile(join(directory, id + '.json'), 'utf8'));
+        assert.equal(row.id, id);
+        assert.equal(row.pointer, pointer);
+        assert.ok(row.matched && !row.held.length);
+        assert.equal(row.guarded, directory === guarded);
+        timing ??= Boolean(row.frameReady);
+        waitForItem ??= Boolean(row.deferredEscape);
+        assert.equal(row.deferredEscape ?? null, waitForItem ? (i % 2 ? 'recover' : 'settled') : null, id);
+        version ??= row.version;
+        assert.equal(Boolean(row.frameReady), timing, id);
+        assert.equal(row.version, version);
+        results.push(review(row));
+    }
+}
+console.log(JSON.stringify({ version, frameReady: timing, waitForItem, results }, null, 2));
+const failed = results.filter(r => r.failures.length);
+for (const arm of [false, true]) {
+    const rows = results.filter(row => row.guarded === arm);
+    const phases = rows.flatMap(row => row.phases);
+    console.error(arm ? 'guarded' : 'plain', {
+        absentSkips: rows.filter(r => r.earlySkip === 'absent').length,
+        inertSkips: rows.filter(r => r.earlySkip === 'inert').length,
+        lostOnRemoval: phases.filter(p => p.lostOnRemoval).length,
+        triggerAtDeferredEscape: phases.filter(p => p.waited && p.escapeFocus === 'trigger').length,
+    });
+}
+console.error(failed.length, 'of', results.length, 'loads with findings');
+if (failed.length) process.exitCode = 1;

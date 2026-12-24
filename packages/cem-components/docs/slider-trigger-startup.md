@@ -140,9 +140,75 @@ reported 143 after the observers recorded the child exits. All 24 raw
 records are present for each batch. The original 16 findings reproduce
 unchanged. The different activation sequences leave causality open.
 
-**Next** trace popup focus, node replacement and dismissal in matched
-guarded and unguarded keyboard sequences. Compare fresh reverse-navigation
-activation with settled activation before considering a shared fix.
+## Matched popup focus traces
+
+**The empty Theme menu lost focus when its temporary `tabindex` was
+removed.** This happened with and without the trigger guard. All 22
+new losses occurred before Escape. The previous two failures have the
+same visible sequence, but their traces lack the blur stacks needed
+to confirm the cause individually.
+
+Each batch paired 16 unguarded and 16 guarded Chromium loads at 320×900.
+Each arm used eight mouse-capable and eight touch-emulated contexts.
+All input was keyboard input. In all 96 loads the second Tab passed an
+**absent** button, with zero inert skips. Focus stayed on the field link
+until Shift+Tab. Both arms checked glyph visibility, trigger hit testing
+and native binding before reverse navigation. Ready buttons measured
+13.96875×16 CSS pixels with super-compact density and a zero zone minimum.
+
+After Shift+Tab, Enter opened the menu and Escape closed it. The probe
+then waited for network idle, focused Playground and used Tab, Enter
+and Escape again. This second sequence retains the earlier “settled”
+label. Network idle can precede menu rendering. The final Tab and
+Shift+Tab reached the field and trigger in every load.
+
+| Timing | Unguarded focus losses | Guarded focus losses |
+| --- | ---: | ---: |
+| 01 · Wait for glyph locator, then dismiss on open | 1/32 openings, on reopening | 0/32 openings |
+| 02 · Check readiness every frame, dismiss on open | 0/32 openings | 0/32 openings |
+| 03 · Keep first opening through button arrival | 4/8 first openings | 1/8 first openings |
+| 03 · Keep reopening through button arrival | 8/8 reopenings | 8/8 reopenings |
+
+Batch 02 sent all 64 Escapes before any menu button appeared. In 15
+of those openings, the empty menu held focus and Escape returned it.
+Batch 03 alternated which opening waited for a button to attach.
+The other 32 immediate dismissals had no focus losses. In the 11
+delayed openings without a loss, the menu container was absent at
+Enter and focus **stayed on the trigger** through button arrival and
+Escape. That is a separate menu-entry problem. The batches deliberately
+vary timing and cannot estimate real-world failure rates.
+
+### What removed focus
+
+In batch 01, unguarded `early-mouse-2`, the second Enter opened an empty
+menu. Times below are milliseconds from navigation on the page clock.
+
+| Time | Observation |
+| ---: | --- |
+| 3380.5 | The dropdown focused the Theme container with `tabindex="-1"`. |
+| 3383.3 | The observer saw the Light button arrive while Theme held focus. |
+| 3393.8 | Synchronous blur ran in composite menu synchronization, inside removal of `tabindex`. Theme was connected, the popup was open and there was no related focus target. |
+| 3398.9 | The attribute observer reported the change from `-1` to absent. |
+| 3443.7 | Escape reached the document body with the popup still open. |
+| 3444.0 | Native closing began. The popup was closed by keyup. Focus remained on the body for the two-second check. |
+
+All 22 losses showed that sequence. Across 192 openings the trigger,
+panel, menu host and container retained their identities once inserted.
+All 192 trusted activations opened the popup and Escape closed it.
+The trace uses per-document node identities, capture listeners and
+mutation records. It leaves native focus, key delivery and rendering intact.
+
+The [dropdown entry handler](../../cem-elements/src/lib/popup-capability.ts)
+asks for a menu target once and calls `focusSurface`. The
+[composite menu](../../cem-elements/src/lib/composite-menu-capability.ts)
+can supply the empty container. Its nested submenu path records a pending
+entry and tries to focus the arriving item before removing `tabindex`.
+The standalone dropdown path has no corresponding pending request.
+
+**Next** test a fixture-only handoff to the first eligible button while
+the same popup is open and the empty menu still owns focus. Check early
+dismissal, blur and outside focus. Keep the missing-container case
+separate before deciding how shared popup entry should work.
 
 ## Reproduction
 
@@ -176,3 +242,23 @@ sources via local Playwright routes. The working copy already included
 the text-scale meta tag. No gallery markup or native event was rewritten.
 Guarded evidence uses `slider-guard-01` and `slider-guard-02` with matching
 `slider-guard-dropdown-*`, process logs and `slider-guard-audit-*/results.json`.
+
+### Reproduce a matched batch
+
+Use fresh paths. For batch 01 omit both timing flags. For 02 keep only
+`--frame-ready`. For 03 keep both as shown. Run each command even if a
+collector records a focus timeout and exits 1.
+
+```sh
+base=dist/reports/slider-focus
+node tools/cem-components/slider-trigger-startup.mjs "$base-plain-04" --match-focus --frame-ready --escape-after-item
+node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-04" --match-focus --frame-ready --escape-after-item --guard
+node tools/cem-components/slider-popup-focus-report.mjs "$base-plain-04" "$base-guarded-04"
+```
+
+The [matched report](../../../tools/cem-components/slider-popup-focus-report.mjs)
+checks both arms against the same key sequence and timing profile.
+The recorded arms ran concurrently in separate Chromium launches.
+Local raw traces, process logs and reports use `slider-focus-plain-*`,
+`slider-focus-guarded-*` and `slider-focus-audit-*/results.json` with
+checksums. Reports 01 and 03 exited 1 and report 02 exited 0.

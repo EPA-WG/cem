@@ -13,8 +13,58 @@ const trigger = 'cem-gallery-page > header cem-theme-switch [part=trigger] butto
 const field = 'cem-gallery-page > [part=content] a[href="./cem-field-gallery.html"]';
 const gates = { switch: 'cem-theme-switch.xhtml', icon: 'cem-icon.xhtml', dropdown: 'cem-dropdown.xhtml' };
 const guarded = process.argv.includes('--guard');
+const matched = process.argv.includes('--match-focus');
+const frameReady = process.argv.includes('--frame-ready');
+const waitForItem = process.argv.includes('--escape-after-item');
 
-function install({ index, trigger, field, guarded }) {
+// A separate timeline on the same performance clock. Capture the synchronous
+// blur stack before mutation delivery, without wrapping DOM or focus methods.
+function observeFocus(trigger) {
+    const events = [];
+    const ids = new WeakMap();
+    let next = 0;
+    function id(node) {
+        if (!node) return null;
+        if (!ids.has(node)) ids.set(node, ++next);
+        return ids.get(node);
+    }
+    const popup = 'cem-gallery-page > header cem-theme-switch [part=popup]';
+    function record(type, target, detail) {
+        const panel = document.querySelector(popup);
+        const box = panel?.querySelector('[part~=composite]');
+        const buttons = panel?.querySelectorAll('button');
+        events.push({ at: performance.now(), type, target: id(target), tag: target.localName,
+            label: target.getAttribute('aria-label'), connected: target.isConnected,
+            active: id(document.activeElement), body: id(document.body), trigger: id(document.querySelector(trigger)),
+            panel: id(panel), open: !!panel?.matches(':popover-open'), host: id(panel?.querySelector('cem-menu')),
+            box: id(box), tabindex: box?.getAttribute('tabindex'), first: id(buttons?.[0]), count: buttons?.length,
+            ...detail });
+    }
+    for (const type of ['keydown', 'keyup', 'click', 'focusin', 'focusout', 'blur', 'beforetoggle', 'toggle']) {
+        document.addEventListener(type, e => {
+            if (!(e.target instanceof Element)) return;
+            record(type, e.target, { key: e.key, shift: e.shiftKey, trusted: e.isTrusted,
+                related: id(e.relatedTarget), state: e.newState, source: id(e.source),
+                stack: type === 'blur' || type === 'focusin' ? new Error().stack : undefined });
+        }, true);
+    }
+    const observer = new MutationObserver(records => {
+        for (const r of records) {
+            if (!(r.target instanceof Element) || !r.target.closest('header cem-theme-switch')) continue;
+            if (r.type === 'attributes') {
+                if (r.target.matches('[part~=composite]')) record('tabindex', r.target, { old: r.oldValue });
+            } else if (r.target.closest('[part=popup]') || r.target.matches('cem-dropdown')) {
+                const elements = list => [...list].filter(n => n.nodeType === 1).map(id);
+                const added = elements(r.addedNodes), removed = elements(r.removedNodes);
+                if (added.length || removed.length) record('children', r.target, { added, removed });
+            }
+        }
+    });
+    observer.observe(document, { childList: true, subtree: true, attributeFilter: ['tabindex'], attributeOldValue: true });
+    window.popupFocus = events;
+}
+
+function install({ index, trigger, field, guarded, matched }) {
     performance.setResourceTimingBufferSize(4096);
     const events = [];
     const select = selector => document.querySelector(selector);
@@ -69,7 +119,7 @@ function install({ index, trigger, field, guarded }) {
             header: rect(header), label: rect(label), index: rect(index), host: rect(host),
             button: box, glyph: rect(glyph), field: rect(field), open: !!popup?.matches(':popover-open'),
             named: button?.getAttribute('aria-label'), enabled: !!button && !button.disabled && button.tabIndex >= 0,
-            ...(guarded && { inert: !!button?.inert, bound: bound(button, popup) }),
+            ...((guarded || matched) && { inert: !!button?.inert, bound: bound(button, popup) }),
             focusVisible: !!button?.matches(':focus-visible'),
             hit: !!box?.visible && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)),
             ...detail };
@@ -116,7 +166,11 @@ async function run(browser, mode, touch, iteration) {
     const id = [mode, pointer, iteration].join('-');
     const viewport = { width: 320, height: 900 };
     const page = await browser.newPage({ hasTouch: touch, viewport: mode === 'inset' ? { width: 1280, height: 720 } : viewport });
-    const row = { id, mode, pointer, guarded, version: browser.version(), held: [], errors: [] };
+    // Vary which opening stays open through item arrival. Keep immediate
+    // dismissal in the other phase, with identical timing in both arms.
+    const deferredEscape = waitForItem ? (iteration % 2 ? 'recover' : 'settled') : null;
+    const row = { id, mode, pointer, guarded, ...(matched && { matched, frameReady, deferredEscape }),
+        version: browser.version(), held: [], errors: [] };
     page.on('pageerror', error => row.errors.push(error.message));
     page.on('requestfailed', req => {
         if (req.url().startsWith('http://127.0.0.1/')) row.errors.push([req.url(), req.failure()]);
@@ -145,6 +199,10 @@ async function run(browser, mode, touch, iteration) {
         const opened = await menu.waitFor({ timeout: 2000 }).then(() => true, () => false);
         await mark(phase + '-menu');
         if (opened) {
+            if (phase === deferredEscape) {
+                await menu.locator('button').first().waitFor({ state: 'attached', timeout: 2000 });
+                await mark(phase + '-item');
+            }
             await press('Escape');
             await menu.waitFor({ state: 'hidden', timeout: 2000 });
             try {
@@ -152,14 +210,15 @@ async function run(browser, mode, touch, iteration) {
             } catch (error) {
                 // A closed menu with missing return focus still permits the
                 // independent settled check. Leave the failed focus untouched.
-                if (!guarded || error.name !== 'TimeoutError') throw error;
+                if (!(guarded || matched) || error.name !== 'TimeoutError') throw error;
                 row.errors.push(phase + '-escape: ' + error.message);
             }
             await mark(phase + '-escape');
         }
     }
     try {
-        await page.addInitScript(install, { index, trigger, field, guarded });
+        if (matched) await page.addInitScript(observeFocus, trigger);
+        await page.addInitScript(install, { index, trigger, field, guarded, matched });
         await page.goto(url, { waitUntil: mode === 'inset' ? 'load' : 'commit' });
         if (mode === 'inset') {
             // Match the ordering of the original gallery pilot before inspection.
@@ -189,17 +248,26 @@ async function run(browser, mode, touch, iteration) {
             }
         }
         if (entry.active === 'trigger') await activate('entry');
-        await page.locator(trigger + ' [part~=glyph]').waitFor({ timeout: 10000 });
-        if (guarded) {
+        // The locator can observe the glyph hundreds of milliseconds after
+        // it appears. A separate matched batch checks readiness each frame.
+        if (!frameReady) await page.locator(trigger + ' [part~=glyph]').waitFor({ timeout: 10000 });
+        if (matched) {
+            // Use the same observable readiness boundary in both arms. Only
+            // the guarded arm ever changes whether the trigger is inert.
+            await page.waitForFunction(() => {
+                const sample = window.triggerTrace.sample('check-ready');
+                return sample.bound && !sample.inert && sample.hit && sample.glyph?.visible;
+            }, null, { timeout: 10000 });
+        } else if (guarded) {
             await page.waitForFunction(selector => document.querySelector(selector)?.inert === false, trigger, { timeout: 10000 });
         } else await page.waitForLoadState('networkidle');
         const ready = await mark('ready');
         if (entry.active === 'field' && ready.active === 'field') {
             await press('Shift+Tab');
             const recovered = await mark('recover');
-            if (guarded && recovered.active === 'trigger') await activate('recover');
+            if ((guarded || matched) && recovered.active === 'trigger') await activate('recover');
         }
-        if (guarded) await page.waitForLoadState('networkidle');
+        if (guarded || matched) await page.waitForLoadState('networkidle');
         // Independent settled check. Only this control starts with explicit focus.
         await page.locator(index).focus();
         await press('Tab');
@@ -213,6 +281,9 @@ async function run(browser, mode, touch, iteration) {
         row.errors.push(error.message);
     } finally {
         release();
+        if (matched) row.focus = await page.evaluate(() => window.popupFocus).catch(error => {
+            row.errors.push(error.message);
+        });
         row.trace = await page.evaluate(() => window.triggerTrace?.finish()).catch(error => {
             row.errors.push(error.message);
         });
@@ -224,13 +295,19 @@ async function run(browser, mode, touch, iteration) {
     if (row.errors.length) process.exitCode = 1;
 }
 
-assert.ok(process.argv.slice(3).every(flag => ['--guard', '--hold-dropdown'].includes(flag)));
-const modes = process.argv.includes('--hold-dropdown') ? ['dropdown'] : ['early', 'created', 'inset', 'switch', 'icon'];
+const flags = ['--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item'];
+assert.ok(process.argv.slice(3).every(flag => flags.includes(flag)));
+assert.ok(!waitForItem || frameReady);
+assert.ok(!frameReady || matched);
+assert.ok(!matched || !process.argv.includes('--hold-dropdown'));
+const modes = matched ? ['early'] : process.argv.includes('--hold-dropdown') ?
+    ['dropdown'] : ['early', 'created', 'inset', 'switch', 'icon'];
 await mkdir(output);
 const browser = await chromium.launch();
 try {
     for (const mode of modes) {
-        for (const touch of [false, true]) for (let i = 1; i <= (gates[mode] ? 1 : 3); i++) {
+        const repeats = matched ? 8 : gates[mode] ? 1 : 3;
+        for (const touch of [false, true]) for (let i = 1; i <= repeats; i++) {
             await run(browser, mode, touch, i);
         }
     }
