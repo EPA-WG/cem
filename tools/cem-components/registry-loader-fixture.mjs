@@ -2,7 +2,7 @@
 // package writes. Refuse to patch a different or ambiguous runtime layout.
 import assert from 'node:assert/strict';
 
-function edit(source, before, after) {
+export function edit(source, before, after) {
     assert.equal(source.split(before).length, 2, 'expected one fixture anchor: ' + before);
     return source.replace(before, () => after);
 }

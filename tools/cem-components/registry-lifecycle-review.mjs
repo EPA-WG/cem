@@ -1,15 +1,22 @@
-// Compare the unchanged loader fixture and saved npm loader in fresh documents.
+// Keep the original lifecycle run independent of the optional SSR comparison.
 import { collectRegistryComparison } from './registry-browser.mjs';
 import { fixtureResponses } from './registry-loader-fixture.mjs';
 import { buildSsr } from './registry-lifecycle-ssr.mjs';
 
+const mode = process.argv[4];
+if (mode && !['--ssr-control', '--ssr-late', '--ssr-ancestry', '--ssr-commit'].includes(mode)) throw Error('Unknown lifecycle mode');
 const ssr = await buildSsr(process.argv[2] + '-ssr');
-const cases = ['upgrade', 'rollback', 'ancestry', 'rename', 'receipt',
+const scenarios = ['upgrade', 'rollback', 'ancestry', 'rename', 'receipt',
     'ssr-valid', 'ssr-wrong-path', 'ssr-no-path', 'ssr-no-source',
     'ssr-late-source', 'ssr-late-path', 'ssr-late-move', 'ssr-replaced-parent',
-    'ssr-replaced-ancestor'].map(scenario => ({ scenario }));
+    'ssr-replaced-ancestor'];
+if (mode) scenarios.push('ssr-before-read', 'ssr-during-verify', 'ssr-at-registration',
+    'ssr-rollback', 'ssr-replaced-declaration');
+const reference = mode === '--ssr-control' || mode === '--ssr-late';
+const cases = scenarios.filter(name => !reference || name.startsWith('ssr-'))
+    .map(scenario => ({ scenario }));
 
-async function inspect({ scenario, html }) {
+async function inspect({ scenario, html, traceSsr }) {
     const { CemElementRuntime, createCemDeclarationScope } = await import('@epa-wg/cem-elements');
     const root = createCemDeclarationScope({ document });
     const runtime = new CemElementRuntime({ declarationScope: root });
@@ -33,30 +40,93 @@ async function inspect({ scenario, html }) {
         if (scenario === 'ssr-no-path') declaration.removeAttribute(registry);
         if (scenario === 'ssr-no-source') declaration.removeAttribute(source);
         const reads = [];
+        const events = [];
+        let substitute;
+        function replaceParent(retained) {
+            const outer = retained.parentElement;
+            const replacement = outer.cloneNode(false);
+            outer.replaceWith(replacement);
+            replacement.append(retained);
+        }
+        if (traceSsr) {
+            const load = runtime.registerExternalDeclaration;
+            runtime.registerExternalDeclaration = function (...args) {
+                if (scenario === 'ssr-before-read') replaceParent(middle);
+                return load.apply(this, args);
+            };
+            const support = runtime.renderSupport.bind(runtime);
+            runtime.renderSupport = scope => {
+                const helpers = support(scope);
+                const observed = Object.create(helpers);
+                Object.defineProperty(observed, 'verifyCanonicalSsrSource', { value(...args) {
+                    events.push('verify');
+                    const pending = helpers.verifyCanonicalSsrSource(...args);
+                    if (scenario === 'ssr-during-verify') replaceParent(middle);
+                    return pending;
+                } });
+                return observed;
+            };
+            const register = runtime.registerResolvedDeclaration;
+            runtime.registerResolvedDeclaration = function (...args) {
+                events.push('register');
+                if (scenario === 'ssr-at-registration') replaceParent(middle);
+                return register.apply(this, args);
+            };
+            const records = runtime.verifiedSsrDeclarations;
+            let defining = false;
+            records.get = function (element) {
+                const value = WeakMap.prototype.get.call(this, element);
+                if (defining && element === declaration) events.push(value ? 'proof-during-define' : 'missing-during-define');
+                return value;
+            };
+            records.delete = function (element) {
+                const removed = WeakMap.prototype.delete.call(this, element);
+                if (removed) events.push('removed');
+                return removed;
+            };
+            records.set = function (element, value) {
+                events.push(element === declaration ? 'write' : 'other-write');
+                return WeakMap.prototype.set.call(this, element, value);
+            };
+            const define = customElements.define;
+            customElements.define = function (name, ...args) {
+                if (name !== tag) return define.call(this, name, ...args);
+                events.push('define');
+                if (scenario === 'ssr-rollback') throw new DOMException('Fixture definition failure', 'NotSupportedError');
+                defining = true;
+                try { return define.call(this, name, ...args); }
+                finally { defining = false; }
+            };
+        }
         const fetch = window.fetch.bind(window);
         window.fetch = async (url, options) => {
             const response = await fetch(url, options);
             if (response.url === location.origin + '/entry.html') {
+                events.push('read');
                 reads.push({ status: response.status, credentials: options.credentials });
                 // Mutate after the real response arrives but before the loader consumes it.
                 if (scenario === 'ssr-late-source') declaration.removeAttribute(source);
                 if (scenario === 'ssr-late-path') declaration.removeAttribute(registry);
                 if (scenario === 'ssr-late-move') sibling.append(inner);
-                if (scenario === 'ssr-replaced-parent' || scenario === 'ssr-replaced-ancestor') {
-                    const retained = scenario === 'ssr-replaced-parent' ? inner : middle;
-                    const outer = retained.parentElement;
-                    const replacement = outer.cloneNode(false);
-                    outer.replaceWith(replacement);
-                    replacement.append(retained);
+                if (scenario === 'ssr-replaced-parent') replaceParent(inner);
+                if (scenario === 'ssr-replaced-ancestor') replaceParent(middle);
+                if (scenario === 'ssr-replaced-declaration') {
+                    substitute = declaration.cloneNode(false);
+                    substitute.removeAttribute(source);
+                    declaration.replaceWith(substitute);
                 }
             }
             return response;
         };
         runtime.install(window);
         await runtime.whenDeclarationSettled(declaration);
+        if (substitute) await runtime.whenDeclarationSettled(substitute);
         if (defined()) await runtime.whenRenderSettled(host);
         await frame();
-        return { reads, declaration: codes(declaration), host: codes(host), defined: !!defined(),
+        return { reads, ...(traceSsr && { events }), ...(substitute && { substitute: {
+            diagnostics: codes(substitute), verified: runtime.verifiedSsrDeclarations.has(substitute),
+            owned: runtime.declarationOwners.has(substitute),
+        } }), declaration: codes(declaration), host: codes(host), defined: !!defined(),
             visible: runtime.hasDeclarationFor(host), retained: content === host.querySelector('p'),
             text: content.textContent, marker: marker.hasAttribute('data-cem-ssr-profile'),
             verified: runtime.verifiedSsrDeclarations.has(declaration),
@@ -206,7 +276,10 @@ async function inspect({ scenario, html }) {
     return { registrations, trace, snapshots };
 }
 
+const guarded = mode && mode !== '--ssr-control';
+const ancestry = guarded && (await import('./registry-ancestry-fixture.mjs')).ancestryResponses;
 await collectRegistryComparison({ cases, key: (engine, mode, test) => [engine, mode, test.scenario].join('-'),
-    candidate: fixtureResponses, controls: true, inspect,
+    candidate: guarded ? (loader, styles) => ancestry(loader, styles, mode) : fixtureResponses,
+    controls: !reference, inspect,
     resources: new Map([['/entry.html', { contentType: 'text/html', body: ssr.source }]]),
-    assets: test => test.scenario.startsWith('ssr-') ? { html: ssr.html } : {} });
+    assets: test => test.scenario.startsWith('ssr-') ? { html: ssr.html, traceSsr: !!mode } : {} });

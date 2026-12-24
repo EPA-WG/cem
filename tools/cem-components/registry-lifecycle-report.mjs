@@ -7,6 +7,8 @@ import { join } from 'node:path';
 const scenarios = ['upgrade', 'rollback', 'ancestry', 'rename', 'receipt',
     'ssr-valid', 'ssr-wrong-path', 'ssr-no-path', 'ssr-no-source',
     'ssr-late-source', 'ssr-late-path', 'ssr-late-move', 'ssr-replaced-parent', 'ssr-replaced-ancestor'];
+const inlineOnly = process.argv[3] === '--inline';
+if (process.argv[3] && !inlineOnly) throw Error('Unknown lifecycle audit mode');
 const workerFallback = new Set();
 const duplicate = 'registry_same_scope_duplicate', unavailable = 'registry_unavailable';
 const styled = 'rgb(1, 2, 3)';
@@ -132,6 +134,7 @@ function auditInline({ registrations: reg, snapshots: s, trace }, scenario, cand
 
 for (const engine of ['chromium', 'firefox']) {
     for (const scenario of scenarios) {
+        if (inlineOnly && scenario.startsWith('ssr-')) continue;
         let control;
         for (const mode of ['packed', 'candidate']) {
             id = [engine, mode, scenario].join('-');

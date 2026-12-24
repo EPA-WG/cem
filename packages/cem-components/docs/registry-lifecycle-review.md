@@ -77,9 +77,9 @@ registration by recording a diagnostic and returning normally, so the
 does not run. Neither fixture case gained a constructor, ownership or
 host visibility. Reuse of the retained record was not demonstrated.
 
-**Next** test full ancestry validation before recording SSR verification
-and check that failed publication leaves no new record. Keep the original
-element as the authority. Separately test narrowly filtered attribute
+The [follow-up comparison](registry-ancestry-review.md) tested full ancestry
+validation and publication timing in a separate fixture. Both original
+failures remain in this audit. Next, test narrowly filtered attribute
 observation for style reconciliation. Stop before runtime adoption.
 
 ## Reproduction
