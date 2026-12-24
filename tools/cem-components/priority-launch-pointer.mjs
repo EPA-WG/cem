@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 
-function listen(demo, { probe, repeat, relaunch, timing }) {
+function listen(demo, { probe, repeat, relaunch, timing, scalarClick }) {
     const [original, chooser] = demo.querySelectorAll('cem-select');
     const modal = demo.querySelector('dialog');
     const name = node => {
@@ -36,6 +36,29 @@ function listen(demo, { probe, repeat, relaunch, timing }) {
             probe.readReturnLow();
             probe.write({ op: 'low-after', timing });
             probe.launchSample('low-after', event);
+        }, { capture: true, passive: true });
+    }
+    if (scalarClick) {
+        // Keep the actual setup write and its owner token. Defer only
+        // the unstamped High input, leaving the model and queue running.
+        let held = 0, released = false;
+        window.priorityDeferredValue = (host, previous) => {
+            if (released || host !== original || previous !== 'normal' ||
+                host.getAttribute('value') !== 'high' || host.hasAttribute('value-request')) return;
+            held++;
+            return previous;
+        };
+        window.addEventListener('focusin', event => {
+            if (released || !probe.recording || !event.isTrusted || modal.open || event.target !==
+                original.querySelector('[role=listbox]')) return;
+            released = true;
+            const value = original.getAttribute('value'), request = original.getAttribute('value-request');
+            probe.launchSample('scalar-before', event);
+            probe.write({ op: 'scalar-before', held, value, request });
+            if (value === 'high' && request === null && original.value === 'normal')
+                window.priorityReadHigh(original, { value, request });
+            probe.write({ op: 'scalar-after' });
+            probe.launchSample('scalar-after', event);
         }, { capture: true, passive: true });
     }
     let downs = 0;
@@ -95,7 +118,8 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
     if (traceHighReturn) report.traceHighReturn = true;
     if (queueHigh) report.queueHigh = true;
     if (highEntry) report.highEntry = highEntry;
-    const trials = highEntry ? 8 : observeOpen ? 4 : lowReopen ? 8 : returnEdit ? 12 : clickReturn ? 8 : clickMarkers ? 16 : 12;
+    const scalarClick = report.scalarClick;
+    const trials = scalarClick ? 4 : highEntry ? 8 : observeOpen ? 4 : lowReopen ? 8 : returnEdit ? 12 : clickReturn ? 8 : clickMarkers ? 16 : 12;
     for (let i = 0; i < trials; i++) {
         await prepareFresh();
         // Extra bursts repeat each endpoint before a newer chooser edit.
@@ -109,7 +133,7 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
         if (clickReturn) {
             row.dismiss = i % 2 ? 'done' : 'escape';
             row.settleBeforeClose = !lowReopen && i % 4 >= 2;
-            if (lowReopen) {
+            if (lowReopen && !scalarClick) {
                 row.settleBeforeReopen = !observeOpen && i % 4 >= 2;
                 if (traceHighReturn) row.finalDismiss = i % 4 < 2 ? 'escape' : 'done';
                 row.next = traceHighReturn || i % (highEntry ? 4 : 8) < (observeOpen ? 2 : 4) ? 'High' : 'Low';
@@ -117,19 +141,29 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
         }
         if (returnEdit) {
             // Balance each close route and pace across all three values.
-            row.choice = lowReopen ? 'Low' : ['Normal', 'Low', 'High'][Math.floor(i / 4)];
+            row.choice = scalarClick ? (i < 2 ? 'High' : 'Low') : lowReopen ? 'Low' : ['Normal', 'Low', 'High'][Math.floor(i / 4)];
             row.returnPoint = await center(original.getByRole('option', { name: row.choice, exact: true }));
         }
         if (highEntry) {
             row.phase = queueHigh ? (i < 4 ? 'natural' : 'queued') : (i < 4 ? 'before' : 'after');
             await probe.evaluate((p, phase) => { p.phase = phase; }, row.phase);
         }
-        const relaunch = lowReopen ? points.length + (row.dismiss === 'done' ? 3 : 2) : undefined;
+        const relaunch = lowReopen && !scalarClick ? points.length + (row.dismiss === 'done' ? 3 : 2) : undefined;
         if (report.returnLow) row.timing = i < 4 ? 'control' : i < 6 ? 'before' : 'after';
-        await demo.evaluate(listen, { probe, repeat, relaunch, timing: row.timing });
+        await demo.evaluate(listen, { probe, repeat, relaunch, timing: row.timing, scalarClick });
         report.rows.push(row);
         try {
-            if (route !== 'observed') {
+            if (scalarClick) {
+                await hit(points[0]);
+                await hit(points[1]);
+                // Establish the owner publication before opening. There
+                // are no waits from the first chooser edit to return.
+                await expect(demo.locator('cem-select').first()).toHaveAttribute('value', 'high');
+                await settle();
+                await hit(button);
+                await expect(dialog).toBeVisible();
+                for (const point of points.slice(3)) await hit(point);
+            } else if (route !== 'observed') {
                 for (const point of points) await hit(point);
             } else {
                 await hit(points[0]);
@@ -152,7 +186,7 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
                 else await hit(report.done);
                 await page.keyboard.press('Shift+Tab');
                 if (returnEdit) await hit(row.returnPoint);
-                if (lowReopen) {
+                if (lowReopen && !scalarClick) {
                     if (row.settleBeforeReopen) {
                         await settle();
                         await probe.evaluate(p => p.drain('before-reopen'));
@@ -164,7 +198,7 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
             }
             await settle();
             await probe.evaluate(p => p.drain('page-return'));
-            if (traceHighReturn) {
+            if (traceHighReturn && !scalarClick) {
                 await probe.evaluate(p => p.sampleOpen());
                 if (row.finalDismiss === 'escape') await page.keyboard.press('Escape');
                 else await hit(report.done);
@@ -187,7 +221,7 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
             targets.push('original:' + row.choice);
             if (row.choice !== 'Normal') expected.push(row.choice.toLowerCase());
         }
-        if (lowReopen) {
+        if (lowReopen && !scalarClick) {
             targets.push('Larger priority choices', 'chooser:' + row.next);
             if (row.next === 'High') expected.push('high');
         }
@@ -195,7 +229,7 @@ export async function runLaunchPointer({ page, demo, original, trigger, dialog, 
         if (row.finalDismiss === 'done') targets.push('Done');
         row.pass = ['pointerdown', 'click'].every(step => {
             const events = row.launch.filter(e => e.step === step);
-            return events.length === targets.length && events.every((e, j) => e.trusted && e.target === targets[j] && e.modal === ((j >= (repeat ? 3 : 2) && j < modalEnd) || (lowReopen && j >= chooserEdit)));
+            return events.length === targets.length && events.every((e, j) => e.trusted && e.target === targets[j] && e.modal === ((j >= (repeat ? 3 : 2) && j < modalEnd) || (lowReopen && !scalarClick && j >= chooserEdit)));
         }) && captures.length === expected.length && captures.every((e, j) =>
             e.sourceTag === (j === 2 ? 'cem-select' : 'cem-dialog') && e.value === expected[j]) && row.trace.at(-1).value === expected.at(-1);
         console.log(i, route, row.launch.filter(e => e.step === 'pointerdown').map(e => e.target).join('/'), captures.length, row.pass);

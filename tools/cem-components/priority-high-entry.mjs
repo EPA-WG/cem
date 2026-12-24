@@ -25,14 +25,16 @@ export async function recordedHigh(path) {
 
 // Override just the two inputs of one synchronous model read. Do not
 // mutate host attributes, schedule a render or replace the selection.
-export function highEntryModule(source) {
+export function highEntryModule(source, scalarClick = false) {
     const signature = 'function synchronizeModel(instance, state, prepared) {';
     const inputs = "    const authoredValue = instance.getAttribute('value');\n    const valueRequest = instance.getAttribute('value-request');";
     assert.equal(source.split(signature).length, 2);
     assert.equal(source.split(inputs).length, 2);
+    const scalar = scalarClick ? "globalThis.priorityDeferredValue?.(instance, state.authoredValue) ?? instance.getAttribute('value')" :
+        "instance.getAttribute('value')";
     return source.replace(signature, `globalThis.priorityReadHigh = (host, record) =>
     synchronizeModel(host, SELECT_STATES.get(host), undefined, record);
 function synchronizeModel(instance, state, prepared, replay) {`)
-        .replace(inputs, `    const authoredValue = replay ? replay.value : instance.getAttribute('value');
+        .replace(inputs, `    const authoredValue = replay ? replay.value : ${scalar};
     const valueRequest = replay ? replay.request : instance.getAttribute('value-request');`);
 }

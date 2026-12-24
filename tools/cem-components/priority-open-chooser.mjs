@@ -368,7 +368,7 @@ export function checkCurrent(row) {
     assert.ok(row.retained && !row.diagnostics.length);
 }
 
-export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, protectInitialHigh, lowReopen, observeOpen, highEntry, queueHigh, guardOriginalCapture, traceHighReturn, correctHighReturn, returnLow, guardDialogCapture, handoffScalar, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
+export async function verifyOpenChooser({ page, engine, width, revision, pace, candidate, reopen, immediateReopen, reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, protectInitialHigh, lowReopen, observeOpen, highEntry, queueHigh, guardOriginalCapture, traceHighReturn, correctHighReturn, returnLow, guardDialogCapture, handoffScalar, scalarClick, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh,
     denseReturn, fourthEdit, traceWrites, consumption, settle, save }) {
     const { demo, original, trigger, dialog, list, done } = priorityExample(page);
     const report = { engine, version: page.context().browser().version(), width, revision, pace,
@@ -412,6 +412,7 @@ export async function verifyOpenChooser({ page, engine, width, revision, pace, c
         if (homeResponse) await demo.evaluate(installHomeResponse, { observer, mode: homeResponse });
         return observer;
     };
+    if (scalarClick) report.scalarClick = true;
     if (handoffScalar) report.handoffScalar = true;
     if (guardDialogCapture) report.guardDialogCapture = true;
     if (returnLow) report.returnLow = returnLow;

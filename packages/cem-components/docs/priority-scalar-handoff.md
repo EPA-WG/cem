@@ -63,14 +63,11 @@ after the new High click, two natural and 16 queued. All matched
 revision 5. The earlier return, reopening and first High audits
 reproduced byte for byte. All 110 prior manifest entries matched.
 
-## Next check
+## Follow-up
 
-Replay the saved High read at reverse focus in the disposable pointer
-fixture with the handoff off and on. Compare trusted High clicks with
-Low controls. Require matching setup provenance and distinguish a
-silent repeat from an actual skipped assignment. Keep native navigation,
-normal batching, both request guards and raw failures. Stop before
-changing shared behavior. PS-02 remains blocked.
+The [trusted click comparison](priority-scalar-click.md) follows the
+deferred High read through original High and Low clicks after reverse
+focus. It records superseded reads separately.
 
 ## Reproduction
 

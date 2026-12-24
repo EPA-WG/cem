@@ -99,6 +99,7 @@ assert.ok(!sequence || (!candidate && (secondEdit || immediate) &&
 const reconcileEntry = process.argv.includes('--reconcile-entry');
 const rapidEndpoints = process.argv.includes('--rapid-endpoints');
 const ownerMarkers = process.argv.includes('--owner-markers');
+const scalarClick = process.argv.includes('--scalar-click');
 const handoffScalar = process.argv.includes('--handoff-scalar');
 const guardDialogCapture = process.argv.includes('--guard-dialog-capture');
 const returnLow = process.argv.includes('--replay-return-low') ?
@@ -147,7 +148,7 @@ if (originalReplay !== undefined) assert.ok(['observe', 'guard'].includes(origin
     candidate === 'dense-replay' && (denseReturn === 'newer' || (denseReturn === 'single' && correctMarkers)));
 if (rapidEndpoints) assert.ok(correctRepeatMarkers && closeReconcile === 'apply', 'Endpoint burst requires the guarded ordinary close');
 if (ownerMarkers) assert.ok(traceSetup, 'Owner marker fixture requires setup tracing');
-if (handoffScalar) assert.ok(guardDialogCapture);
+if (scalarClick || handoffScalar) assert.ok(guardDialogCapture);
 if (guardDialogCapture) assert.ok(returnLow);
 if (returnLow) assert.ok(correctHighReturn);
 if (correctHighReturn) assert.ok(traceHighReturn, 'High correction requires the publication trace');
@@ -191,7 +192,7 @@ if (lateChooser !== undefined) assert.ok(['observe', 'guard'].includes(lateChoos
 const replay = openChooser && (reopen || fourthEdit || originalReplay) && candidate === 'dense-replay';
 assert.ok(!candidate || replay || (secondEdit && ['input', 'replay', 'conditional'].includes(candidate)));
 const [output, engine, pixels, pointer, revision = 'HEAD', baseline = 'ddcfac39'] =
-    process.argv.slice(2).filter(arg => !['--handoff-scalar', '--guard-dialog-capture', '--replay-return-low', '--correct-high-return', '--trace-high-return', '--guard-original-capture', '--queue-high', '--observe-open', '--low-reopen', '--protect-initial-high', '--return-edit', '--click-return', '--click-markers', '--launch-pointer', '--launch-keys', '--initial-local-markers', '--trace-initial-dense', '--initial-admission', '--owner-markers', '--trace-setup', '--reveal-chooser', '--trace-chooser-geometry', '--protect-silent-repeat', '--rapid-endpoints', '--active-markers', '--correct-repeat-markers', '--protect-late-markers', '--correct-dense-markers', '--trace-dense-markers', '--guard-dense-edits', '--second-return', '--newer-frame', '--inspect-open', '--correct-markers', '--trace-markers', '--fresh-reopen', '--reconcile-entry', '--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
+    process.argv.slice(2).filter(arg => !['--scalar-click', '--handoff-scalar', '--guard-dialog-capture', '--replay-return-low', '--correct-high-return', '--trace-high-return', '--guard-original-capture', '--queue-high', '--observe-open', '--low-reopen', '--protect-initial-high', '--return-edit', '--click-return', '--click-markers', '--launch-pointer', '--launch-keys', '--initial-local-markers', '--trace-initial-dense', '--initial-admission', '--owner-markers', '--trace-setup', '--reveal-chooser', '--trace-chooser-geometry', '--protect-silent-repeat', '--rapid-endpoints', '--active-markers', '--correct-repeat-markers', '--protect-late-markers', '--correct-dense-markers', '--trace-dense-markers', '--guard-dense-edits', '--second-return', '--newer-frame', '--inspect-open', '--correct-markers', '--trace-markers', '--fresh-reopen', '--reconcile-entry', '--immediate-reopen', '--reopen', '--fourth-edit', '--trace-writes', '--consecutive', '--start-at-end', '--settle-normal', '--trace-entry', '--trace-focus', '--trace-chooser', '--immediate', '--second-edit', '--same-choice'].includes(arg)
         && !arg.startsWith('--replay-high=') && !arg.startsWith('--initial-home=') && !arg.startsWith('--home-response=') && !arg.startsWith('--dense-scalar=') && !arg.startsWith('--close-reconcile=') && !arg.startsWith('--reopen-scroll=') && !arg.startsWith('--late-chooser=') && !arg.startsWith('--original-replay=') && !arg.startsWith('--dense-return=') && !arg.startsWith('--consumption=') && !arg.startsWith('--candidate=') && !arg.startsWith('--sequence=') && !arg.startsWith('--ps01=') && !arg.startsWith('--scalar=') && !arg.startsWith('--metadata=')
         && !arg.startsWith('--entry-edit=') && !arg.startsWith('--initial-focus=') && !arg.startsWith('--entry-scroll=') && !arg.startsWith('--processing=') && !arg.startsWith('--refocus='));
 const width = Number(pixels), hasTouch = pointer === 'coarse';
@@ -227,7 +228,7 @@ const instrumented = originalReplay ? originalReplayModule(traceChoiceModule(awa
     traceWrites ? traceChoiceModule(await readFile(choiceModule, 'utf8')) :
     traceFocus || refocus ? focusProbeModule(await readFile(choiceModule, 'utf8'), refocus) :
     scalar && scalarProbeModule(await readFile(choiceModule, 'utf8'));
-const choice = returnLow || (highEntry && !queueHigh) ? highEntryModule(instrumented) : instrumented;
+const choice = returnLow || (highEntry && !queueHigh) ? highEntryModule(instrumented, scalarClick) : instrumented;
 const servedChoice = chooserGeometry ? traceChooserGeometry(choice) : choice;
 const mime = { '.html': 'text/html', '.xhtml': 'application/xhtml+xml', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' };
 const server = createServer(async (request, response) => {
@@ -464,7 +465,7 @@ try {
         };
         await prepare();
         await verifyOpenChooser({ page, engine, width, revision, pace: openModes[ps01], candidate, reopen, immediateReopen,
-            reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, protectInitialHigh, lowReopen, observeOpen, highEntry, queueHigh, guardOriginalCapture, traceHighReturn, correctHighReturn, returnLow, guardDialogCapture, handoffScalar, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh: freshReopen || launchKeys || launchPointer ? prepare : undefined, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
+            reconcileEntry, traceMarkers, traceDenseMarkers, correctDenseMarkers, protectLateMarkers, correctRepeatMarkers, activeMarkers, protectSilentRepeat, chooserGeometry, revealChooser, traceSetup, homeResponse, initialHome, initialAdmission, traceInitialDense, initialLocalMarkers, launchKeys, launchPointer, clickMarkers, clickReturn, returnEdit, protectInitialHigh, lowReopen, observeOpen, highEntry, queueHigh, guardOriginalCapture, traceHighReturn, correctHighReturn, returnLow, guardDialogCapture, handoffScalar, scalarClick, pointer, ownerMarkers, rapidEndpoints, correctMarkers, inspectOpen, originalReplay, lateChooser, reopenScroll, closeReconcile, denseScalar, secondReturn, guardDenseEdits, newerFrame, prepareFresh: freshReopen || launchKeys || launchPointer ? prepare : undefined, denseReturn, fourthEdit, traceWrites, consumption, settle, save });
         assert.deepEqual(errors, []);
     } else if (viewModes[ps01]) {
         assert.ok(width === 320 && pointer === 'fine');

@@ -37,9 +37,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. [Replay the High read at reverse focus through a trusted click](../packages/cem-components/docs/priority-scalar-handoff.md#next-check).
-   Compare High and Low with the fixture handoff off and on. Keep
-   existing guards, native navigation and batching. PS-02 remains blocked.
+1. [Reconcile PS-01 evidence against the acceptance contract](../packages/cem-components/docs/priority-scalar-click.md#next-check).
+   Separate controlled returns from rapid launcher failures, unreached
+   checks and decisions. Keep PS-02 blocked.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -342,9 +342,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
     - [x] [Test original scalar revision handoff across setup](../packages/cem-components/docs/priority-scalar-handoff.md).
       Both engines prevented the recorded rollback. The 32 live trials
       did not reproduce that read after reverse focus.
-    - [ ] Replay the unstamped High read at reverse focus through trusted
-      original High and Low clicks with the fixture handoff off and on.
-      Require matching setup evidence and distinguish repeats from skips.
+    - [x] [Replay the unstamped High read through trusted clicks](../packages/cem-components/docs/priority-scalar-click.md).
+      Seven High clicks went silent with the handoff off. All 16 clicks
+      published with it on. Keep six superseded reads separate.
+    - [ ] Update the PS-01 evidence review against the acceptance contract.
+      Identify remaining blockers and decisions before further experiments.
       Stop before changing shared behavior or scheduling.
       Keep rapid launcher delivery and the 12 unreached holds open.
       Preserve both request guards, both scalar checks, marker corrections,
