@@ -37,11 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Trace first alias admission across DOM registry boundaries.** The
-   [registry comparison](../packages/cem-components/docs/registry-alias-review.md#named-registry-findings)
-   found different outcomes with one runtime and two. Compare page,
-   named and sibling registries. Check registration separately from host
-   visibility and style ownership. Stop before changing loader policy.
+1. **Isolate named-registry remount visibility in one runtime.** The
+   [admission review](../packages/cem-components/docs/registry-admission-review.md)
+   found that styles transferred while new hosts failed after named
+   owner removal. Compare replacement with original reconnect inside
+   and outside the registry. Keep first-alias admissions open and
+   stop before changing loader policy.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -605,10 +606,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Compare the registration-scope story, inline and icon aliases, owner moves and disposal in four fixture modes](../packages/cem-components/docs/registry-alias-review.md#isolation).
         The bounded fixture restored all eight replacements and kept live
         duplicates rejected. Preserve raw failures and fallback warnings.
-      - [ ] Trace first alias admission, host visibility and style ownership
-        across runtimes for page, named and sibling registries.
-      - [ ] Isolate named-registry remount visibility after original
-        removal. Preserve registry boundaries and style handoff.
+      - [x] [Trace first alias admission, host visibility and style ownership across runtimes](../packages/cem-components/docs/registry-admission-review.md).
+        Separate runtimes admitted all 30 matching cross-owner claims.
+      - [x] [Compare packed and traced loaders across page, named, sibling and nested registries](../packages/cem-components/docs/registry-admission-review.md#matched-results).
+        All 68 pairs agreed. Keep the admissions, named-host failures
+        and Firefox worker fallback observations open.
+      - [ ] Isolate named-registry remount visibility in one runtime.
+        Compare accepted replacement and original reconnect, new hosts
+        inside and outside, sibling boundaries and style handoff.
       - [ ] Review a bounded loader correction after the named controls.
         Preserve legitimate remounts, duplicate rejection and disposal.
         Stop before adoption.

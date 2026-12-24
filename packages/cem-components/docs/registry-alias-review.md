@@ -75,9 +75,9 @@ remained rejected.
    both browsers. Its document map had no existing entry yet. With a
    named original, an outside host still received `registry_unavailable`.
    With a page original, both hosts rendered. The bounded fixture left
-   these observations unchanged. Next, trace admission and consumer
-   visibility separately, including sibling registries, before proposing
-   a shared ownership check.
+   these observations unchanged. The [first admission review](registry-admission-review.md)
+   traces the divergence across page, sibling and nested registries,
+   including visibility and stylesheet handoff after removal.
 2. **Identical remount inside one named registry.** Even without any
    prior move, registration succeeded and transferred the style, but
    a new host inside the registry received `registry_unavailable`.
