@@ -75,6 +75,10 @@ The original shared-track failures and incomplete Firefox traces remain
 open. Deciding whether to apply UI typography to all actions requires
 separate review of content-sized controls, icons, wrapping and spacing.
 
+The [fixture-only D6 comparison](action-d6-comparison.md) records the
+scaling benefit and remaining narrow-label and symbol-spacing problems.
+The canonical action still uses the native font.
+
 ## Reproduction
 
 With the [native prerequisites](native-zoom-evaluation.md#reproduction)

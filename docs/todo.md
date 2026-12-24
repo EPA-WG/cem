@@ -37,13 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide whether to compare CEM D6 UI typography with the native
-   button font in a fixture only.** The [Reset investigation](../packages/cem-components/docs/slider-reset-typography.md)
-   found that doubling root text left the action label at 13.33px across
-   densities. Firefox native text-only zoom increased it to 26.67px.
-   Compare label scaling, wrapping, icon alignment and target spacing before
-   considering any canonical change. Keep native behavior, content-sized
-   super-compact controls and raw failures.
+1. **Decide whether to compare a stacked icon and label in the narrow
+   action fixture.** The [D6 trial](../packages/cem-components/docs/action-d6-comparison.md)
+   scaled Reset and kept icon boxes centered. At 320px with doubled text,
+   one inline label broke into 21 lines. Keep the original inline sample
+   and the 140 super-compact symbol spacing findings separate. Stop before
+   changing canonical typography, layout or sizing.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -499,8 +498,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         against an unstyled native button, doubled root text, native page
         zoom and Firefox text-only zoom. Check the narrow frame, restore
         baseline dimensions and verify keyboard edits and reset.
-      - [ ] Decide on a fixture-only comparison of native button typography
-        and the D6 UI role for actions. Stop before canonical changes.
+      - [x] [Compare D6 UI typography in an action fixture](../packages/cem-components/docs/action-d6-comparison.md).
+        Verify label wrapping, icon alignment, target spacing and native
+        submit/reset across root overrides and native zoom. Retain the
+        incomplete harness run and both sets of spacing and overflow findings.
+      - [ ] Decide whether to test an explicit stacked icon and label in the
+        narrow fixture. Keep super-compact symbol spacing and any production
+        adoption decision separate.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

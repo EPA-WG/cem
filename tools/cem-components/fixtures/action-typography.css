@@ -1,0 +1,11 @@
+/* Test-only D6 UI role. Leave all inherited control geometry intact. */
+@scope (cem-demo-element:is([legend="Action typography comparison"], [legend="Native form and reset"]) > [slot=demo]) {
+    cem-action > button[part~=control] {
+        font-family: var(--cem-typography-ui-font-family);
+        font-size: var(--cem-typography-ui-font-size);
+        line-height: var(--cem-typography-ui-line-height);
+        letter-spacing: var(--cem-typography-ui-letter-spacing);
+        font-weight: var(--cem-typography-ui-font-weight);
+        font-optical-sizing: var(--cem-typography-feature-optical-sizing);
+    }
+}

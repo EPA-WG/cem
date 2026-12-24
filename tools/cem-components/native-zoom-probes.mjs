@@ -9,10 +9,11 @@ import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, extname, join, dirname } from 'node:path';
 import { chromium, firefox } from 'playwright';
-import { measureReset, measureNarrowReset } from './slider-reset-typography.mjs';
+import { measureReset, openNarrowPriceGallery } from './slider-reset-typography.mjs';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
 import { verifyEnlargedInteractions } from './enlarged-interaction-probes.mjs';
 import { familyFixtures } from './enlarged-family-probes.mjs';
+import { installActionSamples, measureActions } from './action-typography.mjs';
 import { loadIconFonts } from './icon-font-probes.mjs';
 import { menuFixtures } from './enlarged-menu-probes.mjs';
 import { editorFixtures } from './enlarged-editor-probes.mjs';
@@ -27,9 +28,11 @@ const fixtures = process.argv.includes('--calibration-only') ? [] : process.argv
 assert.ok(fixtures.every(value => available.includes(value)));
 const interactions = process.argv.includes('--interactions');
 const priceReset = process.argv.includes('--price-reset');
-if (priceReset) {
+const actionType = process.argv.includes('--action-typography');
+assert.ok(!(priceReset && actionType));
+if (priceReset || actionType) {
     assert.deepEqual(fixtures, ['cem-slider-gallery']);
-    assert.ok(!interactions, 'The Reset typography probe includes its own keyboard check');
+    assert.ok(!interactions, 'The typography probe includes its own keyboard check');
 }
 assert.ok(!interactions || !fixtures.includes('cem-menu-item-gallery-open'), 'interaction checks open menus through the keyboard; use cem-menu-item-gallery');
 const representative = process.argv.includes('--representative');
@@ -53,8 +56,8 @@ const reports = [], calibrations = [], interactionFailures = [];
 let xvfb, browser;
 const directory = await mkdtemp(join(tmpdir(), 'cem-native-zoom-'));
 try {
-    if (priceReset) await mkdir(dirname(output), { recursive: true });
-    await mkdir(output, { recursive: !priceReset });
+    if (priceReset || actionType) await mkdir(dirname(output), { recursive: true });
+    await mkdir(output, { recursive: !priceReset && !actionType });
     // Separate X server: native shortcuts cannot reach the user's desktop.
     const reservation = createPortServer();
     await new Promise(done => reservation.listen(0, '127.0.0.1', done));
@@ -120,6 +123,7 @@ try {
     calibrations.push({ mode, original, enlarged, restored });
     await writeFile(join(output, 'calibration.json'), JSON.stringify(calibrations, null, 2) + '\n');
     console.error(`${mode}: native shortcut calibration passed`);
+    if (actionType) await installActionSamples(page);
     const priceOptions = priceReset && { page, mode, themes, reset, resize, advance, nativeMetrics, settle, output };
     if (priceReset) {
         await page.setContent('<!doctype html><html lang="en"><title>CEM native zoom probe</title><button type="reset">Reset</button></html>');
@@ -165,7 +169,25 @@ try {
         await readyWindow(); await resize(1280); await reset();
         if (priceReset) {
             await measureReset(priceOptions, reports);
-            if (textOnly) await measureNarrowReset(priceOptions);
+            if (textOnly) await measureReset(priceOptions, [], await openNarrowPriceGallery(page));
+            assert.deepEqual(errors, []);
+            page.off('pageerror', onError);
+            continue;
+        }
+        if (actionType) {
+            for (const narrow of [false, true]) {
+                const target = narrow && textOnly ? await openNarrowPriceGallery(page) : page;
+                if (narrow && !textOnly) await resize(640);
+                const baseline = await nativeMetrics();
+                const metrics = await advance(2, baseline);
+                const kind = mode + (narrow ? '-narrow' : '-wide');
+                const rows = await measureActions({ page, target, themes, kind, touch: false, output });
+                reports.push(...rows.map(row => ({ ...row, baselineMetrics: baseline, metrics })));
+                await reset();
+                const restored = await nativeMetrics();
+                assert.equal(restored.dpr, baseline.dpr);
+                assert.equal(restored.rootFont, baseline.rootFont);
+            }
             assert.deepEqual(errors, []);
             page.off('pageerror', onError);
             continue;
