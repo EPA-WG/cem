@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { handoffResponse, menuModule } from './slider-menu-handoff.mjs';
 import { entryResponses } from './slider-menu-entry-trace.mjs';
+import { policyResponses } from './standalone-menu-entry-policy.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2]);
@@ -15,11 +16,13 @@ const trigger = 'cem-gallery-page > header cem-theme-switch [part=trigger] butto
 const field = 'cem-gallery-page > [part=content] a[href="./cem-field-gallery.html"]';
 const gates = { switch: 'cem-theme-switch.xhtml', icon: 'cem-icon.xhtml', dropdown: 'cem-dropdown.xhtml' };
 const guarded = process.argv.includes('--guard');
-const matched = process.argv.includes('--match-focus');
-const frameReady = process.argv.includes('--frame-ready');
-const waitForItem = process.argv.includes('--escape-after-item');
+const standaloneLinks = process.argv.includes('--standalone-links');
+const afterConsumption = process.argv.includes('--after-consumption');
+const matched = standaloneLinks || process.argv.includes('--match-focus');
+const frameReady = standaloneLinks || process.argv.includes('--frame-ready');
+const waitForItem = standaloneLinks || process.argv.includes('--escape-after-item');
 const handoff = process.argv.includes('--handoff');
-const traceEntry = process.argv.includes('--trace-entry');
+const traceEntry = standaloneLinks || process.argv.includes('--trace-entry');
 const deferEntry = process.argv.includes('--defer-entry');
 
 // A separate timeline on the same performance clock. Capture the synchronous
@@ -180,6 +183,8 @@ async function run(browser, mode, touch, iteration) {
     const row = { id, mode, pointer, guarded, ...(matched && { matched, frameReady, deferredEscape }),
         ...(handoff && { handoff: true, replacements: 0 }),
         ...(traceEntry && { entryModules: [] }),
+        ...(standaloneLinks && { standaloneLinks }),
+        ...(afterConsumption && { afterConsumption }),
         ...(deferEntry && { deferEntry }),
         version: browser.version(), held: [], errors: [] };
     page.on('pageerror', error => row.errors.push(error.message));
@@ -222,6 +227,16 @@ async function run(browser, mode, touch, iteration) {
             if (phase === deferredEscape) {
                 await menu.locator('button').first().waitFor({ state: 'attached', timeout: 2000 });
                 await mark(phase + '-item');
+                if (afterConsumption) {
+                    // An existing item can satisfy the locator before the
+                    // native binding processes this opening. Never await focus.
+                    await page.waitForFunction(() => {
+                        const events = window.popupFocus;
+                        const enter = events.findLastIndex(e => e.type === 'keydown' && e.key === 'Enter');
+                        return enter >= 0 && events.slice(enter).some(e => e.type === 'consumed' && e.open);
+                    }, null, { timeout: 2000 });
+                    await mark(phase + '-processed');
+                }
             }
             await press('Escape');
             await menu.waitFor({ state: 'hidden', timeout: 2000 });
@@ -315,13 +330,19 @@ async function run(browser, mode, touch, iteration) {
     if (row.errors.length) process.exitCode = 1;
 }
 
-const flags = ['--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item', '--handoff', '--trace-entry', '--defer-entry'];
+const flags = ['--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item',
+    '--handoff', '--trace-entry', '--defer-entry', '--standalone-links', '--after-consumption'];
 assert.ok(process.argv.slice(3).every(flag => flags.includes(flag)));
+assert.ok(!afterConsumption || standaloneLinks);
 assert.ok(!handoff || matched);
 assert.ok(!traceEntry || matched);
 assert.ok(!deferEntry || (traceEntry && handoff));
+// Exercise exactly the compiled disabled-link fixture, without layering the
+// earlier Theme-specific handoff or missing-container shortcut on top.
+assert.ok(!standaloneLinks || !handoff);
 const candidate = handoff && await handoffResponse();
-const instrumented = traceEntry ? await entryResponses(candidate, deferEntry) : null;
+const instrumented = standaloneLinks ? await policyResponses(true, { disabledLinks: true }) :
+    traceEntry ? await entryResponses(candidate, deferEntry) : null;
 assert.ok(!waitForItem || frameReady);
 assert.ok(!frameReady || matched);
 assert.ok(!matched || !process.argv.includes('--hold-dropdown'));

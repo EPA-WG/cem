@@ -3,7 +3,9 @@
 **The [disabled link exception](#disabled-link-exception) passed all
 252 opening checks in the compiled fixture.** The
 [menu item correction](#separate-template-diagnostic) cleared the missing
-attribute errors. The shared runtime's entry failures remain open.
+attribute errors. The [Theme startup check](slider-trigger-startup.md#standalone-policy-during-theme-startup)
+retains a missed reopening before native processing. The shared runtime's
+entry failures remain open.
 
 The [Theme fixture](slider-trigger-startup.md#fixture-only-deferred-menu-entry)
 fixed the two Enter paths it tested. Broader checks found that it can
@@ -318,8 +320,8 @@ launcher after guarded attempts.
 These are fixture results. The shared runtime misses, the original
 policy findings, the failed projected run, startup failures and early
 Tab skips remain separate. The [compiled check](#compiled-declaration-verification)
-below tests the actual declarations. Theme trigger startup still needs
-a separate check before shared adoption.
+below tests the actual declarations. The gallery has a separate
+[Theme startup check](slider-trigger-startup.md#standalone-policy-during-theme-startup).
 
 ## Compiled declaration verification
 
@@ -479,8 +481,10 @@ The repeat fixed the local route and passed both browser tests.
 
 Before the [attribute repair](#separate-template-diagnostic), the same
 20 documents per version recorded diagnostics. Those original results
-remain separate from the post-repair checks. The next fixture check
-covers Theme trigger startup before any shared adoption decision.
+remain separate from the post-repair checks. The
+[Theme startup results](slider-trigger-startup.md#standalone-policy-during-theme-startup)
+distinguish native request processing from focus delivery. Shared
+adoption remains a decision.
 
 #### Reproduce the link comparison
 

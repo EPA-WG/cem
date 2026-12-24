@@ -387,6 +387,76 @@ The [standalone policy fixture](standalone-menu-entry.md#policy-fixture-results)
 tested one ArrowUp move to the last eligible item in the first available
 group. The original startup evidence and early Tab skips remain separate.
 
+## Standalone policy during Theme startup
+
+The [disabled-link policy](standalone-menu-entry.md#disabled-link-exception)
+ran in Playwright responses for the existing slider gallery. The Theme
+menu contains enabled buttons. This checks compatibility with startup.
+The compiled menu tests cover disabled links and their activation guards.
+The readiness guard only changes when the trigger becomes available.
+Neither arm used the earlier Theme-specific handoff or replayed keys.
+
+Chromium 148.0.7778.96 ran 16 fresh 320×900 loads per arm in each
+batch, split evenly between mouse-capable and touch-emulated contexts.
+Input was keyboard only. Each load opened twice, once after Shift+Tab
+and once after network idle and Tab. The probe alternated which opening
+waited for an attached button before Escape. It dismissed the other as
+soon as it observed an open popup.
+
+### One missed entry before native processing
+
+In batch 01, **31 of 32 openings held for an item reached Light**.
+The unguarded `early-touch-4` reopening already had one button at
+Enter. Relative to Enter, the native click requested entry at 0.4 ms,
+`beforetoggle` signalled opening at 1.4 ms and the item check returned
+at 9.3 ms. Escape arrived at 10.3 ms. The only recorded `toggle` was
+for closing at 22.4 ms. Focus stayed on Change theme. The native
+binding never consumed this request, so the standalone policy had no
+opportunity to move focus. The held check still fails and its report
+exits 1. This one observation cannot establish an effect of the guard.
+
+The 32 immediate dismissals in batch 01 included 14 before consumption,
+13 cancellations of pending transfers and five direct entries to Light.
+An immediate Escape tests dismissal and cancellation independently of
+the held entry requirement.
+
+### Separate processing control
+
+Batch 02 also waited for the binding's `consumed` trace for the current
+Enter on held openings. It never waited for a particular focus target.
+This extra observation adds time and leaves batch 01 unchanged.
+All 32 held openings in the control reached Light. Its 32 immediate
+dismissals included 14 before consumption, 15 cancellations and three
+direct entries.
+
+| Held openings | From trigger | From empty container | Direct to Light | Closed before consumption |
+| --- | ---: | ---: | ---: | ---: |
+| 01 unguarded | 5 | 10 | 0 | 1 |
+| 01 guarded | 5 | 11 | 0 | 0 |
+| 02 unguarded | 5 | 11 | 0 | 0 |
+| 02 guarded | 5 | 10 | 1 | 0 |
+
+Across both batches, all 128 Enter activations opened the popup
+through a trusted click. All 128 Escape checks closed it with visible
+focus on the trigger. No transfer occurred after dismissal. Every
+deferred move reached Light once before the container lost its temporary
+`tabindex`. No opening lost focus to the body before Escape.
+
+### Early Tab and sizing
+
+On all 64 loads, Tab passed an **absent** trigger. There were zero
+inert skips. Focus remained on the field link until Shift+Tab reached
+the ready trigger. The final Tab and Shift+Tab reached the field and
+trigger respectively. The readiness guard cannot address a missing
+button. Super-compact sizing retained the 13.96875×16 CSS pixel trigger,
+zero coupling minimum and zero minimum height in both input profiles.
+
+**Decision pending.** The evidence supports applying the standalone
+policy once the native binding processes an open request. Keep the
+pre-consumption Escape failure and the early Tab skips open separately.
+Changing native timing or adopting the trigger guard would require
+separate evaluation.
+
 ## Reproduction
 
 Use built playground dependencies and fresh directories. The collector
@@ -498,3 +568,20 @@ Local evidence under `dist/reports/slider-deferred-*` includes both
 gallery batches and audits, control runs 01–03, comparison runs 02–03,
 process logs and checksums. Historical failures remain in the earlier
 reports.
+
+### Reproduce standalone Theme startup
+
+Use fresh directories and separate launches. For the processing control,
+use a different suffix and add `--after-consumption` to both collectors.
+The [report](../../../tools/cem-components/slider-popup-focus-report.mjs)
+rejects mixed policies and timing modes.
+
+```sh
+base=dist/reports/slider-standalone
+node tools/cem-components/slider-trigger-startup.mjs "$base-plain-03" --standalone-links
+node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-03" --standalone-links --guard
+node tools/cem-components/slider-popup-focus-report.mjs "$base-plain-03" "$base-guarded-03" --entry
+```
+
+Local evidence under `dist/reports/slider-standalone-*` includes the
+original 01 traces, separate 02 control, audits, process logs and checksums.

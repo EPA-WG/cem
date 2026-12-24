@@ -37,12 +37,14 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Check the standalone menu fixture during Theme trigger startup.**
-   Exercise the [compiled entry policy](../packages/cem-components/docs/standalone-menu-entry.md#disabled-link-exception)
-   in the [slider gallery startup probe](../packages/cem-components/docs/slider-trigger-startup.md).
-   Compare guarded and unguarded loads, keep early Tab skips separate
-   from menu entry and Escape, and retain the raw failures. Decide on
-   shared adoption only after reviewing those results.
+1. **Decision pending on shared standalone menu entry.** The
+   [Theme startup comparison](../packages/cem-components/docs/slider-trigger-startup.md#standalone-policy-during-theme-startup)
+   reached Light in 31/32 held openings and 32/32 in the separate
+   processing control. Decide whether to adopt the
+   [disabled-link-aware policy](../packages/cem-components/docs/standalone-menu-entry.md#disabled-link-exception)
+   after native request processing. Keep the earlier Escape miss and
+   absent-trigger Tab skips open. Preserve native timing and activation
+   guards. The trigger readiness guard remains fixture-only.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -553,8 +555,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Resolve the absent aria-disabled comparison diagnostic](../packages/cem-components/docs/standalone-menu-entry.md#separate-template-diagnostic)
         on menu item buttons. Cover omitted, true, false and removed values
         in the component story and compare compiled controls with prior runs.
-      - [ ] Check the fixture during Theme trigger startup before deciding
-        on shared adoption. Keep early Tab skips separate.
+      - [x] [Check standalone menu entry during guarded and unguarded Theme startup](../packages/cem-components/docs/slider-trigger-startup.md#standalone-policy-during-theme-startup).
+        Retain the missed reopening and separate consumption control.
+        All 128 Escape checks passed with unchanged super-compact sizing.
+        Tab skipped an absent trigger on 64 loads, with zero inert skips.
+      - [ ] Decide on shared standalone entry after native request processing.
+        Retain early dismissal and Tab findings separately. If approved,
+        add permanent entry, cancellation and activation regressions.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

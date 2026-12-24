@@ -19,6 +19,56 @@ function retained(events, key) {
     return first < 0 || events.slice(first).every(e => e[key] === events[first][key]);
 }
 
+// The standalone policy uses the same request for both empty states.
+// Identify its origin at resolution, since a box can appear after Enter.
+function reviewStandalone(events, closing, check) {
+    const escape = events.at(-1);
+    const all = events.concat(closing.slice(1));
+    const stages = ['requested', 'consuming', 'lookup', 'resolved', 'consumed'];
+    const calls = events.filter(e => stages.includes(e.type));
+    const resolved = calls.find(e => e.type === 'resolved');
+    const requests = all.filter(e => e.type === 'deferred');
+    const outcomes = all.filter(e => e.type === 'cancelled' || e.type === 'delivering');
+    const moves = all.filter(e => e.type === 'focusin' && e.target === e.first);
+    const [request] = requests, [outcome] = outcomes, [move] = moves;
+    // A button may already exist on reopening. Escape can beat the native
+    // binding's sync even after the attachment check. Held misses still fail.
+    if (calls.length === 1 && calls[0].type === 'requested') {
+        check(calls[0].node === escape.trigger && escape.active === escape.trigger &&
+            !requests.length && !outcomes.length && !moves.length &&
+            !closing.some(e => stages.includes(e.type)), 'late entry after early Escape');
+        return 'closed-before-consumption';
+    }
+    check(calls.map(e => e.type).join() === stages.join() && calls[2].node === escape.host,
+        'missing or repeated standalone entry');
+    if (!request) {
+        check(!outcomes.length && resolved?.first && resolved.node === resolved.first &&
+            moves.length === 1 && move.related === escape.trigger && move.target === resolved.node &&
+            escape.active === move.target && move.label === 'Light', 'expected direct entry to Light');
+        return 'direct';
+    }
+    const origin = request.box ?? request.trigger;
+    check(requests.length === 1 && request.open && request.pending && !request.first &&
+        request.node === origin && request.active === origin && resolved?.node === request.box &&
+        (!request.box || request.tabindex === '-1'), 'wrong standalone entry origin');
+    check(outcomes.length === 1 && outcome.at >= request.at && !outcome.pending &&
+        outcome.host === request.host && outcome.panel === request.panel && outcome.node &&
+        outcome.active === origin, 'missing or invalid standalone outcome');
+    const from = request.box ? 'container' : 'trigger';
+    if (outcome?.type === 'cancelled') {
+        check(!moves.length && !escape.count && escape.active === origin && outcome.node === origin &&
+            closing.includes(outcome), 'expected cancellation on early Escape');
+        return from + '-cancelled';
+    }
+    check(moves.length === 1 && outcome?.open && outcome.node === outcome.first && outcome.at <= move.at &&
+        move.stack.includes('deliverStandalone') && move.related === origin && move.target === outcome.node &&
+        move.label === 'Light' && move.connected && move.open && move.tabindex === '-1' &&
+        events.some(e => e.type === 'tabindex' && e.target === move.box && e.old === '-1' &&
+            e.tabindex === null && e.at >= move.at && e.active === move.target) &&
+        escape.active === move.target, 'expected one transfer to Light before removing tabindex');
+    return from + '-delivered';
+}
+
 function review(row) {
     const { focus, trace, id } = row;
     const failures = [...row.errors];
@@ -78,6 +128,18 @@ function review(row) {
         check(escapeFocus !== 'body', phase + ' focus lost before Escape');
         const waited = phase === row.deferredEscape;
         if (waited) check(mark(phase + '-item')?.open && escape.count > 0, phase + ' missing button at Escape');
+        if (row.standaloneLinks) {
+            const processed = mark(phase + '-processed');
+            const consumed = untilEscape.find(e => e.type === 'consumed');
+            if (waited && row.afterConsumption) {
+                check(processed?.open && consumed?.at <= processed.at && mark(phase + '-item')?.at <= processed.at &&
+                    processed.at <= escape.at, phase + ' missing consumption control');
+            } else check(!processed, phase + ' unexpected consumption wait');
+            const nextEnter = focus.findIndex((e, index) => index > end && e.type === 'keydown' && e.key === 'Enter');
+            const tail = focus.slice(end, nextEnter < 0 ? undefined : nextEnter);
+            check(!tail.some(e => e.type === 'delivering' || (e.type === 'focusin' && e.target === e.first)),
+                phase + ' late standalone transfer');
+        }
         let transferred = false;
         if (row.handoff) {
             const moves = untilEscape.filter(e => e.type === 'focusin' && e.stack.includes('transferEmptyMenu'));
@@ -95,9 +157,10 @@ function review(row) {
         }
         const stayedOnTrigger = untilEscape.every(e => e.active === e.trigger);
         const deferred = row.deferEntry && reviewDeferredEntry(untilEscape, closing, check);
-        if (row.deferEntry && waited) check(escapeFocus === 'Light', 'held opening missed Light');
+        const standalone = row.standaloneLinks && reviewStandalone(untilEscape, closing, check);
+        if ((row.deferEntry || row.standaloneLinks) && waited) check(escapeFocus === 'Light', 'held opening missed Light');
         let missingEntry;
-        if (reviewEntry && waited && stayedOnTrigger && !enter.box && escape.count) {
+        if (reviewEntry && standalone !== 'closed-before-consumption' && waited && stayedOnTrigger && !enter.box && escape.count) {
             missingEntry = reviewMissingEntry(untilEscape, instrumented, check);
             if (instrumented) {
                 const registration = focus.find(e => e.type === 'registered' && e.node === enter.host);
@@ -107,6 +170,7 @@ function review(row) {
             failures.push(phase + ' focus stayed on trigger after item arrival');
         }
         return {
+            ...(row.standaloneLinks && { standalone }),
             ...(row.deferEntry && { deferred }),
             ...(missingEntry && { missingEntry }),
             ...(row.handoff && { transferred }),
@@ -124,7 +188,7 @@ function review(row) {
     return { id, guarded: row.guarded, earlySkip, size: [ready.button.width, ready.button.height], phases, failures };
 }
 
-let timing, version, waitForItem, handoff, instrumented, deferEntry;
+let timing, version, waitForItem, handoff, instrumented, deferEntry, standaloneLinks, afterConsumption;
 for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
     const id = 'early-' + pointer + '-' + i;
     for (const directory of [plain, guarded]) {
@@ -141,8 +205,18 @@ for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
         deferEntry ??= Boolean(row.deferEntry);
         assert.equal(Boolean(row.deferEntry), deferEntry, id);
         if (deferEntry) assert.ok(handoff && instrumented, id);
+        standaloneLinks ??= Boolean(row.standaloneLinks);
+        assert.equal(Boolean(row.standaloneLinks), standaloneLinks, id);
+        afterConsumption ??= Boolean(row.afterConsumption);
+        assert.equal(Boolean(row.afterConsumption), afterConsumption, id);
+        if (afterConsumption) assert.ok(standaloneLinks, id);
+        if (standaloneLinks) {
+            assert.ok(!handoff && instrumented && reviewEntry && row.frameReady, id);
+            assert.deepEqual(row.entryModules.sort(), ['composite-menu-capability', 'native-popup-binding',
+                'popup-capability', 'surface-references'].map(file => '/packages/cem-elements/dist/lib/' + file + '.js'), id);
+        }
         if (instrumented) {
-            assert.equal(new Set(row.entryModules).size, 3, id);
+            if (!standaloneLinks) assert.equal(new Set(row.entryModules).size, 3, id);
             assert.ok(row.focus.some(e => e.type === 'registered' && e.node === e.host), id);
         }
         if (reviewEntry) assert.ok(row.deferredEscape, 'Entry review requires an opening held through item arrival');
@@ -156,6 +230,7 @@ for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
     }
 }
 console.log(JSON.stringify({ version, frameReady: timing, waitForItem, ...(handoff && { handoff }),
+    ...(standaloneLinks && { standaloneLinks, afterConsumption }),
     ...(deferEntry && { deferEntry }),
     ...(reviewEntry && { instrumented }), results }, null, 2));
 const failed = results.filter(r => r.failures.length);
@@ -164,6 +239,13 @@ for (const arm of [false, true]) {
     const phases = rows.flatMap(row => row.phases);
     const transfers = phases.filter(p => p.transferred).length;
     const delivered = phases.filter(p => p.deferred === 'delivered').length;
+    if (standaloneLinks) {
+        for (const waited of [true, false]) {
+            const counts = {};
+            for (const p of phases) if (p.waited === waited) counts[p.standalone] = (counts[p.standalone] ?? 0) + 1;
+            console.error(arm ? 'guarded' : 'plain', waited ? 'held' : 'immediate', counts);
+        }
+    }
     if (deferEntry && waitForItem && !delivered) {
         console.error('No deferred entry exercised in this arm');
         process.exitCode = 1;
