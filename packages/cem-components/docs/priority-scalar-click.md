@@ -100,6 +100,6 @@ node tools/cem-components/priority-scalar-click-report.mjs "$d"/*/*/pointer-laun
 
 ## Follow-up
 
-The [PS-01 review](priority-ps01-review.md#decision-required) records
+The [PS-01 review](priority-ps01-review.md#paired-work-paused) records
 this controlled return separately from the rapid delivery failures.
-PS-02 remains blocked pending a decision on the direction of the pilot.
+Paired work is paused. PS-02 remains blocked and the ordinary pilot stays in place.

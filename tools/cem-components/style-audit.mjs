@@ -125,6 +125,21 @@ export function inspectTokenUsage(pathLabel, cssText) {
     return failures;
 }
 
+export function inspectDemoTokenUsage(pathLabel, cssText, largeContainerMin) {
+    const root = postcss.parse(cssText, { from: pathLabel });
+    const failures = [];
+    // Container conditions need a literal breakpoint. Check it against the
+    // generated token and keep every declaration in the normal spacing audit.
+    root.walkAtRules('container', rule => {
+        if (!rule.nodes?.some(node => node.type === 'rule' && node.selector === '.workspace-demo-bounded')) return;
+        if (!largeContainerMin || rule.params !== `(min-width: ${largeContainerMin})`) {
+            failures.push(`${pathLabel}: workspace container must match --cem-cq-width-large-min`);
+        }
+        rule.params = '';
+    });
+    return failures.concat(inspectTokenUsage(pathLabel, root.toString()));
+}
+
 function checkPendingKeyframes(label, css, fail) {
     let root;
     try { root = postcss.parse(css); } catch { return; }

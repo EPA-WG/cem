@@ -13,7 +13,9 @@ delivery failures. All 32 uninterrupted clicks in the
 [immediate reopening comparison](../packages/cem-components/docs/priority-low-reopen.md)
 missed the chooser even though first focus later showed the correct value.
 The [Priority pilot](../packages/cem-components/docs/priority-chooser-pilot.md)
-still runs with ordinary bindings.
+still runs with ordinary bindings. The owner [paused paired implementation
+and fixture runs](../packages/cem-components/docs/priority-ps01-review.md#paired-work-paused)
+with the original failures and target-size finding open.
 
 ## What counts as ready
 

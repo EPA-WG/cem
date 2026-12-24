@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postcss from 'postcss';
-import { readCanonicalStyles, inspectCssRules, inspectTokenUsage, inspectActionStyles } from '../cem-components/style-audit.mjs';
+import { readCanonicalStyles, inspectCssRules, inspectTokenUsage, inspectDemoTokenUsage, inspectActionStyles } from '../cem-components/style-audit.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const componentMvpPath = join(repoRoot, 'docs/component-mvp.md');
@@ -77,13 +77,18 @@ const ACTION_BINDINGS = new Map([
     ],
 ]);
 const CONTENT_INTERACTION_BINDINGS = new Map([
-    ...[
+    [
         'cem-list[selectable] > select.cem-list.cem-list--selectable',
-        'cem-chip[checkable] > button.cem-chip',
-    ].map((selector) => [
-        selector,
         colorBinding('--cem-content-interaction-default-background', '--cem-content-interaction-default-text'),
-    ]),
+    ],
+    [
+        'cem-chip[checkable] > button.cem-chip',
+        new Map([
+            ...colorBinding('--cem-content-interaction-default-background', '--cem-content-interaction-default-text'),
+            ['min-block-size', 'var(--cem-coupling-zone-min)'],
+            ['min-inline-size', 'var(--cem-coupling-zone-min)'],
+        ]),
+    ],
     [
         "cem-chip[checkable] > button.cem-chip[aria-pressed='true']",
         colorBinding('--cem-content-interaction-selected-background', '--cem-content-interaction-selected-text'),
@@ -209,8 +214,24 @@ const TABS_LAYOUT_BINDINGS = new Map([
         'cem-tabs > .cem-tabs__list',
         new Map([
             ['display', 'flex'],
-            ['flex-wrap', 'wrap'],
             ['gap', 'var(--cem-gap-related)'],
+        ]),
+    ],
+    [
+        "cem-tabs > .cem-tabs__list[aria-orientation='horizontal']",
+        new Map([
+            ['--cem-tabs-outline-space', 'calc(var(--cem-stroke-focus) + var(--cem-stroke-indicator-offset))'],
+            ['overflow-x', 'auto'],
+            ['overscroll-behavior-inline', 'contain'],
+            ['padding', 'var(--cem-tabs-outline-space)'],
+            ['scroll-padding-inline', 'var(--cem-tabs-outline-space)'],
+        ]),
+    ],
+    [
+        "cem-tabs > .cem-tabs__list[aria-orientation='horizontal'] > .cem-tabs__tab",
+        new Map([
+            ['flex', 'none'],
+            ['max-inline-size', '100%'],
         ]),
     ],
     ["cem-tabs > .cem-tabs__list[aria-orientation='vertical']", new Map([['display', 'grid']])],
@@ -321,7 +342,13 @@ const DIVIDER_BINDINGS = new Map([
 const EXPANSION_HEADER_SELECTOR =
     'cem-expansion > .cem-expansion > .cem-expansion__heading > .cem-expansion__header';
 const EXPANSION_BINDINGS = new Map([
-    ['cem-expansion', new Map([['display', 'block']])],
+    [
+        'cem-expansion',
+        new Map([
+            ['--_cem-expansion-body-min', 'initial'],
+            ['display', 'block'],
+        ]),
+    ],
     [
         'cem-expansion > .cem-expansion',
         colorBinding('--cem-palette-comfort', '--cem-palette-comfort-text'),
@@ -784,21 +811,21 @@ function stripCode(value) {
     return value.replace(/^`|`$/g, '');
 }
 
-function collectTokenNames(value, names = new Set()) {
+function collectTokens(value, tokens = new Map()) {
     if (!value || typeof value !== 'object') {
-        return names;
+        return tokens;
     }
 
     const cssName = value?.$extensions?.cem?.cssName;
     if (typeof cssName === 'string' && cssName.startsWith('--cem-')) {
-        names.add(cssName);
+        tokens.set(cssName, value.$value);
     }
 
     for (const child of Object.values(value)) {
-        collectTokenNames(child, names);
+        collectTokens(child, tokens);
     }
 
-    return names;
+    return tokens;
 }
 
 function tokenMatchesFamily(tokenName, family) {
@@ -848,7 +875,7 @@ function assertMvpFamiliesResolveToThemeTokens(components, tokenNames, tokenCss)
     }
 }
 
-function assertNoComponentSpecificStyleLiterals() {
+function assertNoComponentSpecificStyleLiterals(tokens) {
     for (const path of styleContractFiles()) {
         const text = readText(path);
         const pathLabel = repoPath(path);
@@ -860,7 +887,9 @@ function assertNoComponentSpecificStyleLiterals() {
             fail(`${pathLabel}: component fixtures/declarations must not include inline style attributes`);
         }
 
-        if (STYLE_EXTENSIONS.has(extname(path))) {
+        if (path === join(componentRoot, 'demo.css')) {
+            failures.push(...inspectDemoTokenUsage(pathLabel, text, tokens.get('--cem-cq-width-large-min')));
+        } else if (STYLE_EXTENSIONS.has(extname(path))) {
             assertCssUsesTokensOnly(pathLabel, text);
         }
     }
@@ -1363,15 +1392,16 @@ if (!statSync(tokenCssPath, { throwIfNoEntry: false })) {
 }
 
 const components = parseMvpComponents(readText(componentMvpPath));
-const tokenNames = statSync(tokenJsonPath, { throwIfNoEntry: false })
-    ? collectTokenNames(readJson(tokenJsonPath))
-    : new Set();
+const tokens = statSync(tokenJsonPath, { throwIfNoEntry: false })
+    ? collectTokens(readJson(tokenJsonPath))
+    : new Map();
+const tokenNames = new Set(tokens.keys());
 const tokenCss = statSync(tokenCssPath, { throwIfNoEntry: false }) ? readText(tokenCssPath) : '';
 
 assertPackageDependsOnTheme();
 assertThemeStylesheetExport();
 assertMvpFamiliesResolveToThemeTokens(components, tokenNames, tokenCss);
-assertNoComponentSpecificStyleLiterals();
+assertNoComponentSpecificStyleLiterals(tokens);
 assertPublicComponentStyles(components, tokenNames);
 assertCanonicalActionStyles();
 assertCanonicalActionStyles('cem-icon-button');

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readCanonicalStyles, inspectCssRules, inspectActionStyles } from '../cem-components/style-audit.mjs';
+import { readCanonicalStyles, inspectCssRules, inspectDemoTokenUsage, inspectActionStyles } from '../cem-components/style-audit.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 let fixtureRoot;
@@ -16,6 +16,29 @@ function declaration(source) {
     return path;
 }
 const wrap = text => `<cem-element xmlns="http://www.w3.org/1999/xhtml" tag="cem-fixture"><template id="cem-fixture" type="text/cem-ml">${text}</template></cem-element>`;
+
+test('workspace container breakpoint follows the generated large container token', () => {
+    const css = '@container (min-width: 1200px) { .workspace-demo-bounded { block-size: 70vb; } }';
+    assert.deepEqual(inspectDemoTokenUsage('demo.css', css, '1200px'), []);
+    for (const token of ['1199px', undefined]) {
+        assert.match(inspectDemoTokenUsage('demo.css', css, token).join(), /--cem-cq-width-large-min/);
+    }
+    assert.match(inspectDemoTokenUsage('demo.css', css.replace('min-width', 'max-width'), '1200px').join(),
+        /--cem-cq-width-large-min/);
+});
+
+test('the workspace query does not exempt spacing declarations or unrelated queries', () => {
+    const css = `
+        @container (min-width: 1200px) { .workspace-demo-bounded { min-width: 1200px; } }
+        @container (min-width: 900px) { .other { gap: 8px; } }
+        .workspace-demo-bounded { padding: 1rem; }
+    `;
+    const failures = inspectDemoTokenUsage('demo.css', css, '1200px');
+    assert.equal(failures.length, 4);
+    for (const literal of ['min-width: 1200px', 'min-width: 900px', 'gap: 8px', 'padding: 1rem']) {
+        assert.ok(failures.some(message => message.includes(literal)), literal);
+    }
+});
 
 test('native XML and CEM boundaries decode entities once and collect every static stylesheet', () => {
     const path = declaration(wrap('{style @type=text/css |``` :scope { &amp;:hover { /* &amp;amp; &#38; &#x26; &quot; &apos; &#x1F600; */ color: inherit; } } ```}' +

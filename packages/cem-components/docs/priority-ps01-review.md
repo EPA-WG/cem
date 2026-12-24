@@ -8,17 +8,17 @@ current selection already live, visible and accessible. A hidden peer
 may lag until exposure. A missed action remains a failure even if both
 lists agree at settlement.
 
-## Decision required
+## Paired work paused
 
-**The recommended course is to pause paired implementation and further fixture runs.**
-Keep the ordinary Priority pilot and its unresolved target-size finding.
-The alternative is to authorize a design review of how the native dialog
-could be ready before the earliest next input. That review would need
-to explain what changes the observed ordering and how it preserves
-cancellation, native focus and event batching. Implementation, opt-in
-syntax and any change to scheduling or input handling require separate
-approval. The [scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
-still applies.
+The owner paused paired implementation and further paired fixture runs.
+Keep the [ordinary Priority pilot](priority-chooser-pilot.md), dense original
+and all raw failures. The target-size finding remains open.
+
+Resume only on explicit direction. Any future timing review would need to
+explain how the native dialog could open before the earliest next input
+while preserving cancellation, native focus and event batching. The
+[scheduling stop](../../../docs/cem-paired-selection-contract.md#scheduling-constraint)
+still applies. No opt-in syntax, implementation or input change is approved.
 
 ## Evidence that determines the verdict
 
