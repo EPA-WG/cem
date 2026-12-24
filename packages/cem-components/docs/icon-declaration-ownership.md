@@ -82,12 +82,12 @@ The settled link measured 104.14×19 CSS pixels in Chromium and
 Within each engine the sizes were identical across all arrangements
 and layouts. The coupling and minimum height stayed at zero.
 
-## Next review
+## Consumer review
 
-Check how standalone, gallery and packaged consumers obtain `cem-icon`
-before choosing a single owner. Preserve standalone loading and live
-duplicate rejection. Keep the delay between control insertion and
-visible content open as a separate focus issue.
+The [source and package review](icon-dependency-review.md) confirms
+standalone automatic loading and finds separate collisions for the icon
+and its button. Keep the delay between control insertion and visible
+content open as a separate focus issue.
 
 ## Reproduction
 

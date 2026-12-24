@@ -37,12 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Review how consumers load the icon dependency.** The
-   [single-owner fixture](../packages/cem-components/docs/icon-declaration-ownership.md)
-   cleared duplicate declarations while supplying `cem-icon` explicitly.
-   Map standalone, gallery and packaged loading paths. Identify where
-   one declaration can serve sibling buttons without breaking standalone
-   loading or weakening duplicate rejection. Stop before adoption.
+1. **Review scoped dependency ownership in the existing loader.** The
+   [consumer review](../packages/cem-components/docs/icon-dependency-review.md)
+   found separate collisions for icons and buttons. Check whether one
+   live declaration can supply its dependency across instances, including
+   explicit page owners, conflicting identities, disconnect and remount.
+   Preserve automatic loading and duplicate rejection. Stop before adoption.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -592,9 +592,18 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         The page-owned fixture cleared startup duplicates in 24 loads.
         All 72 deliberate duplicates were refused. Keep the 35 zero-size
         visits out of 36 page-owned attempts and earlier raw failures.
-      - [ ] Review standalone, gallery and packaged `cem-icon-button`
-        dependency ownership. Preserve standalone loading, same-scope
-        rejection and independent first-focus evidence. Stop before adoption.
+      - [x] [Review standalone, gallery and packaged icon ownership](../packages/cem-components/docs/icon-dependency-review.md).
+        Only 3 of 120 shared-header pages explicitly load the icon.
+      - [x] [Compare standalone and sibling fixtures with five real pages in the workspace and extracted npm archives](../packages/cem-components/docs/icon-dependency-review.md#observed-registration-and-focus).
+        Preserve the four original gallery timeouts and the separate
+        extended observations. Both tags had live duplicate rejections.
+      - [ ] Review scoped dependency acquisition through existing loader
+        APIs, including source bases, compatible owners in either order,
+        conflicting identities, shared use, removal, remount and disposal.
+        Preserve standalone loading and ordinary duplicate rejection.
+        Stop before changing declaration syntax or runtime behavior.
+      - [ ] Trace Firefox's settled bundle-page Tab route to the task
+        and shell triggers independently of early header focus.
       - [ ] Investigate zero-size first focus between native control
         insertion and visible icon content. Preserve native navigation
         and super-compact sizing independently of declaration ownership.
