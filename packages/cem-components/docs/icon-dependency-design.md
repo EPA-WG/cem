@@ -213,7 +213,8 @@ until a compatible runtime and package version can be required together.
 ## Next experiment
 
 The [fixture-only comparison](icon-acquisition-review.md) completed the
-first step below. Continue with incompatible sources and lifecycle checks
+first step below. The [source comparison](icon-source-review.md) covered
+the source and authority cases in step two. Continue with lifecycle checks
 in fresh Chromium and Firefox documents. Keep the original audits unchanged.
 
 1. Compare standalone individual and bundle buttons, sibling buttons,

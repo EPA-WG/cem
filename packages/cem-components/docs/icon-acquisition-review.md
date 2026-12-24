@@ -93,12 +93,11 @@ policy. This run does not establish safe cancellation, rollback, release,
 named-registry support, SSR, compiled admission or behavior on unavailable
 resources. No production change follows from these results alone.
 
-**Next** — test the same bytes under a different source base in both
-orders, plus wrong targets and invalid authority. Require refusal before
-acquiring a handle or moving a style. Then check cancellation, cycles,
-failed definition, disposal, last release and remount. Compare slow,
-missing and denied icon loads before deciding whether native button
-creation may wait for the icon.
+The [source comparison](icon-source-review.md) subsequently tested
+conflicting bases, invalid targets and application authority. Cancellation,
+cycles, failed definition, disposal, last release and remount remain open.
+Compare slow, missing and denied icon loads before deciding whether native
+button creation may wait for the icon.
 
 ## Reproduction
 

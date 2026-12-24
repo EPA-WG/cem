@@ -9,6 +9,7 @@ export async function collectRegistryComparison({ cases, key, observe, inspect, 
     const output = resolve(process.argv[2]);
     await mkdir(output);
     const installed = await unpackPlaygroundPackages(resolve(import.meta.dirname, '../..'), output, process.argv[3]);
+    if (typeof resources === 'function') resources = await resources(installed);
     const origin = 'http://127.0.0.1';
     const folder = '/node_modules/@epa-wg/cem-components/';
     const lib = '/node_modules/@epa-wg/cem-elements/dist/lib/cem-elements.js';

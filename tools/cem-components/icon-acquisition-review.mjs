@@ -203,6 +203,9 @@ async function inspect({ layout, source, target, order }) {
         density: document.body.dataset.cemDensity, zone: getComputedStyle(document.body).getPropertyValue('--cem-coupling-zone-min') };
 }
 
-const selection = cases.filter(test => !process.argv[4] || key('', '', test).includes(process.argv[4]));
+const guarded = process.argv[4] === '--guarded';
+const filter = process.argv[guarded ? 5 : 4];
+const selection = cases.filter(test => !filter || key('', '', test).includes(filter));
 if (!selection.length) throw Error('no matching cases');
-await collectRegistryComparison({ cases: selection, key, inspect, controls: true, candidate: acquisitionResponses });
+const candidate = guarded ? (await import('./icon-source-fixture.mjs')).guardedResponses : acquisitionResponses;
+await collectRegistryComparison({ cases: selection, key, inspect, controls: true, candidate });

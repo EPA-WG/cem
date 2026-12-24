@@ -37,13 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Test incompatible icon and button sources in the fixture only.**
-   The [ownership comparison](../packages/cem-components/docs/icon-acquisition-review.md#results)
-   covered compatible requests in both orders. Next, try identical bytes
-   under a different source base, wrong targets and invalid authority.
-   Require refusal before acquiring ownership or moving styles. Preserve
-   standalone loading, duplicate rejection and raw failures. Stop before
-   changing production behavior.
+1. **Test dependency cancellation, cycles and rollback in the fixture only.**
+   Build on the [source and authority checks](../packages/cem-components/docs/icon-source-review.md).
+   Cancel one borrower while another needs the shared read. Check stale
+   completion, cyclic waits and failed native definition. Preserve standalone
+   loading, read authority, duplicate rejection, style ownership and raw
+   failures. Stop before changing production behavior.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -669,10 +668,18 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         duplicates. The fixture accepted 24 late first claims and refused all
         64 deliberate duplicates. Keep the 68 packed startup diagnostics,
         incomplete pilot and historical failures separate.
-      - [ ] Test mirror refusal in both orders, invalid targets and read
-        authority in the fixture. Check for partial ownership or style changes.
-      - [ ] In the fixture, verify cancellation, cycle handling, rollback,
-        scope disposal, style handoff, last release and remount.
+      - [x] [Compare mirror refusal in both orders, changed outgoing URLs
+        and invalid targets](../packages/cem-components/docs/icon-source-review.md#matched-results).
+        The guarded fixture refused all 20 conflicts and 24 invalid targets.
+      - [x] [Test missing, limited, revoked and complete application grants](../packages/cem-components/docs/icon-source-review.md#read-authority).
+        All 16 guarded refusals and six permitted paths matched. Preserve
+        the original fixture's eight target and 14 authority failures.
+      - [x] [Repeat the compatible ownership matrix with the fixture guards](../packages/cem-components/docs/icon-source-review.md#compatibility-and-evidence).
+        All 32 pairs passed. Keep packed failures separate.
+      - [ ] Test cancellation of one borrower during shared reads, stale
+        completion, cycle handling and native definition rollback in the fixture.
+      - [ ] Verify scope disposal, style handoff, last release and remount
+        in the fixture.
       - [ ] Compare slow, missing and denied dependencies against native
         keyboard access and standalone fallback. Stop for a loading-policy
         decision before changing the runtime or migrating declarations.
