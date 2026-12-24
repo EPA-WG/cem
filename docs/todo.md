@@ -37,13 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide how ArrowUp should enter a menu that fills in stages.**
-   The [standalone menu review](../packages/cem-components/docs/standalone-menu-entry.md#decision-before-implementation)
-   recommends one move to the last eligible item in the first nonempty
-   set. Waiting for the final item requires an explicit completion signal.
-   After the decision, test a fixture that honors focus targets before
-   deferring entry. Keep shared code, early Tab observations and historical
-   failures unchanged during the experiment.
+1. **Review standalone entry when an endpoint is ARIA-disabled.**
+   The [policy fixture](../packages/cem-components/docs/standalone-menu-entry.md#policy-fixture-results)
+   retained eight cases where focus stayed on the launcher. Compare
+   first and last entry, subsequent arrow navigation and invocation
+   guards in isolation. Keep shared behavior unchanged until reviewed.
+   Preserve the earlier startup failures and early Tab observations.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -532,9 +531,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Review standalone menu entry and explicit focus targets](../packages/cem-components/docs/standalone-menu-entry.md).
         Compare both launcher placements, shared runtime and Theme fixture
         for keyboard, mouse and emulated touch activation.
-      - [ ] Decide the delayed ArrowUp destination before extending the fixture.
-      - [ ] Test a policy-aware fixture for both paths, including `none`,
-        valid and invalid targets, pointer entry, cancellation and replacement.
+      - [x] Use the last eligible item in the first available group on
+        delayed ArrowUp entry. Do not move focus again as items arrive.
+      - [x] [Test fixture-only standalone entry after resolving focus targets](../packages/cem-components/docs/standalone-menu-entry.md#policy-fixture-results).
+        Cover both launcher placements, `none`, valid and invalid targets,
+        pointer entry, cancellation, replacement and reopening.
       - [ ] Reconcile initial entry at an ARIA-disabled first item with
         menu navigation and activation guards.
       - [ ] Resolve slider pointer access at overlapping and equal values.

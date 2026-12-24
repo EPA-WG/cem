@@ -1,6 +1,8 @@
 # Standalone menu entry review
 
-**Keep the shared runtime unchanged pending a decision on delayed entry.**
+**ArrowUp now has an agreed rule for delayed entry.** The
+[policy fixture](#policy-fixture-results) tested the rule in isolation.
+Shared runtime behavior remains unchanged.
 The [Theme fixture](slider-trigger-startup.md#fixture-only-deferred-menu-entry)
 fixed the two Enter paths it tested. Broader checks found that it can
 override `focus-target="none"`, lose ArrowUp focus and leave a pointer
@@ -114,53 +116,103 @@ additional target-precedence controls passed. The raw failures and
 early Tab observations from the [slider investigation](slider-trigger-startup.md)
 remain separate.
 
-## Decision before implementation
+## Policy fixture results
 
-**When ArrowUp opens an incomplete menu, which item should receive focus?**
-I recommend the last eligible item in the first nonempty set observed
-by menu synchronization. Move focus once. In the staged example that
-would be First, even though Last appears two frames later. This rule
-also works for menus that stream items. Guaranteeing the final item
-requires an explicit completion signal. An arbitrary delay cannot
-establish that the list is complete.
+**ArrowUp takes the last eligible item in the first available group.**
+A group is the set of items available at one menu synchronization.
+A batch of natively disabled buttons does not count. Enter, Space,
+ArrowDown, mouse and tap take the first eligible item. Later arrivals
+never cause a second move. There is no completion timer or key replay.
 
-### Proposed fixture boundaries
+The [fixture](../../../tools/cem-components/standalone-menu-entry-policy.mjs)
+patches built modules in Playwright responses only. The existing surface
+resolver checks explicit targets and autofocus before asking for the
+menu fallback. This avoids registering pending work for an untyped
+`none` or a successful target. An invalid reference produces the
+original diagnostic once and uses the directional fallback for that
+opening. An item that later satisfies the reference gets no second turn.
 
-1. Apply explicit targets, `none`, autofocus and invalid-target diagnostics
-   first. Preserve the directional fallback when it is actually requested.
-2. Carry one first/last request for the same opening. Use the existing
-   native activation and arrow routes. Include click and tap consistently
-   with ready-menu behavior. Exclude previews, generic popup content and
-   nested menu entry.
-3. While waiting, require the original focused trigger or the focused
-   empty container in the same live popup. Transfer before removing the
-   container's temporary `tabindex`. Cancel on focus departure, closing,
-   disabling, replacement, disconnect or a superseding invocation.
-   Reopening creates a new request. Verify focus remains at an outside
-   destination and no late work runs after Escape or Tab.
-4. Exercise both launcher placements and repeat the previous cancellation
-   controls. Keep shared implementation and acceptance gated on review.
+The fixture associates a pending request with one native binding, panel
+and registered standalone menu. The focused origin must still be the
+trigger or the original empty menu. It consumes the request before
+focusing the item and before removing temporary `tabindex`. A new
+invocation cancels the previous request even if the new policy is `none`.
+
+### Entry and targets
+
+Chromium and Firefox ran the same two launcher placements as before
+at 320px. Chromium also ran emulated taps. Of 492 cases, 484 passed
+and eight retained the ARIA-disabled finding. Of the 404 cases shared
+with the previous comparison, 396 passed. The new 88 covered early
+autofocus outside the menu and a multi-item group with disabled edges.
+
+| Check | Result |
+| --- | --- |
+| Native activation | 304 trusted clicks, 172 arrow openings without a click, 16 inactive arrow checks |
+| Deferred transfers | 66 from a focused empty box and 74 from the trigger, each exactly once |
+| Staged ArrowUp | 20 chose First when it arrived alone, eight chose Chosen when First and Chosen arrived together. Later Last never took focus |
+| Explicit targets and autofocus | All valid choices held, including a typed ID named `none`. Untyped `none` suppressed shared entry while preserving native autofocus |
+| Invalid references | 76 single diagnostics, including 52 named or typed references unavailable at opening |
+| Escape | All 476 openings closed and ended on the launcher |
+
+**Remaining finding.** On Enter and mouse activation, both engines
+and both placements left focus on the launcher with an ARIA-disabled
+first button. The menu includes the button in navigation but the
+surface resolver rejects it. The next review should compare initial
+entry at both ends with subsequent arrow navigation and verify that
+unavailable commands cannot be invoked. No shared change was made.
+Generic panels, nested menus, physical input and spoken feedback remain
+outside this result. The fixture did not change sizing or tooltips.
+
+### Request lifetime
+
+All 128 [lifetime checks](../../../tools/cem-components/standalone-menu-entry-lifetime.mjs)
+passed in fresh runs. Of 148 requests, 120 were cancelled before test
+cleanup and 28 fresh requests delivered after reopening or a second
+arrow. Escape, Tab, blur and refocus, outside focus, disabling, menu
+disconnection and replacement of the launcher, panel, menu or box
+prevented stale delivery. Tab reached Outside. Explicitly focused
+outside and replacement buttons kept focus. The binding's preview
+method requested no entry. These checks assess cancellation only.
+Removing a focused box or its focusability can still leave focus on
+the body.
+
+The first 128 lifetime records include 12 fixture assertion failures.
+Eight replacements cloned the bound launcher's native popover attributes,
+producing `interaction-control-unsupported`. The repeat created a new
+button with only authored attributes. Four Chromium second clicks
+resolved after the empty box appeared. The repeat verifies the focus
+origin against the second lookup and requires a single transfer from
+that origin. Both sets of raw records are retained separately.
 
 ## Reproduction
 
-Use built local dependencies and fresh batch identifiers for each
-launcher placement. The collectors save raw events. The
-[report](../../../tools/cem-components/standalone-menu-entry-report.mjs)
-exits 1 when it records findings. This is expected for the two reviewed
-batches. Their raw files, observer logs and reports are under
-`dist/reports/standalone-*` with 01 for external and 02 for internal.
+Use built local dependencies and fresh batch identifiers. The
+[collector](../../../tools/cem-components/standalone-menu-entry-review.mjs)
+saves raw events. The [report](../../../tools/cem-components/standalone-menu-entry-report.mjs)
+exits 1 for outstanding findings. Lifetime assertions run in the collector.
+Under `dist/reports/standalone-*`, 01 and 02 retain the original runtime
+and Theme fixture, 03 and 04 hold policy entry, targets and first lifetime
+observations, and 05 and 06 hold the corrected lifetime runs. Odd batches
+used external launchers and even batches used internal ones.
 
 ```sh
 base=dist/reports/standalone
-for batch in 03 04; do
+for batch in 07 08; do
   placement=
-  if test "$batch" = 04; then placement=--internal; fi
+  if test "$batch" = 08; then placement=--internal; fi
   for engine in chromium firefox; do
-    for arm in runtime fixture; do
-      node tools/cem-components/standalone-menu-entry-review.mjs "$base-entry-$engine-$arm-$batch" "$engine" "$arm" $placement
-      node tools/cem-components/standalone-menu-entry-review.mjs "$base-targets-$engine-$arm-$batch" "$engine" "$arm" $placement --targets
+    for group in entry targets lifetime; do
+      option=
+      if test "$group" != entry; then option=--$group; fi
+      node tools/cem-components/standalone-menu-entry-review.mjs "$base-$group-$engine-policy-$batch" "$engine" policy $placement $option
     done
   done
-  node tools/cem-components/standalone-menu-entry-report.mjs dist/reports "$batch"
+  node tools/cem-components/standalone-menu-entry-report.mjs dist/reports "$batch" policy
 done
 ```
+
+To reproduce the previous comparison, collect `entry` and `targets` for
+both `runtime` and `fixture` in place of `policy` with fresh batch IDs.
+Omit the final `policy` argument to the report. The original comparison
+still uses its historical final-item expectation for delayed ArrowUp.

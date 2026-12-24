@@ -383,7 +383,9 @@ and handoff-only comparisons retained their previous outcomes.
 
 The [standalone menu review](standalone-menu-entry.md) found gaps in
 arrow and pointer entry and an override of `focus-target="none"`.
-Resolve the delayed ArrowUp policy before extending the fixture.
+The [standalone policy fixture](standalone-menu-entry.md#policy-fixture-results)
+tested one ArrowUp move to the last eligible item in the first available
+group. The original startup evidence and early Tab skips remain separate.
 
 ## Reproduction
 

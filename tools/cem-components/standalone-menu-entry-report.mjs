@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const [root, batch] = process.argv.slice(2);
+const [root, batch, variant] = process.argv.slice(2);
+assert.ok(variant === undefined || variant === 'policy');
+const policyRun = variant === 'policy';
 const results = [];
 
 function review({ id, engine, arm, version, internal = false, timing, policy, input, errors, events }) {
@@ -39,13 +41,32 @@ function review({ id, engine, arm, version, internal = false, timing, policy, in
     const invalid = late || ['disabled', 'outside'].includes(policy);
     check(diagnostics.join() === (invalid ? 'interaction-focus-target-invalid' : ''), 'unexpected diagnostic');
     let expected = input === 'ArrowUp' ? 'Last' : 'First';
+    const delayed = arm === 'policy' && timing !== 'ready';
+    if (delayed) expected = policy === 'group' && input === 'ArrowUp' ? 'Chosen' : 'First';
     if (!opens || policy === 'none') expected = 'Open';
-    else if (policy === 'early-target') expected = 'Early';
+    else if (['early-target', 'early-autofocus'].includes(policy)) expected = 'Early';
     else if (!invalid && ['named', 'typed', 'typed-none', 'autofocus', 'none-autofocus', 'named-autofocus'].includes(policy)) {
         expected = 'Chosen';
     }
-    // Use the ready semantic endpoint for comparison when a reference is
-    // invalid at opening. Report disabled-item ambiguity separately.
+    if (arm === 'policy') {
+        const automatic = opens && (invalid || ['group', 'default', 'auto', 'aria-disabled'].includes(policy));
+        const defer = delayed && automatic;
+        check(all('lookup').length === Number(automatic), 'unexpected semantic lookup');
+        check(all('deferred').length === Number(defer) && all('delivering').length === Number(defer) &&
+            !all('cancelled').length, 'unexpected request lifetime');
+        if (delayed) {
+            const origin = defer ? (timing === 'empty' ? 'Options' : 'Open') : expected;
+            check(opened.active === origin && (timing !== 'missing' || mark('container')?.active === origin) &&
+                (policy !== 'group' || mark('disabled')?.active === origin), 'early focus departure');
+            const moves = events.slice(events.indexOf(opened), events.indexOf(complete)).filter(e => e.type === 'focusin');
+            check(mark('first')?.active === expected && moves.length === Number(defer) &&
+                moves.every(e => e.target === expected && e.open), 'first group or one-shot entry missed');
+            if (defer) check(mark('deferred')?.active === origin && mark('delivering')?.active === origin &&
+                mark('delivering')?.target === expected && mark('delivering')?.open, 'invalid transfer');
+        }
+    }
+    // Keep the earlier comparison against the final endpoint reproducible.
+    // Report disabled-item ambiguity separately.
     if (policy === 'aria-disabled' && expected === 'First') {
         check(complete.active !== 'Open', 'no entry at ARIA-disabled first item');
     } else if (complete.active !== expected) {
@@ -60,9 +81,9 @@ function review({ id, engine, arm, version, internal = false, timing, policy, in
 
 for (const engine of ['chromium', 'firefox']) for (const group of ['entry', 'targets']) {
     const chromium = engine === 'chromium';
-    const count = group === 'entry' ? (chromium ? 78 : 69) : (chromium ? 30 : 25);
+    const count = group === 'entry' ? (chromium ? 78 : 69) : policyRun ? (chromium ? 54 : 45) : (chromium ? 30 : 25);
     let paired;
-    for (const arm of ['runtime', 'fixture']) {
+    for (const arm of policyRun ? ['policy'] : ['runtime', 'fixture']) {
         const directory = join(root, ['standalone', group, engine, arm, batch].join('-'));
         const files = (await readdir(directory)).filter(f => f.endsWith('.json')).sort();
         assert.equal(files.length, count, directory);

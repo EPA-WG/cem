@@ -1,19 +1,24 @@
 // Browser observations only. Each activation starts in a fresh document.
-// Compare the built modules with the existing Theme-only fixture.
+// Compare the built modules with the Theme-only fixture or the standalone policy.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { handoffResponse } from './slider-menu-handoff.mjs';
 import { entryResponses } from './slider-menu-entry-trace.mjs';
+import { policyResponses } from './standalone-menu-entry-policy.mjs';
+import { checkLifetime, interrupt, lifetimeProfiles } from './standalone-menu-entry-lifetime.mjs';
 
 const [directory, engine, arm, ...options] = process.argv.slice(2);
-assert.ok(['chromium', 'firefox'].includes(engine) && ['runtime', 'fixture'].includes(arm));
-assert.ok(options.every(option => ['--targets', '--internal'].includes(option)));
+assert.ok(['chromium', 'firefox'].includes(engine) && ['runtime', 'fixture', 'policy'].includes(arm));
+assert.ok(options.every(option => ['--targets', '--internal', '--lifetime'].includes(option)));
+const lifetime = options.includes('--lifetime');
+assert.ok(!lifetime || (arm === 'policy' && !options.includes('--targets')));
 const internal = options.includes('--internal');
 const root = resolve(import.meta.dirname, '../..');
 const origin = 'http://127.0.0.1';
-const responses = arm === 'fixture' ? await entryResponses(await handoffResponse(), true) : new Map();
+const responses = arm === 'policy' ? await policyResponses() :
+    arm === 'fixture' ? await entryResponses(await handoffResponse(), true) : new Map();
 const launcher = '<button type="button" interaction-name="launcher">Open</button>';
 const markup = `<!doctype html><title>Standalone menu entry</title>
 <cem-theme-switch interaction-scope>
@@ -64,11 +69,12 @@ async function connect({ timing, policy }) {
         host.setAttribute('focus-target', 'none');
         host.setAttribute('data-cem-node-ref-focus-target', '');
     }
-    if (policy === 'early-target') {
+    if (policy === 'early-target' || policy === 'early-autofocus') {
         const target = button('Early');
         target.setAttribute('interaction-name', 'early');
         panel.prepend(target);
-        host.setAttribute('focus-target', '@early');
+        if (policy === 'early-autofocus') target.autofocus = true;
+        else host.setAttribute('focus-target', '@early');
     }
     if (policy === 'aria-disabled') first.setAttribute('aria-disabled', 'true');
     if (policy === 'keynav-off') trigger.setAttribute('keynav', 'off');
@@ -96,7 +102,7 @@ async function connect({ timing, policy }) {
     popup.connected(host);
     popup.rendered(host);
     await settle();
-    window.review = { events, record, settle, async arrive() {
+    window.review = { events, record, settle, menu, host, menuHost, panel, trigger, first, last, box, async arrive() {
         await settle();
         record('opened');
         if (timing === 'missing') {
@@ -105,10 +111,18 @@ async function connect({ timing, policy }) {
             record('container');
         }
         if (timing !== 'ready') {
-            box.append(first);
+            if (policy === 'group') {
+                const disabled = button('Disabled');
+                disabled.disabled = true;
+                box.append(disabled);
+                await settle();
+                record('disabled');
+                box.append(first, chosen, disabled.cloneNode(true));
+            } else box.append(first);
             await settle();
             record('first');
-            box.append(chosen, last);
+            if (policy === 'group') box.append(last);
+            else box.append(chosen, last);
             await settle();
         }
         record('complete');
@@ -117,7 +131,9 @@ async function connect({ timing, policy }) {
 
 const inputs = ['Enter', 'Space', 'ArrowDown', 'ArrowUp', 'mouse'];
 if (engine === 'chromium') inputs.push('touch');
-const profiles = options.includes('--targets') ? [
+const profiles = lifetime ? lifetimeProfiles : options.includes('--targets') ? [
+    ...(arm === 'policy' ? ['empty', 'missing'].flatMap(timing =>
+        ['group', 'early-autofocus'].map(policy => ({ timing, policy, inputs }))) : []),
     ...['none-autofocus', 'named-autofocus', 'typed-none'].map(policy => ({ timing: 'ready', policy, inputs })),
     ...['empty', 'missing'].map(timing => ({ timing, policy: 'early-target', inputs })),
 ] : [
@@ -151,21 +167,23 @@ try {
             page.on('pageerror', onError);
             try {
                 await page.goto(origin);
-                await page.evaluate(connect, { timing, policy });
+                await page.evaluate(connect, { timing, policy: lifetime ? 'default' : policy });
                 const launcher = page.locator('[interaction-name=launcher]');
                 if (input === 'mouse') await launcher.click();
                 else if (input === 'touch') await launcher.tap();
                 else {
                     await page.keyboard.press('Tab');
-                    await page.keyboard.press(input);
+                    if (input !== 'hover') await page.keyboard.press(input);
                 }
-                await page.evaluate(() => window.review.arrive());
+                if (lifetime) await interrupt(page, policy, launcher);
+                else await page.evaluate(() => window.review.arrive());
                 if (await page.locator('aside:popover-open').count()) await page.keyboard.press('Escape');
                 row.events = await page.evaluate(async () => {
                     await window.review.settle();
                     window.review.record('end');
                     return window.review.events;
                 });
+                if (lifetime) checkLifetime(row);
             } catch (error) {
                 row.errors.push(error.message);
                 row.events = await page.evaluate(() => window.review?.events);
