@@ -30,7 +30,7 @@ await runSliderBrowsers({ chromium, firefox }, async (engine, browser, touch) =>
             node.dataset.cemDensity = 'normal';
             await window.cemPlaygroundRuntime.whenRenderSettled(node);
         });
-        await measureOverrides(page, { id, touch, output, themes });
+        await measureOverrides(page, { id, touch, output, themes, stacked: process.argv.includes('--stacked') });
         assert.deepEqual(errors, []);
     });
     await context.close();

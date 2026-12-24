@@ -19,7 +19,7 @@ export async function installActionSamples(page) {
     });
 }
 
-function capture({ example, original, sheet, theme, density }) {
+function capture({ example, original, sheet, stack, theme, density }) {
     const root = document.querySelector('cem-gallery-page > [part=content]');
     root.dataset.theme = 'cem-theme-' + theme;
     root.dataset.cemDensity = density;
@@ -44,7 +44,7 @@ function capture({ example, original, sheet, theme, density }) {
             direction: style.direction, gap: style.columnGap,
             geometry: [style.minHeight, style.paddingBlock, style.paddingInline, style.borderTopWidth, style.gap],
             overflow: [button.scrollWidth - button.clientWidth, button.scrollHeight - button.clientHeight],
-            ...(icon && { icon: rect(icon), glyph: rect(icon.querySelector('[part~=glyph]')),
+            ...(icon && { layout: style.flexDirection, icon: rect(icon), glyph: rect(icon.querySelector('[part~=glyph]')),
                 iconSize: getComputedStyle(icon.querySelector('[part~=icon]')).fontSize }),
         };
     };
@@ -55,18 +55,56 @@ function capture({ example, original, sheet, theme, density }) {
         zone: getComputedStyle(root).getPropertyValue('--cem-coupling-zone-min').trim(),
         coarse: matchMedia('(pointer: coarse)').matches, dpr: devicePixelRatio,
     });
-    sheet.sheet.disabled = true;
-    const baseline = snapshot();
-    sheet.sheet.disabled = false;
-    const candidate = snapshot();
+    const compareFonts = () => {
+        sheet.sheet.disabled = true;
+        const baseline = snapshot();
+        sheet.sheet.disabled = false;
+        return { baseline, candidate: snapshot() };
+    };
+    if (stack) stack.sheet.disabled = true;
+    const pair = compareFonts();
+    if (stack) {
+        stack.sheet.disabled = false;
+        pair.stacked = compareFonts();
+        stack.sheet.disabled = true;
+    }
     const retained = buttons.every(button => button.isConnected);
     sheet.sheet.disabled = true;
     const restored = buttons.every((button, i) => {
         const { width, height } = rect(button);
-        const { box } = baseline.buttons[i];
+        const { box } = pair.baseline.buttons[i];
         return width === box.width && height === box.height;
     });
-    return { baseline, candidate, retained, restored };
+    return { ...pair, retained, restored };
+}
+
+async function activateIcons(target, kind) {
+    const form = target.locator(example + ' form');
+    const record = await form.evaluateHandle(form => {
+        const clicks = [];
+        const listen = event => {
+            const button = event.target.closest('button');
+            clicks.push([button?.querySelector(':scope > span')?.textContent.trim(), button?.type, event.isTrusted]);
+        };
+        form.addEventListener('click', listen);
+        return () => {
+            form.removeEventListener('click', listen);
+            return clicks;
+        };
+    });
+    let clicks;
+    try {
+        for (const name of ['Add to favorites', 'حفظ الإعدادات', 'Download selected documents']) {
+            const button = form.getByRole('button', { name, exact: true });
+            if (kind.includes('-touch-')) await button.locator('cem-icon').tap();
+            else if (kind.includes('-mouse-')) await button.locator('cem-icon').click();
+            else await button.press('Space');
+        }
+    } finally {
+        clicks = await record.evaluate(finish => finish());
+        await record.dispose();
+    }
+    return clicks;
 }
 
 async function activate(target, sheet, candidate, touch) {
@@ -97,22 +135,32 @@ async function activate(target, sheet, candidate, touch) {
     }
 }
 
-export async function measureActions({ page, target = page, themes, kind, touch, output }) {
+export async function measureActions({ page, target = page, themes, kind, touch, output, stacked = false }) {
     await target.locator(example + ' cem-action[disabled] button').waitFor();
     await target.locator(original + ' form input[slot=end]').waitFor();
     await target.locator(example + ' cem-icon [part~=glyph]').nth(2).waitFor();
     await target.evaluate(() => document.fonts.ready);
     const sheet = await target.addStyleTag({ content: await fixture('css') });
+    const stack = stacked ? await target.addStyleTag({
+        content: await readFile(new URL('./fixtures/action-stacked.css', import.meta.url), 'utf8'),
+    }) : null;
     try {
         const rows = [];
         for (const theme of themes) for (const scheme of theme === 'native' ? ['light', 'dark'] : [theme.includes('dark') ? 'dark' : 'light']) {
             await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
             for (const density of ['normal', 'compact', 'super-compact']) {
-                const pair = await target.evaluate(capture, { example, original, sheet, theme, density });
+                const pair = await target.evaluate(capture, { example, original, sheet, stack, theme, density });
                 const row = { kind, theme, scheme, density, touch, version: page.context().browser().version(), ...pair };
                 if (theme === 'light') {
-                    row.baseline.activation = await activate(target, sheet, false, touch);
-                    row.candidate.activation = await activate(target, sheet, true, touch);
+                    for (const layout of stacked ? [row, row.stacked] : [row]) {
+                        if (stack) await stack.evaluate((style, enabled) => {
+                            style.sheet.disabled = !enabled;
+                        }, layout === row.stacked);
+                        for (const side of ['baseline', 'candidate']) {
+                            layout[side].activation = await activate(target, sheet, side === 'candidate', touch);
+                            if (stack) layout[side].clicks = await activateIcons(target, kind);
+                        }
+                    }
                 }
                 rows.push(row);
             }
@@ -121,12 +169,13 @@ export async function measureActions({ page, target = page, themes, kind, touch,
         console.log(kind, rows.length);
         return rows;
     } finally {
+        if (stack) await stack.evaluate(node => node.remove());
         await sheet.evaluate(node => node.remove());
     }
 }
 
 export async function measureOverrides(page, options) {
-    for (const width of [320, 1280]) {
+    for (const width of options.stacked ? [320] : [320, 1280]) {
         await page.setViewportSize({ width, height: 900 });
         const run = override => measureActions({ page, ...options, kind: options.id + '-' + width + '-' + override });
         await run('default');

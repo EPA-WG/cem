@@ -29,6 +29,8 @@ assert.ok(fixtures.every(value => available.includes(value)));
 const interactions = process.argv.includes('--interactions');
 const priceReset = process.argv.includes('--price-reset');
 const actionType = process.argv.includes('--action-typography');
+const stacked = process.argv.includes('--stacked');
+assert.ok(!stacked || actionType, '--stacked requires --action-typography');
 assert.ok(!(priceReset && actionType));
 if (priceReset || actionType) {
     assert.deepEqual(fixtures, ['cem-slider-gallery']);
@@ -175,13 +177,13 @@ try {
             continue;
         }
         if (actionType) {
-            for (const narrow of [false, true]) {
+            for (const narrow of stacked ? [true] : [false, true]) {
                 const target = narrow && textOnly ? await openNarrowPriceGallery(page) : page;
                 if (narrow && !textOnly) await resize(640);
                 const baseline = await nativeMetrics();
                 const metrics = await advance(2, baseline);
                 const kind = mode + (narrow ? '-narrow' : '-wide');
-                const rows = await measureActions({ page, target, themes, kind, touch: false, output });
+                const rows = await measureActions({ page, target, themes, kind, touch: false, output, stacked });
                 reports.push(...rows.map(row => ({ ...row, baselineMetrics: baseline, metrics })));
                 await reset();
                 const restored = await nativeMetrics();

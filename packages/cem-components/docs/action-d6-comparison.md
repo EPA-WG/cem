@@ -108,10 +108,79 @@ spacing for adjacent symbols. Reset stayed clear of the slider. The
 [original label review](slider-price-targets.md), shared-track failures
 and [Firefox delivery evidence](slider-firefox-traces.md) remain separate.
 
-**Next decision.** Compare an explicitly stacked icon and label in the
-narrow fixture, retaining the inline control as a reference. Keep symbol
-spacing separate. Stop before changing production typography, icon layout,
-target sizing or density policy.
+## Narrow stacked comparison
+
+**Keep inline as the default.** Stacking helped the most cramped labels
+but made 1,617 of 1,890 icon buttons taller. The stacked layout also
+failed 238 glyph containment checks. Both typography and layout trials
+remain confined to the fixture.
+
+At 320 CSS pixels the [extra stylesheet](../../../tools/cem-components/fixtures/action-stacked.css)
+changes only the flex direction of buttons with a projected icon. The
+leading star sits above its label. The Arabic RTL star and trailing
+arrow follow their labels below. The existing gap now runs vertically.
+Each of 315 conditions compares inline and stacked layouts with both
+the original font and D6 on the same native buttons. The 252 default
+and override conditions include mouse and emulated touch. The 63 native
+zoom conditions cover both browsers at 200% page zoom and Firefox at
+200% text-only zoom in the narrow frame.
+
+### Wrapping and height
+
+In normal density the 158px button leaves 94px for a stacked label.
+“Download selected documents” still splits words, even at seven lines.
+The table gives line count and button height in CSS pixels.
+
+| Profile | Current inline | Current stacked | D6 inline | D6 stacked |
+| --- | ---: | ---: | ---: | ---: |
+| Chromium, doubled root | 6 / 138 | 3 / 173 | 21 / 854.2 | 7 / 396.7 |
+| Firefox, doubled root | 11 / 235 | 3 / 179 | 21 / 854.4 | 7 / 396.8 |
+| Firefox, native text-only zoom | 21 / 720 | 6 / 320 | 21 / 854.4 | 7 / 396.8 |
+
+Across all three labels and all densities, 231 of 945 current-font
+comparisons and 357 of 945 D6 comparisons used fewer lines. None used
+more. Only 63 and 147 buttons respectively became shorter. Every button
+with an icon grew taller at default text size and at native page zoom.
+
+### Containment and interaction
+
+All label and icon boxes stayed inside their buttons. The centers aligned
+across the flex row or column within 0.01px. Glyph dimensions held within
+0.01px, though Firefox sometimes gave the stacked icon host up to 3.83px
+more width. The document stayed within the viewport.
+
+The inner Unicode glyph has its own line box and a small upward
+[optical offset](../src/components/cem-icon/cem-icon.xhtml). Under text
+spacing the D6 super-compact star has a 24px line box in a 16px icon.
+As the first item in a column it reaches 5px above the button.
+The audit keeps the original 1px tolerance for both layouts.
+
+| Stacked glyph rectangles beyond tolerance | Current | D6 |
+| --- | ---: | ---: |
+| Text spacing, compact | 14 | 14 |
+| Text spacing, super-compact | 84 | 84 |
+| Doubled root, super-compact | 0 | 28 |
+| Firefox text-only zoom, super-compact | 7 | 7 |
+
+The 84 inline cases with excess scroll width cleared. Stacked buttons
+recorded 378 cases of excess scroll height (1–4px) with trailing icons.
+These counts can overlap the glyph findings. Light super-compact samples
+with text spacing showed complete stars and arrows in both engines.
+The rectangle failures remain open. Those screenshots cover only a sample.
+
+Stacking cleared 63 current-font spacing conflicts and introduced none
+with either font. The super-compact minus/plus pair still failed in 70
+narrow conditions per font in both layouts. These repeat a subset of
+the earlier matrix. Reset stayed clear of the slider. All 180 Light
+submit, edit and reset sequences passed. Each of 540 icon activations
+produced one trusted click on the intended native button, using mouse or
+emulated touch on the icon, or Space under native zoom. The 9,450 inline
+button measurements matched the earlier narrow samples in width, line
+count and height within 0.01px.
+
+**Next decision.** Consider testing narrower demo insets around the
+inline fixture with existing theme tokens. Keep the stacked failures and
+symbol spacing open. Any production policy change needs separate review.
 
 ## Reproduction
 
@@ -127,7 +196,7 @@ node tools/cem-components/action-typography-probes.mjs "$base-03"
 for mode in chromium-page firefox-page firefox-text; do
   node tools/cem-components/native-zoom-probes.mjs "$base-$mode-02" "$mode" cem-slider-gallery --action-typography || exit 1
 done
-node tools/cem-components/action-typography-report.mjs "$base-03" \\
+node tools/cem-components/action-typography-report.mjs "$base-03" \
   "$base-chromium-page-02" "$base-firefox-page-02" "$base-firefox-text-02"
 ```
 
@@ -139,3 +208,12 @@ directories. The previous Firefox Reset check reproduced its Light
 measurements after sharing the narrow frame helper. The gallery already
 had the working tree's text-scale opt-in. Physical touch, OS scaling and
 assistive technologies remain outside the comparison.
+
+For the narrow comparison use fresh directories and add `--stacked` to
+each of the three commands above, including the report. The report writes
+the full JSON before exiting 1 for the 238 glyph failures. Local evidence
+uses `action-stack-01`, `action-stack-<mode>-01` and their process logs.
+`action-stack-samples-01` retains the screenshots and intermediate audit
+failures, including the initial assumption that spacing conflicts would
+remain identical and an exact height comparison that caught 0.000016px
+of Firefox rounding on an unrelated button.

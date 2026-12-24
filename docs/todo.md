@@ -37,12 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide whether to compare a stacked icon and label in the narrow
-   action fixture.** The [D6 trial](../packages/cem-components/docs/action-d6-comparison.md)
-   scaled Reset and kept icon boxes centered. At 320px with doubled text,
-   one inline label broke into 21 lines. Keep the original inline sample
-   and the 140 super-compact symbol spacing findings separate. Stop before
-   changing canonical typography, layout or sizing.
+1. **Decide whether to test more room for the inline label in the fixture.**
+   The [stacked trial](../packages/cem-components/docs/action-d6-comparison.md#narrow-stacked-comparison)
+   cut the longest D6 label from 21 lines to seven. Most buttons grew taller
+   and 238 glyph rectangles failed containment. Keep inline as the default.
+   First trace how the 320px page leaves only 158px for the form at doubled
+   root size. If approved, compare smaller demo insets using existing CEM
+   spacing tokens. Keep canonical typography, sizing and layout unchanged.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -502,9 +503,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Verify label wrapping, icon alignment, target spacing and native
         submit/reset across root overrides and native zoom. Retain the
         incomplete harness run and both sets of spacing and overflow findings.
-      - [ ] Decide whether to test an explicit stacked icon and label in the
-        narrow fixture. Keep super-compact symbol spacing and any production
-        adoption decision separate.
+      - [x] [Compare stacked and inline icon labels in the narrow fixture](../packages/cem-components/docs/action-d6-comparison.md#narrow-stacked-comparison).
+        Check both fonts, RTL, wrapping, alignment, target spacing and native
+        activation. Retain the failed stacked audit and earlier raw evidence.
+      - [ ] Decide whether to compare demo insets for the inline fixture at
+        320px. Keep glyph containment, super-compact symbol spacing and any
+        production adoption decision separate.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

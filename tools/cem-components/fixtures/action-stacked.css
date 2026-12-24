@@ -1,0 +1,6 @@
+/* Narrow comparison only. Keep the inherited gap and projected order. */
+@scope (cem-demo-element[legend="Action typography comparison"] > [slot=demo]) {
+    cem-action > button[part~=control]:has(> cem-icon) {
+        flex-direction: column;
+    }
+}
