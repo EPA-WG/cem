@@ -4,8 +4,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const dirs = process.argv.slice(2);
-assert.ok(dirs.length >= 4, 'Expected baseline, authored, without-autofocus and inert-payload directories');
+// The historical mode still requires the original Firefox miss. The
+// adopted page must pass without any response substitutions in either run.
+const adopted = process.argv[2] === '--adopted';
+const dirs = process.argv.slice(adopted ? 3 : 2);
+if (adopted) assert.equal(dirs.length, 2, 'Expected plain and authored trace directories');
+else assert.ok(dirs.length >= 4, 'Expected baseline, authored, without-autofocus and inert-payload directories');
 const variants = [undefined, 'authored', 'without-autofocus', 'inert-payload'];
 const results = [];
 let id;
@@ -31,7 +35,12 @@ function auditTrace({ trace, focus, engine }) {
     const autofocus = variant !== 'without-autofocus';
     check([events[boundary].active.name, events[boundary].scroll], ['body', 0]);
     check([final.connected, final.dialog, final.autofocus], [true, false, autofocus]);
-    if (variant === 'inert-payload') check(exposed, undefined);
+    if (adopted || variant === 'inert-payload') check(exposed, undefined);
+    if (adopted) {
+        check(drafts.length, 1);
+        check([drafts[0].defined, final.parent, final.label], [true, 'div', 'Draft']);
+        check([open.name, open.label, closed.name], ['draft', 'Draft', 'task']);
+    }
     // Removing autofocus isolates the attribute only if the direct input
     // was still exposed to the document before Firefox upgraded the host.
     if (variant === 'without-autofocus' && engine === 'firefox') assert.ok(exposed, id);
@@ -74,6 +83,14 @@ function auditTrace({ trace, focus, engine }) {
     return { exposed: !!exposed, earlyFocus: !!startup.length, reverseSteps: backward.length };
 }
 
+const dimensions = new Map();
+if (adopted) {
+    for (const dir of dirs) for (const folder of ['playgrounds', 'dist']) {
+        id = join(dir, 'installed/node_modules/@epa-wg/cem-components', folder, 'cem-bundle.html');
+        const markup = await readFile(id, 'utf8');
+        assert.match(markup, /<cem-dialog [^>]*trigger="Open bundled task"[^>]*>\s*<template>\s*<input autofocus aria-label="Draft">\s*<\/template>\s*<\/cem-dialog>/, id);
+    }
+}
 for (const engine of ['chromium', 'firefox']) for (const delivery of ['source', 'packed']) {
     let baseline, controls;
     for (const [i, dir] of dirs.entries()) {
@@ -92,13 +109,30 @@ for (const engine of ['chromium', 'firefox']) for (const delivery of ['source', 
             for (const n of nodes) if (n.diagnostics.length) check(n.diagnostics, diagnostic);
         }
         for (const n of row.focus) check([n.hit, n.focusVisible], [true, true]);
+        if (adopted) {
+            check(route(row.focus), header);
+            for (const n of row.focus) {
+                const link = n.target === 'link';
+                check([n.density, n.zone, n.minHeight], ['super-compact', '0px', '0px']);
+                check(n.height, link ? 19 : 16);
+                assert.ok(Math.abs(n.width - (link ? 104.12 : 13.97)) < 0.1, id);
+            }
+        }
         if (i === 0) {
-            check(route(row.focus), engine === 'firefox' ? dialog : header);
+            if (!adopted) check(route(row.focus), engine === 'firefox' ? dialog : header);
             continue;
         }
         const evidence = auditTrace(row);
         if (i === 1) check(route(row.focus), route(baseline.focus));
         const sizes = row.trace.order.slice(0, 11).map(n => [n.name, n.width, n.height, n.density, n.zone]);
+        if (adopted) {
+            if (!dimensions.has(engine)) dimensions.set(engine, sizes);
+            check(sizes, dimensions.get(engine));
+            for (const n of baseline.focus) {
+                const control = sizes[n.target === 'link' ? 0 : 1];
+                check([n.width, n.height], control.slice(1, 3));
+            }
+        }
         controls ??= sizes;
         check(sizes, controls);
         results.push({ dir, engine, delivery, route: route(row.focus), ...evidence });

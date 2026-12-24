@@ -108,7 +108,7 @@ window.cemPlaygroundRuntime = installCemElementRuntime(window, { processingPoolP
 <cem-datepicker><input slot="input" type="text" aria-label="Bundled date" name="bundled-date" value="2026-08-11"><button slot="toggle" type="button">Choose date</button></cem-datepicker>
 <cem-switch label="Bundled cem-switch" name="cem-switch" checked></cem-switch>
 <cem-sheet label="Bundled sheet" transient expanded><cem-field label="Sheet draft" value="Saved"></cem-field></cem-sheet>
-<cem-dialog label="Bundled task" trigger="Open bundled task" close-label="Done"><input autofocus aria-label="Draft"></cem-dialog>
+<cem-dialog label="Bundled task" trigger="Open bundled task" close-label="Done"><template><input autofocus aria-label="Draft"></template></cem-dialog>
 <cem-dialog-shell label="Bundled shell" trigger="Open bundled shell" close-label="Done">Task content</cem-dialog-shell>
 <cem-tooltip message="Bundled help" show-delay="0" hide-delay="0"><button slot="trigger" type="button">Bundled help</button></cem-tooltip>
 <cem-field id="bundle-field" label="Bundled field" value="Field value"></cem-field>

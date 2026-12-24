@@ -15,7 +15,8 @@ const origin = 'http://127.0.0.1';
 const text = path => readFile(path, 'utf8');
 const save = (name, value) => writeFile(join(output, name + '.json'), JSON.stringify(value, null, 2) + '\n', { flag: 'wx' });
 await mkdir(output);
-const installed = await unpackPlaygroundPackages(root, output, process.argv[3]);
+const archives = process.argv[3] === '--fresh' ? undefined : process.argv[3];
+const installed = await unpackPlaygroundPackages(root, output, archives);
 const source = join(root, 'packages/cem-components');
 const packed = join(installed, 'node_modules/@epa-wg/cem-components');
 const manifest = JSON.parse(await text(join(packed, 'package.json')));
@@ -101,9 +102,11 @@ async function visit(browser, engine, delivery, name) {
                 const input = '<input autofocus aria-label="Draft">';
                 const body = await text(file);
                 assert.equal(body.split(input).length, 2);
-                const replacement = trace === 'inert-payload'
-                    ? '<template>' + input + '</template>' : '<input aria-label="Draft">';
-                await route.fulfill({ contentType: 'text/html', body: body.replace(input, replacement) });
+                const inert = '<template>' + input + '</template>';
+                const replacement = trace === 'inert-payload' ? inert : '<input aria-label="Draft">';
+                // Keep historical response controls usable with either page revision.
+                const original = body.includes(inert) ? inert : input;
+                await route.fulfill({ contentType: 'text/html', body: body.replace(original, replacement) });
             } else await route.fulfill({ path: file });
         } catch (error) {
             row.errors.push(error.message);

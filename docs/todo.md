@@ -37,12 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decision needed on the bundle demo.** The [Firefox trace](../packages/cem-components/docs/icon-bundle-focus.md#checks-and-decision)
-   found that Draft takes focus before its dialog exists. I recommend an
-   inert outer template around that input only, preserving autofocus when
-   the dialog opens. If approved, verify native Tab, Enter and Escape on
-   the workspace page and a fresh package. Keep the raw failures, shared
-   dialog behavior and super-compact header sizing intact.
+1. **Ready next.** Trace the interval from native header control insertion
+   to visible Playground text and Theme glyphs on a real gallery page
+   with normal network completion. Compare first focus in the workspace
+   and package. Keep [held-request evidence](../packages/cem-components/docs/icon-startup-review.md)
+   and [settled bundle navigation](../packages/cem-components/docs/icon-bundle-focus.md#adopted-demo-repair)
+   separate. Preserve native Tab, super-compact sizing and raw failures.
+   Stop before changing shared loading or focus behavior.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -729,8 +730,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Compare autofocus removal and inert Draft payloads in test responses](../packages/cem-components/docs/icon-bundle-focus.md#checks-and-decision).
         Both restored header navigation. Enter focused Draft and Escape
         returned to Task in both browsers and deliveries.
-      - [ ] Decide whether to adopt the demo-only inert envelope around Draft.
-        Verify workspace and fresh package routes after any approved change.
+      - [x] [Wrap the bundle demo’s Draft input in an inert template and retain autofocus](../packages/cem-components/docs/icon-bundle-focus.md#adopted-demo-repair).
+        All 16 workspace and fresh package visits followed the header route.
+        All eight traces verified Enter and Escape with unchanged sizing.
+      - [x] [Verify the adopted page without response substitutions](../packages/cem-components/docs/icon-bundle-focus.md#verify-the-adopted-page).
+        Keep the original Firefox failure audit separate.
       - [ ] Investigate zero-size first focus between native control
         insertion and visible icon content. Preserve native navigation
         and super-compact sizing independently of declaration ownership.

@@ -1,5 +1,59 @@
 # Firefox first Tab on the settled bundle page
 
+## Adopted demo repair
+
+The [bundle demo](../playgrounds/cem-bundle.html) now wraps only the Draft
+input in an inert outer template. The input keeps `autofocus` and uses
+the [eager default slot](dialog-contract.md). The native dialog receives it
+when rendered. No shared dialog, keyboard, theme or sizing code changed.
+
+**All 16 visits followed Playground → Theme → Playground** using Tab,
+Tab and Shift+Tab after settlement at 320 × 900. Chromium 148.0.7778.96
+and Firefox 150.0.2 each visited workspace and freshly packed pages,
+first without instrumentation and then with the startup observer.
+The same checks ran on an isolated copy of the staged sources with
+regenerated playgrounds and fresh archives, excluding the unrelated
+workspace text-scale metadata edit.
+
+- In all eight traced visits the first connected Draft was inside the
+  closed dialog. No startup focus entered it. Native Tab reached Task,
+  Enter focused that same Draft input and Escape returned focus to the
+  original launcher. The observed controls passed focus and hit checks.
+- The first eleven controls matched their pre-change dimensions in each
+  browser and delivery. The super-compact header kept its 0px minimum
+  height and coupling zone. Declaration ownership and request counts
+  matched the pre-change traces. The 15 icon and three icon-button
+  duplicate diagnostics per visit remain open.
+- The [adoption audit](../../../tools/cem-components/icon-bundle-focus-report.mjs)
+  checks both distributed HTML files, the unmodified browser routes and
+  the traced events. It rejected 15 altered copies. The original audit
+  output reproduced exactly, including the Firefox misses. The historical
+  consumer and scope failures retained exit 1 and their original logs.
+
+## Verify the adopted page
+
+Run from the repository root with fresh output directories. The trace
+reuses the five newly packed archives without HTML substitutions.
+
+```sh
+set -e
+yarn nx run @epa-wg/cem-components:build
+base=dist/reports/icon-bundle-adopt-fresh
+tool=tools/cem-components/icon-dependency-review.mjs
+node "$tool" "$base-plain" --fresh cem-bundle.html
+(cd "$base-plain" && sha256sum ./*.tgz > SHA256SUMS)
+node "$tool" "$base-trace" "$base-plain" --bundle-trace authored
+node tools/cem-components/icon-bundle-focus-report.mjs --adopted "$base-plain" "$base-trace"
+```
+
+The local `dist/reports/icon-bundle-adopt-` runs retain `plain-01` and
+`trace-01` for the workspace, `staged-plain-02` and `staged-trace-02`
+for the isolated repeat, and `audit-01` for both reports. The first
+isolated transform omitted the legacy icon HTML import. The repeat
+included that tracked input before packing. All 149 manifests verified.
+
+## Original Firefox failure
+
 **Firefox focused the task's Draft input during startup.** The input
 briefly entered the document with `autofocus` before `cem-dialog` was
 defined. When the runtime detached it, the active element became
@@ -52,18 +106,17 @@ starting point is inferred from the observed key and focus events.
   launchers retained normal density. Request paths and counts matched
   the baseline. The existing 15 icon and three button duplicate
   diagnostics per page remain open.
-- **Recommended decision** Apply the inert outer `<template>` only around
-  the [bundle demo's Draft input](../playgrounds/cem-bundle.html). This
-  preserves `autofocus` and the [eager default slot](dialog-contract.md)
-  without changing the shared dialog, native focus handling or sizing.
-  Neither response variation was applied to the page or package.
+- These diagnostic controls used response substitutions only. The
+  [adopted repair](#adopted-demo-repair) subsequently applied the inert
+  outer template and kept autofocus.
 
 ## Reproduction
 
-Use fresh paths. The current workspace includes the existing text-scale
-metadata edit. The saved package is served from its own extracted files.
-The earlier archive set changes the packaged runtime, while the workspace
-repeat continues to use workspace files.
+For the original comparison, use the pre-repair page and collector from
+`2262d227` with the saved archives and fresh output paths. The earlier
+archive set changes the packaged runtime. The workspace repeat uses the
+same workspace files. Use the [adoption check](#verify-the-adopted-page)
+for the current page.
 
 ```sh
 set -e
