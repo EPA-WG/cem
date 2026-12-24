@@ -82,6 +82,6 @@ source maps differed. No package was published.
   per delivered batch. Large-document cost, separate module copies and DOM
   changes inside a successful native definition remain unverified.
 
-The next decision is whether to design [dependency ownership](icon-scope-review.md)
-for both icons and buttons. Preserve automatic standalone loading and resolved
-source bases. Recovery of previously refused hosts is a separate question.
+The [dependency design](icon-dependency-design.md) builds on these checks
+for both icons and buttons. Recovery of previously refused hosts remains
+a separate question.

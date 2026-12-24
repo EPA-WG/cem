@@ -77,7 +77,7 @@ true for the page's definition. These outcomes rule out using that
 boolean or `customElements.get` as a dependency admission check. Scope
 disposal must continue to prevent revival of a disposed processing owner.
 
-### Open finding in the second runtime
+### Recorded finding in the second runtime
 
 Both browsers in both registration orders reported
 `cem-element.browser_tag_collision` for a second live alias and again
@@ -97,14 +97,10 @@ alias uses a separate path and succeeds.
 The [registry comparison](registry-alias-review.md) reproduced the
 story failure and verified unscoped remounts in a bounded fixture.
 It also identified separate first-alias and remount findings in named
-registries. No production change was adopted.
-
-Resolving that diagnostic alone would still leave the dependency
-lifetime and source-base questions. Before implementation, decide
-whether to design explicit declaration-level dependency acquisition
-with a stable processing owner, compatibility checks on resolved
-resources, and release when the last consumer and explicit owner leave.
-Ordinary authored declarations must keep their current collision rules.
+registries. The [shared loader correction](registry-loader-adoption.md)
+subsequently repaired these paths. The observations above describe the
+saved package. The [dependency proposal](icon-dependency-design.md)
+addresses lifetime, resolved resources and explicit ownership separately.
 
 ## Reproduce
 

@@ -37,11 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide whether to design declaration-level dependency acquisition**
-   for icons and buttons. The [shared loader correction](../packages/cem-components/docs/registry-loader-adoption.md)
-   is in place. Review [dependency ownership](../packages/cem-components/docs/icon-scope-review.md)
-   with standalone loading, resolved source bases and duplicate rejection
-   intact. Stop before adoption. Keep recovery of previously refused hosts separate.
+1. **Decide whether to test icon and button acquisition in a fixture only.**
+   The [design](../packages/cem-components/docs/icon-dependency-design.md#next-experiment)
+   proposes comparing automatic requests with explicit declarations before,
+   during and after loading. Preserve standalone loading, resolved bases,
+   duplicate rejection and raw failures. Keep production changes and
+   recovery of previously refused hosts separate.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -652,9 +653,18 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         the template-module suite, including frames.
       - [x] Align the declaration-shape test with the existing
         `focus-reveal` capability and rerun the unit suite.
-      - [ ] Decide whether to design declaration-level dependency acquisition
-        for both icon and button dependencies. Preserve automatic standalone
-        loading and resolved source bases. Stop before adoption.
+      - [x] [Design declaration-level acquisition for icons and buttons](../packages/cem-components/docs/icon-dependency-design.md).
+        Checked five dependency paths in workspace and saved package sources,
+        bundle bases and distributed headers. Three historical audits retained
+        their exact failures. No implementation or migration approved.
+      - [ ] Decide whether to run the [fixture-only ownership comparison](../packages/cem-components/docs/icon-dependency-design.md#next-experiment).
+        Check standalone and sibling buttons, both dependency levels,
+        explicit owners in both orders and in flight, and deliberate duplicates.
+      - [ ] In the fixture, verify mirror refusal, authority, cancellation,
+        cycle handling, rollback, style handoff, last release and remount.
+      - [ ] Compare slow, missing and denied dependencies against native
+        keyboard access and standalone fallback. Stop for a loading-policy
+        decision before changing the runtime or migrating declarations.
       - [ ] Trace Firefox's settled bundle-page Tab route to the task
         and shell triggers independently of early header focus.
       - [ ] Investigate zero-size first focus between native control
