@@ -22,11 +22,12 @@ function fallback(source) {
     });
 }
 
-export function independentResponses(loader, styles) {
+export function independentResponses(loader, styles, transform) {
     const modules = handoffResponses(loader, styles);
     let js = modules['cem-elements.js'];
     function replace(before, after) { js = edit(js, before, after); }
-    replace('acquisition.migrate(sourceText)', `(${fallback.toString()})(acquisition.migrate(sourceText))`);
+    const source = `(${fallback.toString()})(acquisition.migrate(sourceText))`;
+    replace('acquisition.migrate(sourceText)', transform ? `(${transform.toString()})(${source})` : source);
     replace("if (decision.action === 'define-browser-tag' && compiled.fixtureEdge) {",
         `const independent = !automatic && tag === 'cem-icon-button' && compiled.fixtureEdge
             && decision.action === 'define-browser-tag';

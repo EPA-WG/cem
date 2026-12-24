@@ -37,12 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decision needed on icon-only fallback.** The [independent rendering trial](../packages/cem-components/docs/icon-independent-review.md)
-   kept authored text usable in all 24 missing or denied cases. I recommend
-   testing a locally authored literal Unicode glyph for icon-only controls
-   in a fixture. Keep `aria-label` for naming. URL and font-backed fallback
-   remain open. Preserve read authority, duplicate rejection, native timing,
-   super-compact sizing and raw failures. Stop before production adoption.
+1. **Ready next.** Compare first Tab from a common startup milestone for
+   packed and independent loading in a fixture. Keep request-start skips
+   separate from first-render results in the [visible-text trial](../packages/cem-components/docs/icon-independent-review.md)
+   and [Unicode trial](../packages/cem-components/docs/icon-unicode-review.md).
+   Preserve native timing, read authority, duplicate rejection, super-compact
+   sizing and raw failures. Stop before production adoption or selecting a
+   URL or font fallback.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -710,10 +711,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Verify label precedence, preloaded denial and duplicate challenges](../packages/cem-components/docs/icon-independent-review.md#fallback-and-authority).
         All 14 denied reads stopped before transport. All 104 deliberate
         duplicates were refused. Keep the four packed preloaded observations.
-      - [ ] Decide which visible fallback to test for icon-only commands.
-        Keep the accessible name independent and stop before production changes.
+      - [x] [Test explicit Unicode glyphs in the icon-only fixture](../packages/cem-components/docs/icon-unicode-review.md#results).
+        Check the native name, keyboard activation, handoff, dimensions and
+        missing or denied reads. Preserve the two Chromium request-start skips.
+      - [x] [Verify exclusions, preloaded denial and duplicate rejection](../packages/cem-components/docs/icon-unicode-review.md#rendering-and-authority).
+        Retain the 14 excluded zero-width observations and failed pilots.
+      - [ ] Decide on URL and font-backed fallback before widening the trial.
       - [ ] Compare first Tab from a common startup milestone for both loaders.
-        Preserve the three Chromium skips and separate first-render evidence.
+        Preserve three visible-text and two Unicode Chromium skips separately.
       - [ ] Trace Firefox's settled bundle-page Tab route to the task
         and shell triggers independently of early header focus.
       - [ ] Investigate zero-size first focus between native control

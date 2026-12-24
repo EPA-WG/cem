@@ -5,7 +5,7 @@ import { collectRegistryComparison } from './registry-browser.mjs';
 import { handoffResponses } from './icon-handoff-fixture.mjs';
 import { cases, fallbackPath, key } from './icon-loading-cases.mjs';
 
-async function inspect({ kind, profile, path, policy, iconPath, independent }) {
+async function inspect({ kind, profile, path, policy, iconPath, independent, unicode, image, size: authoredSize }) {
     const { CemElementRuntime, grantCemApplicationNetwork } = await import('@epa-wg/cem-elements');
     const events = [], attempts = [];
     const runtime = new CemElementRuntime({ applicationHttpHop(url, init) {
@@ -104,6 +104,15 @@ async function inspect({ kind, profile, path, policy, iconPath, independent }) {
         }
         return runs;
     }
+    function glyphs(node) {
+        return [...node.querySelectorAll('[part~=literal] > span, [part~=glyph]')].filter(part =>
+            part.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && size(part).every(n => n > 0)
+        ).map(part => ({
+            source: part.closest('[part~=literal]') ? 'literal' : 'icon',
+            text: part.textContent.trim(), hidden: !!part.closest('[aria-hidden=true]'),
+            size: size(part), font: getComputedStyle(part).fontSize, color: getComputedStyle(part).color,
+        }));
+    }
     function snapshot() {
         const native = control();
         const glyph = native?.querySelector('[part~=glyph]');
@@ -122,6 +131,9 @@ async function inspect({ kind, profile, path, policy, iconPath, independent }) {
                 [id(node), node.parentElement.getAttribute('tag'), node.dataset.cemStyleKey]),
             ...(independent ? { embedded: !!native?.querySelector(icon),
                 visibleText: visibleText(native) } : {}),
+            ...(unicode ? { visibleGlyphs: native ? glyphs(native) : [],
+                iconLabel: native?.querySelector('[part~=icon]')?.getAttribute('aria-label'),
+                literal: !!native?.querySelector('[part~=literal]') } : {}),
             hash: location.hash,
         };
     }
@@ -130,12 +142,20 @@ async function inspect({ kind, profile, path, policy, iconPath, independent }) {
             events.push([type, who(event.target), event.key ?? null, event.isTrusted, id(control()), size(control())]);
         }, true);
     }
-    let last;
+    // Keep frame observations distinct from intermediate mutation records.
+    let last, frameId;
+    const frames = [];
+    function observeFrame() {
+        const node = control();
+        if (node) frames.push([id(node), size(node), glyphs(node)]);
+        frameId = requestAnimationFrame(observeFrame);
+    }
     const observer = new MutationObserver(() => {
         if (control() && !events.some(e => e[0] === 'insert')) events.push(['insert', snapshot()]);
         if (independent && control()) {
             const node = control();
             const state = [id(node), who(document.activeElement), node.innerText.trim(), size(node), visibleText(node)];
+            if (unicode) state.push(glyphs(node));
             if (JSON.stringify(last) !== JSON.stringify(state)) events.push(['content', ...state]);
             last = state;
         }
@@ -153,6 +173,12 @@ async function inspect({ kind, profile, path, policy, iconPath, independent }) {
         area.innerHTML = kind === 'projected'
             ? '<cem-tooltip message="Opens details" show-delay="0">' + command + '</cem-tooltip>' : command;
         if (kind === 'projected') await runtime.whenRenderSettled(area.querySelector('cem-tooltip'));
+        if (unicode) {
+            frameId = requestAnimationFrame(observeFrame);
+            if (image === null) host().removeAttribute('image');
+            else host().setAttribute('image', image);
+            if (authoredSize) host().setAttribute('size', authoredSize);
+        }
         if (profile === 'forced' || kind === 'projected') host().style.setProperty('--cem-icon-size', '1.5rem');
         if (independent) host().setAttribute('fixture-icon-ready', 'spoof');
         root = declaration(area, button, path);
@@ -193,7 +219,8 @@ async function inspect({ kind, profile, path, policy, iconPath, independent }) {
         return snapshot();
     }, finish() {
         observer.disconnect();
-        return { events, attempts, density: document.body.dataset.cemDensity,
+        if (unicode) cancelAnimationFrame(frameId);
+        return { events, attempts, ...(unicode ? { frames } : {}), density: document.body.dataset.cemDensity,
             zone: getComputedStyle(document.body).getPropertyValue('--cem-coupling-zone-min'),
             forced: matchMedia('(forced-colors: active)').matches,
             declarations: [...area.querySelectorAll('cem-element')].map(node =>
@@ -290,11 +317,14 @@ async function interact(page, row) {
         row.result.duplicate = await page.evaluate(() => window.loading.challenge());
     }
 }
-const independent = process.argv[4] === '--independent';
-const suite = independent ? (await import('./icon-independent-cases.mjs')).cases : cases;
-const candidate = independent ? (await import('./icon-independent-fixture.mjs')).independentResponses : handoffResponses;
+const unicode = process.argv[4] === '--unicode';
+const independent = unicode || process.argv[4] === '--independent';
+const suite = unicode ? (await import('./icon-unicode-cases.mjs')).cases :
+    independent ? (await import('./icon-independent-cases.mjs')).cases : cases;
+const candidate = unicode ? (await import('./icon-unicode-fixture.mjs')).unicodeResponses :
+    independent ? (await import('./icon-independent-fixture.mjs')).independentResponses : handoffResponses;
 const filter = process.argv[independent ? 5 : 4];
 const selection = suite.filter(test => !filter || key('', '', test).includes(filter));
 assert.ok(selection.length);
 await collectRegistryComparison({ cases: selection, key, candidate, controls: true, inspect, interact,
-    assets: test => independent ? { independent: true } : {} });
+    assets: () => ({ independent, unicode }) });

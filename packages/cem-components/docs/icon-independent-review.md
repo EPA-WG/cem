@@ -107,11 +107,9 @@ node tools/cem-components/icon-loading-review.mjs "$out" "$base/registry-adoptio
 node tools/cem-components/icon-independent-report.mjs "$out"
 ```
 
-## Decision before extending the fixture
+## Icon-only follow-up
 
-How should an icon-only control remain visible while its icon is unavailable?
-I recommend testing an explicitly authored local glyph first, using the
-existing literal Unicode image case. Keep `aria-label` for naming. Leave
-URL and font-backed fallback policy open. The visible-text experiment
-provides no icon-only fallback and does not authorize adoption. Preserve
-the early Chromium skips for separate timing work.
+The [Unicode fixture](icon-unicode-review.md) tested explicitly authored
+literal images with a separate accessible name. URL and font-backed fallback
+policy remains open. Preserve the early Chromium skips for separate timing
+work. Neither experiment authorizes production adoption.

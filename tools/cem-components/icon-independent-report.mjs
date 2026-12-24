@@ -8,6 +8,8 @@ import { key, fallbackPath } from './icon-loading-cases.mjs';
 import { button, icon, source } from './icon-source-cases.mjs';
 
 const directory = process.argv[2];
+const unicode = process.argv[3] === '--unicode';
+const suite = unicode ? (await import('./icon-unicode-cases.mjs')).cases : cases;
 const versions = {};
 const totals = { pairs: 0, matchedSizes: 0, duplicateRefusals: 0, lateFirstClaims: 0, denied: 0,
     preloadedDenied: 0, heldFocus: 0, fallbackAfterFailure: 0, tooltipEscapes: 0, trustedClicks: 0 };
@@ -61,7 +63,12 @@ function reads({ mode, test, result, trace }) {
         check(mainTransport, expected.length);
         // Challenges occur after the measurements. Application reads still
         // require grants even for an explicit duplicate or an existing icon.
-        if (application(policy)) {
+        if (kind === 'link') {
+            // Fragment navigation changed document.baseURI, part of the
+            // source cache key. Each challenged URL is fetched once again.
+            check(samples.next.hash, '#destination');
+            expected.push(...expected.slice(0, unavailable(policy) ? 2 : expected.length));
+        } else if (application(policy)) {
             const extra = [path];
             if (!denied(policy)) extra.push(...(preloaded(policy) ? [iconPath] : [iconPath, iconPath]));
             for (const url of extra) expected.push(['request', url], ['response', url, 200]);
@@ -101,11 +108,73 @@ function reads({ mode, test, result, trace }) {
     check(identities(after), identities(samples.next));
 }
 
-function keyboard({ mode, test, result }) {
+// Compare the literal with a successfully loaded packed glyph of the
+// same profile, even when the current read is missing or denied.
+const references = new Map();
+function checkLiteral({ engine, mode, test, result }, identity, loaded) {
+    const { samples, events, frames, duplicate } = result;
+    const packed = mode === 'packed';
+    const profile = engine + '-' + test.profile;
+    if (packed && test.policy === 'normal') references.set(profile, samples.ready);
+    const reference = references.get(profile);
+    const eligible = !packed && !test.excluded;
+    const sameSize = (actual, expected) => assert.ok(positive(actual)
+        && actual.every((n, i) => Math.abs(n - expected[i]) < 0.01), id);
+    function measure(node, size, glyphs, source) {
+        check(node, identity);
+        if (!source) {
+            // An explicit control height survives an empty packed icon.
+            check([size, glyphs], [[0, test.size ? reference.size[1] : 0], []]);
+            return;
+        }
+        check(glyphs.length, 1);
+        const [glyph] = glyphs;
+        check([glyph.source, glyph.hidden, glyph.text, glyph.font],
+            [source, true, test.image, reference.glyphFont]);
+        assert.ok(glyph.color && glyph.color !== 'rgba(0, 0, 0, 0)', id);
+        sameSize(size, reference.size);
+        sameSize(glyph.size, reference.glyphSize);
+    }
+    const settled = loaded ? 'icon' : eligible ? 'literal' : null;
+    const pending = eligible ? 'literal' : null;
+    for (const [stage, state] of Object.entries(samples)) {
+        if (!state.id) continue;
+        const source = stage === 'held' || stage.startsWith('pending') ? pending : settled;
+        check([state.named, state.label, state.literal], [1, 'Inspect', eligible]);
+        check(state.text, source ? test.image : '');
+        check(state.iconLabel, source === 'icon' ? 'Inspect' : undefined);
+        check(state.embedded, packed || source === 'icon');
+        measure(state.id, state.size, state.visibleGlyphs, source);
+    }
+    if (packed) return;
+    const inserted = events.find(e => e[0] === 'insert')[1];
+    check([inserted.label, inserted.literal], ['Inspect', eligible]);
+    if (!loaded || test.policy === 'held') check(inserted.embedded, false);
+    measure(inserted.id, inserted.size, inserted.visibleGlyphs, pending);
+    for (const field of ['visibleGlyphs', 'literal', 'iconLabel', 'label']) check(duplicate.after[field], samples.next[field]);
+    const mutations = events.filter(e => e[0] === 'content').map(e => [e[1], e[4], e[6]]);
+    for (const observations of [mutations, frames]) {
+        assert.ok(observations.length, id);
+        let current = pending;
+        for (const [node, size, glyphs] of observations) {
+            if (loaded && glyphs[0]?.source === 'icon') current = 'icon';
+            measure(node, size, glyphs, current);
+        }
+        check(current, settled);
+    }
+    if (eligible) {
+        totals.visibleFrames = (totals.visibleFrames ?? 0) + frames.length;
+        totals.visibleUpdates = (totals.visibleUpdates ?? 0) + mutations.length;
+        check(mutations[0][2][0].source, 'literal');
+    } else totals.excluded = (totals.excluded ?? 0) + 1;
+}
+
+function keyboard(row) {
+    const { mode, test, result } = row;
     const { policy, profile, kind } = test;
     const packed = mode === 'packed', count = outcomes[mode];
     const { samples: s, events, forced, zone, density } = result;
-    const projected = kind === 'projected';
+    const projected = kind === 'projected', link = kind === 'link';
     const text = ['precedence', 'distinct'].includes(profile) ? 'Details' : 'Inspect';
     const loaded = !unavailable(policy) || (packed && policy === 'refused');
     check([forced, zone, density], [profile === 'forced', '0px', 'super-compact']);
@@ -116,7 +185,8 @@ function keyboard({ mode, test, result }) {
     const content = events.filter(e => e[0] === 'content');
     assert.ok(identity && content.length, id);
     if (content.some(e => !positive(e[4]))) count.zeroDuringRender++;
-    if (!packed) {
+    if (unicode) checkLiteral(row, identity, loaded);
+    else if (!packed) {
         check(inserted[0][1].visibleText, [text]);
         for (const [, node, , , size, runs] of content) {
             check([node, runs], [identity, [text]]);
@@ -154,16 +224,17 @@ function keyboard({ mode, test, result }) {
         }
         assert.ok(stage !== 'pending' || policy !== 'early', id);
         check([state.active, state.element, state.focusVisible, state.id, state.named],
-            ['control', 'button', true, identity, 1]);
+            ['control', link ? 'a' : 'button', true, identity, 1]);
         check([focus[4], focus[5]], [identity, state.size]);
-        const visible = glyph || !packed || projected;
-        check(state.visibleText, visible ? [text] : []);
+        const visible = glyph || (!packed && !test.excluded) || projected;
+        if (unicode) check(state.visibleText, visible && !glyph ? [test.image] : []);
+        else check(state.visibleText, visible ? [text] : []);
         if (visible) assert.ok(positive(state.size), id);
-        else check(state.size, [0, 0]);
+        else if (!unicode) check(state.size, [0, 0]);
         check(state.label, profile === 'projected' ? null : 'Inspect');
         check(state.embedded, packed || glyph);
         if (glyph) {
-            check(state.glyph, '◐');
+            check(state.glyph, unicode ? test.image : '◐');
             assert.ok(positive(state.glyphSize), id);
             if (projected || forced) check([state.iconSize, state.glyphFont], ['1.5rem', '24px']);
         } else check(state.glyphSize, null);
@@ -177,14 +248,19 @@ function keyboard({ mode, test, result }) {
             check([s[escape].active, s[escape].tooltip], ['control', ['Opens details', false]]);
             if (!packed) totals.tooltipEscapes++;
         }
-        for (const key of ['enter', 'space']) {
+        for (const key of link ? ['enter'] : ['enter', 'space']) {
             const after = stage + '-' + key, value = key === 'enter' ? 'Enter' : ' ';
             const action = advance(after).filter(e => ['keydown', 'keyup', 'click'].includes(e[0]));
             check(action.map(e => [e[0], e[2]]), key === 'enter'
                 ? [['keydown', value], ['click', null], ['keyup', value]]
                 : [['keydown', value], ['keyup', value], ['click', null]]);
-            assert.ok(action.every(e => e[1] === 'control' && e[4] === identity), id);
-            check([s[after].id, s[after].active], [identity, 'control']);
+            if (link) {
+                check(action.find(e => e[0] === 'click').slice(1, 5), ['control', null, true, identity]);
+                check([s[after].id, s[after].hash, s[after].active], [identity, '#destination', 'body']);
+            } else {
+                assert.ok(action.every(e => e[1] === 'control' && e[4] === identity), id);
+                check([s[after].id, s[after].active], [identity, 'control']);
+            }
             clicks++;
         }
     }
@@ -194,11 +270,11 @@ function keyboard({ mode, test, result }) {
         exercise('pending', false);
     }
     const settling = advance('settled');
-    check(s.settled.active, s.pending?.active ?? 'before');
+    check(s.settled.active, s['pending-enter']?.active ?? s.pending?.active ?? 'before');
     if (s.pending?.active === 'control') {
         check(s.settled.id, identity);
         check(settling.filter(e => e[0] === 'focusin'), []);
-        if (!packed && policy === 'held') totals.heldFocus++;
+        if (!packed && policy === 'held' && !link) totals.heldFocus++;
     }
     if (delayed(policy)) {
         advance('reverse');
@@ -206,16 +282,18 @@ function keyboard({ mode, test, result }) {
     }
     exercise('ready', loaded);
     advance('next');
-    check(s.next.active, 'after');
+    // The fragment target follows the last sentinel, so Tab wraps.
+    check(s.next.active, link ? 'before' : 'after');
     check(events.filter(e => e[0] === 'click').length, clicks);
     check(Object.keys(s), stages);
     if (!packed) {
         totals.trustedClicks += clicks;
-        if (!loaded) totals.fallbackAfterFailure++;
+        if (unicode && !test.excluded) totals.literalProfileClicks = (totals.literalProfileClicks ?? 0) + clicks;
+        if (!loaded && !test.excluded) totals.fallbackAfterFailure++;
     } else if (policy === 'refused' && s.ready.glyph) count.reusedAfterDenial++;
 }
 
-for (const engine of ['chromium', 'firefox']) for (const test of cases) {
+for (const engine of ['chromium', 'firefox']) for (const test of suite) {
     const pair = [];
     for (const mode of ['packed', 'candidate']) {
         id = key(engine, mode, test);
