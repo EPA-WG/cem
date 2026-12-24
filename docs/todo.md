@@ -37,13 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Review the shared standalone menu entry contract.**
-   The [Theme fixtures](../packages/cem-components/docs/slider-trigger-startup.md#fixture-only-deferred-menu-entry)
-   covered entry before the container exists and transfer from a focused
-   empty container. Review Enter, Space, arrow keys, pointer activation
-   and explicit focus targets. Define cancellation and replacement rules.
-   Stop for a decision before changing the shared runtime. Keep early
-   Tab skips and prior failures separate.
+1. **Decide how ArrowUp should enter a menu that fills in stages.**
+   The [standalone menu review](../packages/cem-components/docs/standalone-menu-entry.md#decision-before-implementation)
+   recommends one move to the last eligible item in the first nonempty
+   set. Waiting for the final item requires an explicit completion signal.
+   After the decision, test a fixture that honors focus targets before
+   deferring entry. Keep shared code, early Tab observations and historical
+   failures unchanged during the experiment.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -529,8 +529,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Keep the original records separate from the 11 fresh observations.
       - [x] [Test fixture-only deferred menu entry before container creation](../packages/cem-components/docs/slider-trigger-startup.md#fixture-only-deferred-menu-entry).
         Verify cancellation, replacement and fresh keyboard and pointer openings.
-      - [ ] Review shared standalone menu entry semantics and adoption
-        boundaries for the two tested focus paths.
+      - [x] [Review standalone menu entry and explicit focus targets](../packages/cem-components/docs/standalone-menu-entry.md).
+        Compare both launcher placements, shared runtime and Theme fixture
+        for keyboard, mouse and emulated touch activation.
+      - [ ] Decide the delayed ArrowUp destination before extending the fixture.
+      - [ ] Test a policy-aware fixture for both paths, including `none`,
+        valid and invalid targets, pointer entry, cancellation and replacement.
+      - [ ] Reconcile initial entry at an ARIA-disabled first item with
+        menu navigation and activation guards.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

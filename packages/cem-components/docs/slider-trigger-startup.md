@@ -381,10 +381,9 @@ after the native close confirmed dismissal in all 11 scenarios in run
 02. Run 03 added the keyboard-to-mouse reopening check. The original
 and handoff-only comparisons retained their previous outcomes.
 
-**Next** review the shared standalone menu entry contract before adopting
-either fixture change. Decide which activation sources should request
-entry, how first and last item requests interact with explicit focus
-targets, and when an outstanding request must be cancelled.
+The [standalone menu review](standalone-menu-entry.md) found gaps in
+arrow and pointer entry and an override of `focus-target="none"`.
+Resolve the delayed ArrowUp policy before extending the fixture.
 
 ## Reproduction
 
