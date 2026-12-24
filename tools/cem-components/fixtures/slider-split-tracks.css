@@ -1,0 +1,34 @@
+/* Playwright comparison only. The same two native inputs own focus, hit
+   testing and submission. Both tracks show the one selected interval. */
+@scope (cem-demo-element[legend="Native form and reset"] [slot=demo] form cem-slider[discrete]) {
+    :scope > [part~=root][data-mode=range] {
+        --trial-thumb: max(var(--cem-coupling-zone-min), var(--cem-slider-thumb-size));
+        --trial-label: calc(var(--cem-typography-data-font-size) * var(--cem-typography-data-line-height) + var(--cem-gap-related));
+        --trial-row: calc(var(--trial-thumb) + var(--trial-label) + var(--cem-gap-group));
+        min-block-size: calc(var(--trial-row) + var(--trial-label) + var(--trial-thumb));
+    }
+
+    [part~=inputs] > input[slot=start] {
+        inset-block-start: calc(-1 * var(--trial-row));
+        inset-block-end: auto;
+    }
+
+    /* Copy only paint from the aria-hidden lower rail, including the
+       runtime's active interval and tick spacing. */
+    :is([part~=track], [part~=active-track], [part~=ticks])::before {
+        content: "";
+        position: absolute;
+        inset: var(--cem-stroke-none);
+        translate: 0 calc(-1 * var(--trial-row));
+        background: inherit;
+    }
+
+    :scope[discrete] > [part~=root][data-mode=range] [part~=value] {
+        inset-inline-start: var(--cem-stroke-none);
+        transform: none;
+    }
+
+    [part~=start-value] { translate: 0 calc(-1 * var(--trial-row)); }
+    [part~=start-value]::before { content: "Minimum price "; }
+    [part~=end-value]::before { content: "Maximum price "; }
+}

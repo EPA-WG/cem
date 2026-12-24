@@ -106,10 +106,8 @@ focused records respectively, with SHA-256 manifests. The audit reproduced
 byte for byte and rejected altered trust, coordinates, ordering, form,
 focus, sizing and missing-trial evidence.
 
-## Decision before a repair
+## Follow-up
 
-The current contract specifies one horizontal range visual. A bounded
-next experiment could compare two separately reachable native tracks
-in a fixture while preserving names, values, ordering and keyboard access.
-This would change the presentation and needs owner direction. Keep the
-existing component and the finding open pending that decision.
+The owner authorized a [fixture-only comparison of two native tracks](slider-split-tracks.md).
+The shared-track failures remain open. No production presentation change
+has been approved.

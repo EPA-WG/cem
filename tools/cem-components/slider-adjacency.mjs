@@ -1,7 +1,7 @@
 // MW-10 evidence only. Drive the gallery's two projected native inputs without
-// changing their markup, styles, values or hit routing from script.
+// assigning values or dispatching events. Only --split adds fixture CSS.
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
@@ -11,6 +11,8 @@ const output = resolve(process.argv[2]);
 await mkdir(dirname(output), { recursive: true });
 await mkdir(output); // Never replace a previous attempt.
 const releaseCheck = process.argv.includes('--release-check');
+const split = process.argv.includes('--split');
+const followUp = split && releaseCheck && resolve(process.argv[process.argv.indexOf('--release-check') + 1]);
 const cases = [
     ['separated', 25, 75], ['close', 45, 50], ['equal', 50, 50],
     ['minimum', 0, 0], ['maximum', 100, 100],
@@ -18,7 +20,7 @@ const cases = [
 const themes = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
 const slots = ['start', 'end'];
 
-function observe(form) {
+function observe(form, split) {
     const inputs = [...form.querySelectorAll('cem-slider input[type=range]')];
     const values = () => inputs.map(node => node.valueAsNumber);
     const events = [];
@@ -32,9 +34,17 @@ function observe(form) {
         inputs, form, values, events,
         snapshot(keep = false) {
             return {
+                ...(split && { focusVisible: document.activeElement.matches(':focus-visible') }),
                 values: values(), focus: document.activeElement.slot, events: keep ? [...events] : events.splice(0),
                 form: [...new FormData(form)], attached: inputs.every(node => node.isConnected && node.form === form),
             };
+        },
+        layout() {
+            const host = form.querySelector('cem-slider');
+            return { height: host.getBoundingClientRect().height, inputs: inputs.map(node => {
+                const { width, height } = node.getBoundingClientRect();
+                return [node.name, node.getAttribute('aria-label'), width, height];
+            }) };
         },
         geometry() {
             const [a, b] = inputs.map(node => node.getBoundingClientRect());
@@ -43,15 +53,30 @@ function observe(form) {
             const centers = values().map(value => a.left + radius + (a.width - a.height) * value / 100);
             // Compare predicted centers to the native hit map. No locator clicks,
             // which can retry intercepted actions and obscure the actual recipient.
-            const runs = [];
-            for (let x = Math.floor(centers[0] - radius); x <= Math.ceil(centers[1] + radius); x++) {
-                const hit = document.elementFromPoint(x, y);
-                const target = inputs.includes(hit) ? hit.slot : null;
-                if (runs.at(-1)?.target === target) runs.at(-1).last = x;
-                else runs.push({ first: x, last: x, target });
+            function scan(y) {
+                const runs = [];
+                for (let x = Math.floor(centers[0] - radius); x <= Math.ceil(centers[1] + radius); x++) {
+                    const hit = document.elementFromPoint(x, y);
+                    const target = inputs.includes(hit) ? hit.slot : null;
+                    if (runs.at(-1)?.target === target) runs.at(-1).last = x;
+                    else runs.push({ first: x, last: x, target });
+                }
+                return runs;
             }
-            return { centers, y, size: a.height, width: a.width, runs,
-                aligned: a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height,
+            const runs = scan(y);
+            const endY = Math.floor(b.top + radius);
+            const host = form.querySelector('cem-slider');
+            const rail = host.querySelector('[part~=track]');
+            const labels = [...host.querySelectorAll('[part~=start-value], [part~=end-value]')];
+            const box = node => {
+                const { top, bottom, left, right } = node.getBoundingClientRect();
+                return { top, bottom, left, right };
+            };
+            return { ...(split && { endY, endRuns: scan(endY), boxes: inputs.map(box),
+                host: box(host), labels: labels.map(box), rail: box(rail),
+                upperRailOffset: getComputedStyle(rail, '::before').translate }),
+                centers, y, size: a.height, width: a.width, runs,
+                aligned: a.left === b.left && (split ? a.bottom < b.top : a.top === b.top) && a.width === b.width && a.height === b.height,
                 direction: getComputedStyle(inputs[0]).direction, coarse: matchMedia('(pointer: coarse)').matches };
         },
     };
@@ -84,6 +109,7 @@ async function prepare(page, values) {
 }
 
 function routes(name, { centers: [start, end], size }, touch) {
+    if (split && start === end && touch) return [['start', start], ['end', end]];
     if (start === end && touch) return [['shared', start]];
     const points = [];
     if (name !== 'minimum') points.push(['start', start]);
@@ -124,7 +150,8 @@ async function measure(page, touch, name, ...values) {
     const trials = [];
     for (const [aim, center] of routes(name, geometry, touch)) {
         if (trials.length) await prepare(page, values);
-        trials.push(await pointerTrial(page, touch, geometry, aim, center));
+        const y = split && aim === 'end' ? geometry.endY : geometry.y;
+        trials.push(await pointerTrial(page, touch, { ...geometry, y }, aim, center));
     }
 
     // Keyboard access is independent of hit testing. Approach each input via
@@ -138,7 +165,60 @@ async function measure(page, touch, name, ...values) {
         await page.keyboard.press(i ? 'ArrowRight' : 'ArrowLeft');
         keys.push({ intended: slot, ...await page.evaluate(() => window.sliderProbe.snapshot()) });
     }
-    return { name, values, geometry, trials, keys };
+    const state = { name, values, geometry, trials, keys };
+    if (split && name === 'equal') {
+        // Attempt crossing in both directions through native key handling.
+        state.crossing = [];
+        for (const [i, key] of ['End', 'Home'].entries()) {
+            await prepare(page, values);
+            await page.evaluate(index => window.sliderProbe.inputs[index].focus({ preventScroll: true }), i);
+            await page.keyboard.press(key);
+            state.crossing.push(await page.evaluate(() => window.sliderProbe.snapshot()));
+        }
+    }
+    return state;
+}
+
+// Original follow-up checks two profiles. In split mode select exactly the
+// incomplete Firefox mouse observations from the supplied audit.
+async function checkReleases(page, errors) {
+    const targets = followUp ? JSON.parse(await readFile(resolve(followUp, 'audit.json'), 'utf8')).incomplete
+        : ['normal', 'super-compact'].map(density => ({ density, name: 'close', aim: 'start-edge' }));
+    assert.ok(targets.length);
+    for (const [index, target] of targets.entries()) {
+        const profile = followUp ? JSON.parse(await readFile(resolve(followUp, target.file), 'utf8'))
+            : { engine: 'firefox', touch: false, width: 320, scheme: 'light', theme: 'contrast-light', density: target.density };
+        const { name, aim } = target;
+        const { engine, touch, width, scheme, theme, density } = profile;
+        assert.ok(engine === 'firefox' && !touch);
+        const [, ...values] = cases.find(([state]) => state === name);
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+        await page.locator('cem-gallery-page > [part=content]').evaluate((node, state) => {
+            node.dataset.theme = 'cem-theme-' + state.theme;
+            node.dataset.cemDensity = state.density;
+        }, { theme, density });
+        for (let i = 0; i < 10; i++) {
+            await prepare(page, values);
+            const geometry = await page.evaluate(() => window.sliderProbe.geometry());
+            const [, center] = routes(name, geometry, false).find(([route]) => route === aim);
+            const y = split && aim === 'end' ? geometry.endY : geometry.y;
+            const trial = await pointerTrial(page, false, { ...geometry, y }, aim, center);
+            const prefix = followUp ? index : density;
+            await writeFile(resolve(output, prefix + '-' + i + '.json'),
+                JSON.stringify({ target, geometry, trial, errors }) + '\n', { flag: 'wx' });
+            assert.deepEqual(errors, []);
+            assert.equal(geometry.size, density === 'normal' ? 48 : density === 'compact' ? 24 : 20);
+            assert.ok(trial.attached && trial.focus === trial.intended);
+            assert.deepEqual(trial.form, [['minimum', String(trial.values[0])], ['maximum', String(trial.values[1])]]);
+            assert.equal(trial.events[0]?.type, 'pointerdown');
+            assert.ok(trial.events.every(event => event.trusted && event.target === trial.intended));
+            assert.ok(trial.events.some(event => event.type === 'pointerup'));
+            assert.equal(trial.events.at(-1)?.type, 'change');
+            const [start, end] = trial.values;
+            assert.ok(aim === 'end' ? start === values[0] && end > values[1] : start < values[0] && end === values[1]);
+        }
+    }
 }
 
 async function run(engine, browser, touch) {
@@ -165,37 +245,14 @@ async function run(engine, browser, touch) {
             await window.cemPlaygroundRuntime.whenRenderSettled(node);
         });
         await page.evaluate(() => document.fonts.ready);
-        await form.evaluate(observe);
+        await form.evaluate(observe, split);
         assert.deepEqual(await page.evaluate(() => window.sliderProbe.inputs.map(node =>
             [node.slot, node.name, node.min, node.max, node.step, node.defaultValue])),
         [['start', 'minimum', '0', '100', '5', '25'], ['end', 'maximum', '0', '100', '5', '75']]);
     });
+    const sheet = split && await page.addStyleTag({ path: resolve(import.meta.dirname, 'fixtures/slider-split-tracks.css') });
     if (releaseCheck) {
-        // Follow up only the two incomplete immediate Firefox observations.
-        // Save the first snapshot before allowing more time for release.
-        await page.setViewportSize({ width: 320, height: 900 });
-        await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-        for (const density of ['normal', 'super-compact']) {
-            await page.locator('cem-gallery-page > [part=content]').evaluate((node, value) => {
-                node.dataset.theme = 'cem-theme-contrast-light';
-                node.dataset.cemDensity = value;
-            }, density);
-            for (let i = 0; i < 10; i++) {
-                await prepare(page, [45, 50]);
-                const geometry = await page.evaluate(() => window.sliderProbe.geometry());
-                const [, center] = routes('close', geometry, false).find(([aim]) => aim === 'start-edge');
-                const trial = await pointerTrial(page, false, geometry, 'start-edge', center);
-                await writeFile(resolve(output, density + '-' + i + '.json'),
-                    JSON.stringify({ geometry, trial, errors }) + '\n', { flag: 'wx' });
-                assert.deepEqual(errors, []);
-                assert.equal(geometry.size, density === 'normal' ? 48 : 20);
-                assert.equal(trial.events[0].type, 'pointerdown');
-                assert.ok(trial.events.every(event => event.trusted && event.target === 'start'));
-                assert.ok(trial.events.some(event => event.type === 'pointerup'));
-                assert.equal(trial.events.at(-1).type, 'change');
-                assert.ok(trial.values[0] < 45 && trial.values[1] === 50);
-            }
-        }
+        await checkReleases(page, errors);
         await context.close();
         return;
     }
@@ -210,7 +267,22 @@ async function run(engine, browser, touch) {
                         node.dataset.cemDensity = state.density;
                     }, { theme, density });
                     const row = { engine, version: browser.version(), touch, width, theme, scheme, density, states: [] };
+                    if (split) {
+                        row.layout = await sheet.evaluate(style => {
+                            style.sheet.disabled = true;
+                            const original = window.sliderProbe.layout();
+                            style.sheet.disabled = false;
+                            return { original, split: window.sliderProbe.layout() };
+                        });
+                    }
                     for (const spec of cases) row.states.push(await measure(page, touch, ...spec));
+                    if (split) {
+                        await prepare(page, [25, 75]);
+                        row.reset = await page.evaluate(() => window.sliderProbe.snapshot());
+                        if (!touch && theme === 'light' && width === 320) {
+                            await form.locator('cem-slider').screenshot({ path: resolve(output, id + '-' + density + '.png') });
+                        }
+                    }
                     await writeFile(resolve(output, [id, width, theme, scheme, density].join('-') + '.json'),
                         JSON.stringify({ ...row, errors }) + '\n', { flag: 'wx' });
                     assert.deepEqual(errors, []);

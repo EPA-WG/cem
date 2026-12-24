@@ -37,11 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Slider presentation needs a decision.** The [native thumb check](../packages/cem-components/docs/slider-adjacency.md)
-   found the end thumb received every shared-center press. At 100/100
-   no left drag opened the range. Decide whether to compare separate
-   native tracks in a fixture. Keep the shared track, behavior and CEM
-   density policy unchanged pending that decision.
+1. **Decide whether to design an opt-in two-track layout for paired sliders.**
+   The [fixture comparison](../packages/cem-components/docs/slider-split-tracks.md)
+   moved start in every left drag at 100/100. Super-compact kept its
+   20px thumb and needed a 94.4px host with both labels. The default
+   shared track still has open pointer failures. No production change
+   or further fixture run is queued pending direction.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -449,6 +450,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] Check two incomplete Firefox edge releases independently. Preserve
         the original traces despite 20 complete repeats. Verify the evidence
         audit rejects altered or missing observations.
+      - [x] [Compare two independently reachable native slider tracks](../packages/cem-components/docs/slider-split-tracks.md)
+        in a fixture across the original 168 profiles. Check sizes, keyboard
+        focus, non-crossing, hit routing and native form reset. Retain the
+        224 shared-track failures and the separate two-track results.
+      - [x] Repeat the eight incomplete two-track Firefox observations
+        separately and check that the comparison rejects altered evidence.
+        The 80 complete repeats do not resolve the immediate gaps.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.
