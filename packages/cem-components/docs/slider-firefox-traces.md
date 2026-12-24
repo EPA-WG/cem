@@ -10,8 +10,9 @@ This explains how the [packaged matrix](slider-playgrounds.md#browser-results)
 can lose a press or a release. The original observations lack capture logs
 from both windows, so their individual causes remain unconfirmed. Keep
 the package audit red, the source pass separate and the [shared-track
-finding](slider-adjacency.md) open. No application code, input handling,
-target dimensions or standard runner scheduling changed.
+finding](slider-adjacency.md) open. The [standard runner](#standard-runner-verification)
+now launches Firefox twice. Application code, input handling and target
+dimensions stay unchanged.
 
 ## Original observations
 
@@ -89,16 +90,57 @@ start-thumb routes in the wider set of densities. The original files cannot
 show whether those earlier events reached the other page. These tests
 cover automated Firefox input and do not establish a physical device issue.
 
-**Recommended next decision.** Run Firefox mouse and emulated touch in
-separate concurrent browser launches in the standard slider runner.
-Keep the shared-launch diagnostic for comparison. Verify the full packaged
-Firefox profiles at both widths on the original archives before drawing a
-new acceptance conclusion. Keep ordinary timing, raw reports, successful
-repeats and the native component unchanged.
+## Standard runner verification
+
+The [runner](../../../tools/cem-components/slider-browser-runs.mjs) starts
+Firefox mouse and emulated touch concurrently in separate browsers. Chromium
+still shares one launch. The release check runs Firefox mouse alone. A
+[regression test](../../../tools/cem-components/slider-browser-runs.test.mjs)
+holds the input jobs open to check concurrency, browser identity and cleanup.
+The explicit shared-launch diagnostic remains available.
+
+The fresh `dist/reports/slider-isolated-01` run checked all five saved
+archives against the original SHA-256 manifest and unpacked them again.
+All 2,223 installed files matched `slider-package-02` byte for byte.
+The process log in `slider-isolated-01-process` records overlapping
+Firefox launches with separate profiles and clean exits. No previous
+profiles were copied. Drag commands, sampling and timing stayed unchanged.
+
+| Firefox width | Profiles | Complete mouse drags | Emulated taps | Keyboard moves | Crossing checks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 320px | 42 | 189/189 | 231/231 | 336 | 84 |
+| 1280px | 42 | 168/168 | 210/210 | 336 | 84 |
+
+All three previously incomplete routes recorded pointerdown, three input
+events, pointerup and change in the immediate sample. The Dark endpoints
+finished at 25/90 and 45/65. Contrast Light finished at 85/100.
+Super-compact inputs remained 20px tall across both widths and input modes.
+
+The independent [package audit](slider-playgrounds.md#browser-results)
+passed across both engines with no incomplete trials or later samples.
+Replaying the original package audit and both shared-launch matrix reports
+still produced their original failures byte for byte. The isolated runs
+establish successful automated delivery under this configuration. The
+three original traces still lack evidence of where their events went.
 
 ## Reproduction
 
-Use a fresh output directory for each run. The retained baseline supplies
+Use a fresh output directory for each run. For a full two-width run,
+`--packages-from` uses the saved archives and their `SHA256SUMS` file.
+Omit it to pack the working tree. Keep the original shared-track baseline
+for the independent comparison.
+
+```sh
+node --test tools/cem-components/slider-browser-runs.test.mjs
+d=dist/reports/slider-isolated-02
+DEBUG=pw:browser node tools/cem-components/observe-process.mjs "$d-process" \
+  node tools/cem-components/slider-adjacency.mjs "$d" --canonical --packaged \
+  --packages-from dist/reports/slider-package-02
+node tools/cem-components/slider-adjacency-report.mjs "$d" \
+  dist/reports/slider-adjacency-01 package > "$d/audit.json"
+```
+
+For the paired diagnostic, the retained baseline supplies
 the three cases and installed files. The focused modes cycle those cases.
 The matrix modes run all 21 theme, scheme and density combinations at
 320px, with the ordinary keyboard and pointer routes on both pages.

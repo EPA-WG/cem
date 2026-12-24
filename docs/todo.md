@@ -23,7 +23,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | Autocomplete forced colors | **Verified in emulation** | The [compiled repair](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification) passed Firefox and Chromium checks. Chromium dark measured 4.5367:1. Physical high-contrast palettes remain unverified. |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Firefox slider runner isolation decision pending. Three original traces open. Paired Priority work paused** | [Slider overlap](../packages/cem-components/docs/slider-adjacency.md) blocked all 84 left drags at 100/100. The [acceptance review](../packages/cem-components/docs/priority-ps01-review.md) records 43 rapid actions before the queued update and 32 missed clicks on immediate reopening. Keep the ordinary pilot and raw failures. PS-01 failed and PS-02 remains blocked. The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
+| Canonical target spacing and hit areas | **Separate Firefox launches verified at both widths. Three original traces open. Paired Priority work paused** | [Slider overlap](../packages/cem-components/docs/slider-adjacency.md) blocked all 84 left drags at 100/100. The [acceptance review](../packages/cem-components/docs/priority-ps01-review.md) records 43 rapid actions before the queued update and 32 missed clicks on immediate reopening. Keep the ordinary pilot and raw failures. PS-01 failed and PS-02 remains blocked. The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -37,13 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide whether to isolate Firefox mouse and emulated touch in
-   separate concurrent browser launches for the slider runner.** The
-   [paired traces](../packages/cem-components/docs/slider-firefox-traces.md#comparison-and-limits)
-   showed mouse events reaching the touch page in all ten new incomplete
-   drags. Separate launches passed 789/789. If adopted, verify both widths
-   on the same packaged files. Preserve the original three incomplete
-   observations, 30 successful repeats, native behavior, sizes and timing.
+1. **Review pointer access for the original shared-track price form.**
+   The [isolated browser run](../packages/cem-components/docs/slider-firefox-traces.md#standard-runner-verification)
+   passed on a separate split form. Its controls edit a different interval.
+   Decide whether to pilot an explicit demo layout switch on the original
+   pair so users can reach both endpoints without losing their current
+   values. Keep the shared default, native behavior, sizing and failures
+   intact. Physical touch dragging and pen dragging need separate evidence.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -482,9 +482,11 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Add paired capture and offline review. Compare coordinates, scroll,
         native delivery and concurrent touch in shared and separate launches.
         Keep all raw failures and the 30 original focused passes separate.
-      - [ ] Decide on separate Firefox launches for the slider runner.
-        If approved, check both widths with the same packaged files and
-        retain the shared-launch diagnostic and historical results.
+      - [x] [Isolate concurrent Firefox mouse and touch launches](../packages/cem-components/docs/slider-firefox-traces.md#standard-runner-verification)
+        and test scheduling, release-only scope and cleanup. Verify both
+        widths from the five saved archives. All 168 packaged split profiles
+        passed. Retain the shared-launch diagnostic, raw failures and separate
+        successful repeats.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

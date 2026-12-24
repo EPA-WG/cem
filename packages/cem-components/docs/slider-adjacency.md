@@ -108,6 +108,7 @@ focus, sizing and missing-trial evidence.
 
 ## Follow-up
 
-The owner authorized a [fixture-only comparison of two native tracks](slider-split-tracks.md).
-The shared-track failures remain open. No production presentation change
-has been approved.
+The [two-track fixture](slider-split-tracks.md) led to an
+[opt-in split layout](slider-split-layout.md). Its [packaged verification](slider-firefox-traces.md#standard-runner-verification)
+covers a separate price form. The original form still uses the shared track
+and its pointer failures remain open.

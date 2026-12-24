@@ -5,6 +5,7 @@ import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { unpackPlaygroundPackages } from './playground-packages.mjs';
+import { runSliderBrowsers } from './slider-browser-runs.mjs';
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -21,8 +22,10 @@ const trace = process.argv.includes('--trace-firefox');
 if (trace) assert.ok(packaged && !releaseCheck && !process.argv.includes('--continue-from'));
 const followUp = trace ? resolve(process.argv[process.argv.indexOf('--trace-firefox') + 1])
     : split && releaseCheck && resolve(process.argv[process.argv.indexOf('--release-check') + 1]);
+const saved = process.argv.includes('--packages-from') && resolve(process.argv[process.argv.indexOf('--packages-from') + 1]);
+if (saved) assert.ok(packaged && !followUp, '--packages-from requires a full --canonical --packaged run');
 // Repeat exact packaged traces against the original unpacked archives.
-const serveRoot = !packaged ? root : followUp ? resolve(followUp, 'installed') : await unpackPlaygroundPackages(root, output);
+const serveRoot = !packaged ? root : followUp ? resolve(followUp, 'installed') : await unpackPlaygroundPackages(root, output, saved);
 const pages = packaged ? '/node_modules/@epa-wg/cem-components/dist/' : '/packages/cem-components/playgrounds/';
 if (canonical) {
     const declaration = resolve(serveRoot, '.' + pages, '../src/components/cem-slider/cem-slider.xhtml');
@@ -35,6 +38,12 @@ const retained = new Set();
 if (prior) {
     assert.ok(canonical && !releaseCheck);
     assert.deepEqual(await readFile(resolve(prior, 'cem-slider.xhtml')), await readFile(resolve(output, 'cem-slider.xhtml')));
+    if (saved) {
+        for (const file of (await readdir(output)).filter(name => name.endsWith('.tgz'))) {
+            const archive = await readFile(resolve(output, file));
+            assert.ok(archive.equals(await readFile(resolve(prior, file))), 'Changed package on resume: ' + file);
+        }
+    }
     for (const file of await readdir(prior)) {
         if (!/^(chromium|firefox)-(touch|mouse)-.*\.json$/.test(file)) continue;
         const row = JSON.parse(await readFile(resolve(prior, file), 'utf8'));
@@ -371,8 +380,4 @@ async function run(engine, browser, touch) {
 if (trace) {
     const { traceFirefox } = await import('./slider-firefox-trace.mjs');
     await traceFirefox({ firefox, output, followUp, openGallery, prepare, pointerTrial, run });
-} else await Promise.all(Object.entries(releaseCheck ? { firefox } : { chromium, firefox }).map(async ([engine, type]) => {
-    const browser = await type.launch();
-    try { await Promise.all((releaseCheck ? [false] : [false, true]).map(touch => run(engine, browser, touch))); }
-    finally { await browser.close(); }
-}));
+} else await runSliderBrowsers({ chromium, firefox }, run, releaseCheck);

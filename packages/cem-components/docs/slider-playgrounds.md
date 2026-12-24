@@ -40,7 +40,7 @@ schemes. The five start/end states are 25/75, 45/50, 50/50, 0/0 and 100/100.
 | Emulated taps | 882/882 | 882/882 |
 | Complete split comparisons for the 224 original shared-track failures | 224 | 223 |
 
-**The package interaction audit exits 1.** At 320px in super-compact
+**The original package interaction audit exits 1.** At 320px in super-compact
 Firefox, Dark recorded no press on the end thumb at 25/75 and 45/50.
 Contrast Light recorded a start drag from 100/100 to 85/100 without a
 release or change. The later samples did not complete these traces.
@@ -50,6 +50,13 @@ do not establish a cause or replace the three incomplete observations.
 The [Firefox trace follow-up](slider-firefox-traces.md) captured mouse
 events on the concurrent touch page in new runs. The historical files
 lack the paired capture needed to attribute each original loss.
+
+**The separate-launch package audit exits 0.** With the same archives,
+the [new Firefox configuration](slider-firefox-traces.md#standard-runner-verification)
+and unchanged Chromium configuration completed all 168 profiles across both
+widths. The fresh run recorded 714/714 mouse drags, 882/882 emulated taps,
+1,344 keyboard moves and 336 crossing checks. All 224 comparisons succeeded
+on split tracks. The table above retains the original observations.
 
 Keep the [original 224 pointer failures and two incomplete traces](slider-adjacency.md)
 and [eight incomplete fixture observations](slider-split-tracks.md) open.
