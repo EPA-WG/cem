@@ -37,12 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Resolve the missing `aria-disabled` comparison in `cem-menu-item`.**
-   The [compiled check](../packages/cem-components/docs/standalone-menu-entry.md#separate-template-diagnostic)
-   recorded the same template errors in 20 documents per version.
-   Verify omitted, true and false values alongside native disabled buttons
-   and disabled links. Preserve the successful fixture checks, raw failures
-   and early Tab skips. Check Theme trigger startup before shared adoption.
+1. **Check the standalone menu fixture during Theme trigger startup.**
+   Exercise the [compiled entry policy](../packages/cem-components/docs/standalone-menu-entry.md#disabled-link-exception)
+   in the [slider gallery startup probe](../packages/cem-components/docs/slider-trigger-startup.md).
+   Compare guarded and unguarded loads, keep early Tab skips separate
+   from menu entry and Escape, and retain the raw failures. Decide on
+   shared adoption only after reviewing those results.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -550,9 +550,9 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Test the disabled-link focus exception in the compiled fixture](../packages/cem-components/docs/standalone-menu-entry.md#disabled-link-exception).
         Cover delayed and link-only menus, preserve activation guards and
         sizing, and verify the exception boundaries in both browsers.
-      - [ ] [Resolve the absent aria-disabled comparison diagnostic](../packages/cem-components/docs/standalone-menu-entry.md#separate-template-diagnostic)
-        on menu item buttons. Verify omitted, true and false values and
-        native disabled behavior independently of entry policy.
+      - [x] [Resolve the absent aria-disabled comparison diagnostic](../packages/cem-components/docs/standalone-menu-entry.md#separate-template-diagnostic)
+        on menu item buttons. Cover omitted, true, false and removed values
+        in the component story and compare compiled controls with prior runs.
       - [ ] Check the fixture during Theme trigger startup before deciding
         on shared adoption. Keep early Tab skips separate.
       - [ ] Resolve slider pointer access at overlapping and equal values.

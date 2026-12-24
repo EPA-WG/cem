@@ -2,8 +2,8 @@
 
 **The [disabled link exception](#disabled-link-exception) passed all
 252 opening checks in the compiled fixture.** The
-[template diagnostic](#separate-template-diagnostic) remains open.
-Shared runtime behavior is unchanged.
+[menu item correction](#separate-template-diagnostic) cleared the missing
+attribute errors. The shared runtime's entry failures remain open.
 
 The [Theme fixture](slider-trigger-startup.md#fixture-only-deferred-menu-entry)
 fixed the two Enter paths it tested. Broader checks found that it can
@@ -385,9 +385,43 @@ The 28 button hosts per version without an authored `aria-disabled`
 produced `cem.ql.type_error` and `cem.ql.render.eval_failed` for
 `datadom.attributes.aria-disabled == "true"`. This included enabled
 and natively disabled buttons. Explicit `true` and `false` controls
-did not produce the comparison error. Keep the missing-attribute
-repair separate from entry policy. The rendered controls still
+did not produce the comparison error. The rendered controls still
 participated in the interaction checks.
+
+The [button template](../src/components/cem-menu-item/cem-menu-item.xhtml)
+now compares `(datadom.attributes.aria-disabled ?? "")` with `"true"`.
+Only the literal true string projects `aria-disabled="true"`. The
+[All Attributes play](../src/components/cem-menu-item/cem-menu-item.stories.ts)
+checks the original button across omission, true, false, true again
+and removal. It also checks that native `disabled` remains independent.
+The added assertion reproduced the error before the repair. All 20
+menu item, menu, dropdown and composite focus tests passed afterward.
+
+The compiled checks used the same Chromium and Firefox cases before
+and after the declaration change. The two rows cover different sets
+of documents. Compare each row with its own earlier run.
+
+| Configuration | Local batches before / after | Documents with diagnostics before / after | Opening findings after |
+| --- | --- | --- | --- |
+| Disabled-link fixture | 04 / 06 | 20 of 88 / 0 of 88 | 0 of 252 |
+| Shared runtime | 03 / 07 | 20 of 52 / 0 of 52 | 148 of 164 |
+
+Every opening retained its prior result. The recorded control attributes,
+item heights, focus snapshots and clicks matched across all 140 document
+pairs. Super-compact rows retained `1lh`. The fixture blocked 116 disabled
+link attempts and 44 ARIA-disabled button attempts. All 44 enabled
+comparisons activated once. The shared runtime still misses automatic
+entry at unavailable endpoints. Its missed targets provide no activation
+guard evidence.
+
+The comparison reports still exit 1 because they include earlier
+failures. Local records under `dist/reports/standalone-compiled-*`
+retain the original batches. The first failed story assertion and
+the passing repeat are under `dist/reports/standalone-attribute-stories-*`.
+
+```sh
+yarn nx run cem-elements:test --args='cem-menu-item.stories.ts cem-menu.stories.ts cem-dropdown.stories.ts composite-menu-focus.stories.ts'
+```
 
 ### Disabled link exception
 
@@ -443,11 +477,10 @@ a valid named target, autofocus and invalid-target fallback. The first
 test harness rejected its own root URL before loading a document.
 The repeat fixed the local route and passed both browser tests.
 
-The [absent-attribute diagnostic](#separate-template-diagnostic) still
-appeared in the same 20 documents per version. The comparison report
-exits 1 for those diagnostics and the previous fixture's misses.
-Production declarations, runtime behavior and sizing remain unchanged.
-Resolve the diagnostic separately before checking Theme trigger startup.
+Before the [attribute repair](#separate-template-diagnostic), the same
+20 documents per version recorded diagnostics. Those original results
+remain separate from the post-repair checks. The next fixture check
+covers Theme trigger startup before any shared adoption decision.
 
 #### Reproduce the link comparison
 
@@ -458,11 +491,11 @@ and 02 are stored separately. Use fresh collection directories.
 ```sh
 base=dist/reports/standalone-compiled
 for engine in chromium firefox; do
-  node tools/cem-components/standalone-menu-compiled.mjs "$base-$engine-06" "$engine" links --links
-  node tools/cem-components/standalone-menu-compiled.mjs "$base-$engine-07" "$engine" aria --links
+  node tools/cem-components/standalone-menu-compiled.mjs "$base-$engine-10" "$engine" links --links
+  node tools/cem-components/standalone-menu-compiled.mjs "$base-$engine-11" "$engine" aria --links
 done
 node --test tools/cem-components/standalone-menu-link-boundaries.test.mjs
-node tools/cem-components/standalone-menu-compiled-report.mjs dist/reports 06 07 --links
+node tools/cem-components/standalone-menu-compiled-report.mjs dist/reports 10 11 --links
 ```
 
 ### Reproduce the compiled comparison

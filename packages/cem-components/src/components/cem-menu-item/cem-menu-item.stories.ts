@@ -23,6 +23,18 @@ export const AllAttributes = meta.story({
         expect(button.getAttribute('part')).toBe('control');
         expect(button.disabled).toBe(false);
         expect(button.hasAttribute('aria-expanded')).toBe(false);
+        const runtime = storybookCemRuntime();
+        expect(button.hasAttribute('aria-disabled')).toBe(false);
+        expect(runtime.diagnosticsFor(host)).toEqual([]);
+        for (const value of ['true', 'false', 'true', null]) {
+            if (value === null) host.removeAttribute('aria-disabled');
+            else host.setAttribute('aria-disabled', value);
+            await whenCemRendered(host);
+            expect(host.querySelector('button')).toBe(button);
+            expect(button.getAttribute('aria-disabled')).toBe(value === 'true' ? 'true' : null);
+            expect(button.disabled).toBe(false);
+            expect(runtime.diagnosticsFor(host)).toEqual([]);
+        }
         host.setAttribute('label', 'Open settings');
         await whenCemRendered(host);
         expect(within(host).getByRole('button', { name: 'Open settings' })).toBe(button);
@@ -33,6 +45,8 @@ export const AllAttributes = meta.story({
             host.setAttribute('disabled', value);
             await whenCemRendered(host);
             expect(button.disabled).toBe(true);
+            expect(button.hasAttribute('aria-disabled')).toBe(false);
+            expect(runtime.diagnosticsFor(host)).toEqual([]);
         }
         host.removeAttribute('disabled');
         for (const value of ['false', 'true']) {
