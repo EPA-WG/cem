@@ -105,17 +105,12 @@ bundled shell” and “Open bundled task”. Keep this settled navigation
 finding separate from the [early zero-size visits](icon-declaration-ownership.md).
 No script moved focus, replayed keys or adjusted sizes.
 
-## Next review
+## Loader review
 
-Evaluate whether one live button declaration can acquire a scoped icon
-dependency for all its instances, using the declaring source's base URL.
-Check existing loader APIs first. Cover a compatible explicit page owner
-in either order, conflicting identities, two consumers, owner removal,
-remount and scope disposal. Include the separate button dependency of
-Theme and navigation. A browser constructor lookup or a URL cache alone
-cannot establish [logical scope and ownership](../../../docs/cem-element-design.md#L90).
-Ordinary concurrent duplicate declarations must continue to fail.
-Stop before adding syntax or adopting runtime or package changes.
+The [scoped ownership review](icon-scope-review.md) covers explicit
+owners in both orders, resource bases, shared use, disconnect, remount
+and disposal. The original processing scope and relative source base
+remain decisive. Keep automatic loading and ordinary duplicate rejection.
 
 ## Reproduction
 

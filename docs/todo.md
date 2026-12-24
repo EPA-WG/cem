@@ -37,12 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Review scoped dependency ownership in the existing loader.** The
-   [consumer review](../packages/cem-components/docs/icon-dependency-review.md)
-   found separate collisions for icons and buttons. Check whether one
-   live declaration can supply its dependency across instances, including
-   explicit page owners, conflicting identities, disconnect and remount.
-   Preserve automatic loading and duplicate rejection. Stop before adoption.
+1. **Isolate the false DOM registry collision after aliasing.** The
+   [loader review](../packages/cem-components/docs/icon-scope-review.md#open-finding-in-the-second-runtime)
+   found eight diagnostics in two browsers. Check the registration-scope
+   story, identical remounts and genuine DOM registry boundaries, including
+   moves and disposal. Preserve live duplicate rejection. Stop before
+   changing the loader or adopting a dependency contract.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -597,11 +597,16 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Compare standalone and sibling fixtures with five real pages in the workspace and extracted npm archives](../packages/cem-components/docs/icon-dependency-review.md#observed-registration-and-focus).
         Preserve the four original gallery timeouts and the separate
         extended observations. Both tags had live duplicate rejections.
-      - [ ] Review scoped dependency acquisition through existing loader
-        APIs, including source bases, compatible owners in either order,
-        conflicting identities, shared use, removal, remount and disposal.
-        Preserve standalone loading and ordinary duplicate rejection.
-        Stop before changing declaration syntax or runtime behavior.
+      - [x] [Review scoped dependency acquisition through existing loader APIs](../packages/cem-components/docs/icon-scope-review.md).
+        The first processing scope and relative resource base survive aliasing.
+      - [x] [Probe both registration orders, concurrent declarations, source bases, DOM visibility, removal, remount and disposal](../packages/cem-components/docs/icon-scope-review.md#browser-evidence).
+        Retain all eight second-runtime collisions from 14 browser documents.
+      - [ ] Isolate the unscoped alias collision against registration-scope
+        and remount controls. Verify genuine registry boundaries, moved
+        owners and disposed scopes. Preserve ordinary duplicate rejection.
+      - [ ] Decide whether to design declaration-level dependency acquisition
+        for both icon and button dependencies. Preserve automatic standalone
+        loading and resolved source bases. Stop before adoption.
       - [ ] Trace Firefox's settled bundle-page Tab route to the task
         and shell triggers independently of early header focus.
       - [ ] Investigate zero-size first focus between native control
