@@ -260,10 +260,71 @@ outside focus used DOM methods to control the exact point of departure.
 | Outside button focused | Popup closed with focus outside | Popup closed with focus outside |
 | Escape and fresh Enter | Focus dropped to body | New opening transferred focus to Light, then Escape returned to trigger |
 
-**Next** trace standalone entry when the container itself is missing at
-Enter. Establish which request is still current at container and button
-arrival, including after dismissal, blur or a move outside. Keep this
-separate from adopting a shared behavior change.
+## Entry before the menu container exists
+
+**The dropdown consumes the keyboard entry request before it has a
+focus target.** In the new Chromium traces the menu host was registered
+at Enter. The focusable container and Light button appeared later.
+Neither arrival triggered another lookup. The earlier fixture can only
+transfer focus from a container that already holds it.
+
+### The nine saved cases
+
+All nine occurred on the first opening after Shift+Tab. The five
+unguarded cases were `early-mouse-5` and `early-touch-1/3/5/7`. The four
+guarded cases were `early-touch-1/3/5/7`. In each case, the same popup
+and menu host stayed connected, and focus stayed on Change theme
+through Escape. The saved traces show DOM events and mutations. Only
+the new batch records internal calls.
+
+| Observation after Enter | Nine saved cases | Eleven fresh cases |
+| --- | ---: | ---: |
+| Native opening began | 1.9–3.5 ms | 1.8–3.3 ms |
+| Entry callback finished without a target | Unobserved | 10.2–27.7 ms |
+| Container insertion observed | 15.8–31.0 ms | 13.4–34.0 ms |
+| First button insertion observed | 113.7–140.6 ms | 86.0–167.5 ms |
+| Temporary container `tabindex` removal observed | 128.3–155.7 ms | 93.9–182.2 ms |
+
+### Request lifetime
+
+The [trace hooks](../../../tools/cem-components/slider-menu-entry-trace.mjs)
+run only in JavaScript responses served by Playwright. They record
+the existing branches without changing focus or replaying input.
+
+1. The [native binding](../../cem-elements/src/lib/native-popup-binding.ts)
+   marked entry requested on the trusted click. Its open-state
+   synchronization cleared the flag and called the entry handler.
+2. The [dropdown](../../cem-elements/src/lib/popup-capability.ts)
+   found the registered menu, but it had no container or items.
+   [Surface focus](../../cem-elements/src/lib/surface-references.ts)
+   resolved no target. In each fresh case the callback had finished
+   roughly 3–6 ms before the container insertion was observed.
+3. The [menu](../../cem-elements/src/lib/composite-menu-capability.ts)
+   synchronized the empty container and later recognized the first
+   eligible button. Both times there was no pending entry or handoff.
+   Focus stayed on Change theme until Escape closed the popup.
+
+The fresh batch had six cases without the trigger guard and five with it.
+The other 21 held openings transferred focus from the empty container
+to Light. All 64 activations opened and closed normally, and Escape
+left focus on the trigger. Separately, all 32 early Tabs passed an
+absent button and left focus on the field until reverse navigation.
+The super-compact trigger remained 13.96875×16 CSS pixels at 320px.
+
+The [isolated controls](../../../tools/cem-components/slider-menu-entry-check.mjs)
+used a registered menu and external trigger, then inserted the container
+and added Light on the next animation frame. With the original runtime and the earlier
+handoff fixture, dismissal kept the popup closed, deliberate blur left
+focus on the body, and outside focus stayed outside. The external trigger
+is outside the dropdown host, so moving focus from it to the outside
+button left the popup open until Escape. A fresh Enter after dismissal
+and item arrival focused Light. These checks confirm the observed
+behavior. They do not establish a cancellation policy for a future fix.
+
+**Next** test retaining the first-item request in a fixture only, while
+the same popup stays open and its trigger keeps focus. Check cancellation on
+blur, outside focus, dismissal and replacement. Verify a fresh reopening
+cannot inherit a stale request before considering a shared change.
 
 ## Reproduction
 
@@ -335,3 +396,25 @@ Local evidence uses `slider-handoff-plain-01`, `slider-handoff-guarded-01`,
 `slider-handoff-audit-01/results.json` and two `slider-handoff-control-*`
 runs with process logs and checksums. The second control run tightened
 the focus and activation assertions. Both runs recorded the same outcomes.
+
+### Reproduce the missing-container trace
+
+Use fresh paths for collection. The first command below reads the saved
+handoff batch. The extra `--entry` check reports focus remaining on the
+trigger when Enter preceded container creation and Escape followed item
+arrival. Both entry reports exited 1 for those findings. The earlier
+reports are unchanged.
+
+```sh
+base=dist/reports/slider-entry
+node tools/cem-components/slider-popup-focus-report.mjs dist/reports/slider-handoff-plain-01 dist/reports/slider-handoff-guarded-01 --entry
+node tools/cem-components/slider-trigger-startup.mjs "$base-plain-02" --match-focus --frame-ready --escape-after-item --handoff --trace-entry
+node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-02" --match-focus --frame-ready --escape-after-item --handoff --trace-entry --guard
+node tools/cem-components/slider-popup-focus-report.mjs "$base-plain-02" "$base-guarded-02" --entry
+node tools/cem-components/slider-menu-entry-check.mjs "$base-control-03"
+```
+
+The two gallery arms ran concurrently in separate Chromium launches.
+Local evidence under `dist/reports/slider-entry-*` includes plain and
+guarded batch 01, control runs 01 and 02, both audits, process logs and
+checksums. Control run 02 also asserted final focus after dismissal.

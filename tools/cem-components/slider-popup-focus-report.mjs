@@ -3,8 +3,11 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { reviewMissingEntry } from './slider-menu-entry-trace.mjs';
 
-const [plain, guarded] = process.argv.slice(2);
+const [plain, guarded, option] = process.argv.slice(2);
+assert.ok(!option || option === '--entry');
+const reviewEntry = option === '--entry';
 const expected = ['Tab', 'Tab', 'Shift+Tab', 'Enter', 'Escape', 'Tab', 'Enter', 'Escape', 'Tab', 'Shift+Tab'];
 const results = [];
 
@@ -89,10 +92,22 @@ function review(row) {
             check(!closing.some(e => e.type === 'focusin' && e.stack.includes('transferEmptyMenu')),
                 phase + ' late transfer after dismissal');
         }
+        const stayedOnTrigger = untilEscape.every(e => e.active === e.trigger);
+        let missingEntry;
+        if (reviewEntry && waited && stayedOnTrigger && !enter.box && escape.count) {
+            missingEntry = reviewMissingEntry(untilEscape, instrumented, check);
+            if (instrumented) {
+                const registration = focus.find(e => e.type === 'registered' && e.node === enter.host);
+                check(registration?.at < enter.at, 'menu not registered at Enter');
+                if (registration) missingEntry.registered = +(registration.at - enter.at).toFixed(1);
+            }
+            failures.push(phase + ' focus stayed on trigger after item arrival');
+        }
         return {
+            ...(missingEntry && { missingEntry }),
             ...(row.handoff && { transferred }),
             phase, waited, buttonsAtEnter: enter.count, buttonsAtEscape: escape.count, stable, escapeFocus,
-            stayedOnTrigger: untilEscape.every(e => e.active === e.trigger),
+            stayedOnTrigger,
             boxAtEnter: enter.box, boxAtEscape: escape.box, panel: enter.panel, trigger: enter.trigger,
             afterEscape: returned?.active, fallback: fallback && { at: fallback.at, tabindex: fallback.tabindex,
                 buttons: fallback.count, popupEntry: fallback.stack.includes('popup-capability.js') },
@@ -105,7 +120,7 @@ function review(row) {
     return { id, guarded: row.guarded, earlySkip, size: [ready.button.width, ready.button.height], phases, failures };
 }
 
-let timing, version, waitForItem, handoff;
+let timing, version, waitForItem, handoff, instrumented;
 for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
     const id = 'early-' + pointer + '-' + i;
     for (const directory of [plain, guarded]) {
@@ -117,6 +132,13 @@ for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
         handoff ??= Boolean(row.handoff);
         assert.equal(Boolean(row.handoff), handoff, id);
         if (handoff) assert.equal(row.replacements, 1, id);
+        instrumented ??= Boolean(row.entryModules);
+        assert.equal(Boolean(row.entryModules), instrumented, id);
+        if (instrumented) {
+            assert.equal(new Set(row.entryModules).size, 3, id);
+            assert.ok(row.focus.some(e => e.type === 'registered' && e.node === e.host), id);
+        }
+        if (reviewEntry) assert.ok(row.deferredEscape, 'Entry review requires an opening held through item arrival');
         timing ??= Boolean(row.frameReady);
         waitForItem ??= Boolean(row.deferredEscape);
         assert.equal(row.deferredEscape ?? null, waitForItem ? (i % 2 ? 'recover' : 'settled') : null, id);
@@ -126,7 +148,8 @@ for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
         results.push(review(row));
     }
 }
-console.log(JSON.stringify({ version, frameReady: timing, waitForItem, ...(handoff && { handoff }), results }, null, 2));
+console.log(JSON.stringify({ version, frameReady: timing, waitForItem, ...(handoff && { handoff }),
+    ...(reviewEntry && { instrumented }), results }, null, 2));
 const failed = results.filter(r => r.failures.length);
 for (const arm of [false, true]) {
     const rows = results.filter(row => row.guarded === arm);
@@ -137,6 +160,7 @@ for (const arm of [false, true]) {
         process.exitCode = 1;
     }
     console.error(arm ? 'guarded' : 'plain', {
+        ...(reviewEntry && { missingEntry: phases.filter(p => p.missingEntry).length }),
         ...(handoff && { transfers }),
         absentSkips: rows.filter(r => r.earlySkip === 'absent').length,
         inertSkips: rows.filter(r => r.earlySkip === 'inert').length,

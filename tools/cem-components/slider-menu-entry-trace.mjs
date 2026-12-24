@@ -1,0 +1,76 @@
+// Observation points in Playwright responses only. Leave the original
+// branch conditions, native actions and focus calls in place.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { menuModule } from './slider-menu-handoff.mjs';
+
+export async function entryResponses(candidate) {
+    const responses = new Map();
+    async function instrument(file, probes) {
+        const path = '/packages/cem-elements/dist/lib/' + file + '.js';
+        let body = candidate && path === menuModule ? candidate.body :
+            await readFile(new URL('../..' + path, import.meta.url), 'utf8');
+        for (const [anchor, probe] of probes) {
+            assert.equal(body.split(anchor).length, 2, 'Expected one entry trace anchor: ' + anchor);
+            body = body.replace(anchor, probe);
+        }
+        responses.set(path, { contentType: 'text/javascript', body });
+    }
+    await instrument('native-popup-binding', [
+        ['this.enter = true;', `{ this.enter = true; window.traceMenuEntry('requested', panel, trigger, this.enter); }`],
+        ['if (open && this.enter) {', `if (open && this.enter) {
+            window.traceMenuEntry('consuming', this.panel, this.trigger, this.enter);`],
+        ['this.options.entered();\n        }\n    }\n    disconnect()', `this.options.entered();
+            window.traceMenuEntry('consumed', this.panel, this.trigger, this.enter);
+        }
+    }
+    disconnect()`],
+    ]);
+    await instrument('composite-menu-capability', [
+        ['menus.add(host);', `menus.add(host);
+        window.traceMenuEntry('registered', host.closest('[part~=popup]'), host);`],
+        ['if (!menu)\n        return;', `window.traceMenuEntry('lookup', panel, menu);
+    if (!menu)
+        return;`],
+        ['enterWhenReady(host);', `enterWhenReady(host);
+        window.traceMenuEntry('synchronized', host.closest('[part~=popup]'), candidates[0],
+            !!state.pendingEntry${candidate ? ' || handoffs.has(host)' : ''});`],
+    ]);
+    await instrument('surface-references', [
+        ['if (focusable(target) && surface.contains(target))', `window.traceMenuEntry('resolved', surface, target);
+    if (focusable(target) && surface.contains(target))`],
+    ]);
+    return responses;
+}
+
+// Re-read saved DOM traces without inferring internal runtime calls from
+// event ordering. Only new instrumented loads can supply the request path.
+export function reviewMissingEntry(events, instrumented, check) {
+    const enter = events[0], escape = events.at(-1);
+    const elapsed = e => e && +(e.at - enter.at).toFixed(1);
+    const open = events.find(e => e.type === 'beforetoggle' && e.state === 'open');
+    const box = events.find(e => e.added?.includes(e.box));
+    const fallback = events.find(e => e.type === 'tabindex' && e.tabindex === '-1');
+    const toggle = events.find(e => e.type === 'toggle' && e.state === 'open');
+    const first = events.find(e => e.added?.includes(e.first));
+    const removal = events.find(e => e.type === 'tabindex' && e.old === '-1' && e.tabindex === null);
+    check(enter.host && open?.at <= box?.at && box?.at <= fallback?.at && fallback?.at <= first?.at &&
+        first?.at <= removal?.at && removal.box === escape.box && first.first === escape.first,
+        'missing container or button creation evidence');
+    const timeline = { open: elapsed(open), container: elapsed(box), fallback: elapsed(fallback),
+        toggle: elapsed(toggle), button: elapsed(first), removal: elapsed(removal), escape: elapsed(escape) };
+    if (!instrumented) return timeline;
+
+    const stages = ['requested', 'consuming', 'lookup', 'resolved', 'consumed'];
+    const calls = events.filter(e => stages.includes(e.type));
+    const [requested, consuming, lookup, resolved, consumed] = calls;
+    check(calls.map(e => e.type).join() === stages.join() && requested.pending && requested.node === enter.trigger &&
+        consuming.open && consuming.pending && lookup.node === enter.host && resolved.node === null &&
+        consumed.pending === false && !consumed.box && consumed.at <= box?.at, 'unexpected popup entry sequence');
+    const syncs = events.filter(e => e.type === 'synchronized');
+    const eligible = syncs.find(e => e.node === escape.first);
+    check(syncs.some(e => e.box && !e.first && e.tabindex === '-1') && eligible?.open &&
+        syncs.every(e => e.pending === false), 'unexpected pending entry at container or item arrival');
+    return { ...timeline, requested: elapsed(requested), consuming: elapsed(consuming), lookup: elapsed(lookup),
+        resolved: elapsed(resolved), target: resolved?.node, consumed: elapsed(consumed), eligible: elapsed(eligible) };
+}

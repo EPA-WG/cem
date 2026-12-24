@@ -37,13 +37,14 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Trace Theme popup entry when the container is absent at Enter.**
-   The [fixture-only handoff](../packages/cem-components/docs/slider-trigger-startup.md#fixture-only-empty-menu-handoff)
-   worked in all 23 focused empty menus. In nine separate openings,
-   focus stayed on the trigger after buttons arrived. Trace the entry
-   request through container and button arrival, dismissal, blur and
-   outside focus. Preserve early Tab skips and earlier failures separately.
-   Stop before changing shared behavior.
+1. **Test deferred Theme menu entry in a fixture when Enter arrives before the container.**
+   The [entry traces](../packages/cem-components/docs/slider-trigger-startup.md#entry-before-the-menu-container-exists)
+   show the keyboard request is consumed without a target. Try retaining
+   the request for the first eligible item while the same popup remains
+   open and its trigger retains focus. Verify dismissal, blur, outside
+   focus, replacement and fresh reopening. Keep early Tab skips, the
+   focused-container handoff and raw failures separate. Stop before
+   changing shared behavior.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -525,8 +526,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Retain both original failures and separate early Tab skips.
       - [x] [Test a fixture-only handoff from the focused empty menu before removing `tabindex`](../packages/cem-components/docs/slider-trigger-startup.md#fixture-only-empty-menu-handoff).
         Verify native dismissal, blur, outside focus and reopening.
-      - [ ] Review entry when the menu container is missing at Enter and
-        focus stays on the trigger even after buttons arrive.
+      - [x] [Trace the nine missing-container cases and verify request lifetime](../packages/cem-components/docs/slider-trigger-startup.md#entry-before-the-menu-container-exists).
+        Keep the original records separate from the 11 fresh observations.
+      - [ ] Test a fixture-only first-item request when Enter precedes
+        container creation. Cancel stale requests and protect newer focus.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.
