@@ -1,9 +1,9 @@
 // Chromium startup only. The opt-in guard runs in the browser fixture.
 // Neither mode intercepts input, replays keys or changes runtime scheduling.
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { observeStartup, startupProbes } from './slider-startup-probes.mjs';
+import { observeStartup, reduceSliderMatrix, startupProbes } from './slider-startup-probes.mjs';
 import { chromium } from 'playwright';
 import { handoffResponse, menuModule } from './slider-menu-handoff.mjs';
 import { entryResponses, rapidEntryResponses, sharedEntryResponses } from './slider-menu-entry-trace.mjs';
@@ -18,7 +18,8 @@ const gates = { switch: 'cem-theme-switch.xhtml', icon: 'cem-icon.xhtml', dropdo
 const guarded = process.argv.includes('--guard');
 const reopenUp = process.argv.includes('--reopen-up');
 const rapid = reopenUp || process.argv.includes('--rapid-keys');
-const timing = process.argv.includes('--startup-timing');
+const compare = process.argv.includes('--compare-sliders');
+const timing = compare || process.argv.includes('--startup-timing');
 const standaloneLinks = timing || rapid || process.argv.includes('--standalone-links');
 const afterConsumption = process.argv.includes('--after-consumption');
 const matched = standaloneLinks || process.argv.includes('--match-focus');
@@ -182,15 +183,16 @@ function install({ index, trigger, field, guarded, matched }) {
     } };
 }
 
-async function run(browser, mode, touch, iteration) {
+async function run(browser, mode, touch, iteration, workload, position) {
     const pointer = touch ? 'touch' : 'mouse';
-    const id = [mode, pointer, iteration].join('-');
+    const id = [mode, pointer, iteration, workload].filter(Boolean).join('-');
     const viewport = { width: 320, height: 900 };
     const page = await browser.newPage({ hasTouch: touch, viewport: mode === 'inset' ? { width: 1280, height: 720 } : viewport });
     // Vary which opening stays open through item arrival. Keep immediate
     // dismissal in the other phase, with identical timing in both arms.
     const deferredEscape = waitForItem && !rapid ? (iteration % 2 ? 'recover' : 'settled') : null;
     const row = { id, mode, pointer, guarded, ...(matched && { matched, frameReady, deferredEscape }),
+        ...(compare && { workload, position, galleryResponses: 0 }),
         ...(handoff && { handoff: true, replacements: 0 }),
         ...(traceEntry && { entryModules: [] }),
         ...(standaloneLinks && { standaloneLinks, sharedEntry: true }),
@@ -209,6 +211,10 @@ async function run(browser, mode, touch, iteration) {
         const u = new URL(route.request().url());
         const path = resolve(root, '.' + u.pathname);
         if (u.origin !== 'http://127.0.0.1' || !path.startsWith(root + '/')) return route.abort();
+        if (compare && u.href === url) {
+            row.galleryResponses++;
+            return route.fulfill({ contentType: 'text/html', body: galleries[workload] });
+        }
         if (instrumented?.has(u.pathname)) {
             row.entryModules.push(u.pathname);
             if (handoff && u.pathname === menuModule) row.replacements++;
@@ -433,10 +439,10 @@ async function rapidKeys(page, first, press, mark) {
     }
 }
 
-const flags = ['--startup-timing', '--rapid-keys', '--reopen-up', '--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item',
+const flags = ['--compare-sliders', '--startup-timing', '--rapid-keys', '--reopen-up', '--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item',
     '--handoff', '--trace-entry', '--defer-entry', '--standalone-links', '--after-consumption'];
 assert.ok(process.argv.slice(3).every(flag => flags.includes(flag)));
-if (timing) assert.ok(process.argv.slice(3).every(flag => ['--startup-timing', '--guard'].includes(flag)));
+if (timing) assert.ok(process.argv.slice(3).every(flag => [compare ? '--compare-sliders' : '--startup-timing', '--guard'].includes(flag)));
 else if (reopenUp) assert.ok(process.argv.slice(3).every(flag => ['--reopen-up', '--guard'].includes(flag)));
 else if (rapid) assert.ok(process.argv.slice(3).every(flag => ['--rapid-keys', '--guard', '--after-consumption'].includes(flag)));
 assert.ok(!afterConsumption || standaloneLinks);
@@ -456,12 +462,26 @@ assert.ok(!matched || !process.argv.includes('--hold-dropdown'));
 const modes = matched ? ['early'] : process.argv.includes('--hold-dropdown') ?
     ['dropdown'] : ['early', 'created', 'inset', 'switch', 'icon'];
 await mkdir(output);
+const galleries = {};
+if (compare) {
+    galleries.full = await readFile(resolve(root, '.' + new URL(url).pathname), 'utf8');
+    galleries.reduced = reduceSliderMatrix(galleries.full);
+    for (const [name, body] of Object.entries(galleries)) {
+        await writeFile(resolve(output, name + '.html'), body, { flag: 'wx' });
+    }
+}
 const browser = await chromium.launch();
 try {
     for (const mode of modes) {
         const repeats = matched ? 8 : gates[mode] ? 1 : 3;
         for (const touch of [false, true]) for (let i = 1; i <= repeats; i++) {
-            await run(browser, mode, touch, i);
+            if (compare) {
+                // Fresh contexts, adjacent pairs and balanced order within each pointer profile.
+                const order = i % 2 ? ['full', 'reduced'] : ['reduced', 'full'];
+                for (const [position, workload] of order.entries()) {
+                    await run(browser, mode, touch, i, workload, position);
+                }
+            } else await run(browser, mode, touch, i);
         }
     }
 } finally {

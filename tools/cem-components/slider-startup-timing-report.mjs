@@ -1,8 +1,9 @@
 // Compare the original Tab observations with separately instrumented loads.
-// All page timings are relative to first observation of the index anchor.
+// Stage offsets are relative to the first observation of the index anchor.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { reduceSliderMatrix } from './slider-startup-probes.mjs';
 
 function one(events, description) {
     assert.equal(events.length, 1, description);
@@ -100,7 +101,37 @@ function review(row) {
     }
     const last = responses('icon-button').toSorted((a, b) => b.end - a.end)[0];
     const frame = events.find(e => e.type === 'frame' && e.hit && e.bound && !e.inert && e.glyph?.visible);
-    return { id: row.id, guarded: row.guarded, route, index, first: first.at - index, second: second.at - index,
+    const comparison = {};
+    if (row.workload) {
+        assert.equal(row.galleryResponses, 1);
+        const probes = row.timing.events;
+        const sliders = probes.filter(e => e.phase === 'render-job' && e.tag === 'cem-slider');
+        const count = row.workload === 'full' ? 28 : 8;
+        assert.equal(sliders.length, count);
+        assert.equal(new Set(sliders.map(e => e.id)).size, count);
+        const icon = one(probes.filter(e => e.phase === 'registration' && e.tag === 'cem-icon' &&
+            e.action === 'define-browser-tag'), 'icon definition decision');
+        const glyph = dom('glyph');
+        assert.ok(button <= glyph && icon.at <= glyph && glyph <= frame.at);
+        const usable = e => e.bound && e.enabled && !e.inert && e.hit && e.glyph?.visible;
+        const outcome = route !== 'direct' ? route :
+            next.button.width === 0 && next.button.height === 0 ? 'zero-size' :
+            usable(next) && next.focusVisible ? 'usable' : 'incomplete';
+        if (route !== 'direct') {
+            const reverse = one(events.filter(e => e.type === 'keydown' && e.shift && e.key === 'Tab'), 'reverse');
+            assert.ok(reverse.trusted && reverse.target === 'field' && reverse.at >= ready.at);
+        }
+        assert.ok(ready.focusVisible || route !== 'direct');
+        const indexVisibleBeforeFocus = events.some(e => e.type === 'frame' && e.at < link.at && e.index?.visible);
+        Object.assign(comparison, { workload: row.workload, position: row.position, outcome,
+            indexVisibleBeforeFocus, indexZeroAtFocus: link.index.width === 0 && link.index.height === 0,
+            indexVisibleAtReady: ready.index.visible, popup: dom('popup') - index,
+            sliders: sliders.length, iconRegistration: icon.at - index, glyph: glyph - index,
+            buttonToRegistration: icon.at - button, buttonToGlyph: glyph - button,
+            frameMinusTab: frame.at - second.at, navigationToFrame: frame.at, tabBeforeGlyph: second.at < glyph,
+            tabBound: second.bound, tabUsable: !!usable(second) });
+    }
+    return { ...comparison, id: row.id, guarded: row.guarded, route, index, first: first.at - index, second: second.at - index,
         gap: second.at - first.at, child: dom('child') - index, button: button - index, frame: frame.at - index,
         buttonMinusTab: button - second.at, lastResponse: last.end - index, responseDuration: last.end - last.start,
         afterResponse: button - last.end, ...(row.driver && stages(row, index, button, first, second)) };
@@ -117,24 +148,63 @@ function summary(rows) {
     return { count: rows.length, stats };
 }
 
-const directories = process.argv.slice(2);
+function pairedSummary(results) {
+    const change = [];
+    for (let i = 0; i < results.length; i += 2) {
+        const [full, reduced] = results.slice(i, i + 2);
+        const measures = ['index', 'compileWait', 'styleReady', 'first', 'second', 'button', 'glyph', 'frame', 'navigationToFrame'];
+        change.push(Object.fromEntries(measures.map(key => [key, reduced[key] - full[key]])));
+    }
+    return { reducedMinusFull: summary(change), fasterQueue: change.filter(d => d.compileWait < 0).length,
+        laterSecondTab: change.filter(d => d.second > 0).length,
+        earlierButton: change.filter(d => d.button < 0).length, earlierFrame: change.filter(d => d.frame < 0).length,
+        earlierFromNavigation: change.filter(d => d.navigationToFrame < 0).length };
+}
+
+const compare = process.argv[2] === '--compare-sliders';
+const directories = process.argv.slice(compare ? 3 : 2);
 assert.ok(directories.length && new Set(directories).size === directories.length);
+if (compare) assert.equal(directories.length, 2, 'Supply plain and guarded batches in that order');
 const results = [];
-for (const directory of directories) {
+let source;
+for (const [arm, directory] of directories.entries()) {
+    if (compare) {
+        const full = await readFile(join(directory, 'full.html'), 'utf8');
+        source ??= full;
+        assert.equal(full, source);
+        assert.equal(await readFile(join(directory, 'reduced.html'), 'utf8'), reduceSliderMatrix(full));
+    }
     let guard;
     for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
-        const id = 'early-' + pointer + '-' + i;
-        const row = JSON.parse(await readFile(join(directory, id + '.json'), 'utf8'));
-        guard ??= row.guarded;
-        assert.equal(row.guarded, guard);
-        assert.equal(row.id, id);
-        assert.equal(row.pointer, pointer);
-        assert.equal(row.version, results[0]?.version ?? row.version);
-        assert.equal(!!row.driver, !!row.timing);
-        results.push({ directory, version: row.version, ...review(row) });
+        for (const workload of compare ? ['full', 'reduced'] : [undefined]) {
+            const id = ['early', pointer, i, workload].filter(Boolean).join('-');
+            const row = JSON.parse(await readFile(join(directory, id + '.json'), 'utf8'));
+            guard ??= row.guarded;
+            assert.equal(row.guarded, guard);
+            assert.equal(row.workload, workload);
+            if (compare) {
+                assert.equal(row.guarded, arm === 1);
+                assert.equal(row.position, workload === 'full' ? (i + 1) % 2 : i % 2);
+            }
+            assert.equal(row.id, id);
+            assert.equal(row.pointer, pointer);
+            assert.equal(row.version, results[0]?.version ?? row.version);
+            assert.equal(!!row.driver, !!row.timing);
+            results.push({ directory, version: row.version, ...review(row) });
+        }
     }
 }
-const groups = Object.groupBy(results, r => r.route + (r.styleJob === undefined ? '-saved' : '-instrumented'));
-console.log(JSON.stringify({ ranges: 'minimum, median, maximum', groups: Object.fromEntries(
-    Object.entries(groups).map(([name, rows]) => [name, summary(rows)])), results }, null, 2));
-if (results.some(r => r.route !== 'direct')) process.exitCode = 1;
+const groups = Object.groupBy(results, r => compare ? (r.guarded ? 'guarded-' : 'plain-') + r.workload :
+    r.route + (r.styleJob === undefined ? '-saved' : '-instrumented'));
+const summaries = {};
+for (const [name, rows] of Object.entries(groups)) {
+    summaries[name] = summary(rows);
+    if (compare) {
+        const outcomes = Object.groupBy(rows, r => r.outcome);
+        summaries[name].outcomes = Object.fromEntries(Object.entries(outcomes).map(([key, list]) => [key, list.length]));
+        summaries[name].zeroSizeIndexVisits = rows.filter(r => r.indexZeroAtFocus).length;
+    }
+}
+console.log(JSON.stringify({ ranges: 'minimum, median, maximum', groups: summaries,
+    ...(compare && { pairs: pairedSummary(results) }), results }, null, 2));
+if (results.some(r => compare ? r.indexZeroAtFocus || r.outcome !== 'usable' : r.route !== 'direct')) process.exitCode = 1;

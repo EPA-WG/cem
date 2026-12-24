@@ -3,6 +3,24 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
+// Vary only the five sets of four example sliders. Preserve the gallery
+// wrappers, declarations, forms, links and even the response byte count.
+export function reduceSliderMatrix(html) {
+    const marker = '<section aria-label="Theme variation matrix">';
+    const [prefix, rest, extra] = html.split(marker);
+    assert.ok(rest && extra === undefined);
+    const end = rest.indexOf('</section>');
+    assert.ok(end > 0);
+    const matrix = rest.slice(0, end);
+    const themes = matrix.split('data-gallery-theme=').slice(1);
+    assert.equal(themes.length, 5);
+    for (const theme of themes) assert.equal(theme.match(/<cem-slider\b/g)?.length, 4);
+    const reduced = matrix.replace(/<cem-slider\b[^>]*>(?:<input\b[^>]*>)+<\/cem-slider>/g,
+        slider => ' '.repeat(Buffer.byteLength(slider)));
+    assert.ok(!reduced.includes('<cem-slider'));
+    return prefix + marker + reduced + rest.slice(end);
+}
+
 export function observeStartup() {
     const events = [];
     const ids = new WeakMap();

@@ -686,11 +686,76 @@ clock alone. All 32 skips reached the field link and recovered on
 Shift+Tab. None involved an inert button. The trigger retained
 13.96875×16 CSS pixels and zero coupling and height minima.
 
-Next compare the full gallery with fewer slider examples in a fixture,
-keeping the declarations, header and field link fixed. Check queue wait
-and button availability relative to the index as well as Tab outcomes.
-A later first Tab can mask a delay. No navigation, readiness, scheduling
-or cache policy changed.
+## Full and reduced slider rendering
+
+**Removing 20 matrix examples shortened the wait for Theme in all 32
+pairs. Only one reduced load received usable Theme focus on the second
+Tab.** Button creation and visible focus depended on different work.
+
+The [fixture](../../../tools/cem-components/slider-startup-probes.mjs)
+replaced only the four sliders and their inputs in each of five theme
+wrappers with equal-length whitespace. Each response was 20,210 bytes.
+The declarations, header, field link, other demos and forms stayed
+intact. The two responses produced 28 and eight distinct slider render
+jobs respectively. This comparison includes the cost of parsing,
+rendering and laying out the omitted controls.
+
+Each pair used adjacent fresh Chromium 148.0.7778.96 contexts at
+320×900 with alternating workload order. Each of the plain and guarded
+launches included eight mouse and eight touch-emulated pairs. Both used
+the same index locator, consecutive native Tabs and separate reverse Tab
+after a skip. The guard remained fixture-only. The working copy included
+the existing text-scale meta tag.
+
+### Timing and focus
+
+Medians in milliseconds. Queue wait is a duration. Other times start
+at first observation of the index anchor. A usable frame requires a
+bound, non-inert trigger with a visible glyph and a successful hit test.
+
+| 16 loads each | Compile queue wait | First Tab | Second Tab | Button | Glyph | Usable frame | Theme focus on second Tab |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Plain full | 474.5 | 313.5 | 328.2 | 585.6 | 684.4 | 696.2 | 16 absent skips |
+| Plain reduced | 71.3 | 370.8 | 385.5 | 155.8 | 480.5 | 492.3 | 15 zero-size visits, one usable |
+| Guarded full | 535.8 | 336.1 | 353.9 | 654.5 | 748.3 | 763.8 | 16 absent skips |
+| Guarded reduced | 74.2 | 389.0 | 400.3 | 169.6 | 515.5 | 527.6 | 16 inert skips |
+
+The number of already queued render jobs dispatched ahead of the
+stylesheet prerequisite fell from 28 to eight in every pair. The
+median paired reductions were 444 ms for queue wait, 461 ms for button
+insertion and 227 ms for the first usable frame. Measured from
+navigation, the usable frame arrived 360 ms earlier at the median.
+These differences use individual pairs before taking the median.
+
+The second Tab arrived later relative to the index in 31 pairs, by a
+median 53 ms across all pairs. On the single usable visit, plain
+early-mouse-1-reduced, the first Tab arrived at 839 ms and the second
+at 847 ms, well after the usable frame at 449 ms. In the other 31
+reduced loads the second Tab preceded the glyph. In plain
+early-touch-6-reduced, focus reached the 0×0 button at 389 ms before
+the popup appeared at 429 ms. The glyph arrived at 482 ms. All 48
+skips reached the field link and recovered visible Theme focus on
+Shift+Tab. Ready triggers remained 13.96875×16 CSS pixels with zero
+coupling and height minima.
+
+### Both header icons
+
+The first Tab reached the index in all 64 loads. The link measured
+0×0 at focus in 27 full and 31 reduced loads. Each of those 58 links
+had been visible in an earlier frame and was visible again by Theme
+readiness. The same sequence occurred on 27 of the 32 saved timing
+loads in batch 03. This issue predates the reduced fixture.
+
+The [index and Theme controls](../playgrounds/cem-gallery-page.xhtml#L68)
+both use icon buttons. The [nested icon declaration](../src/components/cem-icon-button/cem-icon-button.xhtml#L9)
+reached the browser registration decision before Theme button insertion
+in every full load and after insertion in every reduced load. In the
+plain reduced batch, the median gap from button insertion to glyph
+appearance was 314.5 ms, compared with 97.2 ms in the full batch.
+The timing supports testing an earlier icon declaration in a fixture.
+It does not establish that earlier registration alone restores both
+focus targets. Keep both failures open. No gallery or runtime behavior
+changed.
 
 ## Reproduction
 
@@ -891,3 +956,26 @@ job associations, three audits, process logs and checksums. The
 preliminary traces lack the complete job associations required by the
 final report. Separate altered copies failed checks for untrusted Tab,
 a broken preflight association, changed density and missing recovery.
+
+### Reproduce the slider workload comparison
+
+Use built playground dependencies and two fresh directories. Each
+[collector](../../../tools/cem-components/slider-trigger-startup.mjs)
+saves both gallery responses alongside its 32 raw traces. Pass the
+plain directory first to the [report](../../../tools/cem-components/slider-startup-timing-report.mjs).
+
+```sh
+base=dist/reports/slider-workload
+node tools/cem-components/slider-trigger-startup.mjs "$base-plain-02" --compare-sliders
+node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-02" --compare-sliders --guard
+node tools/cem-components/slider-startup-timing-report.mjs --compare-sliders "$base-plain-02" "$base-guarded-02"
+```
+
+A complete report exits 1 for zero-size index focus or any visit that
+misses usable Theme focus. The report
+distinguishes an absent or inert button from a direct visit with zero
+size, incomplete readiness or usable focus. Separate altered copies
+failed checks for unexpected page changes, reversed pair order, missing
+slider work, untrusted reverse Tab and changed trigger height. Local
+`dist/reports/slider-workload-*` evidence retains batch 01, the audit,
+process logs and checksums.
