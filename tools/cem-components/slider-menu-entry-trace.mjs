@@ -1,11 +1,17 @@
-// Observation points in Playwright responses only. Leave the original
-// branch conditions, native actions and focus calls in place.
+// Observation points in Playwright responses only. Deferred entry is a
+// separate opt-in extension of the empty-menu handoff.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { menuModule } from './slider-menu-handoff.mjs';
+import { deferredMenu } from './slider-menu-deferred.mjs';
 
-export async function entryResponses(candidate) {
+export async function entryResponses(candidate, defer = false) {
     const responses = new Map();
+    const noteActivation = defer ? 'this.fixtureKeyActivation = event.isTrusted && event.detail === 0; ' : '';
+    const clearActivation = defer ? '\n            this.fixtureKeyActivation = false;' : '';
+    const pending = ['!!state.pendingEntry', candidate && 'handoffs.has(host)', defer && 'deferredEntries.has(host)']
+        .filter(Boolean).join(' || ');
+    const resolveEntry = defer ? '\n        resolveMenuEntry(host, box, candidates[0]);' : '';
     async function instrument(file, probes) {
         const path = '/packages/cem-elements/dist/lib/' + file + '.js';
         let body = candidate && path === menuModule ? candidate.body :
@@ -14,27 +20,35 @@ export async function entryResponses(candidate) {
             assert.equal(body.split(anchor).length, 2, 'Expected one entry trace anchor: ' + anchor);
             body = body.replace(anchor, probe);
         }
+        if (defer && path === menuModule) body += deferredMenu;
         responses.set(path, { contentType: 'text/javascript', body });
     }
     await instrument('native-popup-binding', [
-        ['this.enter = true;', `{ this.enter = true; window.traceMenuEntry('requested', panel, trigger, this.enter); }`],
+        ...(defer ? [
+            ['options.closing();', 'this.fixtureKeyActivation = false;\n                options.closing();'],
+        ] : []),
+        ['this.enter = true;', `{ this.enter = true; ${noteActivation}window.traceMenuEntry('requested', panel, trigger, this.enter); }`],
         ['if (open && this.enter) {', `if (open && this.enter) {
             window.traceMenuEntry('consuming', this.panel, this.trigger, this.enter);`],
-        ['this.options.entered();\n        }\n    }\n    disconnect()', `this.options.entered();
+        ['this.options.entered();\n        }\n    }\n    disconnect()', `this.options.entered();${clearActivation}
             window.traceMenuEntry('consumed', this.panel, this.trigger, this.enter);
         }
     }
     disconnect()`],
     ]);
     await instrument('composite-menu-capability', [
+        ...(defer ? [
+            ['if (state.syncing)', 'if (!box) resolveMenuEntry(host, box);\n    if (state.syncing)'],
+            ['disconnected(host) {', "disconnected(host) {\n        deferredEntries.get(host)?.finish('cancelled');"],
+        ] : []),
         ['menus.add(host);', `menus.add(host);
         window.traceMenuEntry('registered', host.closest('[part~=popup]'), host);`],
         ['if (!menu)\n        return;', `window.traceMenuEntry('lookup', panel, menu);
     if (!menu)
-        return;`],
+        return;${defer ? '\n    deferMenuEntry(menu, panel, last);' : ''}`],
         ['enterWhenReady(host);', `enterWhenReady(host);
         window.traceMenuEntry('synchronized', host.closest('[part~=popup]'), candidates[0],
-            !!state.pendingEntry${candidate ? ' || handoffs.has(host)' : ''});`],
+            ${pending});${resolveEntry}`],
     ]);
     await instrument('surface-references', [
         ['if (focusable(target) && surface.contains(target))', `window.traceMenuEntry('resolved', surface, target);

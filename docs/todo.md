@@ -37,14 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Test deferred Theme menu entry in a fixture when Enter arrives before the container.**
-   The [entry traces](../packages/cem-components/docs/slider-trigger-startup.md#entry-before-the-menu-container-exists)
-   show the keyboard request is consumed without a target. Try retaining
-   the request for the first eligible item while the same popup remains
-   open and its trigger retains focus. Verify dismissal, blur, outside
-   focus, replacement and fresh reopening. Keep early Tab skips, the
-   focused-container handoff and raw failures separate. Stop before
-   changing shared behavior.
+1. **Review the shared standalone menu entry contract.**
+   The [Theme fixtures](../packages/cem-components/docs/slider-trigger-startup.md#fixture-only-deferred-menu-entry)
+   covered entry before the container exists and transfer from a focused
+   empty container. Review Enter, Space, arrow keys, pointer activation
+   and explicit focus targets. Define cancellation and replacement rules.
+   Stop for a decision before changing the shared runtime. Keep early
+   Tab skips and prior failures separate.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -528,8 +527,10 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Verify native dismissal, blur, outside focus and reopening.
       - [x] [Trace the nine missing-container cases and verify request lifetime](../packages/cem-components/docs/slider-trigger-startup.md#entry-before-the-menu-container-exists).
         Keep the original records separate from the 11 fresh observations.
-      - [ ] Test a fixture-only first-item request when Enter precedes
-        container creation. Cancel stale requests and protect newer focus.
+      - [x] [Test fixture-only deferred menu entry before container creation](../packages/cem-components/docs/slider-trigger-startup.md#fixture-only-deferred-menu-entry).
+        Verify cancellation, replacement and fresh keyboard and pointer openings.
+      - [ ] Review shared standalone menu entry semantics and adoption
+        boundaries for the two tested focus paths.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

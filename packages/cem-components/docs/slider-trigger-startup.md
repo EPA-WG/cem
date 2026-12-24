@@ -321,10 +321,70 @@ button left the popup open until Escape. A fresh Enter after dismissal
 and item arrival focused Light. These checks confirm the observed
 behavior. They do not establish a cancellation policy for a future fix.
 
-**Next** test retaining the first-item request in a fixture only, while
-the same popup stays open and its trigger keeps focus. Check cancellation on
-blur, outside focus, dismissal and replacement. Verify a fresh reopening
-cannot inherit a stale request before considering a shared change.
+## Fixture-only deferred menu entry
+
+The [candidate](../../../tools/cem-components/slider-menu-deferred.mjs)
+holds a first-item request when the registered Theme menu lacks a
+container at entry. The trigger keeps focus until an eligible item
+appears. The request belongs to that menu, its native popup binding and
+the first container observed. The fixture clears the request before
+moving focus and cancels it on blur, native closing or replacement.
+The existing empty-container handoff still handles an already focused
+menu. No keys are intercepted or replayed.
+
+Only Playwright responses change. The fixture uses a trusted click with
+`detail === 0` as a proxy for keyboard activation. This includes the
+Enter activations tested here. It cannot distinguish every input source.
+
+### Matched gallery results
+
+Each Chromium batch paired 16 guarded and 16 unguarded loads. Each load
+had one opening held through item arrival and one immediate dismissal.
+**Light received focus in every held opening.** The table distinguishes
+the three ways focus reached Light. The last column counts only the
+requests cancelled by early Escape in the separate immediate checks.
+
+| Batch | Deferred from trigger | From focused container | Item already present | Early cancellations |
+| --- | ---: | ---: | ---: | ---: |
+| 01 | 9 | 22 | 1 | 8 |
+| 02 | 8 | 24 | 0 | 11 |
+
+Batch 02 also cleared the activation marker on native closing. In each
+batch, all 64 Enter activations opened the popup and Escape closed it
+with focus on the trigger. Neither batch lost focus to the body or left
+focus on the trigger through item arrival in a held opening.
+
+Separately, the early Tab passed an absent button on all 32 loads per
+batch. Focus stayed on the field until reverse navigation. There were
+no inert skips. The 320px gallery retained its super-compact
+13.96875×16 CSS pixel trigger and zero zone minimum. These keyboard
+checks leave physical input and target-size acceptance open.
+
+### Cancellation and replacement
+
+The final isolated run passed all 12 scenarios. A disabled button
+arrived before the eligible Light and Dark buttons in every case.
+
+| Situation | Observed result |
+| --- | --- |
+| Ordinary entry | Light received focus once. Escape returned focus to Change theme. |
+| Escape before arrival | The menu stayed closed and focus stayed on the trigger. |
+| Blur, outside focus, or blur followed by refocus | No late transfer. Focus stayed on the body, Outside or the refocused trigger respectively. |
+| Trigger, panel, menu host or container replaced | Each replacement cancelled the old request. No arriving item took focus. |
+| Close and reopen with Enter | The old request was cancelled before the fresh request. Only the fresh request focused Light. |
+| Mouse click, including reopening after keyboard dismissal | Neither mouse activation created a deferred request. |
+
+The first control run retained four failed assertions. For blur, outside
+focus, menu replacement and mouse activation, the last recorded event
+was the closing `beforetoggle`, when the panel was still open. Sampling
+after the native close confirmed dismissal in all 11 scenarios in run
+02. Run 03 added the keyboard-to-mouse reopening check. The original
+and handoff-only comparisons retained their previous outcomes.
+
+**Next** review the shared standalone menu entry contract before adopting
+either fixture change. Decide which activation sources should request
+entry, how first and last item requests interact with explicit focus
+targets, and when an outstanding request must be cancelled.
 
 ## Reproduction
 
@@ -418,3 +478,22 @@ The two gallery arms ran concurrently in separate Chromium launches.
 Local evidence under `dist/reports/slider-entry-*` includes plain and
 guarded batch 01, control runs 01 and 02, both audits, process logs and
 checksums. Control run 02 also asserted final focus after dismissal.
+
+### Reproduce deferred entry
+
+Use fresh directories. Run the two gallery collectors in separate
+Chromium launches and compare them with the entry check enabled.
+
+```sh
+base=dist/reports/slider-deferred
+node tools/cem-components/slider-trigger-startup.mjs "$base-plain-03" --match-focus --frame-ready --escape-after-item --handoff --trace-entry --defer-entry
+node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-03" --match-focus --frame-ready --escape-after-item --handoff --trace-entry --defer-entry --guard
+node tools/cem-components/slider-popup-focus-report.mjs "$base-plain-03" "$base-guarded-03" --entry
+node tools/cem-components/slider-menu-entry-check.mjs "$base-control-04" --defer-entry
+node tools/cem-components/slider-menu-entry-check.mjs "$base-comparison-04"
+```
+
+Local evidence under `dist/reports/slider-deferred-*` includes both
+gallery batches and audits, control runs 01–03, comparison runs 02–03,
+process logs and checksums. Historical failures remain in the earlier
+reports.

@@ -20,6 +20,7 @@ const frameReady = process.argv.includes('--frame-ready');
 const waitForItem = process.argv.includes('--escape-after-item');
 const handoff = process.argv.includes('--handoff');
 const traceEntry = process.argv.includes('--trace-entry');
+const deferEntry = process.argv.includes('--defer-entry');
 
 // A separate timeline on the same performance clock. Capture the synchronous
 // blur stack before mutation delivery, without wrapping DOM or focus methods.
@@ -179,6 +180,7 @@ async function run(browser, mode, touch, iteration) {
     const row = { id, mode, pointer, guarded, ...(matched && { matched, frameReady, deferredEscape }),
         ...(handoff && { handoff: true, replacements: 0 }),
         ...(traceEntry && { entryModules: [] }),
+        ...(deferEntry && { deferEntry }),
         version: browser.version(), held: [], errors: [] };
     page.on('pageerror', error => row.errors.push(error.message));
     page.on('requestfailed', req => {
@@ -313,12 +315,13 @@ async function run(browser, mode, touch, iteration) {
     if (row.errors.length) process.exitCode = 1;
 }
 
-const flags = ['--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item', '--handoff', '--trace-entry'];
+const flags = ['--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item', '--handoff', '--trace-entry', '--defer-entry'];
 assert.ok(process.argv.slice(3).every(flag => flags.includes(flag)));
 assert.ok(!handoff || matched);
 assert.ok(!traceEntry || matched);
+assert.ok(!deferEntry || (traceEntry && handoff));
 const candidate = handoff && await handoffResponse();
-const instrumented = traceEntry ? await entryResponses(candidate) : null;
+const instrumented = traceEntry ? await entryResponses(candidate, deferEntry) : null;
 assert.ok(!waitForItem || frameReady);
 assert.ok(!frameReady || matched);
 assert.ok(!matched || !process.argv.includes('--hold-dropdown'));

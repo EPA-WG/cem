@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { reviewMissingEntry } from './slider-menu-entry-trace.mjs';
+import { reviewDeferredEntry } from './slider-menu-deferred.mjs';
 
 const [plain, guarded, option] = process.argv.slice(2);
 assert.ok(!option || option === '--entry');
@@ -93,6 +94,8 @@ function review(row) {
                 phase + ' late transfer after dismissal');
         }
         const stayedOnTrigger = untilEscape.every(e => e.active === e.trigger);
+        const deferred = row.deferEntry && reviewDeferredEntry(untilEscape, closing, check);
+        if (row.deferEntry && waited) check(escapeFocus === 'Light', 'held opening missed Light');
         let missingEntry;
         if (reviewEntry && waited && stayedOnTrigger && !enter.box && escape.count) {
             missingEntry = reviewMissingEntry(untilEscape, instrumented, check);
@@ -104,6 +107,7 @@ function review(row) {
             failures.push(phase + ' focus stayed on trigger after item arrival');
         }
         return {
+            ...(row.deferEntry && { deferred }),
             ...(missingEntry && { missingEntry }),
             ...(row.handoff && { transferred }),
             phase, waited, buttonsAtEnter: enter.count, buttonsAtEscape: escape.count, stable, escapeFocus,
@@ -120,7 +124,7 @@ function review(row) {
     return { id, guarded: row.guarded, earlySkip, size: [ready.button.width, ready.button.height], phases, failures };
 }
 
-let timing, version, waitForItem, handoff, instrumented;
+let timing, version, waitForItem, handoff, instrumented, deferEntry;
 for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
     const id = 'early-' + pointer + '-' + i;
     for (const directory of [plain, guarded]) {
@@ -134,6 +138,9 @@ for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
         if (handoff) assert.equal(row.replacements, 1, id);
         instrumented ??= Boolean(row.entryModules);
         assert.equal(Boolean(row.entryModules), instrumented, id);
+        deferEntry ??= Boolean(row.deferEntry);
+        assert.equal(Boolean(row.deferEntry), deferEntry, id);
+        if (deferEntry) assert.ok(handoff && instrumented, id);
         if (instrumented) {
             assert.equal(new Set(row.entryModules).size, 3, id);
             assert.ok(row.focus.some(e => e.type === 'registered' && e.node === e.host), id);
@@ -149,17 +156,24 @@ for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
     }
 }
 console.log(JSON.stringify({ version, frameReady: timing, waitForItem, ...(handoff && { handoff }),
+    ...(deferEntry && { deferEntry }),
     ...(reviewEntry && { instrumented }), results }, null, 2));
 const failed = results.filter(r => r.failures.length);
 for (const arm of [false, true]) {
     const rows = results.filter(row => row.guarded === arm);
     const phases = rows.flatMap(row => row.phases);
     const transfers = phases.filter(p => p.transferred).length;
+    const delivered = phases.filter(p => p.deferred === 'delivered').length;
+    if (deferEntry && waitForItem && !delivered) {
+        console.error('No deferred entry exercised in this arm');
+        process.exitCode = 1;
+    }
     if (handoff && waitForItem && !transfers) {
         console.error('No fallback handoff exercised in this arm');
         process.exitCode = 1;
     }
     console.error(arm ? 'guarded' : 'plain', {
+        ...(deferEntry && { delivered, cancelled: phases.filter(p => p.deferred === 'cancelled').length }),
         ...(reviewEntry && { missingEntry: phases.filter(p => p.missingEntry).length }),
         ...(handoff && { transfers }),
         absentSkips: rows.filter(r => r.earlySkip === 'absent').length,
