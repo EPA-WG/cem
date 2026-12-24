@@ -37,14 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Check rapid keyboard input before native menu entry.** In a
-   fixture, trace Enter followed immediately by ArrowDown versus
-   Escape on the Theme trigger. Compare the first opening and reopening
-   to the [shared startup results](../packages/cem-components/docs/slider-trigger-startup.md#shared-runtime-startup).
-   Identify which element receives the next key, whether focus moves
-   twice and whether a closed request affects the next opening.
-   Preserve native timing, avoid replay and keep early Tab skips separate.
-   Stop before changing native binding or readiness policy.
+1. **Distinguish a fresh ArrowUp reopening from a pending Enter.**
+   On a fully rendered Theme menu, test Enter → Escape → ArrowUp with
+   no intervening waits. The [rapid traces](../packages/cem-components/docs/slider-trigger-startup.md#what-survived-escape)
+   found a pending flag at all 64 next clicks. Both clicks sought Light.
+   Check whether ArrowUp alone reaches System once without a late move
+   to Light. Preserve native timing and stop before policy changes.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -567,9 +565,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         32/32 in the separate control, with 128/128 Escape checks.
         Retain 62 absent-trigger skips, two direct visits and the earlier
         missed reopening separately.
-      - [ ] Trace rapid ArrowDown and Escape before the native binding
-        processes entry, including reopening. Keep the original missed
-        entry open. Stop before changing native timing or replaying input.
+      - [x] [Trace rapid Enter → ArrowDown and Enter → Escape with immediate reopening](../packages/cem-components/docs/slider-trigger-startup.md#rapid-keys-and-immediate-reopening).
+        The trigger received 61/64 rapid arrows and all 64 rapid Escapes
+        before processing. All 32 final rapid reopenings reached Light
+        once. Keep the separate processing control, raw failures, earlier
+        missed reopening and unchanged super-compact sizing on record.
+      - [ ] Test ready-menu ArrowUp immediately after early dismissal
+        to distinguish the new last-item request from the old first-item
+        intent. Stop before changing the native binding or replaying keys.
       - [ ] Keep early Tab skips open independently. The readiness guard
         remains fixture-only and cannot provide an absent button.
       - [ ] Resolve slider pointer access at overlapping and equal values.

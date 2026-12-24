@@ -481,8 +481,78 @@ Together the shared runs recorded 62 absent-trigger skips, two direct
 visits and zero inert skips. The super-compact trigger retained its
 13.96875×16 CSS pixel size and zero minima. No late transfer or loss
 of focus to the body was observed. These runs leave the earlier
-`early-touch-4` miss open. They do not establish which control would
-receive an immediate ArrowDown before native processing.
+`early-touch-4` miss open. The [rapid key check](#rapid-keys-and-immediate-reopening)
+below identifies the recipient of an immediate ArrowDown.
+
+## Rapid keys and immediate reopening
+
+**ArrowDown reached the launcher before native processing in 61 of 64
+rapid pairs.** It focused Light once. In the other three, Light already
+had focus and ArrowDown moved to Dark. This follows the
+[launcher contract](standalone-menu-entry.md#entry-contract). The
+recipient matters even on a fully rendered menu. All six buttons were
+present in 45 of the 61 early cases.
+
+The [collector](../../../tools/cem-components/slider-trigger-startup.mjs)
+used Chromium 148.0.7778.96 at 320×900. Each batch had 16 unguarded
+and 16 guarded loads, split evenly between mouse-capable and
+touch-emulated contexts. All input was keyboard input. The first
+sequence alternated across loads. The other ran after network idle
+on the same page.
+
+- Enter → ArrowDown, observe the menu, then Escape → Enter → ArrowDown.
+- Enter → Escape → Enter → Escape → Enter. The last opening stayed open
+  through item arrival so the trace could detect delayed or duplicate moves.
+
+Batch 01 issued consecutive trusted key presses without intermediate
+page reads in each sequence. In the separate batch 02 control, the
+driver waited for the binding to process Enter and all six buttons
+to exist before the second key. It never waited for a focus result.
+Escape → Enter stayed uninterrupted in both batches. The
+[probes](../../../tools/cem-components/slider-menu-entry-trace.mjs)
+recorded the pending entry flag, callback identities and event order
+in Playwright responses. They preserved timer delays and native handlers.
+The timings below are local observations with tracing overhead.
+
+| Second key | Before processing on first pair | Before processing on immediate repeat | Recipient and outcome |
+| --- | ---: | ---: | --- |
+| Rapid ArrowDown | 30/32 | 31/32 | Trigger → Light in 61, Light → Dark in 3 |
+| Rapid Escape | 32/32 | 32/32 | Trigger kept focus, popup closed in all 64 |
+| Control ArrowDown | 0/32 | 0/32 | Light → Dark in all 64 |
+| Control Escape | 0/32 | 0/32 | Light → trigger in all 64 |
+
+Rapid ArrowDown reached the trigger 3.8–12.9 ms after Enter. The
+[popup handler](../../cem-elements/src/lib/popup-capability.ts)
+requested opening without another click. That cleared the pending Enter
+flag before the directional lookup. Five transfers used the temporarily
+focusable empty container before reaching Light. None moved to a second
+item. The three rapid keys that arrived after processing took 21.3–36.8 ms.
+There was one normal move from Light to Dark in each case.
+
+### What survived Escape
+
+All 64 rapid Escape presses arrived 2.1–9.2 ms after Enter. Each closed
+the popup before the [native binding](../../cem-elements/src/lib/native-popup-binding.ts)
+consumed the click request. No menu lookup or item focus occurred for
+those dismissed openings. The pending flag was still true immediately
+before each next click wrote true again. In the processing control the
+flag was clear at every click.
+
+In all 32 rapid sequences, callbacks scheduled by earlier transitions
+ran while the final popup was open. In 20, one of those callbacks was
+the last recorded event before entry processing. Each final opening
+processed once and focused Light once. The 32 control sequences also
+finished on Light. There was no observed duplicate or late item focus.
+Both Enter requests seek Light, so this cannot establish whether a
+different reopening intent would prevail. A ready-menu ArrowUp reopening
+would distinguish first from last.
+
+All 320 openings closed with focus on Change theme. Across 64 loads
+the initial Tab skipped an absent trigger 64 times, with zero inert
+skips. Shift+Tab recovered the trigger. Super-compact density retained
+the 13.96875×16 CSS pixel button and zero coupling and height minima.
+The earlier missed reopening and Tab skips remain open. No native
+timing, readiness or sizing policy changed.
 
 ## Reproduction
 
@@ -615,3 +685,25 @@ node tools/cem-components/slider-popup-focus-report.mjs "$base-plain-05" "$base-
 Local evidence under `dist/reports/slider-standalone-*` includes the
 original 01 traces, separate 02 control, shared batches 03 and 04,
 audits, process logs and checksums.
+
+### Reproduce rapid keys
+
+Use built playground dependencies and fresh directories. Run these
+commands once as shown and again with a different suffix and
+`--after-consumption` on both collectors and the report. The
+[report](../../../tools/cem-components/slider-rapid-keys-report.mjs)
+checks the recorded order of events, including the actual recipient
+and the pending flag on each opening.
+
+```sh
+base=dist/reports/slider-rapid
+node tools/cem-components/slider-trigger-startup.mjs "$base-plain-03" --rapid-keys
+node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-03" --rapid-keys --guard
+node tools/cem-components/slider-rapid-keys-report.mjs "$base-plain-03" "$base-guarded-03"
+```
+
+Local `dist/reports/slider-rapid-*` evidence retains both batches,
+process logs, reports and checksums. Batch 01 wrote each complete JSON
+trace before returning from the collector, skipping its per-load console
+summary. The report reads the JSON directly. Batch 02 also printed
+summaries. The stricter batch 01 review uses the same original traces.

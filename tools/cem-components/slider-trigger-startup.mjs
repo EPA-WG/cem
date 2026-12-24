@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { handoffResponse, menuModule } from './slider-menu-handoff.mjs';
-import { entryResponses, sharedEntryResponses } from './slider-menu-entry-trace.mjs';
+import { entryResponses, rapidEntryResponses, sharedEntryResponses } from './slider-menu-entry-trace.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2]);
@@ -15,7 +15,8 @@ const trigger = 'cem-gallery-page > header cem-theme-switch [part=trigger] butto
 const field = 'cem-gallery-page > [part=content] a[href="./cem-field-gallery.html"]';
 const gates = { switch: 'cem-theme-switch.xhtml', icon: 'cem-icon.xhtml', dropdown: 'cem-dropdown.xhtml' };
 const guarded = process.argv.includes('--guard');
-const standaloneLinks = process.argv.includes('--standalone-links');
+const rapid = process.argv.includes('--rapid-keys');
+const standaloneLinks = rapid || process.argv.includes('--standalone-links');
 const afterConsumption = process.argv.includes('--after-consumption');
 const matched = standaloneLinks || process.argv.includes('--match-focus');
 const frameReady = standaloneLinks || process.argv.includes('--frame-ready');
@@ -26,7 +27,7 @@ const deferEntry = process.argv.includes('--defer-entry');
 
 // A separate timeline on the same performance clock. Capture the synchronous
 // blur stack before mutation delivery, without wrapping DOM or focus methods.
-function observeFocus({ trigger, traceEntry }) {
+function observeFocus({ trigger, traceEntry, rapid }) {
     const events = [];
     const ids = new WeakMap();
     let next = 0;
@@ -45,10 +46,13 @@ function observeFocus({ trigger, traceEntry }) {
             active: id(document.activeElement), body: id(document.body), trigger: id(document.querySelector(trigger)),
             panel: id(panel), open: !!panel?.matches(':popover-open'), host: id(panel?.querySelector('cem-menu')),
             box: id(box), tabindex: box?.getAttribute('tabindex'), first: id(buttons?.[0]), count: buttons?.length,
+            ...(rapid && { second: id(buttons?.[1]) }),
             ...detail });
     }
-    if (traceEntry) window.traceMenuEntry = (type, panel, node, pending) => {
-        if (panel?.matches(popup)) record(type, panel, { node: id(node), pending });
+    if (traceEntry) window.traceMenuEntry = (type, panel, node, pending, ticket) => {
+        if (!panel?.matches(popup)) return;
+        record(type, panel, { node: id(node), pending, ...(ticket !== undefined && { ticket }) });
+        return events.length - 1;
     };
     for (const type of ['keydown', 'keyup', 'click', 'focusin', 'focusout', 'blur', 'beforetoggle', 'toggle']) {
         document.addEventListener(type, e => {
@@ -56,6 +60,9 @@ function observeFocus({ trigger, traceEntry }) {
             record(type, e.target, { key: e.key, shift: e.shiftKey, trusted: e.isTrusted,
                 related: id(e.relatedTarget), state: e.newState, source: id(e.source),
                 stack: type === 'blur' || type === 'focusin' ? new Error().stack : undefined });
+            // Read the final cancellation state at serialization, after propagation.
+            if (rapid && type === 'keydown') Object.defineProperty(events.at(-1), 'prevented',
+                { enumerable: true, get: () => e.defaultPrevented });
         }, true);
     }
     const observer = new MutationObserver(records => {
@@ -178,11 +185,12 @@ async function run(browser, mode, touch, iteration) {
     const page = await browser.newPage({ hasTouch: touch, viewport: mode === 'inset' ? { width: 1280, height: 720 } : viewport });
     // Vary which opening stays open through item arrival. Keep immediate
     // dismissal in the other phase, with identical timing in both arms.
-    const deferredEscape = waitForItem ? (iteration % 2 ? 'recover' : 'settled') : null;
+    const deferredEscape = waitForItem && !rapid ? (iteration % 2 ? 'recover' : 'settled') : null;
     const row = { id, mode, pointer, guarded, ...(matched && { matched, frameReady, deferredEscape }),
         ...(handoff && { handoff: true, replacements: 0 }),
         ...(traceEntry && { entryModules: [] }),
         ...(standaloneLinks && { standaloneLinks, sharedEntry: true }),
+        ...(rapid && { rapid: iteration % 2 ? 'arrow' : 'escape' }),
         ...(afterConsumption && { afterConsumption }),
         ...(deferEntry && { deferEntry }),
         version: browser.version(), held: [], errors: [] };
@@ -251,7 +259,7 @@ async function run(browser, mode, touch, iteration) {
         }
     }
     try {
-        if (matched) await page.addInitScript(observeFocus, { trigger, traceEntry });
+        if (matched) await page.addInitScript(observeFocus, { trigger, traceEntry, rapid });
         await page.addInitScript(install, { index, trigger, field, guarded, matched });
         await page.goto(url, { waitUntil: mode === 'inset' ? 'load' : 'commit' });
         if (mode === 'inset') {
@@ -281,7 +289,7 @@ async function run(browser, mode, touch, iteration) {
                 release();
             }
         }
-        if (entry.active === 'trigger') await activate('entry');
+        if (!rapid && entry.active === 'trigger') await activate('entry');
         // The locator can observe the glyph hundreds of milliseconds after
         // it appears. A separate matched batch checks readiness each frame.
         if (!frameReady) await page.locator(trigger + ' [part~=glyph]').waitFor({ timeout: 10000 });
@@ -299,14 +307,18 @@ async function run(browser, mode, touch, iteration) {
         if (entry.active === 'field' && ready.active === 'field') {
             await press('Shift+Tab');
             const recovered = await mark('recover');
-            if ((guarded || matched) && recovered.active === 'trigger') await activate('recover');
+            if (!rapid && (guarded || matched) && recovered.active === 'trigger') await activate('recover');
         }
-        if (guarded || matched) await page.waitForLoadState('networkidle');
-        // Independent settled check. Only this control starts with explicit focus.
-        await page.locator(index).focus();
-        await press('Tab');
-        const settled = await mark('settled');
-        if (settled.active === 'trigger') await activate('settled');
+        if (rapid) {
+            await rapidKeys(page, row.rapid, press, mark);
+        } else {
+            if (guarded || matched) await page.waitForLoadState('networkidle');
+            // Independent settled check. Only this control starts with explicit focus.
+            await page.locator(index).focus();
+            await press('Tab');
+            const settled = await mark('settled');
+            if (settled.active === 'trigger') await activate('settled');
+        }
         await press('Tab');
         await mark('forward');
         await press('Shift+Tab');
@@ -325,13 +337,56 @@ async function run(browser, mode, touch, iteration) {
         await page.close();
     }
     const at = type => row.trace?.events.find(e => e.type === type)?.active;
-    console.log(id, at('entry'), at('ready'), at('settled'), row.errors.length);
+    console.log(id, at('entry'), at('ready'), at(rapid ? 'arrow-reopen' : 'settled'), row.errors.length);
     if (row.errors.length) process.exitCode = 1;
 }
 
-const flags = ['--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item',
+// No page reads, focus calls or waits within a rapid burst. The separate
+// control waits only between Enter and the second key, never on reopening.
+// Alternate which sequence runs on the first opening and on the warm menu.
+async function rapidKeys(page, first, press, mark) {
+    const settle = async name => {
+        // Observe the completed group regardless of the focus outcome.
+        await page.waitForFunction(() =>
+            document.querySelectorAll('cem-theme-switch [part=popup] button').length === 6, null, { timeout: 10000 });
+        await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+        await mark(name);
+    };
+    const pair = async key => {
+        await press('Enter');
+        if (afterConsumption) {
+            await page.waitForFunction(() => {
+                const events = window.popupFocus;
+                const enter = events.findLastIndex(e => e.type === 'keydown' && e.key === 'Enter');
+                return enter >= 0 && events.slice(enter).some(e => e.type === 'consumed' && e.open) &&
+                    document.querySelectorAll('cem-theme-switch [part=popup] button').length === 6;
+            }, null, { timeout: 10000 });
+        }
+        await press(key);
+    };
+    for (const mode of first === 'arrow' ? ['arrow', 'escape'] : ['escape', 'arrow']) {
+        if (mode !== first) await page.waitForLoadState('networkidle');
+        if (mode === 'arrow') {
+            await pair('ArrowDown');
+            await settle('arrow');
+            await press('Escape');
+            await pair('ArrowDown');
+            await settle('arrow-reopen');
+        } else {
+            await pair('Escape');
+            await pair('Escape');
+            await press('Enter');
+            await settle('escape-control');
+        }
+        await press('Escape');
+        await settle(mode + '-closed');
+    }
+}
+
+const flags = ['--rapid-keys', '--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item',
     '--handoff', '--trace-entry', '--defer-entry', '--standalone-links', '--after-consumption'];
 assert.ok(process.argv.slice(3).every(flag => flags.includes(flag)));
+assert.ok(!rapid || process.argv.slice(3).every(flag => ['--rapid-keys', '--guard', '--after-consumption'].includes(flag)));
 assert.ok(!afterConsumption || standaloneLinks);
 assert.ok(!handoff || matched);
 assert.ok(!traceEntry || matched);
@@ -340,7 +395,7 @@ assert.ok(!deferEntry || (traceEntry && handoff));
 // earlier Theme-specific handoff or missing-container shortcut on top.
 assert.ok(!standaloneLinks || !handoff);
 const candidate = handoff && await handoffResponse();
-const instrumented = standaloneLinks ? await sharedEntryResponses() :
+const instrumented = rapid ? await rapidEntryResponses() : standaloneLinks ? await sharedEntryResponses() :
     traceEntry ? await entryResponses(candidate, deferEntry) : null;
 assert.ok(!waitForItem || frameReady);
 assert.ok(!frameReady || matched);

@@ -9,6 +9,28 @@ export async function sharedEntryResponses() {
     return entryResponses(undefined, false, true);
 }
 
+// Preserve the native timer, toggle listener and request writes. Tag each
+// scheduled callback so a previous close can be identified after reopening.
+export async function rapidEntryResponses() {
+    const responses = await sharedEntryResponses();
+    const binding = responses.get('/packages/cem-elements/dist/lib/native-popup-binding.js');
+    for (const [anchor, replacement] of [
+        ['this.enter = true;', "window.traceMenuEntry('before-click-request', panel, trigger, this.enter); this.enter = true;"],
+        ['this.enter = enter;', `window.traceMenuEntry('before-request', this.panel, this.trigger, this.enter);
+        this.enter = enter;
+        window.traceMenuEntry('after-request', this.panel, this.trigger, this.enter);`],
+        ['const timer = view.setTimeout(() => { this.timers.delete(timer);',
+            `const ticket = window.traceMenuEntry('scheduled', panel, trigger, this.enter);
+            const timer = view.setTimeout(() => {
+                window.traceMenuEntry('timer', panel, trigger, this.enter, ticket);
+                this.timers.delete(timer);`],
+    ]) {
+        assert.equal(binding.body.split(anchor).length, 2, anchor);
+        binding.body = binding.body.replace(anchor, replacement);
+    }
+    return responses;
+}
+
 export async function entryResponses(candidate, defer = false, shared = false) {
     const responses = new Map();
     const noteActivation = defer ? 'this.fixtureKeyActivation = event.isTrusted && event.detail === 0; ' : '';
