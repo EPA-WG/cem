@@ -37,13 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide whether to pilot the page-only inset on the slider gallery.**
-   The [inline comparison](../packages/cem-components/docs/action-d6-comparison.md#narrow-demo-insets)
-   widened the form from 158px to 222px with no new target conflicts.
-   Reducing the inner inset too introduced 28. Before any shared change,
-   test the page-only 0.5rem token in a browser fixture on the original
-   gallery without injected actions. Check header, links, focus and price
-   controls at narrow widths. Keep the current demo and component defaults.
+1. **Decide how to isolate compact touch sizing in the gallery fixture.**
+   The [slider inset pilot](../packages/cem-components/docs/slider-gallery-insets.md)
+   found no new failures from 0.5rem page padding. Both layouts inherited
+   a zero minimum in 84 compact touch profiles each. Test keeping the
+   original normal content boundary and applying the requested demo density
+   below it. Preserve the super-compact header and explicitly super-compact
+   examples. Stop before changing shared density rules or gallery padding.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -509,9 +509,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Trace the 158px form and compare reduced demo insets](../packages/cem-components/docs/action-d6-comparison.md#narrow-demo-insets).
         Retain inline icons, both fonts, original controls, native behavior,
         super-compact sizing and raw failures.
-      - [ ] Decide whether to pilot the page-only inset on the original
-        slider gallery in a fixture. Keep stacked glyph containment, spacing
-        findings and any production adoption decision separate.
+      - [x] [Pilot page-only 0.5rem padding on the original slider gallery](../packages/cem-components/docs/slider-gallery-insets.md).
+        Compare header, links, keyboard focus, shared and split prices and
+        native reset. Keep failed runs and separate ready-header repeats.
+      - [ ] Decide whether to test compact demo density below the original
+        normal content boundary in the fixture. Keep the 84 paired density
+        findings, two zero-width startup samples, earlier spacing and glyph
+        failures and any shared gallery change separate.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

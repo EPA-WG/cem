@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { resolve, extname, join, dirname } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { measureReset, openNarrowPriceGallery } from './slider-reset-typography.mjs';
+import { measureGalleryInsets } from './slider-gallery-insets.mjs';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
 import { verifyEnlargedInteractions } from './enlarged-interaction-probes.mjs';
 import { familyFixtures } from './enlarged-family-probes.mjs';
@@ -29,12 +30,13 @@ assert.ok(fixtures.every(value => available.includes(value)));
 const interactions = process.argv.includes('--interactions');
 const priceReset = process.argv.includes('--price-reset');
 const actionType = process.argv.includes('--action-typography');
+const sliderInsets = process.argv.includes('--slider-insets');
 const comparison = actionComparison(process.argv);
 assert.ok(!comparison || actionType, 'Action layout comparisons require --action-typography');
-assert.ok(!(priceReset && actionType));
-if (priceReset || actionType) {
+assert.ok([priceReset, actionType, sliderInsets].filter(Boolean).length <= 1);
+if (priceReset || actionType || sliderInsets) {
     assert.deepEqual(fixtures, ['cem-slider-gallery']);
-    assert.ok(!interactions, 'The typography probe includes its own keyboard check');
+    assert.ok(!interactions, 'The slider probe includes its own keyboard check');
 }
 assert.ok(!interactions || !fixtures.includes('cem-menu-item-gallery-open'), 'interaction checks open menus through the keyboard; use cem-menu-item-gallery');
 const representative = process.argv.includes('--representative');
@@ -158,15 +160,16 @@ try {
             }
         }
         await page.waitForLoadState('networkidle');
-        await page.evaluate(async () => {
-            const host = document.querySelector('cem-gallery-page') ?? document.body; host.dataset.cemDensity = 'normal';
+        await page.evaluate(async preserveHeader => {
+            const host = document.querySelector('cem-gallery-page') ?? document.body;
+            if (!preserveHeader) host.dataset.cemDensity = 'normal';
             await window.cemPlaygroundRuntime.whenRenderSettled(host);
             for (let round = 0; round < 3; round++) {
                 await Promise.all([...document.querySelectorAll('template[data-cem-island="instance"]')].map(node => window.cemPlaygroundRuntime.whenRenderSettled(node.parentElement)));
                 await new Promise(done => setTimeout(done, 100));
             }
             await document.fonts.ready;
-        });
+        }, sliderInsets);
         const fontDelivery = ['cem-icon-button', 'cem-icon-button-gallery', 'cem-icon', 'cem-icon-gallery'].includes(fixture) ? await page.evaluate(loadIconFonts) : null;
         await readyWindow(); await resize(1280); await reset();
         if (priceReset) {
@@ -176,14 +179,16 @@ try {
             page.off('pageerror', onError);
             continue;
         }
-        if (actionType) {
-            for (const narrow of comparison ? [true] : [false, true]) {
-                const target = narrow && textOnly ? await openNarrowPriceGallery(page) : page;
+        if (actionType || sliderInsets) {
+            for (const narrow of comparison || sliderInsets ? [true] : [false, true]) {
+                const target = narrow && textOnly ? await openNarrowPriceGallery(page, sliderInsets) : page;
                 if (narrow && !textOnly) await resize(640);
                 const baseline = await nativeMetrics();
                 const metrics = await advance(2, baseline);
                 const kind = mode + (narrow ? '-narrow' : '-wide');
-                const rows = await measureActions({ page, target, themes, kind, touch: false, output, comparison });
+                const rows = sliderInsets
+                    ? await measureGalleryInsets({ page, target, themes, kind, output })
+                    : await measureActions({ page, target, themes, kind, touch: false, output, comparison });
                 reports.push(...rows.map(row => ({ ...row, baselineMetrics: baseline, metrics })));
                 await reset();
                 const restored = await nativeMetrics();

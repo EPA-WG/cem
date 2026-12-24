@@ -250,9 +250,9 @@ All 810 Light icon activations and 270 submit, edit and reset sequences
 passed. These checks cover the injected actions and the original price
 form. Physical touch and pen remain separate.
 
-**Next decision.** Consider a fixture-only pilot of the page inset on
-the original slider gallery. Verify the header, links, focus and price
-controls before choosing a breakpoint or changing shared gallery CSS.
+The [original slider gallery pilot](slider-gallery-insets.md) checks
+the page-only inset without the injected actions. Shared gallery CSS
+and breakpoint decisions remain open.
 
 ## Reproduction
 

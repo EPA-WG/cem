@@ -138,7 +138,7 @@ export async function measureReset({ page, mode, themes, reset, resize, advance,
 
 // Firefox can keep its top-level content viewport at 500px when X11 requests
 // 320px. Keep that observation and measure a 320px child separately.
-export async function openNarrowPriceGallery(page) {
+export async function openNarrowPriceGallery(page, preserveHeader = false) {
     const wrapper = new URL('narrow-price-gallery.html', page.url()).href;
     await page.route(wrapper, route => route.fulfill({ contentType: 'text/html',
         body: '<!doctype html><title>CEM native zoom probe</title>' +
@@ -148,10 +148,10 @@ export async function openNarrowPriceGallery(page) {
     const frame = page.frame({ name: 'narrow-price-gallery' });
     assert.ok(frame);
     await frame.locator(scope + ' form button[type=reset]').waitFor();
-    await frame.locator('cem-gallery-page').evaluate(async node => {
-        node.dataset.cemDensity = 'normal';
+    await frame.locator('cem-gallery-page').evaluate(async (node, preserveHeader) => {
+        if (!preserveHeader) node.dataset.cemDensity = 'normal';
         await window.cemPlaygroundRuntime.whenRenderSettled(node);
         await document.fonts.ready;
-    });
+    }, preserveHeader);
     return frame;
 }
