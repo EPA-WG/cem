@@ -108,8 +108,8 @@ startup observation. In Chromium with a mouse at 320px, the first
 original header again showed a zero-width theme trigger. Light repeats
 after waiting for the trigger button measured 13.97px with both insets
 and both pointer configurations. The three native zoom runs exited 0.
-Trace first paint, button creation and keyboard reachability before
-deciding whether startup needs a change. This trial does not establish
+The [startup trace](slider-trigger-startup.md) follows first paint,
+button creation and keyboard reachability. This trial does not establish
 a gallery-wide padding policy.
 
 ## Coverage and reproduction

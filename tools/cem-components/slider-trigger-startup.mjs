@@ -1,0 +1,199 @@
+// Chromium startup only. Observe the original page without changing its
+// declaration, styles, default focus, event delivery or runtime scheduling.
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { chromium } from 'playwright';
+
+const root = resolve(import.meta.dirname, '../..');
+const output = resolve(process.argv[2]);
+const url = 'http://127.0.0.1/packages/cem-components/playgrounds/cem-slider-gallery.html';
+const index = 'cem-gallery-page > header [part=index] a';
+const trigger = 'cem-gallery-page > header cem-theme-switch [part=trigger] button';
+const field = 'cem-gallery-page > [part=content] a[href="./cem-field-gallery.html"]';
+const gates = { switch: 'cem-theme-switch.xhtml', icon: 'cem-icon.xhtml', dropdown: 'cem-dropdown.xhtml' };
+
+function install({ index, trigger, field }) {
+    performance.setResourceTimingBufferSize(4096);
+    const events = [];
+    const select = selector => document.querySelector(selector);
+    const name = node => node.matches(trigger) ? 'trigger' : node.matches(index) ? 'index'
+        : node.matches(field) ? 'field' : node.getAttribute('aria-label') || node.localName;
+    const nodes = () => {
+        const header = select('cem-gallery-page > header');
+        const host = header?.querySelector('cem-theme-switch');
+        return { header, label: header?.querySelector('[part=theme-label]'), index: select(index),
+            host, child: host?.querySelector('[part=trigger]'), button: select(trigger),
+            glyph: host?.querySelector('[part=trigger] [part~=glyph]'), popup: host?.querySelector('[part=popup]'),
+            field: select(field), reset: select('cem-demo-element[legend="Native form and reset"] [slot=demo] button') };
+    };
+    // Mutation callbacks record insertion separately from pre-paint layout.
+    // Avoid forcing a layout for every mutation or replacing any native methods.
+    let previous = {};
+    const observer = new MutationObserver(() => {
+        const current = nodes();
+        const changes = Object.keys(current).filter(key => (current[key] ?? null) !== (previous[key] ?? null));
+        if (changes.length) events.push({ at: performance.now(), type: 'dom',
+            changes: Object.fromEntries(changes.map(key => [key, Boolean(current[key])])) });
+        previous = current;
+    });
+    observer.observe(document, { childList: true, subtree: true });
+    const rect = node => {
+        if (!node) return null;
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return { x, y, width, height, visible: width > 0 && height > 0 &&
+            node.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+            x < innerWidth && y < innerHeight && x + width > 0 && y + height > 0 };
+    };
+    function sample(type, detail = {}) {
+        const { header, label, index, host, button, glyph, field, popup } = nodes();
+        const box = rect(button);
+        const row = { type, at: performance.now(), width: innerWidth, active: name(document.activeElement),
+            header: rect(header), label: rect(label), index: rect(index), host: rect(host),
+            button: box, glyph: rect(glyph), field: rect(field), open: !!popup?.matches(':popover-open'),
+            named: button?.getAttribute('aria-label'), enabled: !!button && !button.disabled && button.tabIndex >= 0,
+            focusVisible: !!button?.matches(':focus-visible'),
+            hit: !!box?.visible && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)),
+            ...detail };
+        events.push(row);
+        return row;
+    }
+    let frame;
+    function tick(timestamp) {
+        sample('frame', { timestamp });
+        frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    for (const type of ['keydown', 'keyup', 'focusin', 'click']) {
+        document.addEventListener(type, e => sample(type, { target: name(e.target), key: e.key,
+            shift: e.shiftKey, trusted: e.isTrusted }), true);
+    }
+    window.triggerTrace = { sample, finish() {
+        cancelAnimationFrame(frame);
+        observer.disconnect();
+        const css = getComputedStyle(select(trigger));
+        return { events, density: select('cem-gallery-page').dataset.cemDensity,
+            zone: css.getPropertyValue('--cem-coupling-zone-min').trim(), minHeight: css.minHeight,
+            paint: performance.getEntriesByType('paint').map(e => e.toJSON()),
+            visibility: performance.getEntriesByType('visibility-state').map(e => e.toJSON()),
+            resources: performance.getEntriesByType('resource').filter(e =>
+                /cem-(gallery-page|theme-switch|icon-button|icon|dropdown)\.xhtml/.test(e.name))
+                .map(e => ({ name: e.name, start: e.startTime, end: e.responseEnd })) };
+    } };
+}
+
+async function run(browser, mode, touch, iteration) {
+    const pointer = touch ? 'touch' : 'mouse';
+    const id = [mode, pointer, iteration].join('-');
+    const viewport = { width: 320, height: 900 };
+    const page = await browser.newPage({ hasTouch: touch, viewport: mode === 'inset' ? { width: 1280, height: 720 } : viewport });
+    const row = { id, mode, pointer, version: browser.version(), held: [], errors: [] };
+    page.on('pageerror', error => row.errors.push(error.message));
+    page.on('requestfailed', req => {
+        if (req.url().startsWith('http://127.0.0.1/')) row.errors.push([req.url(), req.failure()]);
+    });
+    let release;
+    const gate = new Promise(done => { release = done; });
+    await page.route('**/*', async route => {
+        const u = new URL(route.request().url());
+        const path = resolve(root, '.' + u.pathname);
+        if (u.origin !== 'http://127.0.0.1' || !path.startsWith(root + '/')) return route.abort();
+        if (gates[mode] && path.endsWith('/' + gates[mode])) {
+            row.held.push(u.pathname);
+            await gate;
+        }
+        await route.fulfill({ path }).catch(() => route.abort());
+    });
+    const mark = type => page.evaluate(type => window.triggerTrace.sample(type), type);
+    const press = key => page.keyboard.press(key);
+    const menu = page.locator('cem-theme-switch :popover-open');
+    async function activate(phase) {
+        await press('Enter');
+        if (mode === 'dropdown' && phase === 'entry') {
+            await mark('release');
+            release();
+        }
+        const opened = await menu.waitFor({ timeout: 2000 }).then(() => true, () => false);
+        await mark(phase + '-menu');
+        if (opened) {
+            await press('Escape');
+            await menu.waitFor({ state: 'hidden', timeout: 2000 });
+            await page.waitForFunction(selector => document.activeElement.matches(selector), trigger, { timeout: 2000 });
+            await mark(phase + '-escape');
+        }
+    }
+    try {
+        await page.addInitScript(install, { index, trigger, field });
+        await page.goto(url, { waitUntil: mode === 'inset' ? 'load' : 'commit' });
+        if (mode === 'inset') {
+            // Match the ordering of the original gallery pilot before inspection.
+            await page.waitForLoadState('networkidle');
+            await page.setViewportSize(viewport);
+            const price = page.locator('cem-demo-element[legend="Native form and reset"] > [slot=demo]');
+            await price.locator('form button[type=reset]').waitFor();
+            await price.locator('input[type=checkbox]').waitFor();
+            await page.evaluate(() => document.fonts.ready);
+            await mark('price-ready');
+        }
+        await page.locator(index).waitFor({ timeout: 10000 });
+        await press('Tab');
+        if (mode === 'created' || mode === 'icon') {
+            await page.locator(trigger).waitFor({ state: 'attached', timeout: 10000 });
+        }
+        if (mode === 'dropdown') {
+            await page.locator(trigger + ' [part~=glyph]').waitFor({ timeout: 10000 });
+        }
+        await press('Tab');
+        const entry = await mark('entry');
+        if (gates[mode]) {
+            await page.screenshot({ path: resolve(output, id + '.png') });
+            if (mode !== 'dropdown' || entry.active !== 'trigger') {
+                await mark('release');
+                release();
+            }
+        }
+        if (entry.active === 'trigger') await activate('entry');
+        await page.locator(trigger + ' [part~=glyph]').waitFor({ timeout: 10000 });
+        await page.waitForLoadState('networkidle');
+        const ready = await mark('ready');
+        if (entry.active === 'field' && ready.active === 'field') {
+            await press('Shift+Tab');
+            await mark('recover');
+        }
+        // Independent settled check. Only this control starts with explicit focus.
+        await page.locator(index).focus();
+        await press('Tab');
+        const settled = await mark('settled');
+        if (settled.active === 'trigger') await activate('settled');
+        await press('Tab');
+        await mark('forward');
+        await press('Shift+Tab');
+        await mark('reverse');
+    } catch (error) {
+        row.errors.push(error.message);
+    } finally {
+        release();
+        row.trace = await page.evaluate(() => window.triggerTrace?.finish()).catch(error => {
+            row.errors.push(error.message);
+        });
+        await writeFile(resolve(output, id + '.json'), JSON.stringify(row) + '\n', { flag: 'wx' });
+        await page.close();
+    }
+    const at = type => row.trace?.events.find(e => e.type === type)?.active;
+    console.log(id, at('entry'), at('ready'), at('settled'), row.errors.length);
+    if (row.errors.length) process.exitCode = 1;
+}
+
+assert.ok(process.argv.length === 3 || (process.argv.length === 4 && process.argv[3] === '--hold-dropdown'));
+const modes = process.argv[3] ? ['dropdown'] : ['early', 'created', 'inset', 'switch', 'icon'];
+await mkdir(output);
+const browser = await chromium.launch();
+try {
+    for (const mode of modes) {
+        for (const touch of [false, true]) for (let i = 1; i <= (gates[mode] ? 1 : 3); i++) {
+            await run(browser, mode, touch, i);
+        }
+    }
+} finally {
+    await browser.close();
+}

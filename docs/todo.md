@@ -37,13 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Trace the zero-width theme trigger during Chromium startup.**
-   The [nested density trial](../packages/cem-components/docs/slider-gallery-insets.md#density-on-the-price-demo)
-   restored the compact touch minimum in all 84 profiles per inset. One
-   original 320px mouse sample again caught an empty trigger. Trace when
-   the button appears relative to the first visible header and keyboard
-   access. Keep ready-state repeats separate. Stop before changing gallery
-   padding, density rules or startup behavior.
+1. **Decide whether to test theme trigger readiness in a fixture.**
+   The [Chromium trace](../packages/cem-components/docs/slider-trigger-startup.md)
+   found that Tab could skip the missing button, focus it at zero size,
+   or reach it before Enter could open the menu. Pilot exposing the
+   trigger only when it has a visible icon and an operable dropdown.
+   Keep early Tab skips separate. Preserve existing focus and native keys
+   without replay. Stop before changing shared startup or gallery CSS.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -515,9 +515,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Test demo density below the original normal content boundary](../packages/cem-components/docs/slider-gallery-insets.md#density-on-the-price-demo).
         Check both insets, native controls, the super-compact header and
         explicitly super-compact prices. Preserve the direct-content failures.
-      - [ ] Trace Chromium's zero-width theme trigger at 320px on the slider
-        gallery. Separate startup exposure from successful ready-state checks
-        and keep earlier spacing and glyph failures open.
+      - [x] [Trace Chromium's theme trigger from first paint to keyboard access](../packages/cem-components/docs/slider-trigger-startup.md).
+        Separate unmodified loads, delayed declarations and settled checks.
+        Retain the raw failures and earlier spacing and glyph findings.
+      - [ ] Decide whether to test trigger readiness in a fixture, including
+        skipped Tab, zero-size focus and Enter before popup creation. Leave
+        production timing, super-compact sizing and density policy unchanged.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.
