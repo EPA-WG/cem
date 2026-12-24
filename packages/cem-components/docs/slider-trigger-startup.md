@@ -543,9 +543,9 @@ ran while the final popup was open. In 20, one of those callbacks was
 the last recorded event before entry processing. Each final opening
 processed once and focused Light once. The 32 control sequences also
 finished on Light. There was no observed duplicate or late item focus.
-Both Enter requests seek Light, so this cannot establish whether a
-different reopening intent would prevail. A ready-menu ArrowUp reopening
-would distinguish first from last.
+Both Enter requests seek Light. The [ArrowUp check](#immediate-arrowup-reopening)
+below distinguishes the pending first-item request from a new last-item
+request.
 
 All 320 openings closed with focus on Change theme. Across 64 loads
 the initial Tab skipped an absent trigger 64 times, with zero inert
@@ -553,6 +553,50 @@ skips. Shift+Tab recovered the trigger. Super-compact density retained
 the 13.96875×16 CSS pixel button and zero coupling and height minima.
 The earlier missed reopening and Tab skips remain open. No native
 timing, readiness or sizing policy changed.
+
+## Immediate ArrowUp reopening
+
+**All 32 uninterrupted Enter → Escape → ArrowUp sequences focused System
+exactly once.** Escape closed the first opening before the binding processed
+Enter. The pending flag was still set when ArrowUp reached Change theme.
+The [native request](../../cem-elements/src/lib/native-popup-binding.ts)
+cleared it before reopening, and the
+[popup handler](../../cem-elements/src/lib/popup-capability.ts) requested
+the last item. Neither callback from the earlier opening and dismissal
+moved focus back to Light.
+
+Chromium 148.0.7778.96 ran 16 unguarded and 16 guarded gallery loads at
+320×900. Each arm split evenly between mouse-capable and touch-emulated
+contexts. All input was keyboard input. The probe waited until the six
+enabled menu radio buttons were present with programmatic focus available.
+ArrowUp alone established the identity of the last button. Each load then
+ran both reopening sequences, alternating their order across loads.
+
+| Sequence | Initial Enter destination before Escape | Pending at ArrowUp | System focused once |
+| --- | --- | ---: | ---: |
+| ArrowUp alone | No Enter | 0/32 | 32/32 |
+| Enter → Escape → ArrowUp | Trigger retained focus | 32/32 | 32/32 |
+| Wait for Enter processing, then Escape → ArrowUp | Light | 0/32 | 32/32 |
+
+The uninterrupted sequence used consecutive trusted key presses with no
+intermediate reads, waits or replay. Escape followed Enter by 3.8–9.4 ms.
+ArrowUp followed Escape by 1.2–4.7 ms. These are observed keydown intervals
+under local tracing. The control waited for the current Enter request to
+finish processing, then sent Escape and ArrowUp consecutively.
+
+The report checked the same trigger, popup and last button on each opening.
+ArrowUp generated no click. Focus remained on System through all 64 earlier
+callbacks in the rapid sequences and all 32 earlier callbacks in the
+processed comparisons. The probe sampled after outstanding callbacks and
+two animation frames, without waiting for focus success. Each final Escape
+returned visible focus to Change theme. The test found no reason to change
+native timing or replay keys on this route.
+
+On all 32 loads the second Tab passed an absent trigger. Shift+Tab reached
+it after readiness. These skips and the earlier missed opening remain open.
+The super-compact trigger retained its 13.96875×16 CSS pixel size and zero
+coupling and height minima. The results cover fully rendered menus in
+Chromium. They do not establish physical input or spoken feedback coverage.
 
 ## Reproduction
 
@@ -707,3 +751,20 @@ process logs, reports and checksums. Batch 01 wrote each complete JSON
 trace before returning from the collector, skipping its per-load console
 summary. The report reads the JSON directly. Batch 02 also printed
 summaries. The stricter batch 01 review uses the same original traces.
+
+### Reproduce immediate ArrowUp reopening
+
+Use fresh paths and the built runtime. Both runs include the standalone
+ArrowUp baseline, the rapid sequence and its processed comparison.
+
+```sh
+base=dist/reports/slider-reopen
+node tools/cem-components/slider-trigger-startup.mjs "$base-plain-02" --reopen-up
+node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-02" --reopen-up --guard
+node tools/cem-components/slider-rapid-keys-report.mjs "$base-plain-02" "$base-guarded-02" --reopen-up
+```
+
+Local records under `dist/reports/slider-reopen-*` retain batch 01, process
+logs, the audit and checksums. The earlier rapid reports reproduced their
+saved outputs and exit codes. The new audit rejected separate altered copies
+with a late Light focus or a pending flag left set after the arrow request.

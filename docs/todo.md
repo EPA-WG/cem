@@ -37,12 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Distinguish a fresh ArrowUp reopening from a pending Enter.**
-   On a fully rendered Theme menu, test Enter → Escape → ArrowUp with
-   no intervening waits. The [rapid traces](../packages/cem-components/docs/slider-trigger-startup.md#what-survived-escape)
-   found a pending flag at all 64 next clicks. Both clicks sought Light.
-   Check whether ArrowUp alone reaches System once without a late move
-   to Light. Preserve native timing and stop before policy changes.
+1. **Locate the startup delay behind early Tab skips.** Compare the
+   [two direct Tab visits](../packages/cem-components/docs/slider-trigger-startup.md#shared-runtime-startup)
+   with absent-trigger loads. Separate the time between the index link
+   and the Theme button appearing from the time to the second Tab.
+   Use saved traces first. Identify repeated declaration requests and
+   distinguish loading from rendering before proposing any change.
+   Preserve native navigation and stop before changing readiness policy.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -570,11 +571,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         before processing. All 32 final rapid reopenings reached Light
         once. Keep the separate processing control, raw failures, earlier
         missed reopening and unchanged super-compact sizing on record.
-      - [ ] Test ready-menu ArrowUp immediately after early dismissal
-        to distinguish the new last-item request from the old first-item
-        intent. Stop before changing the native binding or replaying keys.
-      - [ ] Keep early Tab skips open independently. The readiness guard
-        remains fixture-only and cannot provide an absent button.
+      - [x] [Test uninterrupted Enter → Escape → ArrowUp on the fully rendered Theme menu](../packages/cem-components/docs/slider-trigger-startup.md#immediate-arrowup-reopening).
+        All 32 pending requests cleared before reopening. System received
+        focus once in every rapid, processed and standalone ArrowUp case.
+        Native timing and super-compact sizing remain unchanged.
+      - [ ] Compare early Tab timing on direct visits and absent-trigger
+        loads. Separate declaration loading, button creation and keyboard
+        delivery. Retain the original misses and raw traces. The readiness
+        guard remains fixture-only and cannot provide an absent button.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

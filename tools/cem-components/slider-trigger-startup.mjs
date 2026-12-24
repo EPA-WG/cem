@@ -15,7 +15,8 @@ const trigger = 'cem-gallery-page > header cem-theme-switch [part=trigger] butto
 const field = 'cem-gallery-page > [part=content] a[href="./cem-field-gallery.html"]';
 const gates = { switch: 'cem-theme-switch.xhtml', icon: 'cem-icon.xhtml', dropdown: 'cem-dropdown.xhtml' };
 const guarded = process.argv.includes('--guard');
-const rapid = process.argv.includes('--rapid-keys');
+const reopenUp = process.argv.includes('--reopen-up');
+const rapid = reopenUp || process.argv.includes('--rapid-keys');
 const standaloneLinks = rapid || process.argv.includes('--standalone-links');
 const afterConsumption = process.argv.includes('--after-consumption');
 const matched = standaloneLinks || process.argv.includes('--match-focus');
@@ -27,7 +28,7 @@ const deferEntry = process.argv.includes('--defer-entry');
 
 // A separate timeline on the same performance clock. Capture the synchronous
 // blur stack before mutation delivery, without wrapping DOM or focus methods.
-function observeFocus({ trigger, traceEntry, rapid }) {
+function observeFocus({ trigger, traceEntry, rapid, reopenUp }) {
     const events = [];
     const ids = new WeakMap();
     let next = 0;
@@ -47,6 +48,7 @@ function observeFocus({ trigger, traceEntry, rapid }) {
             panel: id(panel), open: !!panel?.matches(':popover-open'), host: id(panel?.querySelector('cem-menu')),
             box: id(box), tabindex: box?.getAttribute('tabindex'), first: id(buttons?.[0]), count: buttons?.length,
             ...(rapid && { second: id(buttons?.[1]) }),
+            ...(reopenUp && { last: id(buttons?.[buttons.length - 1]) }),
             ...detail });
     }
     if (traceEntry) window.traceMenuEntry = (type, panel, node, pending, ticket) => {
@@ -190,7 +192,8 @@ async function run(browser, mode, touch, iteration) {
         ...(handoff && { handoff: true, replacements: 0 }),
         ...(traceEntry && { entryModules: [] }),
         ...(standaloneLinks && { standaloneLinks, sharedEntry: true }),
-        ...(rapid && { rapid: iteration % 2 ? 'arrow' : 'escape' }),
+        ...(reopenUp ? { reopenUp: iteration % 2 ? 'rapid' : 'processed' } :
+            rapid && { rapid: iteration % 2 ? 'arrow' : 'escape' }),
         ...(afterConsumption && { afterConsumption }),
         ...(deferEntry && { deferEntry }),
         version: browser.version(), held: [], errors: [] };
@@ -259,7 +262,7 @@ async function run(browser, mode, touch, iteration) {
         }
     }
     try {
-        if (matched) await page.addInitScript(observeFocus, { trigger, traceEntry, rapid });
+        if (matched) await page.addInitScript(observeFocus, { trigger, traceEntry, rapid, reopenUp });
         await page.addInitScript(install, { index, trigger, field, guarded, matched });
         await page.goto(url, { waitUntil: mode === 'inset' ? 'load' : 'commit' });
         if (mode === 'inset') {
@@ -309,7 +312,9 @@ async function run(browser, mode, touch, iteration) {
             const recovered = await mark('recover');
             if (!rapid && (guarded || matched) && recovered.active === 'trigger') await activate('recover');
         }
-        if (rapid) {
+        if (reopenUp) {
+            await reopenWithArrowUp(page, row.reopenUp, press, mark);
+        } else if (rapid) {
             await rapidKeys(page, row.rapid, press, mark);
         } else {
             if (guarded || matched) await page.waitForLoadState('networkidle');
@@ -337,8 +342,43 @@ async function run(browser, mode, touch, iteration) {
         await page.close();
     }
     const at = type => row.trace?.events.find(e => e.type === type)?.active;
-    console.log(id, at('entry'), at('ready'), at(rapid ? 'arrow-reopen' : 'settled'), row.errors.length);
+    console.log(id, at('entry'), at('ready'), at(reopenUp ? 'rapid-up' : rapid ? 'arrow-reopen' : 'settled'), row.errors.length);
     if (row.errors.length) process.exitCode = 1;
+}
+
+// Establish the last item independently. Only the processed comparison
+// waits between Enter and Escape. Neither sequence waits before ArrowUp.
+async function reopenWithArrowUp(page, first, press, mark) {
+    await page.waitForFunction(() => {
+        const buttons = document.querySelectorAll('cem-theme-switch [part=popup] button[role=menuitemradio]');
+        return buttons.length === 6 && [...buttons].every(button => !button.disabled && button.tabIndex === -1);
+    }, null, { timeout: 10000 });
+    const settle = async name => {
+        // Observe all pending native callbacks without conditioning on focus.
+        await page.waitForFunction(() => {
+            const events = window.popupFocus;
+            return events.filter(e => e.type === 'scheduled').length === events.filter(e => e.type === 'timer').length;
+        }, null, { timeout: 2000 });
+        await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+        await mark(name);
+    };
+    for (const phase of ['baseline', first, first === 'rapid' ? 'processed' : 'rapid']) {
+        if (phase !== 'baseline') {
+            await press('Enter');
+            if (phase === 'processed') {
+                await page.waitForFunction(() => {
+                    const events = window.popupFocus;
+                    const enter = events.findLastIndex(e => e.type === 'keydown' && e.key === 'Enter');
+                    return enter >= 0 && events.slice(enter).some(e => e.type === 'consumed' && e.open);
+                }, null, { timeout: 2000 });
+            }
+            await press('Escape');
+        }
+        await press('ArrowUp');
+        await settle(phase + '-up');
+        await press('Escape');
+        await settle(phase + '-closed');
+    }
 }
 
 // No page reads, focus calls or waits within a rapid burst. The separate
@@ -383,10 +423,11 @@ async function rapidKeys(page, first, press, mark) {
     }
 }
 
-const flags = ['--rapid-keys', '--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item',
+const flags = ['--rapid-keys', '--reopen-up', '--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item',
     '--handoff', '--trace-entry', '--defer-entry', '--standalone-links', '--after-consumption'];
 assert.ok(process.argv.slice(3).every(flag => flags.includes(flag)));
-assert.ok(!rapid || process.argv.slice(3).every(flag => ['--rapid-keys', '--guard', '--after-consumption'].includes(flag)));
+if (reopenUp) assert.ok(process.argv.slice(3).every(flag => ['--reopen-up', '--guard'].includes(flag)));
+else if (rapid) assert.ok(process.argv.slice(3).every(flag => ['--rapid-keys', '--guard', '--after-consumption'].includes(flag)));
 assert.ok(!afterConsumption || standaloneLinks);
 assert.ok(!handoff || matched);
 assert.ok(!traceEntry || matched);
