@@ -1,0 +1,44 @@
+/* Compiled only in the layout-toggle probe. Keep the projection container
+   stable and let the two layers share the same intrinsic caption rows. */
+:scope > :where([part~=root])[data-layout=split] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto max(var(--cem-coupling-zone-min), var(--cem-slider-thumb-size))
+        auto max(var(--cem-coupling-zone-min), var(--cem-slider-thumb-size));
+    padding-block-start: var(--cem-stroke-none);
+    row-gap: var(--cem-gap-related);
+}
+[data-layout=split] > :is([part~=visual], [part~=inputs]) {
+    position: static;
+    display: grid;
+    grid-area: 1 / 1 / -1 / -1;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--cem-gap-related);
+    block-size: auto;
+}
+[data-layout=split] [part~=caption] {
+    overflow-wrap: anywhere;
+    grid-column: 1;
+}
+[data-layout=split] [part~=value] {
+    position: static;
+    grid-column: 2;
+    transform: none;
+}
+[data-layout=split] [part~=inputs] > input:where([type=range]) {
+    position: static;
+    grid-column: 1 / -1;
+}
+[data-layout=split] :is([part~=track], [part~=ticks], [part~=active-track]) {
+    position: relative;
+    grid-column: 1 / -1;
+    inset-block-start: auto;
+    align-self: center;
+}
+[data-layout=split] :is([part~=first-caption], [part~=start-value]) { grid-row: 1; }
+[data-layout=split] :is([part~=second-caption], [part~=end-value]) { grid-row: 3; }
+:where([data-layout=split])[data-first=end] [part~=start-value] { grid-row: 3; }
+:where([data-layout=split])[data-first=end] [part~=end-value] { grid-row: 1; }
+[data-layout=split] :is([part~=track], [part~=ticks], [part~=active-track], input:first-of-type) { grid-row: 2; }
+[data-layout=split] :is([part~=lower], input:last-of-type) { grid-row: 4; }

@@ -1,6 +1,6 @@
 # Proposed two-track layout for paired sliders
 
-**Design for review.** Keep the [current slider](slider-contract.md) as the
+**Caption choice approved.** Keep the [current slider](slider-contract.md) as the
 default. Offer `layout="split"` when the author wants each endpoint of one
 interval on its own horizontal track. This proposal has no production support.
 The [comparison fixture](slider-split-tracks.md) tested the geometry with
@@ -26,9 +26,10 @@ This illustrative markup changes only the layout on the existing gallery pair.
 </cem-slider>
 ```
 
-Declare one enumerated host attribute, `layout`, with the template default
-`shared`. Keep the existing `single`, `range` and `invalid` modes independent
-of layout. Read the effective layout only after the existing payload check.
+Declare one optional enumerated host attribute, `layout`. Omission means
+`shared`. Leave it absent on the host. Explicit `shared` has the same effect.
+Keep the existing `single`, `range` and `invalid` modes independent of layout.
+Read the effective layout only after the existing payload check.
 
 | Request | Proposed result |
 | --- | --- |
@@ -63,8 +64,7 @@ intact. A pair named only by external `<label>` elements or using
 `aria-labelledby` keeps its current shared presentation under this
 proposal. Supporting those pairs in split layout would need a separate
 source of visible text. Do not scrape external nodes, replace a native
-name or add label elements to the strict two-input payload. The decision
-below determines whether that additional API belongs in the first version.
+name or add label elements to the strict two-input payload. The first version adds no external-caption API.
 
 With `discrete`, put the corresponding value next to the caption and allow
 both to wrap. Continue to display nonblank authored `aria-valuetext` or
@@ -82,16 +82,15 @@ and pointer-inert. Never hide the native inputs from accessibility APIs.
   stays test-only. Add no application or component controller.
 - The [shared range capability](../../cem-elements/src/lib/range-input-capability.ts)
   already validates captured payload and supplies mode and projection slots.
-  For split presentation, propose deriving ordered role and caption metadata
-  from that same snapshot during normal preparation. Keep the existing slot
+  Derive ordered role and caption metadata from the captured attribute
+  records in the declaration. Keep the existing slot
   projection loop. Two legacy inputs can share the default slot, so count
   inputs independently of slots. Never project an input twice. Do not read
   live values from the authored defaults during a layout change.
 - Preserve the direct path `[part~=root] > [part~=inputs] > input[type=range]`.
   Native input and change handling checks that parent. Keep both projected
-  nodes in place. In split mode a single grid on the inputs container can
-  place decorative captions and rails in sibling cells, with each native
-  input over its own rail. Keep exactly one writable value part per role.
+  nodes in place. In split mode share intrinsic grid rows between the
+  hidden visual layer and the input layer, with each input over its own rail. Keep exactly one writable value part per role.
   Preserve existing shared-mode structure and selectors. Verify retained
   identity before adding public styling hooks.
 - Each track represents the **same full domain and selected interval**.
@@ -151,12 +150,10 @@ its entire matrix eight Firefox observations were incomplete, including
 the remaining comparison. Eighty focused repeats passed separately.
 Neither report closes MW-10 or establishes a target-size exception.
 
-## Decision before implementation
+## Caption decision and projection check
 
-Approve the bounded `layout="split"` proposal with captions mirrored from
-distinct input `aria-label` values and the interval repeated on both
-tracks, or require first-version support for externally named pairs.
-The latter needs a visible-caption API design before implementation.
-The next engineering check after approval is a focused projection and
-layout-toggle test with edited inputs. Stop if it requires replacing an
-input, changing native handling or weakening the shared default.
+Use distinct input `aria-label` values as visible captions and repeat the
+interval on both tracks. The [compiled layout-toggle probe](slider-layout-toggle.md)
+kept the same edited inputs and focus through 480 switches. An additional
+432 fallback requests stayed on one track. This clears the projection
+check. Canonical implementation and broader acceptance remain open.
