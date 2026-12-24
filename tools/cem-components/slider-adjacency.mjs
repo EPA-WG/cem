@@ -1,9 +1,10 @@
 // MW-10 evidence only. Drive the gallery's two projected native inputs without
 // assigning values or dispatching events. Only --split adds fixture CSS.
 import assert from 'node:assert/strict';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
+import { unpackPlaygroundPackages } from './playground-packages.mjs';
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -11,8 +12,40 @@ const output = resolve(process.argv[2]);
 await mkdir(dirname(output), { recursive: true });
 await mkdir(output); // Never replace a previous attempt.
 const releaseCheck = process.argv.includes('--release-check');
-const split = process.argv.includes('--split');
+const canonical = process.argv.includes('--canonical');
+const packaged = process.argv.includes('--packaged');
+const fixture = process.argv.includes('--split');
+assert.ok(!(canonical && fixture) && (!packaged || canonical), 'Use --canonical [--packaged] or --split');
+const split = canonical || fixture;
 const followUp = split && releaseCheck && resolve(process.argv[process.argv.indexOf('--release-check') + 1]);
+// Repeat exact packaged traces against the original unpacked archives.
+const serveRoot = !packaged ? root : followUp ? resolve(followUp, 'installed') : await unpackPlaygroundPackages(root, output);
+const pages = packaged ? '/node_modules/@epa-wg/cem-components/dist/' : '/packages/cem-components/playgrounds/';
+if (canonical) {
+    const declaration = resolve(serveRoot, '.' + pages, '../src/components/cem-slider/cem-slider.xhtml');
+    await writeFile(resolve(output, 'cem-slider.xhtml'), await readFile(declaration), { flag: 'wx' });
+}
+// Resume an interrupted matrix into a fresh directory. Copy completed
+// profiles byte for byte so a repeat cannot replace an observed failure.
+const prior = process.argv.includes('--continue-from') && resolve(process.argv[process.argv.indexOf('--continue-from') + 1]);
+const retained = new Set();
+if (prior) {
+    assert.ok(canonical && !releaseCheck);
+    assert.deepEqual(await readFile(resolve(prior, 'cem-slider.xhtml')), await readFile(resolve(output, 'cem-slider.xhtml')));
+    for (const file of await readdir(prior)) {
+        if (!/^(chromium|firefox)-(touch|mouse)-.*\.json$/.test(file)) continue;
+        const row = JSON.parse(await readFile(resolve(prior, file), 'utf8'));
+        assert.equal(row.delivery, packaged ? 'package' : 'source');
+        assert.equal(file, [row.engine, row.touch ? 'touch' : 'mouse', row.width, row.theme, row.scheme, row.density].join('-') + '.json');
+        if (!row.touch && row.width === 320 && row.theme === 'light') {
+            const image = row.engine + '-mouse-' + row.density + '.png';
+            await copyFile(resolve(prior, image), resolve(output, image));
+        }
+        await copyFile(resolve(prior, file), resolve(output, file));
+        retained.add(file);
+    }
+    console.log('Retained profiles', retained.size, prior);
+}
 const cases = [
     ['separated', 25, 75], ['close', 45, 50], ['equal', 50, 50],
     ['minimum', 0, 0], ['maximum', 100, 100],
@@ -20,7 +53,7 @@ const cases = [
 const themes = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
 const slots = ['start', 'end'];
 
-function observe(form, split) {
+function observe(form, { split, canonical }) {
     const inputs = [...form.querySelectorAll('cem-slider input[type=range]')];
     const values = () => inputs.map(node => node.valueAsNumber);
     const events = [];
@@ -39,9 +72,9 @@ function observe(form, split) {
                 form: [...new FormData(form)], attached: inputs.every(node => node.isConnected && node.form === form),
             };
         },
-        layout() {
-            const host = form.querySelector('cem-slider');
-            return { height: host.getBoundingClientRect().height, inputs: inputs.map(node => {
+        layout(target = form) {
+            const host = target.querySelector('cem-slider');
+            return { height: host.getBoundingClientRect().height, inputs: [...host.querySelectorAll('input[type=range]')].map(node => {
                 const { width, height } = node.getBoundingClientRect();
                 return [node.name, node.getAttribute('aria-label'), width, height];
             }) };
@@ -74,7 +107,12 @@ function observe(form, split) {
             };
             return { ...(split && { endY, endRuns: scan(endY), boxes: inputs.map(box),
                 host: box(host), labels: labels.map(box), rail: box(rail),
-                upperRailOffset: getComputedStyle(rail, '::before').translate }),
+                ...(canonical ? {
+                    captions: [...host.querySelectorAll('[part~=caption]')].map(node => [node.textContent, box(node)]),
+                    rails: [...host.querySelectorAll('[part~=track]')].map(box),
+                    active: [...host.querySelectorAll('[part~=active-track]')].map(box),
+                    ticks: [...host.querySelectorAll('[part~=ticks]')].map(box),
+                } : { upperRailOffset: getComputedStyle(rail, '::before').translate }) }),
                 centers, y, size: a.height, width: a.width, runs,
                 aligned: a.left === b.left && (split ? a.bottom < b.top : a.top === b.top) && a.width === b.width && a.height === b.height,
                 direction: getComputedStyle(inputs[0]).direction, coarse: matchMedia('(pointer: coarse)').matches };
@@ -139,7 +177,15 @@ async function pointerTrial(page, touch, { width, y, size }, aim, center) {
             if (error.name !== 'TimeoutError') throw error;
         });
     }
-    return { aim, intended, x, immediate, ...await page.evaluate(() => window.sliderProbe.snapshot()) };
+    const result = { aim, intended, x, immediate, ...await page.evaluate(() => window.sliderProbe.snapshot()) };
+    // Preserve the immediate result even when Firefox delivers release later.
+    if (canonical && !releaseCheck && (!result.events.some(e => e.type === 'pointerup') ||
+        (!touch && !result.events.some(e => e.type === 'change')))) {
+        await page.waitForFunction(touch => window.sliderProbe.events.some(e => e.type === (touch ? 'pointerup' : 'change')),
+            touch, { timeout: 2000 }).catch(error => { if (error.name !== 'TimeoutError') throw error; });
+        result.later = await page.evaluate(() => window.sliderProbe.snapshot());
+    }
+    return result;
 }
 
 async function measure(page, touch, name, ...values) {
@@ -191,6 +237,7 @@ async function checkReleases(page, errors) {
         const { name, aim } = target;
         const { engine, touch, width, scheme, theme, density } = profile;
         assert.ok(engine === 'firefox' && !touch);
+        if (canonical) assert.equal(profile.delivery, packaged ? 'package' : 'source');
         const [, ...values] = cases.find(([state]) => state === name);
         await page.setViewportSize({ width, height: 900 });
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
@@ -229,13 +276,14 @@ async function run(engine, browser, touch) {
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', async route => {
         const url = new URL(route.request().url());
-        const path = resolve(root, '.' + url.pathname);
-        if (url.origin !== 'http://127.0.0.1' || !path.startsWith(root + '/')) return route.abort();
+        const path = resolve(serveRoot, '.' + url.pathname);
+        if (url.origin !== 'http://127.0.0.1' || !path.startsWith(serveRoot + '/')) return route.abort();
         await route.fulfill({ path }).catch(() => route.abort());
     });
-    const form = page.locator('cem-demo-element[legend="Native form and reset"] [slot=demo] form');
+    const shared = page.locator('cem-demo-element[legend="Native form and reset"] [slot=demo] form');
+    const form = canonical ? page.locator('cem-demo-element[legend="Split tracks and reset"] [slot=demo] form') : shared;
     await withLoadDiagnostics(page, resolve(output, id), { engine, touch }, async () => {
-        await page.goto('http://127.0.0.1/packages/cem-components/playgrounds/cem-slider-gallery.html');
+        await page.goto('http://127.0.0.1' + pages + 'cem-slider-gallery.html');
         await form.locator('cem-slider [part~=inputs] input[slot=end]').waitFor();
         await page.waitForLoadState('networkidle');
         // Match the existing pointer matrix. Coarse compact inherits its
@@ -245,12 +293,16 @@ async function run(engine, browser, touch) {
             await window.cemPlaygroundRuntime.whenRenderSettled(node);
         });
         await page.evaluate(() => document.fonts.ready);
-        await form.evaluate(observe, split);
+        if (canonical) {
+            await form.locator('cem-slider[layout=split] [part~=root][data-layout=split]').waitFor();
+            await shared.locator('cem-slider:not([layout]) input[slot=end]').waitFor();
+        }
+        await form.evaluate(observe, { split, canonical });
         assert.deepEqual(await page.evaluate(() => window.sliderProbe.inputs.map(node =>
             [node.slot, node.name, node.min, node.max, node.step, node.defaultValue])),
         [['start', 'minimum', '0', '100', '5', '25'], ['end', 'maximum', '0', '100', '5', '75']]);
     });
-    const sheet = split && await page.addStyleTag({ path: resolve(import.meta.dirname, 'fixtures/slider-split-tracks.css') });
+    const sheet = fixture && await page.addStyleTag({ path: resolve(import.meta.dirname, 'fixtures/slider-split-tracks.css') });
     if (releaseCheck) {
         await checkReleases(page, errors);
         await context.close();
@@ -262,12 +314,19 @@ async function run(engine, browser, touch) {
             for (const scheme of theme === 'native' ? ['light', 'dark'] : [theme.includes('dark') ? 'dark' : 'light']) {
                 await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
                 for (const density of ['normal', 'compact', 'super-compact']) {
+                    const file = [id, width, theme, scheme, density].join('-') + '.json';
+                    if (retained.has(file)) continue;
                     await page.locator('cem-gallery-page > [part=content]').evaluate((node, state) => {
                         node.dataset.theme = 'cem-theme-' + state.theme;
                         node.dataset.cemDensity = state.density;
                     }, { theme, density });
                     const row = { engine, version: browser.version(), touch, width, theme, scheme, density, states: [] };
-                    if (split) {
+                    if (canonical) {
+                        row.delivery = packaged ? 'package' : 'source';
+                        row.layout = await shared.evaluate(node => ({
+                            original: window.sliderProbe.layout(node), split: window.sliderProbe.layout(),
+                        }));
+                    } else if (fixture) {
                         row.layout = await sheet.evaluate(style => {
                             style.sheet.disabled = true;
                             const original = window.sliderProbe.layout();
@@ -283,7 +342,7 @@ async function run(engine, browser, touch) {
                             await form.locator('cem-slider').screenshot({ path: resolve(output, id + '-' + density + '.png') });
                         }
                     }
-                    await writeFile(resolve(output, [id, width, theme, scheme, density].join('-') + '.json'),
+                    await writeFile(resolve(output, file),
                         JSON.stringify({ ...row, errors }) + '\n', { flag: 'wx' });
                     assert.deepEqual(errors, []);
                     const expectedSize = density === 'super-compact' ? 20 : density === 'compact' && !touch ? 24 : 48;

@@ -77,8 +77,9 @@ engines kept 20px inputs and painted both rails with the expected system
 colors, including disabled tracks. Resetting to 50/50 before each mouse
 drag gave 25/50 from the upper thumb and 50/75 from the lower thumb.
 Each drag delivered trusted edits and one change to its own native input.
-These focused checks leave the full source and package interaction matrix,
-enlarged text and spoken accessibility checks open.
+The [playground review](slider-playgrounds.md) covers the full source
+and package interaction matrix, including incomplete pointer traces, and
+separate text overrides. Spoken accessibility remains open.
 
 Keep the [224 original pointer failures](slider-adjacency.md) and both
 incomplete shared-track traces open. The [separate split comparison](slider-split-tracks.md)
@@ -92,12 +93,14 @@ With the built playground dependencies, use a fresh directory. Audit mode
 reads saved traces and checks the declaration without launching browsers.
 
 ```sh
-d=dist/reports/slider-layout-canonical-04
+d=dist/reports/slider-layout-canonical-05
 node tools/cem-components/slider-layout-toggle.mjs "$d"
 node tools/cem-components/slider-layout-toggle.mjs "$d" --audit
 ```
 
-Local `dist/reports/slider-layout-canonical-03` contains the declaration,
+After the paint repair, `dist/reports/slider-layout-canonical-04` repeated
+the checks with the revised declaration. The original integration run
+in `dist/reports/slider-layout-canonical-03` contains the declaration,
 120 keyboard traces, two forced-color traces and two empty failure lists.
 The 694 files from eight earlier runs verified against their manifests.
 Both pointer audits reproduced byte for byte with their original nonzero exits.

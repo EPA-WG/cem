@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { readFile, readdir, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { readFile, readdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { resolve, extname, join } from 'node:path';
 import { tmpdir, release } from 'node:os';
 import { chromium, firefox, webkit } from 'playwright';
 import { canonicalSourcesInPage, verifyCanonicalSources } from '../cem-components/canonical-source-checks.mjs';
+import { unpackPlaygroundPackages } from '../cem-components/playground-packages.mjs';
+import { verifySliderGallery, verifySliderLayout } from '../cem-components/slider-page-checks.mjs';
 import { verifyFieldsetPage } from '../cem-components/fieldset-page-checks.mjs';
 import { verifyPriorityKeyboard } from '../cem-components/priority-page-checks.mjs';
 import { verifyReviewerKeyboard } from '../cem-components/reviewer-page-checks.mjs';
@@ -134,12 +136,7 @@ try {
         if (nativeDatalistOnly) await verifyNativeDatalist(`${origin}/packages/cem-components/playgrounds/`, 'source');
         if (historyOnly) await verifyNativeHistory(`${origin}/packages/cem-components/playgrounds/`, 'source');
     }
-    for (const [folder, name] of [['cem-components','cem-components'], ['cem-elements','cem-elements'], ['cem-demo-element','cem-demo-element'], ['cem-theme','cem-theme'], ['cem-ml-npm','cem-ml']]) {
-        const output = JSON.parse(execFileSync('npm', ['pack', '--json', '--pack-destination', temporary], { cwd: join(root, 'packages', folder), encoding: 'utf8', env: { ...process.env, npm_config_update_notifier: 'false' } }));
-        const target = join(temporary, 'installed/node_modules/@epa-wg', name);
-        await mkdir(target, { recursive: true });
-        execFileSync('tar', ['-xzf', join(temporary, output[0].filename), '--strip-components=1', '-C', target]);
-    }
+    await unpackPlaygroundPackages(root, temporary);
     if (nativeControlsOnly) await verifyNativeControlDelivery(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
     else if (tooltipsOnly) await verifyTooltips(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
     else if (retainedReadersOnly) await verifyRetainedReaders(`${origin}/installed/node_modules/@epa-wg/cem-components/dist/`);
@@ -1291,6 +1288,7 @@ async function verifyGalleries(baseUrl, tags) {
                     .map(node => ({ legend: node.getAttribute('legend'), state: node.getAttribute('data-state'), text: node.innerText.slice(-1500) })));
                 throw new Error(`${tag} gallery examples failed at ${page.url()}: ${JSON.stringify(failed)}`, { cause: error });
             });
+            if (tag === 'cem-slider') await verifySliderGallery(page, expectedThemes);
             if (tag === 'cem-tree') {
                 for (const theme of ['light', 'dark', 'contrast-light', 'contrast-dark', 'native']) {
                     const metrics = {};
@@ -2672,6 +2670,7 @@ async function verifyTimeRange(baseUrl) {
                 await radio('mode', 'range');
                 assert.equal(await host.locator('input').count(), 2);
                 await input.focus(); await input.press('End'); assert.equal(await input.inputValue(), '75');
+                await verifySliderLayout(page, host, radio);
             }
             await page.locator('.properties').getByRole('button', { name: 'Reset values', exact: true }).click();
             await page.waitForFunction(({ tag, initial }) => document.querySelector(`.properties form > ${tag} input`)?.value === initial, { tag, initial });

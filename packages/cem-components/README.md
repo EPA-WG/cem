@@ -284,9 +284,10 @@ an atomic polite range status. Existing contextual-action, select/indicator,
 palette, D1/D2/D2c/D3/D5/D6 semantics cover normal and forced-color styling, so
 no CSS exception is needed.
 
-`cem-slider` owns one horizontal single-value or range visual while its authored
-native range inputs remain the exact pointer, keyboard, focus, value, event,
-accessible-name, and form owners. Parent `min`/`max`/`step`/`disabled` state is
+`cem-slider` shows one value or an interval on a shared track by default.
+For independent access at equal values, use [split tracks](playgrounds/cem-slider-gallery.html#split-form)
+with distinct input `aria-label` captions. The native inputs retain pointer,
+keyboard, focus, value, event, accessible-name and form ownership. Parent `min`/`max`/`step`/`disabled` state is
 normalized and projected without replacing the inputs; range thumbs cannot
 cross; `discrete` labels and `show-tick-marks` remain hidden visual output.
 Canonical D0 slider paint, D2c track/thumb geometry, D2 targets, and D5 focus

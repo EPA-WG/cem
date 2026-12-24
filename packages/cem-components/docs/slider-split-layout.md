@@ -156,5 +156,6 @@ Use distinct input `aria-label` values as visible captions and repeat the
 interval on both tracks. The [compiled layout-toggle probe](slider-layout-toggle.md)
 kept the same edited inputs and focus through 480 switches. An additional
 432 fallback requests stayed on one track. The canonical declaration
-passed the same checks. Playground examples, packaged behavior, broader
-interaction coverage and device checks remain open.
+passed the same checks. The [playground and package review](slider-playgrounds.md)
+covers real forms and the five fixed theme rows. Physical touch, pen and
+spoken accessibility checks remain separate.

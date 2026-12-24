@@ -208,7 +208,8 @@
     transform: none;
 }
 [data-layout=split] [part~=inputs] > input:where([type=range]) {
-    position: static;
+    /* Paint native thumbs above both positioned rails and ticks. */
+    position: relative;
     grid-column: 1 / -1;
 }
 [data-layout=split] :is([part~=track], [part~=ticks], [part~=active-track]) {

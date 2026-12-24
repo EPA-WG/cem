@@ -2,13 +2,17 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { PNG } from 'pngjs';
 
 const directory = resolve(process.argv[2]);
 // Supplying the original report directory requires matching profiles and
 // retains its failed attempts as a distinct comparison group.
 const baseline = process.argv[3];
+const delivery = process.argv[4];
+if (delivery) assert.ok(baseline && ['source', 'package'].includes(delivery));
 const comparison = baseline && { heights: {}, crossing: 0, matchedFailures: 0, recovered: 0, equalValueTaps: 0 };
 const summary = { profiles: 0, versions: {}, geometry: {}, pointer: {}, keyboard: 0, incomplete: [], failures: [] };
+if (delivery) Object.assign(summary, { delivery, later: [], thumbPaint: [] });
 const states = [
     ['separated', [25, 75]], ['close', [45, 50]], ['equal', [50, 50]],
     ['minimum', [0, 0]], ['maximum', [100, 100]],
@@ -24,7 +28,49 @@ function checkResult(result) {
     return result.events.filter(event => ['input', 'change'].includes(event.type));
 }
 
+// The center of a solid native thumb should occlude the rail and tick marks.
+// Read the reset screenshot using its 25/75 geometry, away from curved edges.
+async function auditThumbPaint(row) {
+    const file = [row.engine, 'mouse', row.density].join('-') + '.png';
+    const image = PNG.sync.read(await readFile(resolve(directory, file)));
+    const g = row.states[0].geometry;
+    assert.ok(Math.abs(image.width - g.width) <= 1);
+    for (const [i, box] of g.boxes.entries()) {
+        const x = Math.round(g.centers[i] - g.host.left);
+        const y = Math.round((box.top + box.bottom) / 2 - g.host.top);
+        assert.ok(x >= 5 && y >= 5 && x + 5 < image.width && y + 5 < image.height);
+        const colors = new Set();
+        for (let dx = -5; dx <= 5; dx++) for (let dy = -5; dy <= 5; dy++) {
+            colors.add(image.data.readUInt32BE(4 * ((y + dy) * image.width + x + dx)));
+        }
+        summary.thumbPaint.push({ file, slot: slots[i], colors: colors.size });
+    }
+}
+
+function verifyCanonicalRails(g, [start, end]) {
+    assert.deepEqual(g.captions.map(([label]) => label), ['Minimum price', 'Maximum price']);
+    assert.equal(g.rails.length, 2);
+    assert.deepEqual(g.ticks, g.rails);
+    assert.equal(g.active.length, 2);
+    const near = (a, b) => assert.ok(Math.abs(a - b) < .1, `${a} vs ${b}`);
+    for (const [i, input] of g.boxes.entries()) {
+        const [, caption] = g.captions[i], value = g.labels[i], rail = g.rails[i], segment = g.active[i];
+        assert.ok(caption.left >= input.left && caption.right > caption.left && caption.right < value.left);
+        assert.ok(caption.top >= (i ? g.boxes[0].bottom : g.host.top) && caption.bottom > caption.top && caption.bottom < input.top);
+        near(caption.top, value.top);
+        assert.ok(rail.bottom > rail.top);
+        near(rail.left, input.left);
+        near(rail.right, input.right);
+        near((rail.top + rail.bottom) / 2, (input.top + input.bottom) / 2);
+        near(segment.top, rail.top);
+        near(segment.bottom, rail.bottom);
+        near(segment.left, input.left + g.width * start / 100);
+        near(segment.right, input.left + g.width * end / 100);
+    }
+}
+
 function verifyLayout(row, prior) {
+    assert.equal(row.delivery, delivery);
     const { original, split } = row.layout;
     const { width, size } = prior.states[0].geometry;
     for (const key of ['version', 'engine', 'touch', 'width', 'theme', 'scheme', 'density']) {
@@ -32,7 +78,8 @@ function verifyLayout(row, prior) {
     }
     assert.deepEqual(original.inputs, [['minimum', 'Minimum price', width, size], ['maximum', 'Maximum price', width, size]]);
     assert.deepEqual(split.inputs, original.inputs);
-    const key = [row.density, row.touch ? 'touch' : 'mouse'].join('/');
+    // Canonical captions wrap with available width and browser font metrics.
+    const key = [...(delivery ? [row.engine, row.width] : []), row.density, row.touch ? 'touch' : 'mouse'].join('/');
     const heights = [original.height, split.height].map(value => Number(value.toFixed(1)));
     comparison.heights[key] ??= heights;
     assert.deepEqual(heights, comparison.heights[key]);
@@ -46,8 +93,11 @@ function verifyLayout(row, prior) {
         const [top, bottom] = g.boxes;
         const [first, second] = g.labels;
         assert.ok(top.bottom < second.top && second.bottom < bottom.top && first.bottom < top.top);
+        // Firefox can sum a fractional label origin and width to 1239.000046
+        // for a flush 1239px edge. Keep the original fixture comparison exact.
+        const epsilon = delivery ? .001 : 0;
         for (const box of [...g.boxes, ...g.labels]) {
-            assert.ok(box.left >= g.host.left && box.right <= g.host.right && box.right > box.left);
+            assert.ok(box.left >= g.host.left - epsilon && box.right <= g.host.right + epsilon && box.right > box.left);
             assert.ok(box.top >= g.host.top - .1 && box.bottom <= g.host.bottom + .1 && box.bottom > box.top);
         }
         const middle = box => (box.top + box.bottom) / 2;
@@ -57,9 +107,12 @@ function verifyLayout(row, prior) {
             assert.ok(Math.abs(box.bottom - box.top - size) < .1 && box.right - box.left === width);
         }
         assert.ok(Math.abs(g.host.bottom - g.host.top - split.height) < .1);
-        const offset = Number.parseFloat(g.upperRailOffset.split(' ')[1]);
-        assert.ok(Math.abs(middle(g.rail) + offset - middle(top)) < .1);
-        assert.ok(Math.abs(middle(g.rail) - middle(bottom)) < .1);
+        if (delivery) verifyCanonicalRails(g, state.values);
+        else {
+            const offset = Number.parseFloat(g.upperRailOffset.split(' ')[1]);
+            assert.ok(Math.abs(middle(g.rail) + offset - middle(top)) < .1);
+            assert.ok(Math.abs(middle(g.rail) - middle(bottom)) < .1);
+        }
         for (const [i, runs] of [g.runs, g.endRuns].entries()) {
             const x = Math.round(g.centers[i]);
             assert.equal(runs.find(run => run.first <= x && x <= run.last)?.target, slots[i]);
@@ -123,6 +176,14 @@ function audit(row, file, failed) {
             const { aim, intended, events } = trial;
             assert.equal(intended, aim === 'shared' ? null : aim === 'start-edge' ? 'start' : aim);
             const changes = checkResult(trial);
+            if (delivery && trial.later) {
+                checkResult(trial.later);
+                const all = [...events, ...trial.later.events];
+                const complete = all.every(e => e.target === intended && e.type !== 'pointercancel') &&
+                    all.some(e => e.type === 'pointerup') && all.some(e => e.type === 'pointerdown') &&
+                    (touch || all.at(-1)?.type === 'change');
+                summary.later.push({ file, name, aim, complete, values: trial.later.values });
+            }
             const presses = events.filter(event => event.type === 'pointerdown');
             const group = [touch ? 'touch' : 'mouse', width, name, aim].join('/');
             const counts = summary.pointer[group] ??= { trials: 0, start: 0, end: 0, other: 0, changed: 0, failures: 0 };
@@ -184,6 +245,7 @@ for (const engine of ['chromium', 'firefox']) for (const touch of [false, true])
                 assert.deepEqual([row.engine, row.touch, row.width, row.theme, row.scheme, row.density],
                     [engine, touch, width, theme, scheme, density]);
                 if (baseline) verifyLayout(row, JSON.parse(await readFile(resolve(baseline, file), 'utf8')));
+                if (delivery && !touch && width === 320 && theme === 'light') await auditThumbPaint(row);
                 audit(row, file, failed);
             }
         }
@@ -194,4 +256,4 @@ if (baseline) {
     summary.comparison = comparison;
 }
 console.log(JSON.stringify(summary, null, 2));
-if (summary.failures.length || summary.incomplete.length) process.exitCode = 1;
+if (summary.failures.length || summary.incomplete.length || summary.thumbPaint?.some(sample => sample.colors !== 1)) process.exitCode = 1;
