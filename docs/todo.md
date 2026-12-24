@@ -23,7 +23,7 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | Autocomplete forced colors | **Verified in emulation** | The [compiled repair](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification) passed Firefox and Chromium checks. Chromium dark measured 4.5367:1. Physical high-contrast palettes remain unverified. |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Slider decision pending, paired Priority work paused** | [Slider overlap](../packages/cem-components/docs/slider-adjacency.md) blocked all 84 left drags at 100/100. The [acceptance review](../packages/cem-components/docs/priority-ps01-review.md) records 43 rapid actions before the queued update and 32 missed clicks on immediate reopening. Keep the ordinary pilot and raw failures. PS-01 failed and PS-02 remains blocked. The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
+| Canonical target spacing and hit areas | **Slider design proposed, paired Priority work paused** | [Slider overlap](../packages/cem-components/docs/slider-adjacency.md) blocked all 84 left drags at 100/100. The [acceptance review](../packages/cem-components/docs/priority-ps01-review.md) records 43 rapid actions before the queued update and 32 missed clicks on immediate reopening. Keep the ordinary pilot and raw failures. PS-01 failed and PS-02 remains blocked. The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
 | Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including unreached conditions. Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
 | Physical input, browser and spoken accessibility | **Prerequisite-dependent** | MW-05/MW-11, JAWS/VoiceOver, supported-host Safari/WebKit, physical touch/pen/IME, hybrid input and Back gestures need their recorded hosts/devices. Firefox/Orca locale retesting has an upstream prerequisite. Availability has not been rechecked by this categorization. See [native surfaces](#native-surface-delivery-follow-ups), [suggestions](#autocomplete-and-suggestions-design-for-cem-inputs) and [application acceptance](#cem-application-acceptance). |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
@@ -37,12 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide whether to design an opt-in two-track layout for paired sliders.**
-   The [fixture comparison](../packages/cem-components/docs/slider-split-tracks.md)
-   moved start in every left drag at 100/100. Super-compact kept its
-   20px thumb and needed a 94.4px host with both labels. The default
-   shared track still has open pointer failures. No production change
-   or further fixture run is queued pending direction.
+1. **Decide how the proposed two-track slider should get visible captions.**
+   The [design](../packages/cem-components/docs/slider-split-layout.md#decision-before-implementation)
+   recommends `layout="split"` with distinct input `aria-label` values
+   and the selected interval shown on both tracks. Externally named pairs
+   would keep the shared layout unless a separate caption API is designed.
+   Implementation awaits approval. The default and its pointer failures
+   remain unchanged.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -457,6 +458,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] Repeat the eight incomplete two-track Firefox observations
         separately and check that the comparison rejects altered evidence.
         The 80 complete repeats do not resolve the immediate gaps.
+      - [x] [Design an opt-in two-track layout](../packages/cem-components/docs/slider-split-layout.md)
+        with authored captions, shared interval paint, intrinsic label rows
+        and unchanged native inputs, CEM token owners and default layout.
+        The design review added no browser evidence or production behavior.
+      - [ ] Decide whether the first version can use distinct `aria-label`
+        captions or must support externally named pairs. After approval,
+        check projection, input identity and focus through layout changes
+        before broader implementation. Keep physical checks independent.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

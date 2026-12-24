@@ -20,6 +20,9 @@ and shared slider behavior. Native range inputs retain form ownership; this is
 not the single string-valued `form-control` capability. See the
 [metadata ownership rules](./conventions.md#41-intrinsic-capability-metadata).
 
+The [opt-in two-track design](slider-split-layout.md) is a proposal.
+This contract still defines the shipped single-track presentation.
+
 ## Owner and author vocabulary
 
 `cem-slider` owns one horizontal value-range visual. Its authored payload is

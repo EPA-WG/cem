@@ -73,13 +73,14 @@ states had separate, centered rails, non-overlapping labels and independent
 center hits. The horizontal thumb positions and sizes matched the saved
 original geometry. Six narrow Light screenshots were inspected.
 
-**Decision needed.** I recommend designing an opt-in two-track layout
-for paired ranges. The extra height matters in dense forms. Keep the
-[one-track contract](slider-contract.md#owner-and-author-vocabulary) and
-its pointer finding open pending a decision. A design needs author-owned
-visible labels, a decision on how each track shows the selected interval,
-and coverage of RTL, non-discrete controls, high contrast and enlarged text.
-No production implementation or target-size exception is approved.
+## Design follow-up
+
+The [opt-in two-track proposal](slider-split-layout.md) covers authored
+captions, repeated interval paint, RTL, non-discrete controls, high
+contrast and enlarged text. Caption eligibility awaits a decision.
+Keep the [one-track contract](slider-contract.md#owner-and-author-vocabulary)
+and its pointer finding open. No production implementation or target-size
+exception is approved.
 
 ## Reproduction
 
