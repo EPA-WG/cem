@@ -1,11 +1,12 @@
 // Compare packed nested declaration loading with the unchanged prerequisite
 // experiment. Hold actual browser requests. Use real keyboard input.
+import { startupCases } from './icon-startup-cases.mjs';
 import assert from 'node:assert/strict';
 import { collectRegistryComparison } from './registry-browser.mjs';
 import { handoffResponses } from './icon-handoff-fixture.mjs';
 import { cases, fallbackPath, key } from './icon-loading-cases.mjs';
 
-async function inspect({ kind, profile, path, policy, iconPath, independent, unicode, image, size: authoredSize }) {
+async function inspect({ kind, profile, path, policy, iconPath, independent, unicode, image, size: authoredSize, delayMs }) {
     const { CemElementRuntime, grantCemApplicationNetwork } = await import('@epa-wg/cem-elements');
     const events = [], attempts = [];
     const runtime = new CemElementRuntime({ applicationHttpHop(url, init) {
@@ -40,12 +41,17 @@ async function inspect({ kind, profile, path, policy, iconPath, independent, uni
     }
     const button = 'cem-icon-button', icon = 'cem-icon';
     const code = node => runtime.diagnosticsFor(node).map(d => d.code);
+    const timed = delayMs !== undefined;
+    const timing = [];
+    function stamp(name) { timing.push([name, performance.now()]); }
     const load = runtime.loadSrcDocument.bind(runtime);
     runtime.loadSrcDocument = async (src, doc, lease) => {
         const entry = { path: new URL(src, doc.baseURI).pathname, authorizedTransport: !!lease };
         attempts.push(entry);
+        if (timed && entry.path === iconPath) stamp('icon-read');
         try {
             const result = await load(src, doc, lease);
+            if (timed && entry.path === path) stamp('button-source');
             entry.resolved = new URL(result.resolvedUrl).pathname;
             return result;
         } catch (error) {
@@ -139,6 +145,13 @@ async function inspect({ kind, profile, path, policy, iconPath, independent, uni
     }
     for (const type of ['focusin', 'click', 'keydown', 'keyup']) {
         document.addEventListener(type, event => {
+            if (timed && timing.length && !timing.some(([name]) => name === 'focus')) {
+                if (type === 'keydown' && event.key === 'Tab') stamp('tab');
+                if (type === 'focusin') {
+                    stamp('focus');
+                    events.push(['first-focus', snapshot()]);
+                }
+            }
             events.push([type, who(event.target), event.key ?? null, event.isTrusted, id(control()), size(control())]);
         }, true);
     }
@@ -151,7 +164,10 @@ async function inspect({ kind, profile, path, policy, iconPath, independent, uni
         frameId = requestAnimationFrame(observeFrame);
     }
     const observer = new MutationObserver(() => {
-        if (control() && !events.some(e => e[0] === 'insert')) events.push(['insert', snapshot()]);
+        if (control() && !events.some(e => e[0] === 'insert')) {
+            if (timed) stamp('insert');
+            events.push(['insert', snapshot()]);
+        }
         if (independent && control()) {
             const node = control();
             const state = [id(node), who(document.activeElement), node.innerText.trim(), size(node), visibleText(node)];
@@ -181,7 +197,28 @@ async function inspect({ kind, profile, path, policy, iconPath, independent, uni
         }
         if (profile === 'forced' || kind === 'projected') host().style.setProperty('--cem-icon-size', '1.5rem');
         if (independent) host().setAttribute('fixture-icon-ready', 'spoof');
+        if (timed) stamp('start');
         root = declaration(area, button, path);
+        if (timed) {
+            // Return directly to the keyboard driver. No request, layout,
+            // accessible-name or render query gates the first Tab.
+            let timer;
+            try {
+                await Promise.race([customElements.whenDefined(button), new Promise((_, fail) => {
+                    timer = setTimeout(() => fail(Error('missing button definition')), 15000);
+                })]);
+            } finally { clearTimeout(timer); }
+            stamp('defined');
+            if (delayMs === null) {
+                for (let i = 0; i < 2; i++) {
+                    await frame();
+                    stamp('frame');
+                }
+            } else {
+                await new Promise(done => setTimeout(done, delayMs));
+            }
+            stamp('dispatch');
+        }
     }
     async function settle() {
         await runtime.whenDeclarationSettled(root);
@@ -220,7 +257,7 @@ async function inspect({ kind, profile, path, policy, iconPath, independent, uni
     }, finish() {
         observer.disconnect();
         if (unicode) cancelAnimationFrame(frameId);
-        return { events, attempts, ...(unicode ? { frames } : {}), density: document.body.dataset.cemDensity,
+        return { events, attempts, ...(timed ? { timing } : {}), ...(unicode ? { frames } : {}), density: document.body.dataset.cemDensity,
             zone: getComputedStyle(document.body).getPropertyValue('--cem-coupling-zone-min'),
             forced: matchMedia('(forced-colors: active)').matches,
             declarations: [...area.querySelectorAll('cem-element')].map(node =>
@@ -234,6 +271,7 @@ async function inspect({ kind, profile, path, policy, iconPath, independent, uni
 async function interact(page, row) {
     const { profile, kind, path, iconPath, policy } = row.test;
     const { samples, transport } = row.result;
+    const timed = row.test.delayMs !== undefined;
     if (profile === 'forced') await page.emulateMedia({ forcedColors: 'active' });
     page.on('request', request => {
         const url = new URL(request.url());
@@ -288,6 +326,7 @@ async function interact(page, row) {
     await page.evaluate(() => window.loading.start());
     try {
         if (delayed) {
+            if (timed) await exercise('pending');
             let timer;
             try {
                 await Promise.race([held, new Promise((_, fail) => {
@@ -295,8 +334,10 @@ async function interact(page, row) {
                 })]);
             } finally { clearTimeout(timer); }
             if (policy === 'held') await page.evaluate(() => window.loading.initial());
-            await sample('held');
-            await exercise('pending');
+            if (!timed) {
+                await sample('held');
+                await exercise('pending');
+            }
         }
     } finally { resume(); }
     await page.evaluate(() => window.loading.settle());
@@ -323,8 +364,10 @@ const suite = unicode ? (await import('./icon-unicode-cases.mjs')).cases :
     independent ? (await import('./icon-independent-cases.mjs')).cases : cases;
 const candidate = unicode ? (await import('./icon-unicode-fixture.mjs')).unicodeResponses :
     independent ? (await import('./icon-independent-fixture.mjs')).independentResponses : handoffResponses;
-const filter = process.argv[independent ? 5 : 4];
-const selection = suite.filter(test => !filter || key('', '', test).includes(filter));
+const startup = independent && process.argv[5] === '--startup';
+const filter = process.argv[startup ? 6 : independent ? 5 : 4];
+const selection = (startup ? startupCases(suite) : suite).filter(test => !filter || key('', '', test).includes(filter));
 assert.ok(selection.length);
 await collectRegistryComparison({ cases: selection, key, candidate, controls: true, inspect, interact,
+    reversePair: test => startup && test.trial % 2 === 0,
     assets: () => ({ independent, unicode }) });

@@ -37,13 +37,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Ready next.** Compare first Tab from a common startup milestone for
-   packed and independent loading in a fixture. Keep request-start skips
-   separate from first-render results in the [visible-text trial](../packages/cem-components/docs/icon-independent-review.md)
-   and [Unicode trial](../packages/cem-components/docs/icon-unicode-review.md).
-   Preserve native timing, read authority, duplicate rejection, super-compact
-   sizing and raw failures. Stop before production adoption or selecting a
-   URL or font fallback.
+1. **Ready next.** Trace Firefox’s [settled bundle-page Tab sequence](../packages/cem-components/docs/icon-dependency-review.md#observed-registration-and-focus)
+   to the task and shell triggers. Compare workspace and packaged delivery
+   with Chromium. Keep this separate from the [first Tab comparison](../packages/cem-components/docs/icon-startup-review.md).
+   Preserve native navigation, read authority, duplicate rejection,
+   super-compact sizing and raw failures. Stop before production changes.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -716,9 +714,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         missing or denied reads. Preserve the two Chromium request-start skips.
       - [x] [Verify exclusions, preloaded denial and duplicate rejection](../packages/cem-components/docs/icon-unicode-review.md#rendering-and-authority).
         Retain the 14 excluded zero-width observations and failed pilots.
+      - [x] [Compare first Tab after button registration in both loaders](../packages/cem-components/docs/icon-startup-review.md#method).
+        Both loaders skipped 29 of 80. Visible focus reached 14 packed and
+        51 independent controls. Preserve the three earlier visible-text and
+        two Unicode Chromium request-start skips separately.
+      - [x] [Check native focus, read authority, duplicates and settled sizes](../packages/cem-components/docs/icon-startup-review.md#verification).
+        All 18 independent denials stopped before transport. All 198 duplicate
+        challenges were refused. Keep pending and settled results separate.
       - [ ] Decide on URL and font-backed fallback before widening the trial.
-      - [ ] Compare first Tab from a common startup milestone for both loaders.
-        Preserve three visible-text and two Unicode Chromium skips separately.
       - [ ] Trace Firefox's settled bundle-page Tab route to the task
         and shell triggers independently of early header focus.
       - [ ] Investigate zero-size first focus between native control

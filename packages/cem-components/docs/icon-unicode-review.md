@@ -24,9 +24,9 @@ The forced-colors profile uses browser emulation and a `1.5rem` icon override.
 
 These checks overlap. Both request-start skips occurred in Chromium,
 one per source path. Firefox reached the control in both cases. Request
-start occurs at different points in the loaders. Compare first Tab from
-a shared startup milestone before drawing a timing conclusion. Retain
-the three earlier visible-text skips separately.
+start occurs at different points in the loaders. The [shared milestone
+comparison](icon-startup-review.md) measures first Tab from button
+definition. Retain the three earlier visible-text skips separately.
 
 All 82 eligible fixture controls had exactly one visible glyph at observed
 insertion, across 148 distinct content observations and in 1,598 frame

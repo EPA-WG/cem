@@ -222,9 +222,11 @@ for page-root declarations. The [standalone keyboard comparison](icon-loading-re
 reached the decision in step three. The prerequisite fixture skipped
 usable projected commands. The [independent rendering follow-up](icon-independent-review.md)
 tested commands with visible text. The [Unicode fixture](icon-unicode-review.md)
-tested icon-only controls with explicit literal images. Compare first Tab
-from a common startup milestone next. URL and font fallback remain open.
-Pause adoption pending a loading-policy decision.
+tested icon-only controls with explicit literal images. The [first Tab
+comparison](icon-startup-review.md) used the browser definition of the
+button as a common milestone. Keep the settled Firefox bundle route
+separate. URL and font fallback remain open. Pause adoption pending a
+loading-policy decision.
 
 1. Compare standalone individual and bundle buttons, sibling buttons,
    both dependency levels and both explicit owners in all three arrival

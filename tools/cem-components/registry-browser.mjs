@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { unpackPlaygroundPackages } from './playground-packages.mjs';
 
-export async function collectRegistryComparison({ cases, key, observe, inspect, candidate, story, controls, interact, assets, resources }) {
+export async function collectRegistryComparison({ cases, key, observe, inspect, candidate, story, controls, reversePair, interact, assets, resources }) {
     const output = resolve(process.argv[2]);
     await mkdir(output);
     const installed = await unpackPlaygroundPackages(resolve(import.meta.dirname, '../..'), output, process.argv[3]);
@@ -64,7 +64,9 @@ export async function collectRegistryComparison({ cases, key, observe, inspect, 
         const browser = await type.launch();
         try {
             for (const test of cases) {
-                for (const mode of candidate ? (controls ? ['packed', 'candidate'] : ['candidate']) : ['packed', 'trace']) await visit(browser, engine, mode, test);
+                const modes = candidate ? (controls ? ['packed', 'candidate'] : ['candidate']) : ['packed', 'trace'];
+                if (reversePair?.(test)) modes.reverse();
+                for (const mode of modes) await visit(browser, engine, mode, test);
             }
         } finally {
             await browser.close();

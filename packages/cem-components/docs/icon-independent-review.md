@@ -37,9 +37,9 @@ DOM changes. They cannot establish what appeared in every painted frame.
   and forced colors. The request started before the native control existed
   at Tab delivery. Firefox reached all three. Packed loading starts the
   nested read during rendering, so request start is not a common elapsed
-  time from startup. Compare both loaders from a shared milestone before
-  drawing a latency conclusion. Waiting for the first render is a separate
-  check. It does not resolve the skips.
+  time from startup. The [shared milestone comparison](icon-startup-review.md)
+  measures Tab from button definition. Waiting for the first render is a
+  separate check. It does not resolve the skips.
 
 ## Fallback and authority
 

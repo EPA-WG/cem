@@ -17,4 +17,5 @@ for (const [profile, kind, path] of [
         cases.push({ profile, kind, path, policy, iconPath });
     }
 }
-export const key = (engine, mode, { profile, policy }) => [engine, mode, profile, policy].join('-');
+export const key = (engine, mode, { profile, policy, delayMs, trial }) =>
+    [engine, mode, profile, policy, ...(trial ? [delayMs === null ? 'f2' : delayMs + 'ms', 'r' + trial] : [])].join('-');

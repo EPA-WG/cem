@@ -4,12 +4,16 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { cases } from './icon-independent-cases.mjs';
+import { startupCases } from './icon-startup-cases.mjs';
+import { compareFirstTabs, firstTab } from './icon-startup-report.mjs';
 import { key, fallbackPath } from './icon-loading-cases.mjs';
 import { button, icon, source } from './icon-source-cases.mjs';
 
 const directory = process.argv[2];
 const unicode = process.argv[3] === '--unicode';
 const suite = unicode ? (await import('./icon-unicode-cases.mjs')).cases : cases;
+const startup = process.argv[4] === '--startup';
+const observations = [];
 const versions = {};
 const totals = { pairs: 0, matchedSizes: 0, duplicateRefusals: 0, lateFirstClaims: 0, denied: 0,
     preloadedDenied: 0, heldFocus: 0, fallbackAfterFailure: 0, tooltipEscapes: 0, trustedClicks: 0 };
@@ -51,7 +55,12 @@ function reads({ mode, test, result, trace }) {
         if (delayed(policy) && url === (policy === 'early' ? path : iconPath)) {
             expected.push(['hold', url]);
             for (const [stage, s] of Object.entries(samples)) {
-                if (stage === 'held' || stage.startsWith('pending')) check(s.transportLength, expected.length);
+                if (startup && stage.startsWith('pending')) {
+                    // Input can precede the icon request. Its response must
+                    // still be gated until after the entire pending route.
+                    assert.ok(Number.isInteger(s.transportLength) && s.transportLength >= 2
+                        && s.transportLength <= expected.length, id);
+                } else if (stage === 'held' || stage.startsWith('pending')) check(s.transportLength, expected.length);
             }
             expected.push(['release', url]);
         }
@@ -265,8 +274,11 @@ function keyboard(row) {
         }
     }
     if (delayed(policy)) {
-        advance('held');
-        check(s.held.active, 'before');
+        if (startup) observations.push(firstTab(row, id));
+        else {
+            advance('held');
+            check(s.held.active, 'before');
+        }
         exercise('pending', false);
     }
     const settling = advance('settled');
@@ -293,7 +305,7 @@ function keyboard(row) {
     } else if (policy === 'refused' && s.ready.glyph) count.reusedAfterDenial++;
 }
 
-for (const engine of ['chromium', 'firefox']) for (const test of suite) {
+for (const engine of ['chromium', 'firefox']) for (const test of startup ? startupCases(suite) : suite) {
     const pair = [];
     for (const mode of ['packed', 'candidate']) {
         id = key(engine, mode, test);
@@ -312,4 +324,4 @@ for (const engine of ['chromium', 'firefox']) for (const test of suite) {
     }
     totals.pairs++;
 }
-console.log(JSON.stringify({ versions, totals, outcomes }, null, 2));
+console.log(JSON.stringify({ versions, totals, outcomes, ...(startup ? { pairsByOutcome: compareFirstTabs(observations), observations } : {}) }, null, 2));
