@@ -37,12 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Trace the super-compact Reset button's text and height.** The
-   [price form review](../packages/cem-components/docs/slider-price-targets.md#spacing-review)
-   measured 15px in Chromium and 17px in Firefox at both default and
-   doubled root text. Compare computed typography and native text resize
-   before proposing any change. Preserve native behavior, CEM sizing,
-   the shared default and raw failures.
+1. **Decide whether to compare CEM D6 UI typography with the native
+   button font in a fixture only.** The [Reset investigation](../packages/cem-components/docs/slider-reset-typography.md)
+   found that doubling root text left the action label at 13.33px across
+   densities. Firefox native text-only zoom increased it to 26.67px.
+   Compare label scaling, wrapping, icon alignment and target spacing before
+   considering any canonical change. Keep native behavior, content-sized
+   super-compact controls and raw failures.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -494,9 +495,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Review the price form switch label and neighboring targets](../packages/cem-components/docs/slider-price-targets.md).
         Probe text and label gaps, verify both layouts, wrapped labels and
         all densities. Source and package each passed 1,008 activations.
-      - [ ] Trace why the super-compact price form Reset height stayed at
-        15–17px with doubled root text. Compare native text resize separately
-        and stop before any canonical typography or sizing change.
+      - [x] [Trace super-compact Reset typography](../packages/cem-components/docs/slider-reset-typography.md)
+        against an unstyled native button, doubled root text, native page
+        zoom and Firefox text-only zoom. Check the narrow frame, restore
+        baseline dimensions and verify keyboard edits and reset.
+      - [ ] Decide on a fixture-only comparison of native button typography
+        and the D6 UI role for actions. Stop before canonical changes.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

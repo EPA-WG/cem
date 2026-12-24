@@ -62,8 +62,9 @@ had at least 31.19px between them. The tightest pair was the lower thumb
 and **Reset** in super-compact. With a 20px thumb, 8px gap and 15px Reset
 button, vertically aligned centers are 25.5px apart, leaving 1.5px after
 the two radii. Firefox measured a 17px button. These button heights also
-appeared at doubled root text, where the thumb grew to 40px. The cause
-and native text-resize behavior need separate review.
+appeared at doubled root text, where the thumb grew to 40px. The
+[Reset typography investigation](slider-reset-typography.md) traces
+this to the native button font and checks browser zoom separately.
 
 The [224 original shared-track failures](slider-adjacency.md) and
 [incomplete Firefox traces](slider-firefox-traces.md) remain open.

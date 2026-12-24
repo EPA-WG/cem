@@ -7,8 +7,9 @@ import { createServer as createPortServer } from 'node:net';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { resolve, extname, join } from 'node:path';
+import { resolve, extname, join, dirname } from 'node:path';
 import { chromium, firefox } from 'playwright';
+import { measureReset, measureNarrowReset } from './slider-reset-typography.mjs';
 import { measureTextReflow } from './text-reflow-measurement.mjs';
 import { verifyEnlargedInteractions } from './enlarged-interaction-probes.mjs';
 import { familyFixtures } from './enlarged-family-probes.mjs';
@@ -25,6 +26,11 @@ const available = [...defaults, ...familyFixtures, 'cem-action', 'cem-icon-butto
 const fixtures = process.argv.includes('--calibration-only') ? [] : process.argv[4] === 'family' ? familyFixtures : process.argv[4]?.split(',') ?? defaults;
 assert.ok(fixtures.every(value => available.includes(value)));
 const interactions = process.argv.includes('--interactions');
+const priceReset = process.argv.includes('--price-reset');
+if (priceReset) {
+    assert.deepEqual(fixtures, ['cem-slider-gallery']);
+    assert.ok(!interactions, 'The Reset typography probe includes its own keyboard check');
+}
 assert.ok(!interactions || !fixtures.includes('cem-menu-item-gallery-open'), 'interaction checks open menus through the keyboard; use cem-menu-item-gallery');
 const representative = process.argv.includes('--representative');
 const assertReflow = process.argv.includes('--assert-reflow');
@@ -47,7 +53,8 @@ const reports = [], calibrations = [], interactionFailures = [];
 let xvfb, browser;
 const directory = await mkdtemp(join(tmpdir(), 'cem-native-zoom-'));
 try {
-    await mkdir(output, { recursive: true });
+    if (priceReset) await mkdir(dirname(output), { recursive: true });
+    await mkdir(output, { recursive: !priceReset });
     // Separate X server: native shortcuts cannot reach the user's desktop.
     const reservation = createPortServer();
     await new Promise(done => reservation.listen(0, '127.0.0.1', done));
@@ -113,6 +120,11 @@ try {
     calibrations.push({ mode, original, enlarged, restored });
     await writeFile(join(output, 'calibration.json'), JSON.stringify(calibrations, null, 2) + '\n');
     console.error(`${mode}: native shortcut calibration passed`);
+    const priceOptions = priceReset && { page, mode, themes, reset, resize, advance, nativeMetrics, settle, output };
+    if (priceReset) {
+        await page.setContent('<!doctype html><html lang="en"><title>CEM native zoom probe</title><button type="reset">Reset</button></html>');
+        await measureReset(priceOptions, null);
+    }
     for (const fixture of fixtures) {
         const standalone = fixture.startsWith('cem-menu-keynav');
         const fixtureRoot = standalone ? 'body' : 'cem-gallery-page > [part=content]';
@@ -151,6 +163,13 @@ try {
         });
         const fontDelivery = ['cem-icon-button', 'cem-icon-button-gallery', 'cem-icon', 'cem-icon-gallery'].includes(fixture) ? await page.evaluate(loadIconFonts) : null;
         await readyWindow(); await resize(1280); await reset();
+        if (priceReset) {
+            await measureReset(priceOptions, reports);
+            if (textOnly) await measureNarrowReset(priceOptions);
+            assert.deepEqual(errors, []);
+            page.off('pageerror', onError);
+            continue;
+        }
         if (interactions && fixture === 'cem-dropdown-gallery') {
             // Opening the tested menu dismisses authored auto popovers. Establish the
             // closed native baseline before measuring controls for zoom-reset checks.
