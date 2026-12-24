@@ -67,6 +67,10 @@ profiles with child exit 0. Both package continuations used
 `--packages-from dist/reports/slider-price-package-01`. All retained
 profiles, images, archives and installed files matched byte for byte.
 
+The [checkbox target review](slider-price-targets.md) measures the label,
+its wrapped text and spacing from both slider rows and Reset. It retains
+the shared-track findings separately.
+
 ## Browser results
 
 The [page checks](../../../tools/cem-components/slider-page-checks.mjs)
