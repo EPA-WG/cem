@@ -72,16 +72,12 @@ earlier `cem-element.registry_unavailable` diagnostics remained recorded.
 The fixture uses reconnection to isolate the failure. It adds no automatic
 host reconnection or retry.
 
-## Next review
+## Loader review
 
-Review a bounded loader correction against the [unscoped comparison](registry-alias-review.md)
-and [cross-runtime admission findings](registry-admission-review.md).
-Separate the identity and lifetime of the compiled declaration from the
-live owner used to validate visibility. Require a compatible accepted
-owner in the original registry and preserve the existing ancestry,
-duplicate, disposal and style handoff checks. Account for moved elements,
-last-owner removal and aliases in other runtimes. Keep recovery of
-previously refused hosts a separate decision. Stop before adoption.
+The [bounded correction review](registry-loader-review.md) separates
+the compiled source, the DOM boundary required for admission and the
+live owner checked for rendering. The shared-root scope choice remains
+open. No correction or host retry was adopted.
 
 ## Reproduction
 

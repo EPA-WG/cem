@@ -37,12 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Review a bounded loader correction.** The
-   [remount comparison](../packages/cem-components/docs/registry-remount-review.md)
-   isolated lookup of a detached original despite an accepted replacement.
-   Review live owner selection alongside first-alias admission and
-   unscoped duplicate rejection. Preserve registry boundaries, disposal
-   and style handoff. Stop before adoption.
+1. **Decision needed before the loader fixture.** For two runtimes
+   sharing the same logical root and named registry element, decide
+   whether to share the child scope and reject live duplicates
+   (recommended) or retain separate child scopes. See the
+   [review and expected outcomes](../packages/cem-components/docs/registry-loader-review.md#decision-before-the-next-fixture).
+   Both options preserve distinct registry boundaries. Stop before adoption.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -616,10 +616,15 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Compare installed declaration callbacks for inline and icon replacements and reconnects](../packages/cem-components/docs/registry-remount-review.md#one-runtime-two-ways-to-remount).
         All 24 pairs matched. Keep previously refused hosts and their
         reconnection evidence separate from fresh host visibility.
-      - [ ] Review a bounded loader correction for unscoped aliases,
-        first admission across registry owners and same-registry remounts.
-        Preserve boundaries, duplicate rejection, disposal and style
-        handoff. Stop before adoption or adding host recovery behavior.
+      - [x] [Review a bounded loader correction for aliases and named remounts](../packages/cem-components/docs/registry-loader-review.md).
+        Keep the original admission and visibility failures open.
+      - [ ] Decide whether the same logical root and named registry
+        element should share one child scope across runtimes.
+      - [ ] After the decision, test the bounded correction in a fixture
+        against the separate alias, admission and remount controls.
+        Preserve registry boundaries, duplicate rejection, disposal,
+        style handoff and super-compact sizing. Stop before adoption
+        or adding recovery for previously refused hosts.
       - [ ] Decide whether to design declaration-level dependency acquisition
         for both icon and button dependencies. Preserve automatic standalone
         loading and resolved source bases. Stop before adoption.
