@@ -47,6 +47,9 @@ release or change. The later samples did not complete these traces.
 Ten independent repeats of each case on the same unpacked files recorded
 press, input, release and change in all 30 immediate samples. The repeats
 do not establish a cause or replace the three incomplete observations.
+The [Firefox trace follow-up](slider-firefox-traces.md) captured mouse
+events on the concurrent touch page in new runs. The historical files
+lack the paired capture needed to attribute each original loss.
 
 Keep the [original 224 pointer failures and two incomplete traces](slider-adjacency.md)
 and [eight incomplete fixture observations](slider-split-tracks.md) open.

@@ -17,7 +17,10 @@ const packaged = process.argv.includes('--packaged');
 const fixture = process.argv.includes('--split');
 assert.ok(!(canonical && fixture) && (!packaged || canonical), 'Use --canonical [--packaged] or --split');
 const split = canonical || fixture;
-const followUp = split && releaseCheck && resolve(process.argv[process.argv.indexOf('--release-check') + 1]);
+const trace = process.argv.includes('--trace-firefox');
+if (trace) assert.ok(packaged && !releaseCheck && !process.argv.includes('--continue-from'));
+const followUp = trace ? resolve(process.argv[process.argv.indexOf('--trace-firefox') + 1])
+    : split && releaseCheck && resolve(process.argv[process.argv.indexOf('--release-check') + 1]);
 // Repeat exact packaged traces against the original unpacked archives.
 const serveRoot = !packaged ? root : followUp ? resolve(followUp, 'installed') : await unpackPlaygroundPackages(root, output);
 const pages = packaged ? '/node_modules/@epa-wg/cem-components/dist/' : '/packages/cem-components/playgrounds/';
@@ -141,6 +144,7 @@ async function prepare(page, values) {
         probe.inputs[0].scrollIntoView({ block: 'center', behavior: 'instant' });
         await new Promise(requestAnimationFrame);
         probe.events.length = 0;
+        window.sliderTrace?.prepared();
         return probe.values();
     });
     assert.deepEqual(current, values);
@@ -268,7 +272,7 @@ async function checkReleases(page, errors) {
     }
 }
 
-async function run(engine, browser, touch) {
+async function openGallery(engine, browser, touch) {
     const id = engine + (touch ? '-touch' : '-mouse');
     const context = await browser.newContext({ hasTouch: touch });
     const page = await context.newPage();
@@ -302,13 +306,22 @@ async function run(engine, browser, touch) {
             [node.slot, node.name, node.min, node.max, node.step, node.defaultValue])),
         [['start', 'minimum', '0', '100', '5', '25'], ['end', 'maximum', '0', '100', '5', '75']]);
     });
+    return { page, context, errors, shared, form, id };
+}
+
+async function run(engine, browser, touch) {
+    const { page, context, errors, shared, form, id } = await openGallery(engine, browser, touch);
+    if (trace) {
+        const { installTrace } = await import('./slider-firefox-trace.mjs');
+        await page.evaluate(installTrace, true);
+    }
     const sheet = fixture && await page.addStyleTag({ path: resolve(import.meta.dirname, 'fixtures/slider-split-tracks.css') });
     if (releaseCheck) {
         await checkReleases(page, errors);
         await context.close();
         return;
     }
-    for (const width of [320, 1280]) {
+    for (const width of trace ? [320] : [320, 1280]) {
         await page.setViewportSize({ width, height: 900 });
         for (const theme of themes) {
             for (const scheme of theme === 'native' ? ['light', 'dark'] : [theme.includes('dark') ? 'dark' : 'light']) {
@@ -355,7 +368,10 @@ async function run(engine, browser, touch) {
     await context.close();
 }
 
-await Promise.all(Object.entries(releaseCheck ? { firefox } : { chromium, firefox }).map(async ([engine, type]) => {
+if (trace) {
+    const { traceFirefox } = await import('./slider-firefox-trace.mjs');
+    await traceFirefox({ firefox, output, followUp, openGallery, prepare, pointerTrial, run });
+} else await Promise.all(Object.entries(releaseCheck ? { firefox } : { chromium, firefox }).map(async ([engine, type]) => {
     const browser = await type.launch();
     try { await Promise.all((releaseCheck ? [false] : [false, true]).map(touch => run(engine, browser, touch))); }
     finally { await browser.close(); }
