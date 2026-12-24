@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { entryResponses } from './slider-menu-entry-trace.mjs';
 
-export async function policyResponses() {
+export async function policyResponses(focusDisabled = false) {
     const responses = await entryResponses();
     async function patch(file, replacements, extra = '') {
         const path = '/packages/cem-elements/dist/lib/' + file + '.js';
@@ -33,25 +33,48 @@ export async function policyResponses() {
         ['if (state.syncing)', 'if (!box) deliverStandalone(host, box, []);\n    if (state.syncing)'],
         ['enterWhenReady(host);', 'enterWhenReady(host);\n        deliverStandalone(host, box, candidates);'],
         ['disconnected(host) {', 'disconnected(host) {\n        pendingMenus.get(host)?.cancel();'],
-    ], implementation);
+    ], implementation(focusDisabled));
     return responses;
 }
 
-const implementation = String.raw`
+const implementation = focusDisabled => String.raw`
 import { nativePopupBinding } from './native-popup-binding.js';
 const pendingMenus = new WeakMap();
 const pendingPanels = new WeakMap();
 
+// This exception is only for an automatic item returned by items(menu).
+// Explicit references, autofocus and generic surface eligibility stay strict.
+function ariaEndpoint(item) {
+    if (!${focusDisabled} || !item?.isConnected ||
+        !item.matches(':is(button,a)[aria-disabled="true"]:not(:disabled)') ||
+        item.closest('[hidden],[inert],[disabled]')) return false;
+    // A projected item can mirror its own ARIA state onto its control.
+    // An unavailable menu or ancestor must still block the exception.
+    const owner = item.matches('[part~="control"]') && item.parentElement?.parentElement?.matches(COMPOSITE)
+        ? item.parentElement : item;
+    return !owner.parentElement?.closest('[aria-disabled="true"]') &&
+        item.getClientRects().length > 0 && getComputedStyle(item).visibility === 'visible';
+}
+
 export function enterStandalone(host, panel, last) {
     pendingPanels.get(panel)?.cancel();
-    let menu, box;
-    focusSurface(host, panel, () => popupMenuEntry(panel, last, empty => {
-        menu = empty;
-        box = container(empty);
-        return box ?? undefined;
-    }));
+    let menu, box, automatic;
+    focusSurface(host, panel, () => {
+        automatic = popupMenuEntry(panel, last, empty => {
+            menu = empty;
+            box = container(empty);
+            return box ?? undefined;
+        });
+        return automatic;
+    });
     const binding = nativePopupBinding(panel);
-    if (!menu || !binding?.open) return;
+    if (!binding?.open) return;
+    if (!menu) {
+        // The generic resolver rejects aria-disabled. Only the menu can
+        // authorize navigation to its own guarded endpoint.
+        if (ariaEndpoint(automatic) && panel.contains(automatic)) automatic.focus();
+        return;
+    }
     const origin = box ?? binding.trigger;
     if (panel.ownerDocument.activeElement !== origin) return;
 
@@ -87,7 +110,8 @@ function deliverStandalone(menu, box, candidates) {
     request.box = box;
     const target = candidates.at(last ? -1 : 0);
     if (!target) return;
-    if (!box.contains(target) || !surfaceElementAvailable(target) || !surfaceFocusTargetEligible(target))
+    if (!box.contains(target) || !(ariaEndpoint(target) ||
+        (surfaceElementAvailable(target) && surfaceFocusTargetEligible(target))))
         return cancel();
     finish('delivering', target);
     target.focus();

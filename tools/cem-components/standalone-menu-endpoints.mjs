@@ -1,6 +1,12 @@
-// Test entry separately from movement and invocation. Starting the latter
-// at a valid middle target avoids "passing" a guard by missing focus.
-export function endpointProfiles(engine) {
+// Mixed menus start activation checks at a valid middle target and move
+// by arrow. All-ARIA-disabled menus invoke directly after directional entry.
+export function endpointOpening(policy, input) {
+    const [, side, state] = policy.split('-');
+    if (state === 'all') return side === 'last' ? 'ArrowUp' : 'ArrowDown';
+    return state ? 'Enter' : input;
+}
+
+export function endpointProfiles(engine, arm, projected = false) {
     const pointer = engine === 'chromium' ? ['mouse', 'touch'] : ['mouse'];
     const activation = ['Enter', 'Space', ...pointer];
     const profiles = [];
@@ -21,10 +27,20 @@ export function endpointProfiles(engine) {
         }
     }
     for (const kind of ['aria', 'native']) add('navigate-' + kind, ['Enter']);
-    return profiles;
+    if (arm === 'aria') {
+        for (const timing of ['ready', 'empty', 'missing']) {
+            add('entry-excluded', ['ArrowDown', 'ArrowUp'], timing);
+            for (const side of ['first', 'last']) for (const kind of ['button', 'link']) {
+                add([kind, side, 'all'].join('-'), activation, timing);
+            }
+        }
+    }
+    // Model the button branch of cem-menu-item. Its link branch uses a
+    // different disabled contract (no href), unlike our direct native links.
+    return projected ? profiles.filter(row => !row.policy.startsWith('link-')) : profiles;
 }
 
-export async function prepareEndpoints(policy) {
+export async function prepareEndpoints({ policy, projected }) {
     const { host, first, last, chosen, box, menuHost, record, settle } = window.review;
     const { connectKeynav } = await import('/packages/cem-elements/dist/lib/composite-navigation.js');
     const { handleMenuKeydown } = await import('/packages/cem-elements/dist/lib/composite-menu-capability.js');
@@ -33,10 +49,15 @@ export async function prepareEndpoints(policy) {
     const endpoint = side === 'first' ? first : last;
     const block = node => node.setAttribute('aria-disabled', 'true');
     if (side === 'native') first.disabled = last.disabled = true;
-    else if (side === 'all' || side === 'aria') {
+    else if (side === 'excluded') {
+        block(first);
+        first.hidden = true;
+        block(last);
+        last.inert = true;
+    } else if (side === 'all' || side === 'aria' || state === 'all') {
         block(first);
         block(last);
-        if (side === 'all') block(chosen);
+        if (side === 'all' || state === 'all') block(chosen);
     } else if (!state || state === 'blocked') block(endpoint);
 
     if (test === 'auto') host.setAttribute('focus-target', 'auto');
@@ -44,15 +65,16 @@ export async function prepareEndpoints(policy) {
         endpoint.setAttribute('interaction-name', 'unavailable');
         host.setAttribute('focus-target', '@unavailable');
     }
-    if (test === 'navigate' || state) host.setAttribute('focus-target', '@chosen');
+    if (test === 'navigate' || (state && state !== 'all')) host.setAttribute('focus-target', '@chosen');
     if (state) {
         let item = endpoint;
         if (test === 'link') {
             item = document.createElement('a');
             item.href = '#destination';
             item.textContent = endpoint.textContent;
-            if (state === 'blocked') block(item);
-            endpoint.replaceWith(item);
+            if (state !== 'enabled') block(item);
+            if (endpoint.isConnected) endpoint.replaceWith(item);
+            window.review[side] = item;
         } else {
             const sink = document.createElement('div');
             sink.id = 'destination';
@@ -71,11 +93,26 @@ export async function prepareEndpoints(policy) {
         window.review.clicks = clicks;
         window.review.item = item;
     }
+    if (projected) {
+        const ready = first.isConnected;
+        const wrappers = [first, chosen, last].map(item => {
+            const wrapper = document.createElement('cem-menu-item');
+            if (item.getAttribute('aria-disabled') === 'true') block(wrapper);
+            item.setAttribute('part', 'control');
+            wrapper.append(item);
+            return wrapper;
+        });
+        window.review.wrappers = wrappers;
+        if (ready) box.append(...wrappers);
+    }
     menuHost.addEventListener('cem-popup-dismiss', () => record('dismiss'));
     window.review.snapshot = type => record(type, {
-        items: Array.from(box.children, node => ({
+        items: Array.from(box.querySelectorAll('button,a'), node => ({
+            projected: node.matches('cem-menu-item > [part=control]'),
+            parentAria: node.parentElement.getAttribute('aria-disabled'),
             label: node.textContent, role: node.getAttribute('role'), tabindex: node.getAttribute('tabindex'),
             aria: node.getAttribute('aria-disabled'), disabled: node.matches(':disabled'),
+            hidden: node.hidden, inert: node.inert,
         })),
     });
     await settle();
@@ -93,12 +130,12 @@ export async function exerciseEndpoints(page, { policy, timing, input }) {
         }
         if (timing !== 'ready') {
             // Present the entire group in one synchronization for both directions.
-            box.append(first, chosen, last);
+            box.append(...(window.review.wrappers ?? [first, chosen, last]));
             await settle();
         }
         snapshot('complete');
     }, timing);
-    if (test === 'navigate' || state) {
+    if (test === 'navigate' || (state && state !== 'all')) {
         const keys = state ? [side === 'first' ? 'ArrowUp' : 'ArrowDown'] :
             ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'End', 'Home'];
         for (const key of keys) {

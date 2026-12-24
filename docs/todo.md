@@ -37,12 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide whether automatic standalone menu entry should focus
-   ARIA-disabled endpoints.** The [endpoint review](../packages/cem-components/docs/standalone-menu-entry.md#decision-before-extending-the-fixture)
-   recommends the first or last focusable item, including when all items
-   are ARIA-disabled. Arrow navigation reached those endpoints and all
-   112 activation guards held. Test the chosen rule in a fixture before
-   changing shared behavior. Preserve original failures and early Tab skips.
+1. **Verify standalone menu entry with compiled declarations.**
+   The [ARIA-disabled fixture](../packages/cem-components/docs/standalone-menu-entry.md#aria-disabled-entry-fixture)
+   covered direct controls and a hand-built projected button. Load the
+   compiled dropdown, menu and item declarations in isolation. Check
+   mirrored ARIA-disabled buttons and disabled links, then verify Theme
+   trigger startup. Keep shared adoption a separate decision and preserve
+   the original failures and early Tab observations.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -539,10 +540,15 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Review first and last ARIA-disabled items in an isolated menu fixture](../packages/cem-components/docs/standalone-menu-entry.md#aria-disabled-endpoints).
         Compare initial focus, arrow navigation and button and link guards
         with enabled controls and natively disabled endpoints.
-      - [ ] Decide focusable versus enabled automatic entry for standalone
-        menus, including the all-ARIA-disabled case.
-      - [ ] Test the agreed entry rule in the fixture for ready and delayed
-        menus. Preserve focus targets, cancellation and invocation guards.
+      - [x] Choose the first or last focusable item for automatic standalone
+        entry, including when all items are ARIA-disabled.
+      - [x] [Test ARIA-disabled entry in ready and delayed menus](../packages/cem-components/docs/standalone-menu-entry.md#aria-disabled-entry-fixture).
+        Cover direct controls and projected buttons, preserve target
+        precedence, cancellation and activation guards, and retain failures.
+      - [ ] Verify the fixture with compiled dropdown, menu and item
+        declarations, including mirrored ARIA-disabled buttons and disabled links.
+      - [ ] Check the fixture during Theme trigger startup before deciding
+        on shared adoption. Keep early Tab skips separate.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

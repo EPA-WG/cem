@@ -13,8 +13,8 @@ function review({ id, engine, version, arm, internal, timing, policy, input, err
     const opened = mark('opened'), complete = mark('complete'), end = mark('end');
     const findings = [];
     const check = (ok, issue) => { if (!ok) findings.push(issue); };
-    const entry = !state && test !== 'navigate';
-    const opening = state ? 'Enter' : input;
+    const entry = state === 'all' || (!state && test !== 'navigate');
+    const opening = state === 'all' ? (side === 'first' ? 'ArrowDown' : 'ArrowUp') : state ? 'Enter' : input;
     const arrow = opening.startsWith('Arrow');
     const launcherClicks = all('click').filter(e => e.target === 'Open');
     check(launcherClicks.length === Number(!arrow) && launcherClicks.every(e => e.trusted), 'launcher click');
@@ -33,11 +33,14 @@ function review({ id, engine, version, arm, internal, timing, policy, input, err
     const target = side === 'first' ? 'First' : 'Last';
     for (const item of items) {
         const native = side === 'native' && item.label !== 'Chosen';
-        const aria = side === 'all' || (side === 'aria' && item.label !== 'Chosen') ||
+        const aria = side === 'all' || state === 'all' || (['aria', 'excluded'].includes(side) && item.label !== 'Chosen') ||
             (['first', 'last'].includes(side) && item.label === target && state !== 'enabled');
+        if (arm === 'aria') check(item.hidden === (side === 'excluded' && item.label === 'First') &&
+            item.inert === (side === 'excluded' && item.label === 'Last'), 'hidden or inert projection');
+        if (projected) check(item.projected && (item.parentAria === 'true') === aria, 'projected host');
         check(item.disabled === native && (item.aria === 'true') === aria, 'disabled projection ' + item.label);
     }
-    const candidates = items.filter(item => !item.disabled);
+    const candidates = items.filter(item => !item.disabled && !item.inert && !item.hidden);
     if (opening === 'ArrowUp') candidates.reverse();
     const focusable = entry ? candidates[0].label : 'Chosen';
     const enabled = entry ? (candidates.find(item => item.aria !== 'true')?.label ?? null) : 'Chosen';
@@ -49,8 +52,21 @@ function review({ id, engine, version, arm, internal, timing, policy, input, err
             'request lifetime');
     }
 
+    if (arm === 'aria') {
+        const delayed = timing !== 'ready';
+        const transfers = events.slice(0, events.indexOf(complete)).filter(e =>
+            e.type === 'focusin' && items.some(item => item.label === e.target));
+        check(transfers.length === 1 && transfers[0].target === focusable && transfers[0].open,
+            'single item transfer');
+        check(all('deferred').length === Number(delayed) && all('delivering').length === Number(delayed) &&
+            !all('cancelled').length, 'request lifetime');
+        if (delayed) check(mark('delivering')?.active === opened.active &&
+            mark('delivering')?.target === focusable, 'transfer origin or destination');
+        if (state === 'all') check(focusable === target, 'activation endpoint');
+    }
+
     const moves = all('move');
-    const expectedMoves = state ? [target] : entry ? [] : side === 'native' ?
+    const expectedMoves = entry ? [] : state ? [target] : side === 'native' ?
         Array(6).fill('Chosen') : ['First', 'Last', 'First', 'Chosen', 'Last', 'First'];
     check(moves.map(e => e.active).join() === expectedMoves.join() && moves.every(e => e.open), 'movement');
     const navigation = all('keydown').filter(e => e.target !== 'Open' && /^(Arrow|Home|End)/.test(e.key));
@@ -85,13 +101,16 @@ function review({ id, engine, version, arm, internal, timing, policy, input, err
         hash: outcome?.hash, findings };
 }
 
-const [root, batch] = process.argv.slice(2);
+const [root, batch, variant, option] = process.argv.slice(2);
+const projected = option === '--projected';
+assert.ok(!option || (projected && variant === 'aria'));
+assert.ok(variant === undefined || variant === 'aria');
 const results = [];
 for (const engine of ['chromium', 'firefox']) {
-    const ids = endpointProfiles(engine).flatMap(({ timing, policy, inputs }) =>
+    const ids = endpointProfiles(engine, variant, projected).flatMap(({ timing, policy, inputs }) =>
         inputs.map(input => [timing, policy, input].join('-'))).sort();
-    for (const arm of ['runtime', 'policy']) {
-        const dir = join(root, ['standalone-endpoints', engine, arm, batch].join('-'));
+    for (const arm of variant ? [variant] : ['runtime', 'policy']) {
+        const dir = join(root, [projected ? 'standalone-projected' : 'standalone-endpoints', engine, arm, batch].join('-'));
         assert.deepEqual((await readdir(dir)).filter(f => f.endsWith('.json')).sort(), ids.map(id => id + '.json'));
         const rows = [];
         for (const id of ids) {

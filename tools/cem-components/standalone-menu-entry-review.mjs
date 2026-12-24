@@ -8,19 +8,22 @@ import { handoffResponse } from './slider-menu-handoff.mjs';
 import { entryResponses } from './slider-menu-entry-trace.mjs';
 import { policyResponses } from './standalone-menu-entry-policy.mjs';
 import { checkLifetime, interrupt, lifetimeProfiles } from './standalone-menu-entry-lifetime.mjs';
-import { endpointProfiles, exerciseEndpoints, prepareEndpoints } from './standalone-menu-endpoints.mjs';
+import { endpointOpening, endpointProfiles, exerciseEndpoints, prepareEndpoints } from './standalone-menu-endpoints.mjs';
 
 const [directory, engine, arm, ...options] = process.argv.slice(2);
-assert.ok(['chromium', 'firefox'].includes(engine) && ['runtime', 'fixture', 'policy'].includes(arm));
-assert.ok(options.every(option => ['--targets', '--internal', '--lifetime', '--endpoints'].includes(option)));
-const endpoints = options.includes('--endpoints');
+assert.ok(['chromium', 'firefox'].includes(engine) && ['runtime', 'fixture', 'policy', 'aria'].includes(arm));
+assert.ok(options.every(option => ['--targets', '--internal', '--lifetime', '--endpoints', '--projected'].includes(option)));
+const projected = options.includes('--projected');
+assert.ok(!projected || arm === 'aria');
+const endpoints = projected || options.includes('--endpoints');
 assert.ok(!endpoints || (arm !== 'fixture' && !options.includes('--targets') && !options.includes('--lifetime')));
+const policyArm = arm === 'policy' || arm === 'aria';
 const lifetime = options.includes('--lifetime');
-assert.ok(!lifetime || (arm === 'policy' && !options.includes('--targets')));
+assert.ok(!lifetime || (policyArm && !options.includes('--targets')));
 const internal = options.includes('--internal');
 const root = resolve(import.meta.dirname, '../..');
 const origin = 'http://127.0.0.1';
-const responses = arm === 'policy' ? await policyResponses() :
+const responses = policyArm ? await policyResponses(arm === 'aria') :
     arm === 'fixture' ? await entryResponses(await handoffResponse(), true) : new Map();
 const launcher = '<button type="button" interaction-name="launcher">Open</button>';
 const markup = `<!doctype html><title>Standalone menu entry</title>
@@ -134,8 +137,8 @@ async function connect({ timing, policy }) {
 
 const inputs = ['Enter', 'Space', 'ArrowDown', 'ArrowUp', 'mouse'];
 if (engine === 'chromium') inputs.push('touch');
-const profiles = endpoints ? endpointProfiles(engine) : lifetime ? lifetimeProfiles : options.includes('--targets') ? [
-    ...(arm === 'policy' ? ['empty', 'missing'].flatMap(timing =>
+const profiles = endpoints ? endpointProfiles(engine, arm, projected) : lifetime ? lifetimeProfiles : options.includes('--targets') ? [
+    ...(policyArm ? ['empty', 'missing'].flatMap(timing =>
         ['group', 'early-autofocus'].map(policy => ({ timing, policy, inputs }))) : []),
     ...['none-autofocus', 'named-autofocus', 'typed-none'].map(policy => ({ timing: 'ready', policy, inputs })),
     ...['empty', 'missing'].map(timing => ({ timing, policy: 'early-target', inputs })),
@@ -171,9 +174,9 @@ try {
             try {
                 await page.goto(origin);
                 await page.evaluate(connect, { timing, policy: lifetime || endpoints ? 'default' : policy });
-                if (endpoints) await page.evaluate(prepareEndpoints, policy);
+                if (endpoints) await page.evaluate(prepareEndpoints, { policy, projected });
                 const launcher = page.locator('[interaction-name=launcher]');
-                const opening = endpoints && /^(button|link)-/.test(policy) ? 'Enter' : input;
+                const opening = endpoints ? endpointOpening(policy, input) : input;
                 if (opening === 'mouse') await launcher.click();
                 else if (opening === 'touch') await launcher.tap();
                 else {

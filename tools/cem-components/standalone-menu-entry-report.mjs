@@ -4,8 +4,8 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const [root, batch, variant] = process.argv.slice(2);
-assert.ok(variant === undefined || variant === 'policy');
-const policyRun = variant === 'policy';
+assert.ok(variant === undefined || ['policy', 'aria'].includes(variant));
+const policyRun = variant !== undefined;
 const results = [];
 
 function review({ id, engine, arm, version, internal = false, timing, policy, input, errors, events }) {
@@ -41,14 +41,14 @@ function review({ id, engine, arm, version, internal = false, timing, policy, in
     const invalid = late || ['disabled', 'outside'].includes(policy);
     check(diagnostics.join() === (invalid ? 'interaction-focus-target-invalid' : ''), 'unexpected diagnostic');
     let expected = input === 'ArrowUp' ? 'Last' : 'First';
-    const delayed = arm === 'policy' && timing !== 'ready';
+    const delayed = policyRun && timing !== 'ready';
     if (delayed) expected = policy === 'group' && input === 'ArrowUp' ? 'Chosen' : 'First';
     if (!opens || policy === 'none') expected = 'Open';
     else if (['early-target', 'early-autofocus'].includes(policy)) expected = 'Early';
     else if (!invalid && ['named', 'typed', 'typed-none', 'autofocus', 'none-autofocus', 'named-autofocus'].includes(policy)) {
         expected = 'Chosen';
     }
-    if (arm === 'policy') {
+    if (policyRun) {
         const automatic = opens && (invalid || ['group', 'default', 'auto', 'aria-disabled'].includes(policy));
         const defer = delayed && automatic;
         check(all('lookup').length === Number(automatic), 'unexpected semantic lookup');
@@ -67,7 +67,7 @@ function review({ id, engine, arm, version, internal = false, timing, policy, in
     }
     // Keep the earlier comparison against the final endpoint reproducible.
     // Report disabled-item ambiguity separately.
-    if (policy === 'aria-disabled' && expected === 'First') {
+    if (arm !== 'aria' && policy === 'aria-disabled' && expected === 'First') {
         check(complete.active !== 'Open', 'no entry at ARIA-disabled first item');
     } else if (complete.active !== expected) {
         findings.push(policy === 'none' ? 'none overridden' :
@@ -83,7 +83,7 @@ for (const engine of ['chromium', 'firefox']) for (const group of ['entry', 'tar
     const chromium = engine === 'chromium';
     const count = group === 'entry' ? (chromium ? 78 : 69) : policyRun ? (chromium ? 54 : 45) : (chromium ? 30 : 25);
     let paired;
-    for (const arm of policyRun ? ['policy'] : ['runtime', 'fixture']) {
+    for (const arm of policyRun ? [variant] : ['runtime', 'fixture']) {
         const directory = join(root, ['standalone', group, engine, arm, batch].join('-'));
         const files = (await readdir(directory)).filter(f => f.endsWith('.json')).sort();
         assert.equal(files.length, count, directory);

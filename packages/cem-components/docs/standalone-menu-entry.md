@@ -1,8 +1,10 @@
 # Standalone menu entry review
 
-**ArrowUp now has an agreed rule for delayed entry.** The
-[policy fixture](#policy-fixture-results) tested the rule in isolation.
+**Automatic entry can focus ARIA-disabled items without invoking them.**
+The [revised fixture](#aria-disabled-entry-fixture) tested this rule
+together with [one move on delayed entry](#policy-fixture-results).
 Shared runtime behavior remains unchanged.
+
 The [Theme fixture](slider-trigger-startup.md#fixture-only-deferred-menu-entry)
 fixed the two Enter paths it tested. Broader checks found that it can
 override `focus-target="none"`, lose ArrowUp focus and leave a pointer
@@ -253,24 +255,72 @@ by arrow key. No failed opening counted as a successful refusal.
   menu handler's `click()`. The report distinguishes that event from
   a browser-generated click.
 
-### Decision before extending the fixture
+### Agreed automatic entry rule
 
-**Should automatic entry focus the first or last focusable item even
-when it is ARIA-disabled?** This is the recommended rule. It matches
-the [keyboard design](../../../docs/cem-keyboard-navigation-design.md),
+**Focus the first or last focusable item even if it is ARIA-disabled.**
+This applies to standalone menus, including ones with only ARIA-disabled
+items. It matches the [keyboard design](../../../docs/cem-keyboard-navigation-design.md),
 the [APG menu button directions](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)
 and the [APG distinction between focus and activation](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#keyboardinteraction).
-It also gives an all-ARIA-disabled menu a focus destination. The
-[interaction design](../../../docs/cem-interaction-design.md) specifies
-enabled entry for branches. Applying that alternative to standalone
-menus would skip unavailable items on entry and need a fallback when
-none are enabled.
+The [interaction design](../../../docs/cem-interaction-design.md)
+describes enabled entry for branches. Nested branch policy is outside
+this experiment.
 
-After a decision, test the chosen rule in the standalone fixture only.
-Keep native disabled, hidden and inert controls excluded. Preserve
-explicit target validation, `none`, autofocus, one move within the
-first available group, invocation guards and cancellation. Leave the
-generic resolver and production behavior unchanged pending review.
+### ARIA-disabled entry fixture
+
+The `aria` variant of the [Playwright fixture](../../../tools/cem-components/standalone-menu-entry-policy.mjs)
+allows focus on an ARIA-disabled button or link only when menu lookup
+chose it for automatic entry. The same test applies at opening and when
+a waiting request receives the first group. The surface resolver still
+checks explicit references and autofocus first. An invalid reference
+keeps its diagnostic. Untyped `none` suppresses shared movement. No
+production module, declaration, sizing, tooltip or activation handler
+changed.
+
+**Why projected buttons needed a second check.** The first version
+passed with direct buttons and links. It rejected a button when its
+immediate item also had `aria-disabled="true"`. The
+[button declaration](../src/components/cem-menu-item/cem-menu-item.xhtml)
+can mirror the host's state onto the control. In a separate external
+launcher run, 84 of 170 cases missed focus. Some subsequent keys reached
+the launcher instead of the intended item. These remain failures.
+
+The revised fixture recognizes that one wrapper only for a direct
+`part="control"` child of an item in the composite. The control must
+itself be ARIA-disabled. Higher ARIA-disabled ancestors, native disabled
+buttons, hidden and inert controls remain ineligible. The projected
+fixture constructs the button structure directly. It does not compile
+the XHTML or simulate the declaration's disabled link without an
+`href`.
+
+#### Final browser runs
+
+Chromium and Firefox ran both launcher placements at 320px. Chromium
+also ran emulated taps. Batches 13 and 14 exercised the revised fixture
+in 1,440 fresh documents.
+
+| Checks | Passed | What the checks establish |
+| --- | ---: | --- |
+| Entry and targets | 492 | Native activation, focus precedence, diagnostics and one move to the first available group |
+| Cancellation and reopening | 128 | No stale delivery after interruption, replacement or a superseding request |
+| Direct endpoints | 480 | Button and link focus, navigation, guarded activation and enabled controls |
+| Projected buttons | 340 | The mirrored ARIA state allows focus without allowing invocation |
+
+Of the 820 endpoint cases, 328 opened menus containing only ARIA-disabled
+items. In 252 of those, the test tried Enter, Space, a mouse click or
+an emulated tap directly on the automatically focused endpoint. Mixed
+menus added 84 guarded attempts after arrow navigation. All 336 attempts
+left the menu open and focus on the item. None reached the item handler,
+delivered a command, followed a link or dismissed the menu. All 84
+enabled comparisons activated once. Escape returned focus to the
+launcher after guarded attempts.
+
+These are fixture results. The shared runtime misses, the original
+policy findings, the failed projected run, startup failures and early
+Tab skips remain separate. The next check should load the actual
+compiled dropdown, menu and item declarations with the fixture.
+Verify the projected button, the disabled link branch and the Theme
+trigger during startup before deciding on shared adoption.
 
 ## Reproduction
 
@@ -281,14 +331,16 @@ exits 1 for outstanding findings. Lifetime assertions run in the collector.
 Under `dist/reports/standalone-*`, 01 and 02 retain the original runtime
 and Theme fixture, 03 and 04 hold policy entry, targets and first lifetime
 observations, and 05 and 06 hold the corrected lifetime runs. Endpoint
-batches 07 and 08 are separate. Odd batches used external launchers
-and even batches used internal ones.
+batches 07 and 08 are separate. The first ARIA-disabled fixture used
+09 and 10 for direct checks and 11 for the failed projected check.
+Batches 13 and 14 hold the revised fixture results. Odd batches used
+external launchers and even batches used internal ones.
 
 ```sh
 base=dist/reports/standalone
-for batch in 09 10; do
+for batch in 15 16; do
   placement=
-  if test "$batch" = 10; then placement=--internal; fi
+  if test "$batch" = 16; then placement=--internal; fi
   for engine in chromium firefox; do
     for group in entry targets lifetime; do
       option=
@@ -311,14 +363,35 @@ findings. Its JSON includes each observation's comparison and findings.
 
 ```sh
 base=dist/reports/standalone-endpoints
-for batch in 11 12; do
+for batch in 17 18; do
   placement=
-  if test "$batch" = 12; then placement=--internal; fi
+  if test "$batch" = 18; then placement=--internal; fi
   for engine in chromium firefox; do
     for arm in runtime policy; do
       node tools/cem-components/standalone-menu-entry-review.mjs "$base-$engine-$arm-$batch" "$engine" "$arm" $placement --endpoints
     done
   done
   node tools/cem-components/standalone-menu-endpoints-report.mjs dist/reports "$batch"
+done
+```
+
+For the revised ARIA-disabled fixture use these five collections. The
+projected report checks the wrapper and its control independently.
+
+```sh
+base=dist/reports/standalone
+for batch in 19 20; do
+  placement=
+  if test "$batch" = 20; then placement=--internal; fi
+  for engine in chromium firefox; do
+    for group in entry targets lifetime endpoints projected; do
+      option=
+      if test "$group" != entry; then option=--$group; fi
+      node tools/cem-components/standalone-menu-entry-review.mjs "$base-$group-$engine-aria-$batch" "$engine" aria $placement $option
+    done
+  done
+  node tools/cem-components/standalone-menu-entry-report.mjs dist/reports "$batch" aria
+  node tools/cem-components/standalone-menu-endpoints-report.mjs dist/reports "$batch" aria
+  node tools/cem-components/standalone-menu-endpoints-report.mjs dist/reports "$batch" aria --projected
 done
 ```
