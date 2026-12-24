@@ -75,7 +75,7 @@ and [stylesheet authority](../../cem-elements/src/lib/cem-elements.ts#L5947).
    Keep the [named behavior restriction](../../cem-elements/src/lib/cem-elements.ts#L2835)
    and [typed publication checks](../../cem-elements/src/lib/cem-elements.ts#L6857).
 
-## Decision before the next fixture
+## Child scope decision
 
 Two runtimes can receive the **same logical root and the same named
 container**. Each currently creates its own
@@ -83,8 +83,8 @@ container**. Each currently creates its own
 Both engines rejected the second live page declaration with that root
 but accepted the second live declaration in the same named container.
 
-I recommend sharing the child scope for the same parent scope object
-and registry element. This makes a live duplicate in that container
+The [approved fixture](registry-loader-fixture.md) shares the child scope
+for the same parent scope object and registry element. This makes a live duplicate in that container
 follow the same rule as a live page duplicate. Validate the original
 ancestry before any cache lookup, so moving a registry cannot create
 a fresh scope for the same claim. Preserve separate scopes for distinct
@@ -98,11 +98,11 @@ allows a compatible alias in this one case.
 | Live same-scope duplicates refused | 8 | 6 |
 | Compatible aliases admitted within one DOM boundary | 8 | 10 |
 
-These are proposed expectations. The [recorded matrix](registry-admission-review.md#matched-results)
-had 10 of 40 matching cross-owner claims refused. In either option,
-the other 30 must also be refused. The two additional duplicate
-refusals in the recommended option would change the existing behavior
-for shared-root declarations inside one named container.
+The [recorded matrix](registry-admission-review.md#matched-results)
+had 10 of 40 matching cross-owner claims refused. The
+[fixture results](registry-loader-fixture.md#results) match the shared
+scope column, including two additional duplicate refusals for shared-root
+declarations inside one named container. Runtime adoption remains open.
 
 ## Verification before adoption
 

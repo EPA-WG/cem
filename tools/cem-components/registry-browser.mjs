@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { unpackPlaygroundPackages } from './playground-packages.mjs';
 
-export async function collectRegistryComparison({ cases, key, observe, inspect }) {
+export async function collectRegistryComparison({ cases, key, observe, inspect, candidate, story, controls, interact, assets }) {
     const output = resolve(process.argv[2]);
     await mkdir(output);
     const installed = await unpackPlaygroundPackages(resolve(import.meta.dirname, '../..'), output, process.argv[3]);
@@ -13,7 +13,11 @@ export async function collectRegistryComparison({ cases, key, observe, inspect }
     const folder = '/node_modules/@epa-wg/cem-components/';
     const lib = '/node_modules/@epa-wg/cem-elements/dist/lib/cem-elements.js';
     const packed = await readFile(join(installed, lib), 'utf8');
-    const traced = observe(packed);
+    const library = lib.slice(0, lib.lastIndexOf('/') + 1);
+    const responses = candidate && candidate(packed,
+        await readFile(join(installed, library, 'declaration-style-ownership.js'), 'utf8'));
+    const traced = observe?.(responses?.['cem-elements.js'] ?? packed);
+    if (responses && traced) responses['cem-elements.js'] = traced;
     const map = await readFile(join(installed, folder, 'playgrounds/bundle.importmap.package.json'), 'utf8');
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <script type="importmap">${map}</script></head><body data-cem-density="super-compact"></body></html>`;
@@ -26,6 +30,11 @@ export async function collectRegistryComparison({ cases, key, observe, inspect }
             const file = resolve(installed, '.' + url.pathname);
             if (url.origin !== origin || !file.startsWith(installed + '/')) return route.abort();
             if (url.pathname === folder + 'dist/probe.html') return route.fulfill({ contentType: 'text/html', body: html });
+            if (story && url.pathname === library + 'scope-story.js') return route.fulfill({ contentType: 'text/javascript', body: story });
+            if (mode === 'candidate' && url.pathname.startsWith(library)) {
+                const name = url.pathname.slice(library.length);
+                if (Object.hasOwn(responses, name)) return route.fulfill({ contentType: 'text/javascript', body: responses[name] });
+            }
             if (url.pathname === lib && mode === 'trace') return route.fulfill({ contentType: 'text/javascript', body: traced });
             try {
                 await route.fulfill({ path: file });
@@ -37,7 +46,8 @@ export async function collectRegistryComparison({ cases, key, observe, inspect }
         const name = key(engine, mode, test);
         try {
             await page.goto(origin + folder + 'dist/probe.html');
-            row.result = await page.evaluate(inspect, test);
+            row.result = await page.evaluate(inspect, assets ? { ...test, ...assets(test) } : test);
+            if (interact) await interact(page, row);
             row.trace = await page.evaluate(() => window.registryTrace);
         } catch (error) {
             row.errors.push(error.message);
@@ -52,7 +62,7 @@ export async function collectRegistryComparison({ cases, key, observe, inspect }
         const browser = await type.launch();
         try {
             for (const test of cases) {
-                for (const mode of ['packed', 'trace']) await visit(browser, engine, mode, test);
+                for (const mode of candidate ? (controls ? ['packed', 'candidate'] : ['candidate']) : ['packed', 'trace']) await visit(browser, engine, mode, test);
             }
         } finally {
             await browser.close();

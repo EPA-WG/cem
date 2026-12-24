@@ -31,7 +31,7 @@ function observe(source) {
         ${lookup}`);
 }
 
-async function inspect({ kind, location, route }) {
+export async function inspect({ kind, location, route }) {
     window.registryTrace = [];
     const { CemElementRuntime, createCemDeclarationScope } = await import('@epa-wg/cem-elements');
     const runtime = new CemElementRuntime({ declarationScope: createCemDeclarationScope({ document }) });

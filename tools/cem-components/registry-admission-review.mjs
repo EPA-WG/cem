@@ -19,7 +19,7 @@ for (const relation of ['one', 'shared', 'child', 'independent']) {
 export const key = (engine, mode, test) => [engine, mode, test.relation, test.from, test.to,
     test.conflict ? 'different' : 'same'].join('-');
 
-function observe(source) {
+export function observe(source) {
     const insert = (statement, log, before = false) => {
         assert.equal(source.split(statement).length, 2, 'expected one occurrence of ' + statement);
         source = source.replace(statement, before ? log + '\n' + statement : statement + '\n' + log);
@@ -36,7 +36,7 @@ function observe(source) {
     return source;
 }
 
-async function inspect({ relation, from, to, conflict }) {
+export async function inspect({ relation, from, to, conflict }) {
     window.registryTrace = [];
     const { CemElementRuntime, createCemDeclarationScope } = await import('@epa-wg/cem-elements');
     const root = createCemDeclarationScope({ document });

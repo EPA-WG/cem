@@ -37,12 +37,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decision needed before the loader fixture.** For two runtimes
-   sharing the same logical root and named registry element, decide
-   whether to share the child scope and reject live duplicates
-   (recommended) or retain separate child scopes. See the
-   [review and expected outcomes](../packages/cem-components/docs/registry-loader-review.md#decision-before-the-next-fixture).
-   Both options preserve distinct registry boundaries. Stop before adoption.
+1. **Verify loader lifecycle boundaries in the fixture.** The
+   [shared child scope](../packages/cem-components/docs/registry-loader-fixture.md)
+   passed the admission and remount checks. Exercise synchronous upgrades,
+   failed definition rollback, changed registry ancestry and valid versus
+   stale SSR receipts. Stop before runtime adoption.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -618,13 +617,17 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         reconnection evidence separate from fresh host visibility.
       - [x] [Review a bounded loader correction for aliases and named remounts](../packages/cem-components/docs/registry-loader-review.md).
         Keep the original admission and visibility failures open.
-      - [ ] Decide whether the same logical root and named registry
-        element should share one child scope across runtimes.
-      - [ ] After the decision, test the bounded correction in a fixture
-        against the separate alias, admission and remount controls.
-        Preserve registry boundaries, duplicate rejection, disposal,
-        style handoff and super-compact sizing. Stop before adoption
-        or adding recovery for previously refused hosts.
+      - [x] Share the child scope across runtimes for the same parent
+        scope object and named registry element in the fixture.
+      - [x] [Test bounded alias admission and remounts against the separate controls](../packages/cem-components/docs/registry-loader-fixture.md#results).
+        All 68 admission cases matched. Keep the package failures open.
+      - [x] [Compare inline and compiled ownership, stale loads and standalone keyboard paths](../packages/cem-components/docs/registry-loader-fixture.md#additional-controls).
+        Preserve duplicate rejection, style handoff, tooltip behavior
+        and super-compact sizing.
+      - [ ] Test synchronous upgrades and failed definition rollback in the
+        fixture. Verify changed registry ancestry and valid versus stale
+        SSR receipts before considering adoption. Keep recovery for
+        previously refused hosts separate.
       - [ ] Decide whether to design declaration-level dependency acquisition
         for both icon and button dependencies. Preserve automatic standalone
         loading and resolved source bases. Stop before adoption.
