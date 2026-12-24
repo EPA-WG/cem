@@ -1,11 +1,10 @@
 # Standalone menu entry review
 
-**The [disabled link exception](#disabled-link-exception) passed all
-252 opening checks in the compiled fixture.** The
-[menu item correction](#separate-template-diagnostic) cleared the missing
-attribute errors. The [Theme startup check](slider-trigger-startup.md#standalone-policy-during-theme-startup)
-retains a missed reopening before native processing. The shared runtime's
-entry failures remain open.
+**[Shared standalone entry](#shared-runtime-verification) now runs after
+native opening.** All 252 compiled openings matched the approved fixture.
+The [Theme startup check](slider-trigger-startup.md#shared-runtime-startup)
+keeps early Escape and Tab skips separate. The earlier runtime and fixture
+results below describe the versions tested at the time.
 
 The [Theme fixture](slider-trigger-startup.md#fixture-only-deferred-menu-entry)
 fixed the two Enter paths it tested. Broader checks found that it can
@@ -412,7 +411,7 @@ Every opening retained its prior result. The recorded control attributes,
 item heights, focus snapshots and clicks matched across all 140 document
 pairs. Super-compact rows retained `1lh`. The fixture blocked 116 disabled
 link attempts and 44 ARIA-disabled button attempts. All 44 enabled
-comparisons activated once. The shared runtime still misses automatic
+comparisons activated once. The pre-adoption runtime still missed automatic
 entry at unavailable endpoints. Its missed targets provide no activation
 guard evidence.
 
@@ -483,10 +482,12 @@ Before the [attribute repair](#separate-template-diagnostic), the same
 20 documents per version recorded diagnostics. Those original results
 remain separate from the post-repair checks. The
 [Theme startup results](slider-trigger-startup.md#standalone-policy-during-theme-startup)
-distinguish native request processing from focus delivery. Shared
-adoption remains a decision.
+distinguish native request processing from focus delivery.
 
 #### Reproduce the link comparison
+
+Use the pre-adoption build at `57a2ebd9` for the historical response
+patches below. For current builds use the shared commands at the end.
 
 The local records under `dist/reports/standalone-compiled-*` use 04 for
 the link exception and 05 for the previous fixture. Boundary runs 01
@@ -591,4 +592,66 @@ for batch in 19 20; do
   node tools/cem-components/standalone-menu-endpoints-report.mjs dist/reports "$batch" aria
   node tools/cem-components/standalone-menu-endpoints-report.mjs dist/reports "$batch" aria --projected
 done
+```
+
+## Shared runtime verification
+
+The [runtime contract](../../cem-elements/docs/composite-menu-contract.md#standalone-popup-entry)
+applies the entry policy after the native binding processes opening.
+The surface resolver checks explicit targets and autofocus before the
+menu looks for an endpoint. The menu owns the pending direction and
+focus origin. It releases the request before moving focus. The native
+binding still owns activation, dismissal and return focus.
+
+The fixture used the literal `cem-menu-item` tag. The
+[declarative boundary](../../../docs/declarative-ui-principle.md)
+requires reusable capabilities. The runtime verifies that the immediate
+owner has a live `action-control` guard and checks the same disabled
+anchor shape. Matching markup with no connected guard cannot claim the
+exception. CSS, menu row dimensions and activation handlers are unchanged.
+
+Chromium and Firefox used built modules. The shared collectors added
+trace calls at request, resolution, cancellation and delivery. The
+[boundary test](../../../tools/cem-components/standalone-menu-link-boundaries.test.mjs)
+and [browser stories](../../cem-elements/src/lib/composite-menu-focus.stories.ts)
+ran without trace patches.
+
+| Check | Result |
+| --- | --- |
+| Shared entry and focus targets | 492 passed |
+| Cancellation, replacement and reopening | 128 passed |
+| Direct endpoints and projected buttons | 480 and 340 passed |
+| Disabled-link boundaries | 14 per browser passed, including absent and disconnected guards |
+| Compiled declarations | 252 openings in 88 documents, zero diagnostics |
+| Focused Storybook suite | 57 passed across eight files |
+
+The compiled results matched fixture batch 06 for every recorded
+attempt and geometry comparison. All 116 unavailable-link attempts and
+44 ARIA-disabled button attempts remained blocked. The 44 enabled
+comparisons each activated once. Normal and super-compact rows retained
+`3rem` and `1lh` respectively. These runs exclude physical touch, pen
+and spoken feedback. The original failures stay in their own batches.
+
+The new stories first reproduced three misses on the previous build,
+covering a ready ARIA-disabled button, delayed ArrowUp to a disabled
+link and a missing container. Other cases check blur followed by refocus,
+`none`, replacement and Escape. The local logs use
+`dist/reports/standalone-adoption-*`. Shared batches 15 and 16 use
+external and internal launchers. Compiled batch 08 compares to the
+saved link fixture in 06.
+
+### Reproduce shared entry
+
+Build with `yarn nx run cem-elements:build`. Use fresh output directories.
+Run the five collections above with `shared` in place of `aria` for both
+collectors and reports. The following comparison requires the saved
+fixture batch. The boundary test and browser stories run independently.
+
+```sh
+node --test tools/cem-components/standalone-menu-link-boundaries.test.mjs
+for engine in chromium firefox; do
+  node tools/cem-components/standalone-menu-compiled.mjs "dist/reports/standalone-compiled-$engine-09" "$engine" shared --links
+done
+node tools/cem-components/standalone-menu-compiled-report.mjs dist/reports 09 06 --shared
+yarn nx run cem-elements:test --args='cem-menu-item.stories.ts cem-menu.stories.ts cem-dropdown.stories.ts composite-menu-focus.stories.ts surface-references.stories.ts native-surface.stories.ts menu-task-relay.stories.ts cem-theme-switch.stories.ts'
 ```

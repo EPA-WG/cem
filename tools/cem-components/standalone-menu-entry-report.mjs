@@ -4,7 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const [root, batch, variant] = process.argv.slice(2);
-assert.ok(variant === undefined || ['policy', 'aria'].includes(variant));
+assert.ok(variant === undefined || ['policy', 'aria', 'shared'].includes(variant));
 const policyRun = variant !== undefined;
 const results = [];
 
@@ -67,7 +67,7 @@ function review({ id, engine, arm, version, internal = false, timing, policy, in
     }
     // Keep the earlier comparison against the final endpoint reproducible.
     // Report disabled-item ambiguity separately.
-    if (arm !== 'aria' && policy === 'aria-disabled' && expected === 'First') {
+    if (!['aria', 'shared'].includes(arm) && policy === 'aria-disabled' && expected === 'First') {
         check(complete.active !== 'Open', 'no entry at ARIA-disabled first item');
     } else if (complete.active !== expected) {
         findings.push(policy === 'none' ? 'none overridden' :

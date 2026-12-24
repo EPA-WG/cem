@@ -32,6 +32,33 @@ root Escape bubbles to popup. A leaf activation emits `cem-popup-dismiss`, which
 popup ancestors use to dismiss the chain. No separate document key handler is
 installed, so independent popup/menu siblings keep their own focus.
 
+### Standalone popup entry
+
+After the native binding processes an opening, the popup resolves
+`focus-target` and autofocus before requesting automatic menu entry.
+An untyped `none` suppresses the request. An invalid reference keeps its
+diagnostic and falls back for this opening. Enter, Space, pointer activation
+and ArrowDown choose the first navigable item. ArrowUp chooses the last
+in the first available group. Later groups cannot move focus again.
+
+If the registered standalone menu has no items yet, the original trigger
+or the empty composite keeps focus. The first available item receives
+focus before the composite loses its temporary `tabindex`. Blur, closing,
+disconnection, replacement and a superseding request cancel pending work.
+The menu checks the binding, ownership, focus and eligibility again at
+delivery. It never replays input or changes native event timing.
+
+ARIA-disabled buttons and links remain navigable and unavailable for
+activation. Native disabled buttons stay excluded. Only a live
+`action-control` owner with `disabled` and a source `href` can provide the
+disabled-host exception for its direct `a[part~="control"]` in the composite.
+The anchor must have role `menuitem`, `aria-disabled="true"`, `tabindex="-1"`
+and neither `href` nor `disabled`. A disabled ancestor above that owner still
+blocks entry. Explicit targets and generic surface focus keep their
+existing eligibility checks.
+
+### Task relay
+
 Task-opening leaf activations participate in the shared `native-surface` relay.
 The registered menu chain and outer popup launcher are captured before hiding
 ancestors, including independently linked submenus. While task preparation is

@@ -5,8 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { handoffResponse, menuModule } from './slider-menu-handoff.mjs';
-import { entryResponses } from './slider-menu-entry-trace.mjs';
-import { policyResponses } from './standalone-menu-entry-policy.mjs';
+import { entryResponses, sharedEntryResponses } from './slider-menu-entry-trace.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2]);
@@ -183,7 +182,7 @@ async function run(browser, mode, touch, iteration) {
     const row = { id, mode, pointer, guarded, ...(matched && { matched, frameReady, deferredEscape }),
         ...(handoff && { handoff: true, replacements: 0 }),
         ...(traceEntry && { entryModules: [] }),
-        ...(standaloneLinks && { standaloneLinks }),
+        ...(standaloneLinks && { standaloneLinks, sharedEntry: true }),
         ...(afterConsumption && { afterConsumption }),
         ...(deferEntry && { deferEntry }),
         version: browser.version(), held: [], errors: [] };
@@ -337,11 +336,11 @@ assert.ok(!afterConsumption || standaloneLinks);
 assert.ok(!handoff || matched);
 assert.ok(!traceEntry || matched);
 assert.ok(!deferEntry || (traceEntry && handoff));
-// Exercise exactly the compiled disabled-link fixture, without layering the
+// Observe the built standalone policy without layering the
 // earlier Theme-specific handoff or missing-container shortcut on top.
 assert.ok(!standaloneLinks || !handoff);
 const candidate = handoff && await handoffResponse();
-const instrumented = standaloneLinks ? await policyResponses(true, { disabledLinks: true }) :
+const instrumented = standaloneLinks ? await sharedEntryResponses() :
     traceEntry ? await entryResponses(candidate, deferEntry) : null;
 assert.ok(!waitForItem || frameReady);
 assert.ok(!frameReady || matched);

@@ -1,23 +1,24 @@
-// Exercise the same Playwright-only entry policy through the public XHTML
+// Exercise the shared runtime or historical policy fixture through the public XHTML
 // loader. No direct capability connections or focus calls in this fixture.
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { policyResponses } from './standalone-menu-entry-policy.mjs';
+import { sharedEntryResponses } from './slider-menu-entry-trace.mjs';
 import { compiledCases } from './standalone-menu-compiled-cases.mjs';
 
 const [directory, engine, arm = 'aria', option] = process.argv.slice(2);
-assert.ok(['runtime', 'aria', 'links'].includes(arm));
+assert.ok(['runtime', 'aria', 'links', 'shared'].includes(arm));
 assert.ok(option === undefined || option === '--links');
 const includeLinks = option === '--links';
-assert.ok(arm !== 'links' || includeLinks);
+assert.ok(!['links', 'shared'].includes(arm) || includeLinks);
 assert.ok(['chromium', 'firefox'].includes(engine));
 const root = resolve(import.meta.dirname, '../..');
 const origin = 'http://127.0.0.1';
 const url = origin + '/packages/cem-components/playgrounds/compiled-menu.html';
 const imports = await readFile(resolve(root, 'packages/cem-components/playgrounds/importmap.source.json'), 'utf8');
-const responses = arm === 'runtime' ? new Map() : await policyResponses(true, { disabledLinks: arm === 'links' });
+const responses = arm === 'shared' ? await sharedEntryResponses() : arm === 'runtime' ? new Map() : await policyResponses(true, { disabledLinks: arm === 'links' });
 const capabilities = { 'cem-dropdown': 'popup', 'cem-menu': 'composite-menu', 'cem-menu-item': 'action-control' };
 const declarations = Object.entries(capabilities).map(([tag, capability]) =>
     `<cem-element tag="${tag}" capability="${capability}" src="@epa-wg/cem-components/components/${tag}/${tag}.xhtml#${tag}"></cem-element>`).join('\n');

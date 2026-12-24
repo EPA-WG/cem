@@ -3,8 +3,9 @@
 **Keyboard access can fail before the first usable theme button appears.**
 Tab can pass a missing button, focus can land on a 0×0 button, and a
 trusted click can arrive before the popup exists. The [slider gallery](../playgrounds/cem-slider-gallery.html)
-and shared runtime are unchanged. The trace used the original page inset
-and the gallery's super-compact header.
+used the previous runtime for the original trace. See the
+[shared runtime check](#shared-runtime-startup) for the adopted menu policy.
+The original page inset and super-compact header were retained.
 
 ## From first paint to a usable button
 
@@ -451,11 +452,37 @@ trigger respectively. The readiness guard cannot address a missing
 button. Super-compact sizing retained the 13.96875×16 CSS pixel trigger,
 zero coupling minimum and zero minimum height in both input profiles.
 
-**Decision pending.** The evidence supports applying the standalone
-policy once the native binding processes an open request. Keep the
-pre-consumption Escape failure and the early Tab skips open separately.
-Changing native timing or adopting the trigger guard would require
-separate evaluation.
+The [shared policy](standalone-menu-entry.md#shared-runtime-verification)
+now applies once the native binding processes an open request. The
+pre-consumption Escape failure and early Tab skips remain open separately.
+Native timing is unchanged. The readiness guard remains fixture-only.
+
+## Shared runtime startup
+
+The shared collectors traced the built menu without the old entry
+replacement. The report distinguishes Tab to a ready trigger from a
+skip followed by Shift+Tab. Direct visits require visibility, hit testing
+and native binding at the second Tab. The same activation and dismissal
+checks apply on both routes.
+
+In batch 03, 30 of 32 loads skipped an absent trigger. The other two
+reached the ready button directly on unguarded loads. One of these,
+`early-touch-7`, had no recovery phase to hold, so both of its openings
+were immediate. All **31 held openings** reached Light. Of the other
+33 openings, seven reached Light directly, 12 cancelled pending work
+and 14 closed before native processing. All 64 Escape checks passed.
+
+In batch 04, the separate processing control, all **32 held openings**
+reached Light. The 32 immediate dismissals included six direct entries,
+13 cancelled transfers and 13 closures before processing. All 64 Escape
+checks passed. Tab skipped an absent trigger on all 32 loads.
+
+Together the shared runs recorded 62 absent-trigger skips, two direct
+visits and zero inert skips. The super-compact trigger retained its
+13.96875×16 CSS pixel size and zero minima. No late transfer or loss
+of focus to the body was observed. These runs leave the earlier
+`early-touch-4` miss open. They do not establish which control would
+receive an immediate ArrowDown before native processing.
 
 ## Reproduction
 
@@ -492,6 +519,7 @@ Guarded evidence uses `slider-guard-01` and `slider-guard-02` with matching
 
 ### Reproduce a matched batch
 
+Use the pre-adoption revision `57a2ebd9` for historical response patches.
 Use fresh paths. For batch 01 omit both timing flags. For 02 keep only
 `--frame-ready`. For 03 keep both as shown. Run each command even if a
 collector records a focus timeout and exits 1.
@@ -571,17 +599,19 @@ reports.
 
 ### Reproduce standalone Theme startup
 
-Use fresh directories and separate launches. For the processing control,
-use a different suffix and add `--after-consumption` to both collectors.
+Use fresh directories and separate launches. The current collector uses
+the shared runtime. For fixture batches 01 and 02 use `57a2ebd9`.
+For the processing control, use a different suffix and add `--after-consumption` to both collectors.
 The [report](../../../tools/cem-components/slider-popup-focus-report.mjs)
 rejects mixed policies and timing modes.
 
 ```sh
 base=dist/reports/slider-standalone
-node tools/cem-components/slider-trigger-startup.mjs "$base-plain-03" --standalone-links
-node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-03" --standalone-links --guard
-node tools/cem-components/slider-popup-focus-report.mjs "$base-plain-03" "$base-guarded-03" --entry
+node tools/cem-components/slider-trigger-startup.mjs "$base-plain-05" --standalone-links
+node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-05" --standalone-links --guard
+node tools/cem-components/slider-popup-focus-report.mjs "$base-plain-05" "$base-guarded-05" --entry
 ```
 
 Local evidence under `dist/reports/slider-standalone-*` includes the
-original 01 traces, separate 02 control, audits, process logs and checksums.
+original 01 traces, separate 02 control, shared batches 03 and 04,
+audits, process logs and checksums.

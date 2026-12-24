@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { compiledCases } from './standalone-menu-compiled-cases.mjs';
 
 const [root, fixtureBatch, comparisonBatch, option] = process.argv.slice(2);
-assert.ok(option === undefined || option === '--links');
-const includeLinks = option === '--links';
-const arms = includeLinks ? ['links', 'aria'] : ['aria', 'runtime'];
+assert.ok(option === undefined || option === '--links' || option === '--shared');
+const includeLinks = !!option;
+const arms = option === '--shared' ? ['shared', 'links'] : includeLinks ? ['links', 'aria'] : ['aria', 'runtime'];
 const labels = ['First', 'Middle', 'Last'];
 const pointer = input => input === 'mouse' || input === 'touch';
 
@@ -19,7 +19,8 @@ function review(row, arm) {
         assert.ok(row.resources.includes(`/packages/cem-components/src/components/${tag}/${tag}.xhtml`));
     }
     assert.ok(row.resources.some(path => path.endsWith('/cem_ql_bg.wasm')));
-    assert.deepEqual(row.modules.map(path => path.split('/').pop()).sort(), arm !== 'runtime' ?
+    assert.deepEqual(row.modules.map(path => path.split('/').pop()).sort(), arm === 'shared' ?
+        ['composite-menu-capability.js', 'native-popup-binding.js', 'surface-references.js'] : arm !== 'runtime' ?
         ['composite-menu-capability.js', 'native-popup-binding.js', 'popup-capability.js', 'surface-references.js'] : []);
     const starts = row.events.flatMap((e, i) => e.type === 'before' ? [i] : []);
     assert.equal(starts.length, row.attempts.length);

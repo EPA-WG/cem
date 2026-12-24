@@ -6,7 +6,8 @@ import type { CemProducedElementBehavior } from './cem-elements.js';
 import { compositeIndex, keynavEnabled } from './composite-navigation.js';
 import { checkpointPopupGeometry, preparePopupGeometry, positionPopup, observePopupGeometry, releasePopupGeometry } from './popup-controller.js';
 
-import { CemNativePopupBinding } from './native-popup-binding.js';
+import { guardedDisabledLink } from './action-control-capability.js';
+import { CemNativePopupBinding, nativePopupBinding } from './native-popup-binding.js';
 
 // Direct composite parts and projected submenu slots are the declaration contract.
 const COMPOSITE = '[part~="composite"]';
@@ -25,6 +26,13 @@ interface State {
     settled?: () => void;
     native?: CemNativePopupBinding;
     entryLast?: boolean;
+    standaloneEntry?: {
+        binding: CemNativePopupBinding;
+        origin: HTMLElement;
+        box: HTMLElement | null;
+        last: boolean;
+        cancel(): void;
+    };
     pendingEntry?: { last: boolean; origin: Element | null };
     controls: Set<HTMLElement>;
     relayRevision: number;
@@ -241,7 +249,7 @@ function synchronize(host: HTMLElement): void {
     if (state.syncing) return;
     const ownedControls = controls(host);
     for (const control of state.controls) if (!ownedControls.includes(control)) releaseControl(host, control);
-    if (!box) return;
+    if (!box) { deliverStandalone(host, box, []); return; }
     state.syncing = true;
     try {
         const menuMode = enabled(host);
@@ -292,6 +300,7 @@ function synchronize(host: HTMLElement): void {
         }
         position(host);
         enterWhenReady(host);
+        deliverStandalone(host, box, candidates);
         // Removing tabindex from the focused empty-menu fallback blurs it and
         // cancels pending entry. Transfer focus to the arriving item first.
         if (candidates.length) setAttribute(box, 'tabindex', null);
@@ -301,10 +310,77 @@ function standalone(host: HTMLElement): boolean {
     return !!host.closest('[part~="popup"]');
 }
 function popupLevel(host: HTMLElement): boolean { return !!parentMenu(host) || standalone(host); }
-export function popupMenuEntry(panel: HTMLElement, last: boolean): HTMLElement | undefined {
-    const menu = Array.from(menus).find(menu => menu.closest('[part~="popup"]') === panel && !parentMenu(menu) && enabled(menu));
-    if (!menu) return;
-    return items(menu).at(last ? -1 : 0) ?? container(menu) ?? undefined;
+// Automatic entry uses the same navigable items as arrows. Explicit targets
+// and autofocus retain the stricter surface rules, including disabled ancestors.
+function ariaEndpoint(item: HTMLElement): boolean {
+    if (!item.matches(':is(button,a)[aria-disabled="true"]:not(:disabled)') ||
+        item.closest('[hidden],[inert]') || !item.getClientRects().length ||
+        getComputedStyle(item).visibility !== 'visible') return false;
+    const owner = item.matches('[part~="control"]') && item.parentElement?.parentElement?.matches(COMPOSITE)
+        ? item.parentElement : item;
+    // A projected item may mirror its own ARIA state. Only a guarded
+    // menu link can also exempt its immediate disabled action owner.
+    if (item.closest('[disabled]') && !(owner !== item && guardedDisabledLink(item) &&
+        item.matches('[role="menuitem"][tabindex="-1"]'))) return false;
+    return !owner.parentElement?.closest('[disabled],[aria-disabled="true"]');
+}
+
+const pendingBindings = new WeakMap<CemNativePopupBinding, () => void>();
+export function cancelStandalone(binding?: CemNativePopupBinding): void {
+    if (binding) pendingBindings.get(binding)?.();
+}
+
+/** Called after native opening. Resolve the menu only if the surface needs its fallback. */
+export function enterStandalone(binding: CemNativePopupBinding, last: boolean): void {
+    cancelStandalone(binding);
+    const { host, panel, trigger } = binding;
+    let menu: HTMLElement | undefined;
+    let item: HTMLElement | undefined;
+    let box: HTMLElement | null = null;
+    focusSurface(host, panel, () => {
+        menu = Array.from(menus).find(candidate => candidate.closest('[part~="popup"]') === panel &&
+            !parentMenu(candidate) && enabled(candidate));
+        if (!menu) return;
+        item = items(menu).at(last ? -1 : 0);
+        box = container(menu);
+        return item ?? box ?? undefined;
+    });
+    if (!menu || !binding.open) return;
+    if (item) {
+        if (ariaEndpoint(item) && panel.contains(item)) item.focus();
+        return;
+    }
+    const origin = box ?? trigger;
+    if (panel.ownerDocument.activeElement !== origin) return;
+    const state = stateFor(menu);
+    state.standaloneEntry?.cancel();
+    const cancel = () => {
+        origin.removeEventListener('blur', cancel);
+        pendingBindings.delete(binding);
+        state.standaloneEntry = undefined;
+    };
+    state.standaloneEntry = { binding, origin, box, last, cancel };
+    pendingBindings.set(binding, cancel);
+    origin.addEventListener('blur', cancel);
+}
+
+function deliverStandalone(menu: HTMLElement, box: HTMLElement | null, candidates: HTMLElement[]): void {
+    const request = stateFor(menu).standaloneEntry;
+    if (!request) return;
+    const { binding, origin, last, cancel } = request;
+    const { panel, host, trigger } = binding;
+    if (nativePopupBinding(panel) !== binding || !binding.open ||
+        host.matches('[disabled],[hidden]') || trigger.matches(':disabled,[aria-disabled="true"]') ||
+        menu.closest('[part~="popup"]') !== panel || parentMenu(menu) || !enabled(menu) ||
+        menu.ownerDocument.activeElement !== origin || (request.box && request.box !== box)) return cancel();
+    request.box = box;
+    const target = candidates.at(last ? -1 : 0);
+    if (!target) return;
+    if (!box?.contains(target) || !(ariaEndpoint(target) ||
+        (surfaceElementAvailable(target) && surfaceFocusTargetEligible(target)))) return cancel();
+    // Consume before the synchronous blur and focus handlers can re-enter.
+    cancel();
+    target.focus();
 }
 function moveBranch(root: HTMLElement, launcher: HTMLElement, step: 'next' | 'previous', preview: boolean): void {
     const bar = items(root);
@@ -455,6 +531,7 @@ export const CEM_COMPOSITE_MENU_CAPABILITY: CemProducedElementBehavior = {
     },
     disconnected(host) {
         const state = stateFor(host); state.settled = undefined; state.pendingEntry = undefined;
+        state.standaloneEntry?.cancel();
         close(host);
         for (const control of state.controls) releaseControl(host, control);
         state.releaseRelay?.(); state.releaseRelay = undefined;

@@ -20,7 +20,7 @@ export function surfaceFocusTargetEligible(target?: HTMLElement): target is HTML
 function focusable(target?: HTMLElement): target is HTMLElement {
     return surfaceElementAvailable(target) && surfaceFocusTargetEligible(target);
 }
-export function focusSurface(host: HTMLElement, surface: HTMLElement, fallback?: HTMLElement): void {
+export function focusSurface(host: HTMLElement, surface: HTMLElement, fallback?: HTMLElement | (() => HTMLElement | undefined)): void {
     const value = host.getAttribute('focus-target') ?? 'auto';
     const typed = host.hasAttribute('data-cem-node-ref-focus-target');
     if (!typed && value === 'none') { reportInteractionReference(host, undefined, 'focus-target'); return; }
@@ -31,7 +31,8 @@ export function focusSurface(host: HTMLElement, surface: HTMLElement, fallback?:
         reportInteractionReference(host, valid ? undefined : 'interaction-focus-target-invalid', 'focus-target');
         if (!valid) target = undefined;
     } else reportInteractionReference(host, undefined, 'focus-target');
-    target ??= [...surface.querySelectorAll<HTMLElement>('[autofocus]')].find(focusable) ?? fallback ?? firstPopupControl(surface);
+    target ??= [...surface.querySelectorAll<HTMLElement>('[autofocus]')].find(focusable)
+        ?? (typeof fallback === 'function' ? fallback() : fallback) ?? firstPopupControl(surface);
 
     if (focusable(target) && surface.contains(target)) target.focus();
 }

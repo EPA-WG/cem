@@ -83,22 +83,32 @@ function review(row) {
         if (!tab.button) earlySkip = 'absent';
         else if (tab.inert) earlySkip = 'inert';
     }
-    check(earlySkip && tab.target === 'index', 'expected Tab from Playground to the field before readiness');
-    check(ready.active === 'field' && ready.bound && ready.hit && !ready.inert && ready.glyph?.visible,
-        'lost field focus or trigger unavailable at readiness');
-    check(trace.events.slice(trace.events.indexOf(mark('entry')), trace.events.indexOf(ready)).every(e =>
-        e.type === 'dom' || e.active === 'field'), 'focus left field during startup');
+    // A fresh load can finish rendering before the second Tab. Validate
+    // this shorter sequence independently, including readiness at keydown.
+    const direct = row.sharedEntry && mark('entry').active === 'trigger';
+    if (direct) {
+        check(tab.target === 'index' && tab.bound && tab.hit && !tab.inert && tab.glyph?.visible &&
+            ready.active === 'trigger' && ready.bound && ready.hit && !ready.inert && ready.glyph?.visible,
+            'Tab reached an unready trigger or lost focus after dismissal');
+    } else {
+        check(earlySkip && tab.target === 'index', 'expected Tab from Playground to the field before readiness');
+        check(ready.active === 'field' && ready.bound && ready.hit && !ready.inert && ready.glyph?.visible,
+            'lost field focus or trigger unavailable at readiness');
+        check(trace.events.slice(trace.events.indexOf(mark('entry')), trace.events.indexOf(ready)).every(e =>
+            e.type === 'dom' || e.active === 'field'), 'focus left field during startup');
+    }
     check(trace.events.filter(e => e.type === 'admission').length === Number(row.guarded), 'wrong admission count');
     check(trace.density === 'super-compact' && trace.zone === '0px' && trace.minHeight === '0px', 'sizing changed');
     check(mark('forward')?.active === 'field' && mark('reverse')?.active === 'trigger', 'final Tab sequence failed');
     check(focus.filter(e => e.type === 'click').length === 2 && focus.every(e => e.trusted !== false),
         'unexpected clicks or untrusted events');
-    assert.deepEqual(sequence, expected, id);
-    const phases = ['recover', 'settled'].map((phase, i) => {
-        const enter = keys[3 + 3 * i], escape = keys[4 + 3 * i];
+    assert.deepEqual(sequence, direct ? expected.filter((_, i) => i !== 2) : expected, id);
+    const phases = [direct ? 'entry' : 'recover', 'settled'].map((phase, i) => {
+        const offset = (direct ? 2 : 3) + 3 * i;
+        const enter = keys[offset], escape = keys[offset + 1];
         const start = focus.indexOf(enter), end = focus.indexOf(escape);
         const untilEscape = focus.slice(start, end + 1);
-        const closing = focus.slice(end, focus.indexOf(keys[5 + 3 * i]));
+        const closing = focus.slice(end, focus.indexOf(keys[offset + 2]));
         const click = untilEscape.find(e => e.type === 'click');
         const opening = untilEscape.find(e => e.type === 'beforetoggle' && e.state === 'open');
         const close = closing.find(e => e.type === 'beforetoggle' && e.state === 'closed');
@@ -188,7 +198,7 @@ function review(row) {
     return { id, guarded: row.guarded, earlySkip, size: [ready.button.width, ready.button.height], phases, failures };
 }
 
-let timing, version, waitForItem, handoff, instrumented, deferEntry, standaloneLinks, afterConsumption;
+let timing, version, waitForItem, handoff, instrumented, deferEntry, standaloneLinks, afterConsumption, sharedEntry;
 for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
     const id = 'early-' + pointer + '-' + i;
     for (const directory of [plain, guarded]) {
@@ -209,11 +219,13 @@ for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
         assert.equal(Boolean(row.standaloneLinks), standaloneLinks, id);
         afterConsumption ??= Boolean(row.afterConsumption);
         assert.equal(Boolean(row.afterConsumption), afterConsumption, id);
-        if (afterConsumption) assert.ok(standaloneLinks, id);
+        sharedEntry ??= Boolean(row.sharedEntry);
+        assert.equal(Boolean(row.sharedEntry), sharedEntry, id);
+        if (afterConsumption || sharedEntry) assert.ok(standaloneLinks, id);
         if (standaloneLinks) {
             assert.ok(!handoff && instrumented && reviewEntry && row.frameReady, id);
             assert.deepEqual(row.entryModules.sort(), ['composite-menu-capability', 'native-popup-binding',
-                'popup-capability', 'surface-references'].map(file => '/packages/cem-elements/dist/lib/' + file + '.js'), id);
+                ...(sharedEntry ? [] : ['popup-capability']), 'surface-references'].map(file => '/packages/cem-elements/dist/lib/' + file + '.js'), id);
         }
         if (instrumented) {
             if (!standaloneLinks) assert.equal(new Set(row.entryModules).size, 3, id);
@@ -231,6 +243,7 @@ for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
 }
 console.log(JSON.stringify({ version, frameReady: timing, waitForItem, ...(handoff && { handoff }),
     ...(standaloneLinks && { standaloneLinks, afterConsumption }),
+    ...(sharedEntry && { sharedEntry }),
     ...(deferEntry && { deferEntry }),
     ...(reviewEntry && { instrumented }), results }, null, 2));
 const failed = results.filter(r => r.failures.length);
@@ -260,6 +273,7 @@ for (const arm of [false, true]) {
         ...(handoff && { transfers }),
         absentSkips: rows.filter(r => r.earlySkip === 'absent').length,
         inertSkips: rows.filter(r => r.earlySkip === 'inert').length,
+        ...(sharedEntry && { directTabs: rows.filter(r => r.phases[0].phase === 'entry').length }),
         lostOnRemoval: phases.filter(p => p.lostOnRemoval).length,
         triggerAtDeferredEscape: phases.filter(p => p.waited && p.escapeFocus === 'trigger').length,
     });

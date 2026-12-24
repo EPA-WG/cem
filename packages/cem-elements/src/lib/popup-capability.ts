@@ -1,9 +1,9 @@
 import { keynavEnabled } from './composite-navigation.js';
-import { popupMenuEntry } from './composite-menu-capability.js';
+import { cancelStandalone, enterStandalone } from './composite-menu-capability.js';
 import type { CheckpointEndpoint, CheckpointMenuRole, CheckpointPopup } from './checkpoint-interactions.js';
 import { registerCemPopupRelay, containsCemMenuChain } from './menu-task-relay.js';
 import { interactionReference, interactionControl, reportInteractionReference, observeInteractionReferences } from './interaction-reference.js';
-import { focusSurface, surfaceElementAvailable, surfaceFocusTargetEligible } from './surface-references.js';
+import { surfaceElementAvailable, surfaceFocusTargetEligible } from './surface-references.js';
 import type { CemProducedElementBehavior } from './cem-elements.js';
 import { checkpointPopupGeometry, positionPopup, preparePopupGeometry, observePopupGeometry, releasePopupGeometry } from './popup-controller.js';
 
@@ -55,6 +55,7 @@ function synchronize(host: HTMLElement): void {
     const state = stateFor(host), trigger = selectedTrigger(host);
     const panel = host.querySelector<HTMLElement>(':scope > [part~="popup"]') ?? undefined;
     if (state.trigger !== trigger || state.panel !== panel) {
+        cancelStandalone(state.native);
         state.native?.disconnect(); state.native = undefined;
         if (state.panel) releasePopupGeometry(state.panel);
         state.trigger = trigger; state.panel = panel; state.projected = undefined;
@@ -82,8 +83,8 @@ function synchronize(host: HTMLElement): void {
             } else { if (previous) state.relayRevision++; releasePopupGeometry(panel); state.geometryReady = false; }
             state.settled?.();
         },
-        entered: () => { if (state.open) focusSurface(host, panel, popupMenuEntry(panel, false)); },
-        closing: () => { state.relayRevision++; },
+        entered: () => { if (state.open && state.native) enterStandalone(state.native, false); },
+        closing: () => { cancelStandalone(state.native); state.relayRevision++; },
     });
     reportInteractionReference(host, state.native.valid ? undefined : 'interaction-control-unsupported', 'native-invoker');
     setAttribute(trigger, 'aria-controls', panel.id);
@@ -134,7 +135,7 @@ export const CEM_POPUP_CAPABILITY: CemProducedElementBehavior = {
                 if (!state.native?.valid || !state.panel || !state.trigger || !keynavEnabled(state.trigger, undefined, true) || state.trigger.matches(':disabled,[aria-disabled="true"]')) return;
                 event.preventDefault();
                 state.native.request(true);
-                if (state.native.open) focusSurface(host, state.panel, popupMenuEntry(state.panel, event.key === 'ArrowUp'));
+                if (state.native.open) enterStandalone(state.native, event.key === 'ArrowUp');
             }
         };
         host.addEventListener('keydown', keydown, options);
@@ -182,6 +183,7 @@ export const CEM_POPUP_CAPABILITY: CemProducedElementBehavior = {
         state.abort?.abort(); state.abort = undefined; state.observer?.disconnect();
         state.releaseReferences?.(); state.releaseReferences = undefined;
         state.releaseGeometry?.(); state.releaseGeometry = undefined;
+        cancelStandalone(state.native);
         state.native?.disconnect(); state.native = undefined; state.projected = undefined;
         if (state.panel) releasePopupGeometry(state.panel); state.geometryReady = false; popups.delete(host); releaseExternal(host);
     },

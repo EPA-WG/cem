@@ -5,25 +5,25 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { handoffResponse } from './slider-menu-handoff.mjs';
-import { entryResponses } from './slider-menu-entry-trace.mjs';
+import { entryResponses, sharedEntryResponses } from './slider-menu-entry-trace.mjs';
 import { policyResponses } from './standalone-menu-entry-policy.mjs';
 import { checkLifetime, interrupt, lifetimeProfiles } from './standalone-menu-entry-lifetime.mjs';
 import { endpointOpening, endpointProfiles, exerciseEndpoints, prepareEndpoints } from './standalone-menu-endpoints.mjs';
 
 const [directory, engine, arm, ...options] = process.argv.slice(2);
-assert.ok(['chromium', 'firefox'].includes(engine) && ['runtime', 'fixture', 'policy', 'aria'].includes(arm));
+assert.ok(['chromium', 'firefox'].includes(engine) && ['runtime', 'fixture', 'policy', 'aria', 'shared'].includes(arm));
 assert.ok(options.every(option => ['--targets', '--internal', '--lifetime', '--endpoints', '--projected'].includes(option)));
 const projected = options.includes('--projected');
-assert.ok(!projected || arm === 'aria');
+assert.ok(!projected || ['aria', 'shared'].includes(arm));
 const endpoints = projected || options.includes('--endpoints');
 assert.ok(!endpoints || (arm !== 'fixture' && !options.includes('--targets') && !options.includes('--lifetime')));
-const policyArm = arm === 'policy' || arm === 'aria';
+const policyArm = ['policy', 'aria', 'shared'].includes(arm);
 const lifetime = options.includes('--lifetime');
 assert.ok(!lifetime || (policyArm && !options.includes('--targets')));
 const internal = options.includes('--internal');
 const root = resolve(import.meta.dirname, '../..');
 const origin = 'http://127.0.0.1';
-const responses = policyArm ? await policyResponses(arm === 'aria') :
+const responses = arm === 'shared' ? await sharedEntryResponses() : policyArm ? await policyResponses(arm === 'aria') :
     arm === 'fixture' ? await entryResponses(await handoffResponse(), true) : new Map();
 const launcher = '<button type="button" interaction-name="launcher">Open</button>';
 const markup = `<!doctype html><title>Standalone menu entry</title>

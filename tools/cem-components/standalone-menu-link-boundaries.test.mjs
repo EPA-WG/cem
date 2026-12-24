@@ -1,15 +1,15 @@
 // The compiled matrix covers real declarations. Here vary one boundary
-// at a time on a projected control, using the same browser-only policy.
+// at a time on a projected control, using the built runtime, without response patches.
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { chromium, firefox } from 'playwright';
-import { policyResponses } from './standalone-menu-entry-policy.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const origin = 'http://127.0.0.1';
 
 async function connect(variant) {
+    const { CEM_ACTION_CONTROL_CAPABILITY: action } = await import('/packages/cem-elements/dist/lib/action-control-capability.js');
     const { CEM_POPUP_CAPABILITY: popup } = await import('/packages/cem-elements/dist/lib/popup-capability.js');
     const { CEM_COMPOSITE_MENU_CAPABILITY: menu } = await import('/packages/cem-elements/dist/lib/composite-menu-capability.js');
     document.body.innerHTML = `<section interaction-scope open="false">
@@ -40,6 +40,8 @@ async function connect(variant) {
         case 'autofocus': list.querySelector('button').autofocus = true; break;
         case 'invalid': host.setAttribute('focus-target', '@disabled'); break;
     }
+    if (variant !== 'unguarded') action.connected(owner);
+    if (variant === 'disconnected') action.disconnected(owner);
     menu.connected(list);
     menu.rendered(list);
     popup.connected(host);
@@ -51,7 +53,6 @@ async function connect(variant) {
 }
 
 for (const engine of [chromium, firefox]) test(engine.name() + ' disabled-link exception boundaries', async () => {
-    const responses = await policyResponses(true, { disabledLinks: true });
     const browser = await engine.launch();
     try {
         const page = await browser.newPage({ viewport: { width: 320, height: 900 } });
@@ -63,10 +64,10 @@ for (const engine of [chromium, firefox]) test(engine.name() + ' disabled-link e
             if (u.origin !== origin) return route.abort();
             if (u.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><body>' });
             if (!path.startsWith(root + '/')) return route.abort();
-            return route.fulfill(responses.get(u.pathname) ?? { path });
+            return route.fulfill({ path });
         });
         for (const [variant, active] of Object.entries({
-            automatic: 'Unavailable', href: 'Open', 'disabled-control': 'Open', 'missing-source': 'Open',
+            automatic: 'Unavailable', unguarded: 'Open', disconnected: 'Open', href: 'Open', 'disabled-control': 'Open', 'missing-source': 'Open',
             'disabled-ancestor': 'Open', 'aria-ancestor': 'Open', hidden: 'Other', inert: 'Other',
             none: 'Open', named: 'Other', autofocus: 'Other', invalid: 'Other',
         })) {

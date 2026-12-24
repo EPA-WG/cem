@@ -5,7 +5,11 @@ import { readFile } from 'node:fs/promises';
 import { menuModule } from './slider-menu-handoff.mjs';
 import { deferredMenu } from './slider-menu-deferred.mjs';
 
-export async function entryResponses(candidate, defer = false) {
+export async function sharedEntryResponses() {
+    return entryResponses(undefined, false, true);
+}
+
+export async function entryResponses(candidate, defer = false, shared = false) {
     const responses = new Map();
     const noteActivation = defer ? 'this.fixtureKeyActivation = event.isTrusted && event.detail === 0; ' : '';
     const clearActivation = defer ? '\n            this.fixtureKeyActivation = false;' : '';
@@ -43,9 +47,24 @@ export async function entryResponses(candidate, defer = false) {
         ] : []),
         ['menus.add(host);', `menus.add(host);
         window.traceMenuEntry('registered', host.closest('[part~=popup]'), host);`],
-        ['if (!menu)\n        return;', `window.traceMenuEntry('lookup', panel, menu);
+        ...(shared ? [
+            // Only trace the built policy. A successful move uses the same
+            // cleanup as cancellation, so distinguish the two call sites.
+            ['if (!menu)\n            return;', `window.traceMenuEntry('lookup', panel, menu);
+        if (!menu) return;`],
+            ["origin.addEventListener('blur', cancel);", `origin.addEventListener('blur', cancel);
+    window.traceMenuEntry('deferred', panel, origin, true);`],
+            ["const cancel = () => {\n        origin.removeEventListener", `const cancel = (delivery) => {
+        if (delivery !== true) window.traceMenuEntry('cancelled', panel, origin, false);
+        origin.removeEventListener`],
+            ['cancel();\n    target.focus();', `window.traceMenuEntry('delivering', panel, target, false);
+    cancel(true);
+    target.focus();`],
+        ] : [
+            ['if (!menu)\n        return;', `window.traceMenuEntry('lookup', panel, menu);
     if (!menu)
         return;${defer ? '\n    deferMenuEntry(menu, panel, last);' : ''}`],
+        ]),
         ['enterWhenReady(host);', `enterWhenReady(host);
         window.traceMenuEntry('synchronized', host.closest('[part~=popup]'), candidates[0],
             ${pending});${resolveEntry}`],

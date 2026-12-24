@@ -37,14 +37,14 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decision pending on shared standalone menu entry.** The
-   [Theme startup comparison](../packages/cem-components/docs/slider-trigger-startup.md#standalone-policy-during-theme-startup)
-   reached Light in 31/32 held openings and 32/32 in the separate
-   processing control. Decide whether to adopt the
-   [disabled-link-aware policy](../packages/cem-components/docs/standalone-menu-entry.md#disabled-link-exception)
-   after native request processing. Keep the earlier Escape miss and
-   absent-trigger Tab skips open. Preserve native timing and activation
-   guards. The trigger readiness guard remains fixture-only.
+1. **Check rapid keyboard input before native menu entry.** In a
+   fixture, trace Enter followed immediately by ArrowDown versus
+   Escape on the Theme trigger. Compare the first opening and reopening
+   to the [shared startup results](../packages/cem-components/docs/slider-trigger-startup.md#shared-runtime-startup).
+   Identify which element receives the next key, whether focus moves
+   twice and whether a closed request affects the next opening.
+   Preserve native timing, avoid replay and keep early Tab skips separate.
+   Stop before changing native binding or readiness policy.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -559,9 +559,19 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Retain the missed reopening and separate consumption control.
         All 128 Escape checks passed with unchanged super-compact sizing.
         Tab skipped an absent trigger on 64 loads, with zero inert skips.
-      - [ ] Decide on shared standalone entry after native request processing.
-        Retain early dismissal and Tab findings separately. If approved,
-        add permanent entry, cancellation and activation regressions.
+      - [x] [Adopt shared standalone entry after native request processing](../packages/cem-components/docs/standalone-menu-entry.md#shared-runtime-verification).
+        Add permanent entry, cancellation and activation regressions.
+        All 1,440 standalone cases, 252 compiled openings, 28 boundary
+        checks and 57 browser stories passed. Super-compact rows retain
+        `1lh`. The shared startup runs passed 31/31 held entries and
+        32/32 in the separate control, with 128/128 Escape checks.
+        Retain 62 absent-trigger skips, two direct visits and the earlier
+        missed reopening separately.
+      - [ ] Trace rapid ArrowDown and Escape before the native binding
+        processes entry, including reopening. Keep the original missed
+        entry open. Stop before changing native timing or replaying input.
+      - [ ] Keep early Tab skips open independently. The readiness guard
+        remains fixture-only and cannot provide an absent button.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

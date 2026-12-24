@@ -35,7 +35,7 @@ function review({ id, engine, version, arm, internal, timing, policy, input, err
         const native = side === 'native' && item.label !== 'Chosen';
         const aria = side === 'all' || state === 'all' || (['aria', 'excluded'].includes(side) && item.label !== 'Chosen') ||
             (['first', 'last'].includes(side) && item.label === target && state !== 'enabled');
-        if (arm === 'aria') check(item.hidden === (side === 'excluded' && item.label === 'First') &&
+        if (['aria', 'shared'].includes(arm)) check(item.hidden === (side === 'excluded' && item.label === 'First') &&
             item.inert === (side === 'excluded' && item.label === 'Last'), 'hidden or inert projection');
         if (projected) check(item.projected && (item.parentAria === 'true') === aria, 'projected host');
         check(item.disabled === native && (item.aria === 'true') === aria, 'disabled projection ' + item.label);
@@ -52,7 +52,7 @@ function review({ id, engine, version, arm, internal, timing, policy, input, err
             'request lifetime');
     }
 
-    if (arm === 'aria') {
+    if (['aria', 'shared'].includes(arm)) {
         const delayed = timing !== 'ready';
         const transfers = events.slice(0, events.indexOf(complete)).filter(e =>
             e.type === 'focusin' && items.some(item => item.label === e.target));
@@ -103,8 +103,8 @@ function review({ id, engine, version, arm, internal, timing, policy, input, err
 
 const [root, batch, variant, option] = process.argv.slice(2);
 const projected = option === '--projected';
-assert.ok(!option || (projected && variant === 'aria'));
-assert.ok(variant === undefined || variant === 'aria');
+assert.ok(!option || (projected && ['aria', 'shared'].includes(variant)));
+assert.ok(variant === undefined || ['aria', 'shared'].includes(variant));
 const results = [];
 for (const engine of ['chromium', 'firefox']) {
     const ids = endpointProfiles(engine, variant, projected).flatMap(({ timing, policy, inputs }) =>

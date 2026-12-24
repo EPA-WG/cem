@@ -27,7 +27,7 @@ export function endpointProfiles(engine, arm, projected = false) {
         }
     }
     for (const kind of ['aria', 'native']) add('navigate-' + kind, ['Enter']);
-    if (arm === 'aria') {
+    if (['aria', 'shared'].includes(arm)) {
         for (const timing of ['ready', 'empty', 'missing']) {
             add('entry-excluded', ['ArrowDown', 'ArrowUp'], timing);
             for (const side of ['first', 'last']) for (const kind of ['button', 'link']) {

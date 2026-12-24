@@ -3,6 +3,13 @@ import type { CemProducedElementBehavior } from './cem-elements.js';
 import { nativePopupBinding } from './native-popup-binding.js';
 
 const aborts = new WeakMap<HTMLElement, AbortController>();
+/** Only a live action owner can guard a projected, href-less disabled link. */
+export function guardedDisabledLink(control: HTMLElement): boolean {
+    const owner = control.parentElement;
+    return !!owner && aborts.has(owner) && owner.matches('[disabled][href]') &&
+        control.matches('a[part~="control"]:not([href],[disabled])');
+}
+
 /** Native action controls with disabled links and optional projected disclosure. */
 export const CEM_ACTION_CONTROL_CAPABILITY: CemProducedElementBehavior = {
     beforeRender(_host, context) {
