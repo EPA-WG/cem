@@ -37,13 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide automatic entry for compiled disabled menu links.**
-   The [compiled fixture](../packages/cem-components/docs/standalone-menu-entry.md#disabled-link-decision)
-   missed all 48 disabled-link entries. Navigation reached the same
-   anchors and all 36 independent activation guards held. I recommend
-   testing a narrow fixture exception for the projected ARIA-disabled
-   anchor without an `href` inside its disabled item host. Preserve
-   native disabled controls, earlier failures and early Tab observations.
+1. **Resolve the missing `aria-disabled` comparison in `cem-menu-item`.**
+   The [compiled check](../packages/cem-components/docs/standalone-menu-entry.md#separate-template-diagnostic)
+   recorded the same template errors in 20 documents per version.
+   Verify omitted, true and false values alongside native disabled buttons
+   and disabled links. Preserve the successful fixture checks, raw failures
+   and early Tab skips. Check Theme trigger startup before shared adoption.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -548,8 +547,9 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Verify compiled dropdown, menu and item declarations in the fixture](../packages/cem-components/docs/standalone-menu-entry.md#compiled-declaration-verification).
         Compare ARIA-disabled buttons, disabled links, activation guards
         and sizing against the unmodified runtime.
-      - [ ] Decide automatic entry for the disabled link branch and test
-        the chosen rule in isolation, including delayed and link-only menus.
+      - [x] [Test the disabled-link focus exception in the compiled fixture](../packages/cem-components/docs/standalone-menu-entry.md#disabled-link-exception).
+        Cover delayed and link-only menus, preserve activation guards and
+        sizing, and verify the exception boundaries in both browsers.
       - [ ] [Resolve the absent aria-disabled comparison diagnostic](../packages/cem-components/docs/standalone-menu-entry.md#separate-template-diagnostic)
         on menu item buttons. Verify omitted, true and false values and
         native disabled behavior independently of entry policy.

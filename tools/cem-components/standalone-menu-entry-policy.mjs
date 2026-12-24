@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { entryResponses } from './slider-menu-entry-trace.mjs';
 
-export async function policyResponses(focusDisabled = false) {
+export async function policyResponses(focusDisabled = false, { disabledLinks = false } = {}) {
     const responses = await entryResponses();
     async function patch(file, replacements, extra = '') {
         const path = '/packages/cem-elements/dist/lib/' + file + '.js';
@@ -33,11 +33,11 @@ export async function policyResponses(focusDisabled = false) {
         ['if (state.syncing)', 'if (!box) deliverStandalone(host, box, []);\n    if (state.syncing)'],
         ['enterWhenReady(host);', 'enterWhenReady(host);\n        deliverStandalone(host, box, candidates);'],
         ['disconnected(host) {', 'disconnected(host) {\n        pendingMenus.get(host)?.cancel();'],
-    ], implementation(focusDisabled));
+    ], implementation(focusDisabled, disabledLinks));
     return responses;
 }
 
-const implementation = focusDisabled => String.raw`
+const implementation = (focusDisabled, disabledLinks) => String.raw`
 import { nativePopupBinding } from './native-popup-binding.js';
 const pendingMenus = new WeakMap();
 const pendingPanels = new WeakMap();
@@ -47,12 +47,18 @@ const pendingPanels = new WeakMap();
 function ariaEndpoint(item) {
     if (!${focusDisabled} || !item?.isConnected ||
         !item.matches(':is(button,a)[aria-disabled="true"]:not(:disabled)') ||
-        item.closest('[hidden],[inert],[disabled]')) return false;
+        item.closest('[hidden],[inert]')) return false;
     // A projected item can mirror its own ARIA state onto its control.
     // An unavailable menu or ancestor must still block the exception.
     const owner = item.matches('[part~="control"]') && item.parentElement?.parentElement?.matches(COMPOSITE)
         ? item.parentElement : item;
-    return !owner.parentElement?.closest('[aria-disabled="true"]') &&
+    // Only the disabled link branch of the compiled item removes href.
+    // Exempt that immediate host, never a disabled control or higher owner.
+    const projectedLink = ${disabledLinks} && owner !== item &&
+        owner.matches('cem-menu-item[disabled][href]') &&
+        item.matches('a[role="menuitem"][tabindex="-1"]:not([href],[disabled])');
+    if (!projectedLink && item.closest('[disabled]')) return false;
+    return !owner.parentElement?.closest('[aria-disabled="true"],[disabled]') &&
         item.getClientRects().length > 0 && getComputedStyle(item).visibility === 'visible';
 }
 

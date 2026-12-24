@@ -1,9 +1,9 @@
 # Standalone menu entry review
 
-**The [compiled declaration check](#compiled-declaration-verification)
-found 48 disabled-link focus misses.** The fixture focused all 100
-ARIA-disabled button endpoints. The [disabled link decision](#disabled-link-decision)
-remains open. Shared runtime behavior is unchanged.
+**The [disabled link exception](#disabled-link-exception) passed all
+252 opening checks in the compiled fixture.** The
+[template diagnostic](#separate-template-diagnostic) remains open.
+Shared runtime behavior is unchanged.
 
 The [Theme fixture](slider-trigger-startup.md#fixture-only-deferred-menu-entry)
 fixed the two Enter paths it tested. Broader checks found that it can
@@ -389,22 +389,81 @@ did not produce the comparison error. Keep the missing-attribute
 repair separate from entry policy. The rendered controls still
 participated in the interaction checks.
 
-### Disabled link decision
+### Disabled link exception
 
-**Should automatic entry focus the compiled disabled link that arrow
-navigation already reaches?** I recommend a fixture-only exception for
-the projected anchor with `aria-disabled="true"`, no `href` and
-`tabindex="-1"` inside its disabled item host. The [current fixture](../../../tools/cem-components/standalone-menu-entry-policy.mjs)
-rejects the host via `closest('[hidden],[inert],[disabled]')`.
-The [menu navigation list](../../cem-elements/src/lib/composite-menu-capability.ts)
-excludes natively disabled controls but includes this anchor.
+**The `links` fixture passed all 252 opening checks.** It let automatic
+menu entry focus a disabled link that arrow navigation already reached.
+The exception applies to an anchor with `part="control"`, `role="menuitem"`,
+`aria-disabled="true"`, `tabindex="-1"` and no `href` or `disabled`
+attribute of its own. It must be projected directly by a disabled
+`cem-menu-item` with a source `href` into the menu composite. Only that
+immediate host is exempt from the disabled-ancestor check. The
+[fixture](../../../tools/cem-components/standalone-menu-entry-policy.mjs)
+leaves explicit target resolution and invocation guards unchanged.
 
-Limit the proposed exception to the automatic menu endpoint. Retain
-native disabled, hidden, inert and disabled-ancestor exclusions beyond
-that item, explicit target validation, activation guards and the absent
-`href`. Rejecting the link as an entry candidate instead would require
-choosing another destination, including for a menu containing only
-disabled links. No exception was implemented in this review.
+#### Matched results
+
+Each version ran 88 compiled documents at 320px with both launcher
+placements and normal and super-compact densities. Chromium and Firefox
+ran keyboard and mouse cases. Chromium also ran emulated taps. The
+comparison used the previous `aria` fixture on the same expanded case
+list. Its 136 misses include the original 48 cases, which remain in
+their own raw collection.
+
+| Automatic destination | Openings | Previous fixture reached | Link exception reached |
+| --- | ---: | ---: | ---: |
+| Ready disabled link | 112 | 0 | 112 |
+| Delayed disabled link | 24 | 0 | 24 |
+| ARIA-disabled button | 100 | 100 | 100 |
+| Enabled button between native disabled buttons | 16 | 16 | 16 |
+
+The 96 link-only openings included 72 with every link disabled and 24
+with an enabled middle link. Across all 24 delayed disabled-link cases,
+the first group contained just First. That included eight ArrowUp
+openings with three links by settlement. Focus moved once from the
+empty container to First and stayed there as the other links arrived.
+The previous fixture cancelled those transfers and left focus on the
+body after Escape.
+
+All **116 disabled-link activation attempts** kept the menu open and
+focus on the intended item. Enter and Space produced no item click.
+All 32 mouse clicks and 12 emulated taps hit the intended anchor and
+were cancelled. No disabled link gained an `href`, invoked a handler,
+dispatched a command, navigated or dismissed the menu. The other 44
+disabled-button attempts were blocked. Enabled controls delivered 28
+commands and 16 fragment navigations. All openings ended with focus
+on the launcher. Recorded item heights matched across all 88 document
+pairs, including the super-compact `1lh` rows.
+
+The [boundary tests](../../../tools/cem-components/standalone-menu-link-boundaries.test.mjs)
+ran 12 isolated cases in each browser. They checked the projected shape,
+an unexpected live `href`, missing source `href`, a disabled control,
+disabled or ARIA-disabled ancestors, hidden and inert hosts, `none`,
+a valid named target, autofocus and invalid-target fallback. The first
+test harness rejected its own root URL before loading a document.
+The repeat fixed the local route and passed both browser tests.
+
+The [absent-attribute diagnostic](#separate-template-diagnostic) still
+appeared in the same 20 documents per version. The comparison report
+exits 1 for those diagnostics and the previous fixture's misses.
+Production declarations, runtime behavior and sizing remain unchanged.
+Resolve the diagnostic separately before checking Theme trigger startup.
+
+#### Reproduce the link comparison
+
+The local records under `dist/reports/standalone-compiled-*` use 04 for
+the link exception and 05 for the previous fixture. Boundary runs 01
+and 02 are stored separately. Use fresh collection directories.
+
+```sh
+base=dist/reports/standalone-compiled
+for engine in chromium firefox; do
+  node tools/cem-components/standalone-menu-compiled.mjs "$base-$engine-06" "$engine" links --links
+  node tools/cem-components/standalone-menu-compiled.mjs "$base-$engine-07" "$engine" aria --links
+done
+node --test tools/cem-components/standalone-menu-link-boundaries.test.mjs
+node tools/cem-components/standalone-menu-compiled-report.mjs dist/reports 06 07 --links
+```
 
 ### Reproduce the compiled comparison
 
@@ -417,10 +476,10 @@ diagnostics. Use fresh directories for collection.
 ```sh
 base=dist/reports/standalone-compiled
 for engine in chromium firefox; do
-  node tools/cem-components/standalone-menu-compiled.mjs "$base-$engine-04" "$engine" aria
-  node tools/cem-components/standalone-menu-compiled.mjs "$base-$engine-05" "$engine" runtime
+  node tools/cem-components/standalone-menu-compiled.mjs "$base-$engine-08" "$engine" aria
+  node tools/cem-components/standalone-menu-compiled.mjs "$base-$engine-09" "$engine" runtime
 done
-node tools/cem-components/standalone-menu-compiled-report.mjs dist/reports 04 05
+node tools/cem-components/standalone-menu-compiled-report.mjs dist/reports 08 09
 ```
 
 ## Reproduction

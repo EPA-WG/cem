@@ -7,14 +7,17 @@ import { chromium, firefox } from 'playwright';
 import { policyResponses } from './standalone-menu-entry-policy.mjs';
 import { compiledCases } from './standalone-menu-compiled-cases.mjs';
 
-const [directory, engine, arm = 'aria'] = process.argv.slice(2);
-assert.ok(['runtime', 'aria'].includes(arm));
+const [directory, engine, arm = 'aria', option] = process.argv.slice(2);
+assert.ok(['runtime', 'aria', 'links'].includes(arm));
+assert.ok(option === undefined || option === '--links');
+const includeLinks = option === '--links';
+assert.ok(arm !== 'links' || includeLinks);
 assert.ok(['chromium', 'firefox'].includes(engine));
 const root = resolve(import.meta.dirname, '../..');
 const origin = 'http://127.0.0.1';
 const url = origin + '/packages/cem-components/playgrounds/compiled-menu.html';
 const imports = await readFile(resolve(root, 'packages/cem-components/playgrounds/importmap.source.json'), 'utf8');
-const responses = arm === 'aria' ? await policyResponses(true) : new Map();
+const responses = arm === 'runtime' ? new Map() : await policyResponses(true, { disabledLinks: arm === 'links' });
 const capabilities = { 'cem-dropdown': 'popup', 'cem-menu': 'composite-menu', 'cem-menu-item': 'action-control' };
 const declarations = Object.entries(capabilities).map(([tag, capability]) =>
     `<cem-element tag="${tag}" capability="${capability}" src="@epa-wg/cem-components/components/${tag}/${tag}.xhtml#${tag}"></cem-element>`).join('\n');
@@ -59,7 +62,14 @@ function observe() {
     const log = (type, details = {}) => events.push({ type, at: performance.now(), active: label(document.activeElement),
         open: !!document.querySelector('aside:popover-open'), ...details });
     window.logMenu = log;
-    window.traceMenuEntry = (type, panel, node, pending) => log(type, { target: label(node), pending });
+    window.traceMenuEntry = (type, panel, node, pending) => log(type, {
+        target: label(node), pending,
+        // Sample the actual group at the transfer boundary, before later
+        // projection can change the last item in the menu.
+        group: ['delivering', 'cancelled'].includes(type) ? controls().filter(item =>
+            !item.matches(':disabled') && !item.closest('[hidden],[inert]') &&
+            item.getClientRects().length && getComputedStyle(item).visibility === 'visible').map(label) : undefined,
+    });
     for (const type of ['focusin', 'blur', 'beforetoggle', 'keydown', 'click', 'cem-popup-dismiss', 'cem-interaction-error']) {
         window.addEventListener(type, event => {
             log(type, { target: label(event.target), trusted: event.isTrusted, prevented: event.defaultPrevented,
@@ -104,7 +114,7 @@ function observe() {
 
 async function collect(browser, profile) {
     const { id, items, delayed, internal, touch } = profile;
-    const row = { ...profile, engine, version: browser.version(), resources: [], modules: [], errors: [] };
+    const row = { ...profile, arm, engine, version: browser.version(), resources: [], modules: [], errors: [] };
     const page = await browser.newPage({ viewport: { width: 320, height: 900 }, hasTouch: touch });
     page.setDefaultTimeout(15000);
     page.on('pageerror', e => row.errors.push(e.message));
@@ -191,7 +201,7 @@ async function collect(browser, profile) {
 await mkdir(directory);
 const browser = await ({ chromium, firefox })[engine].launch();
 try {
-    for (const profile of compiledCases(engine)) await collect(browser, profile);
+    for (const profile of compiledCases(engine, includeLinks)) await collect(browser, profile);
 } finally {
     await browser.close();
 }

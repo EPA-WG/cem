@@ -5,7 +5,10 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { compiledCases } from './standalone-menu-compiled-cases.mjs';
 
-const [root, fixtureBatch, runtimeBatch] = process.argv.slice(2);
+const [root, fixtureBatch, comparisonBatch, option] = process.argv.slice(2);
+assert.ok(option === undefined || option === '--links');
+const includeLinks = option === '--links';
+const arms = includeLinks ? ['links', 'aria'] : ['aria', 'runtime'];
 const labels = ['First', 'Middle', 'Last'];
 const pointer = input => input === 'mouse' || input === 'touch';
 
@@ -16,7 +19,7 @@ function review(row, arm) {
         assert.ok(row.resources.includes(`/packages/cem-components/src/components/${tag}/${tag}.xhtml`));
     }
     assert.ok(row.resources.some(path => path.endsWith('/cem_ql_bg.wasm')));
-    assert.deepEqual(row.modules.map(path => path.split('/').pop()).sort(), arm === 'aria' ?
+    assert.deepEqual(row.modules.map(path => path.split('/').pop()).sort(), arm !== 'runtime' ?
         ['composite-menu-capability.js', 'native-popup-binding.js', 'popup-capability.js', 'surface-references.js'] : []);
     const starts = row.events.flatMap((e, i) => e.type === 'before' ? [i] : []);
     assert.equal(starts.length, row.attempts.length);
@@ -32,8 +35,16 @@ function review(row, arm) {
         const count = all('click').length;
         const clicks = row.clicks.slice(cursor, cursor + count);
         cursor += count;
-        const start = opening === 'ArrowUp' ? eligible.length - 1 : 0;
-        const first = eligible[start];
+        const reverse = opening === 'ArrowUp';
+        // A later group must not change the endpoint selected at the first
+        // synchronization. Measure the available controls before focus moves.
+        const boundary = mark('delivering') ?? mark('cancelled');
+        const group = includeLinks && row.delayed ? boundary?.group : undefined;
+        if (includeLinks && row.delayed) {
+            assert.ok(group?.length && group.every(label => eligible.includes(labels.indexOf(label))), row.id);
+        }
+        const first = group ? labels.indexOf(group.at(reverse ? -1 : 0)) : eligible.at(reverse ? -1 : 0);
+        const start = eligible.indexOf(first);
         const index = eligible[(start + (move === 'ArrowUp' ? -1 : move ? 1 : 0) + eligible.length) % eligible.length];
         const intended = labels[index], kind = row.items[index];
         const issues = [];
@@ -54,8 +65,23 @@ function review(row, arm) {
             const opened = mark('opened');
             check(opened.open && opened.active === 'Options' && opened.tabindex === '-1' &&
                 !opened.items.length, 'empty container');
-            if (arm === 'aria') check(all('deferred').length === 1 && all('delivering').length === 1 &&
+            if (arm !== 'runtime') check(all('deferred').length === 1 && all('delivering').length === 1 &&
                 !all('cancelled').length, 'deferred delivery');
+        }
+        if (includeLinks) {
+            const entryFocus = events.slice(0, events.indexOf(entered)).filter(e =>
+                e.type === 'focusin' && labels.includes(e.target));
+            check(entryFocus.length === 1 && entryFocus[0].target === labels[first] && entryFocus[0].open,
+                'single focus transfer');
+            if (row.delayed) check(boundary?.active === 'Options' && boundary.target === labels[first] &&
+                boundary.type === 'delivering' && boundary.at <= entryFocus[0]?.at, 'transfer boundary');
+            else check(!boundary && !all('deferred').length, 'unexpected deferred entry');
+            // Disabled anchors must stay unavailable through the activation attempt.
+            for (const snapshot of [target, activated, end]) {
+                check(row.items.every((type, j) => type !== 'unavailable' ||
+                    (snapshot.items[j]?.href === null && snapshot.items[j].aria === 'true' &&
+                        snapshot.items[j].hostDisabled)), 'disabled link changed');
+            }
         }
         assert.equal(entered.items.length, row.items.length);
         entered.items.forEach((item, j) => {
@@ -90,7 +116,7 @@ function review(row, arm) {
             activated.hash === (allow && kind === 'link' ? '#destination' : ''), 'activation effect');
         check(activated.open === !allow && activated.active === (allow ? 'Open' : target.active), 'activation focus');
         check(!end.open && end.expanded === 'false' && end.active === 'Open', 'dismissal');
-        return { opening, move, activation, endpoint: row.items[first], expected: labels[first],
+        return { opening, move, activation, group, endpoint: row.items[first], expected: labels[first],
             active: entered.active, target: target.active, kind, reached, end: end.active,
             cancelled: all('cancelled').length, commands: all('command').length, hash: activated.hash,
             geometry: entered.items.map(item => item.height), issues };
@@ -104,17 +130,18 @@ function review(row, arm) {
 
 const results = [];
 for (const engine of ['chromium', 'firefox']) {
-    const profiles = compiledCases(engine);
-    for (const [arm, batch] of [['aria', fixtureBatch], ['runtime', runtimeBatch]]) {
+    const profiles = compiledCases(engine, includeLinks);
+    for (const [arm, batch] of [[arms[0], fixtureBatch], [arms[1], comparisonBatch]]) {
         const dir = join(root, 'standalone-compiled-' + engine + '-' + batch);
         assert.deepEqual((await readdir(dir)).filter(f => f.endsWith('.json')).sort(),
             profiles.map(p => p.id + '.json').sort());
         for (const profile of profiles) {
             const row = JSON.parse(await readFile(join(dir, profile.id + '.json'), 'utf8'));
             assert.equal(row.engine, engine);
+            if (includeLinks) assert.equal(row.arm, arm);
             for (const [key, value] of Object.entries(profile)) assert.deepEqual(row[key], value);
             const result = review(row, arm);
-            if (arm === 'runtime') {
+            if (arm === arms[1]) {
                 const original = results.find(r => r.engine === engine && r.id === row.id);
                 assert.equal(original.version, row.version);
                 result.sameGeometry = original.attempts.every((a, i) =>
@@ -126,7 +153,7 @@ for (const engine of ['chromium', 'firefox']) {
     }
 }
 console.log(JSON.stringify(results, null, 2));
-for (const arm of ['aria', 'runtime']) {
+for (const arm of arms) {
     const docs = results.filter(r => r.arm === arm);
     const attempts = docs.flatMap(r => r.attempts);
     const failures = attempts.filter(a => a.issues.length);
