@@ -94,12 +94,10 @@ A new unscoped element has a recorded owner of `null`. The comparison
 treats those values as different. Reconnecting the already accepted
 alias uses a separate path and succeeds.
 
-**Next** isolate this comparison with the existing
-[registration-scope story](../../cem-elements/src/lib/cem-elements.registration-scope.stories.ts#L78)
-and [remount controls](../../cem-elements/src/lib/declaration-remount.stories.ts).
-Verify genuine registry boundaries, moved owners and disposed scopes
-before considering a change. Treating every missing record as unscoped
-could admit an unseen registry owner.
+The [registry comparison](registry-alias-review.md) reproduced the
+story failure and verified unscoped remounts in a bounded fixture.
+It also identified separate first-alias and remount findings in named
+registries. No production change was adopted.
 
 Resolving that diagnostic alone would still leave the dependency
 lifetime and source-base questions. Before implementation, decide

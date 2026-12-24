@@ -37,12 +37,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Isolate the false DOM registry collision after aliasing.** The
-   [loader review](../packages/cem-components/docs/icon-scope-review.md#open-finding-in-the-second-runtime)
-   found eight diagnostics in two browsers. Check the registration-scope
-   story, identical remounts and genuine DOM registry boundaries, including
-   moves and disposal. Preserve live duplicate rejection. Stop before
-   changing the loader or adopting a dependency contract.
+1. **Trace first alias admission across DOM registry boundaries.** The
+   [registry comparison](../packages/cem-components/docs/registry-alias-review.md#named-registry-findings)
+   found different outcomes with one runtime and two. Compare page,
+   named and sibling registries. Check registration separately from host
+   visibility and style ownership. Stop before changing loader policy.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -601,9 +600,18 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         The first processing scope and relative resource base survive aliasing.
       - [x] [Probe both registration orders, concurrent declarations, source bases, DOM visibility, removal, remount and disposal](../packages/cem-components/docs/icon-scope-review.md#browser-evidence).
         Retain all eight second-runtime collisions from 14 browser documents.
-      - [ ] Isolate the unscoped alias collision against registration-scope
-        and remount controls. Verify genuine registry boundaries, moved
-        owners and disposed scopes. Preserve ordinary duplicate rejection.
+      - [x] [Isolate the false registry collision and verify legitimate remounts](../packages/cem-components/docs/registry-alias-review.md).
+        Eight unscoped replacements failed in the packed controls.
+      - [x] [Compare the registration-scope story, inline and icon aliases, owner moves and disposal in four fixture modes](../packages/cem-components/docs/registry-alias-review.md#isolation).
+        The bounded fixture restored all eight replacements and kept live
+        duplicates rejected. Preserve raw failures and fallback warnings.
+      - [ ] Trace first alias admission, host visibility and style ownership
+        across runtimes for page, named and sibling registries.
+      - [ ] Isolate named-registry remount visibility after original
+        removal. Preserve registry boundaries and style handoff.
+      - [ ] Review a bounded loader correction after the named controls.
+        Preserve legitimate remounts, duplicate rejection and disposal.
+        Stop before adoption.
       - [ ] Decide whether to design declaration-level dependency acquisition
         for both icon and button dependencies. Preserve automatic standalone
         loading and resolved source bases. Stop before adoption.
