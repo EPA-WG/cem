@@ -103,7 +103,9 @@ missed it in both deliveries in both collections. The follow-up recorded
 `body` as the initial active element, then “Open bundled task”, “Open
 bundled shell” and “Open bundled task”. Keep this settled navigation
 finding separate from the [early zero-size visits](icon-declaration-ownership.md).
-No script moved focus, replayed keys or adjusted sizes.
+No script moved focus, replayed keys or adjusted sizes. The
+[settled bundle trace](icon-bundle-focus.md) subsequently isolated early
+focus on Draft before the native dialog existed.
 
 ## Loader review
 

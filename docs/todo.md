@@ -37,11 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Ready next.** Trace Firefox’s [settled bundle-page Tab sequence](../packages/cem-components/docs/icon-dependency-review.md#observed-registration-and-focus)
-   to the task and shell triggers. Compare workspace and packaged delivery
-   with Chromium. Keep this separate from the [first Tab comparison](../packages/cem-components/docs/icon-startup-review.md).
-   Preserve native navigation, read authority, duplicate rejection,
-   super-compact sizing and raw failures. Stop before production changes.
+1. **Decision needed on the bundle demo.** The [Firefox trace](../packages/cem-components/docs/icon-bundle-focus.md#checks-and-decision)
+   found that Draft takes focus before its dialog exists. I recommend an
+   inert outer template around that input only, preserving autofocus when
+   the dialog opens. If approved, verify native Tab, Enter and Escape on
+   the workspace page and a fresh package. Keep the raw failures, shared
+   dialog behavior and super-compact header sizing intact.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -722,8 +723,14 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         All 18 independent denials stopped before transport. All 198 duplicate
         challenges were refused. Keep pending and settled results separate.
       - [ ] Decide on URL and font-backed fallback before widening the trial.
-      - [ ] Trace Firefox's settled bundle-page Tab route to the task
-        and shell triggers independently of early header focus.
+      - [x] [Trace settled bundle-page Tab through Task and Shell](../packages/cem-components/docs/icon-bundle-focus.md#native-route).
+        Confirm early Firefox Draft focus and detachment on workspace and
+        packaged pages. Preserve the original task → shell → task misses.
+      - [x] [Compare autofocus removal and inert Draft payloads in test responses](../packages/cem-components/docs/icon-bundle-focus.md#checks-and-decision).
+        Both restored header navigation. Enter focused Draft and Escape
+        returned to Task in both browsers and deliveries.
+      - [ ] Decide whether to adopt the demo-only inert envelope around Draft.
+        Verify workspace and fresh package routes after any approved change.
       - [ ] Investigate zero-size first focus between native control
         insertion and visible icon content. Preserve native navigation
         and super-compact sizing independently of declaration ownership.

@@ -4,8 +4,11 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
+import { observeBundle, walkBundle } from './icon-bundle-focus.mjs';
 import { unpackPlaygroundPackages } from './playground-packages.mjs';
 
+const trace = process.argv[4] === '--bundle-trace' ? process.argv[5] : null;
+if (trace !== null) assert.ok(['authored', 'without-autofocus', 'inert-payload'].includes(trace));
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2]);
 const origin = 'http://127.0.0.1';
@@ -76,6 +79,10 @@ async function visit(browser, engine, delivery, name) {
         'playgrounds/bundle.importmap.' + (archive ? 'package' : 'source') + '.json')), name.startsWith('bundle'), siblings);
     const page = await browser.newPage({ viewport: { width: 320, height: 900 } });
     const row = { engine, version: browser.version(), delivery, name, requests: [], blocked: [], errors: [], focus: [] };
+    if (trace) {
+        row.trace = { variant: trace };
+        await page.addInitScript(observeBundle);
+    }
     page.on('pageerror', error => row.errors.push(error.message));
     page.on('requestfailed', r => {
         if (r.url().startsWith(origin + '/')) row.errors.push([r.url(), r.failure()]);
@@ -90,7 +97,14 @@ async function visit(browser, engine, delivery, name) {
         if (html && u.href === url) return route.fulfill({ contentType: 'text/html', body: html });
         if (u.pathname.endsWith('.xhtml')) row.requests.push(u.pathname);
         try {
-            await route.fulfill({ path: file });
+            if (trace && trace !== 'authored' && u.href === url) {
+                const input = '<input autofocus aria-label="Draft">';
+                const body = await text(file);
+                assert.equal(body.split(input).length, 2);
+                const replacement = trace === 'inert-payload'
+                    ? '<template>' + input + '</template>' : '<input aria-label="Draft">';
+                await route.fulfill({ contentType: 'text/html', body: body.replace(input, replacement) });
+            } else await route.fulfill({ path: file });
         } catch (error) {
             row.errors.push(error.message);
             await route.abort();
@@ -129,6 +143,7 @@ async function visit(browser, engine, delivery, name) {
                 diagnostics: runtime.diagnosticsFor(node).map(d => [d.severity, d.code]),
             }));
         });
+        if (trace) row.trace.order = await page.evaluate(() => window.bundleTrace.settled());
         // Probe only settled navigation. Do not assign focus or activate a menu.
         for (const key of demo || siblings ? ['Tab', 'Tab', 'Shift+Tab'] : ['Tab']) {
             await page.keyboard.press(key);
@@ -144,9 +159,11 @@ async function visit(browser, engine, delivery, name) {
                     minHeight: css.minHeight, zone: css.getPropertyValue('--cem-coupling-zone-min').trim() };
             }, { index, trigger }));
         }
+        if (trace) await walkBundle(page, row);
     } catch (error) {
         row.errors.push(error.message);
     } finally {
+        if (trace) row.trace.events = await page.evaluate(() => window.bundleTrace?.events);
         await save([engine, delivery, name].join('-'), row);
         await page.close();
     }
@@ -162,7 +179,7 @@ await Promise.all(Object.entries({ chromium, firefox }).map(async ([engine, type
         for (const delivery of ['packed', 'source']) {
             const cases = ['individual', 'bundle', 'individual-siblings', 'bundle-siblings',
                 'index.html', 'cem-slider-gallery.html', 'cem-icon-gallery.html', 'cem-icon-button-gallery.html', 'cem-bundle.html'];
-            for (const name of process.argv.length > 4 ? process.argv.slice(4) : cases) {
+            for (const name of trace ? ['cem-bundle.html'] : process.argv.length > 4 ? process.argv.slice(4) : cases) {
                 assert.ok(cases.includes(name));
                 await visit(browser, engine, delivery, name);
             }
