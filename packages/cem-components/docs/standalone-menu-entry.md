@@ -158,9 +158,8 @@ autofocus outside the menu and a multi-item group with disabled edges.
 **Remaining finding.** On Enter and mouse activation, both engines
 and both placements left focus on the launcher with an ARIA-disabled
 first button. The menu includes the button in navigation but the
-surface resolver rejects it. The next review should compare initial
-entry at both ends with subsequent arrow navigation and verify that
-unavailable commands cannot be invoked. No shared change was made.
+surface resolver rejects it. The [endpoint review](#aria-disabled-endpoints)
+covers both ends, navigation and invocation. No shared change was made.
 Generic panels, nested menus, physical input and spoken feedback remain
 outside this result. The fixture did not change sizing or tooltips.
 
@@ -185,6 +184,94 @@ resolved after the empty box appeared. The repeat verifies the focus
 origin against the second lookup and requires a single transfer from
 that origin. Both sets of raw records are retained separately.
 
+## ARIA-disabled endpoints
+
+**Opening missed the requested item even though arrow navigation
+could focus it and activation guards worked.** The [endpoint fixture](../../../tools/cem-components/standalone-menu-endpoints.mjs)
+ran 576 fresh documents at 320px across both launcher placements in
+Chromium and Firefox. Each version had 168 entry cases, eight navigation
+sequences and 112 activation cases. Chromium included emulated taps.
+Corresponding launcher placements gave identical results. The tests
+used the built menu and popup capabilities, native buttons and links,
+and the runtime's `connectKeynav` with `handleMenuKeydown`. They did
+not mount a full application, test nested submenus or measure spoken
+feedback, physical touch, pen input or target sizes.
+
+### Initial focus
+
+For each version the [report](../../../tools/cem-components/standalone-menu-endpoints-report.mjs)
+records the directional **focusable** endpoint and the first **enabled**
+candidate in the same direction. The comparison flags a missed focusable
+endpoint. In every miss with an enabled alternative, focus missed that
+alternative too. No item was focused in the all-ARIA-disabled cases.
+
+| Menu at opening | Cases per version | Built runtime misses | Policy fixture misses | Focus after a miss |
+| --- | ---: | ---: | ---: | --- |
+| Items ready | 104 | 52 | 52 | Launcher |
+| Focused empty container | 32 | 32 | 16 | Body, including after Escape |
+| Container missing | 32 | 32 | 16 | Launcher |
+| Total | 168 | 116 | 84 | |
+
+Ready cases used Enter, Space, mouse, tap and both vertical arrows,
+plus explicit `auto` and invalid named references. All eight references
+per version to ARIA-disabled items produced one diagnostic each and
+entered the opposite, enabled endpoint as requested by the arrow.
+For delayed entry, the two arrows opened before all three buttons
+arrived together. The policy fixture delivered 32 requests and cancelled
+32 at ARIA-disabled endpoints. Across its 84 misses, 46 menus had an
+enabled alternative and 38 had only ARIA-disabled items. The 16 missed
+Escape returns are included in those 84. The earlier eight observations
+remain separate.
+
+The [menu](../../cem-elements/src/lib/composite-menu-capability.ts)
+keeps ARIA-disabled controls in `items()` and excludes natively disabled
+buttons. The [surface resolver](../../cem-elements/src/lib/surface-references.ts)
+rejects the ARIA-disabled endpoint after selection. The deferred fixture
+also rejects that endpoint before transfer. Removing the empty box's
+temporary `tabindex` then leaves focus on the body. Nested menu entry
+already has a separate direct-focus path for an ARIA-disabled item
+without an authored focus target.
+
+### Navigation and invocation
+
+These checks started at the enabled middle item via a valid named
+target. Every activation attempt first reached its intended endpoint
+by arrow key. No failed opening counted as a successful refusal.
+
+- All 16 navigation sequences passed. Up twice and Down twice visited
+  First, Last, First and the middle item. End and Home reached Last
+  and First. With natively disabled endpoints, all six keys kept
+  focus on the middle item.
+- All 112 ARIA-disabled attempts kept the menu open and focus on the
+  item. Enter and Space produced no clicks in 64 attempts. The other
+  48 mouse and emulated touch attempts hit the item and produced a
+  trusted click that capture cancelled before the item handler ran.
+  There were no command events, fragment changes or dismissals.
+- All 112 enabled controls activated once and dismissed the menu.
+  Buttons delivered 56 native custom commands and links produced 56
+  fragment navigations. Space on an enabled link used the existing
+  menu handler's `click()`. The report distinguishes that event from
+  a browser-generated click.
+
+### Decision before extending the fixture
+
+**Should automatic entry focus the first or last focusable item even
+when it is ARIA-disabled?** This is the recommended rule. It matches
+the [keyboard design](../../../docs/cem-keyboard-navigation-design.md),
+the [APG menu button directions](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)
+and the [APG distinction between focus and activation](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/#keyboardinteraction).
+It also gives an all-ARIA-disabled menu a focus destination. The
+[interaction design](../../../docs/cem-interaction-design.md) specifies
+enabled entry for branches. Applying that alternative to standalone
+menus would skip unavailable items on entry and need a fallback when
+none are enabled.
+
+After a decision, test the chosen rule in the standalone fixture only.
+Keep native disabled, hidden and inert controls excluded. Preserve
+explicit target validation, `none`, autofocus, one move within the
+first available group, invocation guards and cancellation. Leave the
+generic resolver and production behavior unchanged pending review.
+
 ## Reproduction
 
 Use built local dependencies and fresh batch identifiers. The
@@ -193,14 +280,15 @@ saves raw events. The [report](../../../tools/cem-components/standalone-menu-ent
 exits 1 for outstanding findings. Lifetime assertions run in the collector.
 Under `dist/reports/standalone-*`, 01 and 02 retain the original runtime
 and Theme fixture, 03 and 04 hold policy entry, targets and first lifetime
-observations, and 05 and 06 hold the corrected lifetime runs. Odd batches
-used external launchers and even batches used internal ones.
+observations, and 05 and 06 hold the corrected lifetime runs. Endpoint
+batches 07 and 08 are separate. Odd batches used external launchers
+and even batches used internal ones.
 
 ```sh
 base=dist/reports/standalone
-for batch in 07 08; do
+for batch in 09 10; do
   placement=
-  if test "$batch" = 08; then placement=--internal; fi
+  if test "$batch" = 10; then placement=--internal; fi
   for engine in chromium firefox; do
     for group in entry targets lifetime; do
       option=
@@ -216,3 +304,21 @@ To reproduce the previous comparison, collect `entry` and `targets` for
 both `runtime` and `fixture` in place of `policy` with fresh batch IDs.
 Omit the final `policy` argument to the report. The original comparison
 still uses its historical final-item expectation for delayed ArrowUp.
+
+For the endpoint review, collect both versions under a fresh batch
+per placement. The endpoint report exits 1 for the recorded focus
+findings. Its JSON includes each observation's comparison and findings.
+
+```sh
+base=dist/reports/standalone-endpoints
+for batch in 11 12; do
+  placement=
+  if test "$batch" = 12; then placement=--internal; fi
+  for engine in chromium firefox; do
+    for arm in runtime policy; do
+      node tools/cem-components/standalone-menu-entry-review.mjs "$base-$engine-$arm-$batch" "$engine" "$arm" $placement --endpoints
+    done
+  done
+  node tools/cem-components/standalone-menu-endpoints-report.mjs dist/reports "$batch"
+done
+```

@@ -8,10 +8,13 @@ import { handoffResponse } from './slider-menu-handoff.mjs';
 import { entryResponses } from './slider-menu-entry-trace.mjs';
 import { policyResponses } from './standalone-menu-entry-policy.mjs';
 import { checkLifetime, interrupt, lifetimeProfiles } from './standalone-menu-entry-lifetime.mjs';
+import { endpointProfiles, exerciseEndpoints, prepareEndpoints } from './standalone-menu-endpoints.mjs';
 
 const [directory, engine, arm, ...options] = process.argv.slice(2);
 assert.ok(['chromium', 'firefox'].includes(engine) && ['runtime', 'fixture', 'policy'].includes(arm));
-assert.ok(options.every(option => ['--targets', '--internal', '--lifetime'].includes(option)));
+assert.ok(options.every(option => ['--targets', '--internal', '--lifetime', '--endpoints'].includes(option)));
+const endpoints = options.includes('--endpoints');
+assert.ok(!endpoints || (arm !== 'fixture' && !options.includes('--targets') && !options.includes('--lifetime')));
 const lifetime = options.includes('--lifetime');
 assert.ok(!lifetime || (arm === 'policy' && !options.includes('--targets')));
 const internal = options.includes('--internal');
@@ -82,7 +85,7 @@ async function connect({ timing, policy }) {
     if (timing === 'ready') box.append(first, chosen, last);
 
     const events = [];
-    const name = node => node === box ? 'Options' : node?.matches('button') ? node.textContent : node?.localName;
+    const name = node => node === box ? 'Options' : node?.matches('button,a') ? node.textContent : node?.localName;
     function record(type, details = {}) {
         events.push({ type, at: performance.now(), active: name(document.activeElement),
             open: panel.matches(':popover-open'), expanded: trigger.getAttribute('aria-expanded'),
@@ -102,7 +105,7 @@ async function connect({ timing, policy }) {
     popup.connected(host);
     popup.rendered(host);
     await settle();
-    window.review = { events, record, settle, menu, host, menuHost, panel, trigger, first, last, box, async arrive() {
+    window.review = { events, record, settle, menu, host, menuHost, panel, trigger, first, chosen, last, box, async arrive() {
         await settle();
         record('opened');
         if (timing === 'missing') {
@@ -131,7 +134,7 @@ async function connect({ timing, policy }) {
 
 const inputs = ['Enter', 'Space', 'ArrowDown', 'ArrowUp', 'mouse'];
 if (engine === 'chromium') inputs.push('touch');
-const profiles = lifetime ? lifetimeProfiles : options.includes('--targets') ? [
+const profiles = endpoints ? endpointProfiles(engine) : lifetime ? lifetimeProfiles : options.includes('--targets') ? [
     ...(arm === 'policy' ? ['empty', 'missing'].flatMap(timing =>
         ['group', 'early-autofocus'].map(policy => ({ timing, policy, inputs }))) : []),
     ...['none-autofocus', 'named-autofocus', 'typed-none'].map(policy => ({ timing: 'ready', policy, inputs })),
@@ -167,15 +170,18 @@ try {
             page.on('pageerror', onError);
             try {
                 await page.goto(origin);
-                await page.evaluate(connect, { timing, policy: lifetime ? 'default' : policy });
+                await page.evaluate(connect, { timing, policy: lifetime || endpoints ? 'default' : policy });
+                if (endpoints) await page.evaluate(prepareEndpoints, policy);
                 const launcher = page.locator('[interaction-name=launcher]');
-                if (input === 'mouse') await launcher.click();
-                else if (input === 'touch') await launcher.tap();
+                const opening = endpoints && /^(button|link)-/.test(policy) ? 'Enter' : input;
+                if (opening === 'mouse') await launcher.click();
+                else if (opening === 'touch') await launcher.tap();
                 else {
                     await page.keyboard.press('Tab');
-                    if (input !== 'hover') await page.keyboard.press(input);
+                    if (opening !== 'hover') await page.keyboard.press(opening);
                 }
-                if (lifetime) await interrupt(page, policy, launcher);
+                if (endpoints) await exerciseEndpoints(page, row);
+                else if (lifetime) await interrupt(page, policy, launcher);
                 else await page.evaluate(() => window.review.arrive());
                 if (await page.locator('aside:popover-open').count()) await page.keyboard.press('Escape');
                 row.events = await page.evaluate(async () => {
