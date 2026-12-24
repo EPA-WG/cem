@@ -6,6 +6,12 @@ const example = 'cem-demo-element[legend="Action typography comparison"] > [slot
 const original = 'cem-demo-element[legend="Native form and reset"] > [slot=demo]';
 const fixture = name => readFile(new URL('./fixtures/action-typography.' + name, import.meta.url), 'utf8');
 
+export function actionComparison(args) {
+    const flags = ['--stacked', '--insets'].filter(flag => args.includes(flag));
+    if (flags.length > 1) throw new Error('Compare one layout change at a time');
+    return flags[0]?.slice(2);
+}
+
 // Only this Playwright page gets the extra samples. Use the actual gallery,
 // declarations and native controls for both sides of each comparison.
 export async function installActionSamples(page) {
@@ -19,11 +25,12 @@ export async function installActionSamples(page) {
     });
 }
 
-function capture({ example, original, sheet, stack, theme, density }) {
+function capture({ example, original, sheet, layouts, theme, density }) {
     const root = document.querySelector('cem-gallery-page > [part=content]');
     root.dataset.theme = 'cem-theme-' + theme;
     root.dataset.cemDensity = density;
     const form = document.querySelector(original + ' form');
+    const demo = document.querySelector(example);
     const buttons = [...document.querySelectorAll(example + ' cem-action > button'), form.querySelector('button')];
     const rect = node => {
         const { x, y, width, height } = node.getBoundingClientRect();
@@ -48,7 +55,19 @@ function capture({ example, original, sheet, stack, theme, density }) {
                 iconSize: getComputedStyle(icon.querySelector('[part~=icon]')).fontSize }),
         };
     };
+    const trace = () => {
+        const page = demo.closest('cem-gallery-page');
+        const frame = demo.closest('cem-demo-element');
+        const outer = getComputedStyle(page), inner = getComputedStyle(demo), border = getComputedStyle(frame);
+        return {
+            page: rect(page).width, outer: [outer.paddingInlineStart, outer.paddingInlineEnd].map(parseFloat),
+            frame: rect(frame).width, border: [border.borderInlineStartWidth, border.borderInlineEndWidth].map(parseFloat),
+            demo: rect(demo).width, inner: [inner.paddingInlineStart, inner.paddingInlineEnd].map(parseFloat),
+            form: rect(demo.querySelector('form')).width,
+        };
+    };
     const snapshot = () => ({
+        ...(layouts.pageOnly && { widths: trace() }),
         buttons: buttons.map(measure), end: rect(form.querySelector('input[slot=end]')),
         viewport: innerWidth, documentWidth: document.documentElement.scrollWidth,
         rootFont: getComputedStyle(document.documentElement).fontSize,
@@ -61,13 +80,14 @@ function capture({ example, original, sheet, stack, theme, density }) {
         sheet.sheet.disabled = false;
         return { baseline, candidate: snapshot() };
     };
-    if (stack) stack.sheet.disabled = true;
+    for (const style of Object.values(layouts)) style.sheet.disabled = true;
     const pair = compareFonts();
-    if (stack) {
-        stack.sheet.disabled = false;
-        pair.stacked = compareFonts();
-        stack.sheet.disabled = true;
+    // Inset changes are cumulative. Measure the page alone before the demo.
+    for (const [key, style] of Object.entries(layouts)) {
+        style.sheet.disabled = false;
+        pair[key] = compareFonts();
     }
+    for (const style of Object.values(layouts)) style.sheet.disabled = true;
     const retained = buttons.every(button => button.isConnected);
     sheet.sheet.disabled = true;
     const restored = buttons.every((button, i) => {
@@ -135,30 +155,36 @@ async function activate(target, sheet, candidate, touch) {
     }
 }
 
-export async function measureActions({ page, target = page, themes, kind, touch, output, stacked = false }) {
+export async function measureActions({ page, target = page, themes, kind, touch, output, comparison }) {
     await target.locator(example + ' cem-action[disabled] button').waitFor();
     await target.locator(original + ' form input[slot=end]').waitFor();
     await target.locator(example + ' cem-icon [part~=glyph]').nth(2).waitFor();
     await target.evaluate(() => document.fonts.ready);
     const sheet = await target.addStyleTag({ content: await fixture('css') });
-    const stack = stacked ? await target.addStyleTag({
-        content: await readFile(new URL('./fixtures/action-stacked.css', import.meta.url), 'utf8'),
-    }) : null;
+    const layouts = {};
     try {
+        if (comparison === 'stacked') {
+            layouts.stacked = await target.addStyleTag({
+                content: await readFile(new URL('./fixtures/action-stacked.css', import.meta.url), 'utf8'),
+            });
+        } else if (comparison === 'insets') {
+            const padding = '{ padding-inline: var(--cem-dim-x-small); }';
+            layouts.pageOnly = await target.addStyleTag({ content: 'body > cem-gallery-page:has(' + example + ') ' + padding });
+            layouts.reduced = await target.addStyleTag({ content: example + ' ' + padding });
+        }
         const rows = [];
         for (const theme of themes) for (const scheme of theme === 'native' ? ['light', 'dark'] : [theme.includes('dark') ? 'dark' : 'light']) {
             await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
             for (const density of ['normal', 'compact', 'super-compact']) {
-                const pair = await target.evaluate(capture, { example, original, sheet, stack, theme, density });
+                const pair = await target.evaluate(capture, { example, original, sheet, layouts, theme, density });
                 const row = { kind, theme, scheme, density, touch, version: page.context().browser().version(), ...pair };
                 if (theme === 'light') {
-                    for (const layout of stacked ? [row, row.stacked] : [row]) {
-                        if (stack) await stack.evaluate((style, enabled) => {
-                            style.sheet.disabled = !enabled;
-                        }, layout === row.stacked);
+                    for (const [key, style] of Object.entries({ original: null, ...layouts })) {
+                        const layout = style ? row[key] : row;
+                        if (style) await style.evaluate(node => { node.sheet.disabled = false; });
                         for (const side of ['baseline', 'candidate']) {
                             layout[side].activation = await activate(target, sheet, side === 'candidate', touch);
-                            if (stack) layout[side].clicks = await activateIcons(target, kind);
+                            if (comparison) layout[side].clicks = await activateIcons(target, kind);
                         }
                     }
                 }
@@ -169,13 +195,13 @@ export async function measureActions({ page, target = page, themes, kind, touch,
         console.log(kind, rows.length);
         return rows;
     } finally {
-        if (stack) await stack.evaluate(node => node.remove());
+        for (const style of Object.values(layouts)) await style.evaluate(node => node.remove());
         await sheet.evaluate(node => node.remove());
     }
 }
 
 export async function measureOverrides(page, options) {
-    for (const width of options.stacked ? [320] : [320, 1280]) {
+    for (const width of options.comparison ? [320] : [320, 1280]) {
         await page.setViewportSize({ width, height: 900 });
         const run = override => measureActions({ page, ...options, kind: options.id + '-' + width + '-' + override });
         await run('default');

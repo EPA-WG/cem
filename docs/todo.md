@@ -37,13 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decide whether to test more room for the inline label in the fixture.**
-   The [stacked trial](../packages/cem-components/docs/action-d6-comparison.md#narrow-stacked-comparison)
-   cut the longest D6 label from 21 lines to seven. Most buttons grew taller
-   and 238 glyph rectangles failed containment. Keep inline as the default.
-   First trace how the 320px page leaves only 158px for the form at doubled
-   root size. If approved, compare smaller demo insets using existing CEM
-   spacing tokens. Keep canonical typography, sizing and layout unchanged.
+1. **Decide whether to pilot the page-only inset on the slider gallery.**
+   The [inline comparison](../packages/cem-components/docs/action-d6-comparison.md#narrow-demo-insets)
+   widened the form from 158px to 222px with no new target conflicts.
+   Reducing the inner inset too introduced 28. Before any shared change,
+   test the page-only 0.5rem token in a browser fixture on the original
+   gallery without injected actions. Check header, links, focus and price
+   controls at narrow widths. Keep the current demo and component defaults.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -506,9 +506,12 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Compare stacked and inline icon labels in the narrow fixture](../packages/cem-components/docs/action-d6-comparison.md#narrow-stacked-comparison).
         Check both fonts, RTL, wrapping, alignment, target spacing and native
         activation. Retain the failed stacked audit and earlier raw evidence.
-      - [ ] Decide whether to compare demo insets for the inline fixture at
-        320px. Keep glyph containment, super-compact symbol spacing and any
-        production adoption decision separate.
+      - [x] [Trace the 158px form and compare reduced demo insets](../packages/cem-components/docs/action-d6-comparison.md#narrow-demo-insets).
+        Retain inline icons, both fonts, original controls, native behavior,
+        super-compact sizing and raw failures.
+      - [ ] Decide whether to pilot the page-only inset on the original
+        slider gallery in a fixture. Keep stacked glyph containment, spacing
+        findings and any production adoption decision separate.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

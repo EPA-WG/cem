@@ -13,7 +13,7 @@ import { measureReset, openNarrowPriceGallery } from './slider-reset-typography.
 import { measureTextReflow } from './text-reflow-measurement.mjs';
 import { verifyEnlargedInteractions } from './enlarged-interaction-probes.mjs';
 import { familyFixtures } from './enlarged-family-probes.mjs';
-import { installActionSamples, measureActions } from './action-typography.mjs';
+import { actionComparison, installActionSamples, measureActions } from './action-typography.mjs';
 import { loadIconFonts } from './icon-font-probes.mjs';
 import { menuFixtures } from './enlarged-menu-probes.mjs';
 import { editorFixtures } from './enlarged-editor-probes.mjs';
@@ -29,8 +29,8 @@ assert.ok(fixtures.every(value => available.includes(value)));
 const interactions = process.argv.includes('--interactions');
 const priceReset = process.argv.includes('--price-reset');
 const actionType = process.argv.includes('--action-typography');
-const stacked = process.argv.includes('--stacked');
-assert.ok(!stacked || actionType, '--stacked requires --action-typography');
+const comparison = actionComparison(process.argv);
+assert.ok(!comparison || actionType, 'Action layout comparisons require --action-typography');
 assert.ok(!(priceReset && actionType));
 if (priceReset || actionType) {
     assert.deepEqual(fixtures, ['cem-slider-gallery']);
@@ -177,13 +177,13 @@ try {
             continue;
         }
         if (actionType) {
-            for (const narrow of stacked ? [true] : [false, true]) {
+            for (const narrow of comparison ? [true] : [false, true]) {
                 const target = narrow && textOnly ? await openNarrowPriceGallery(page) : page;
                 if (narrow && !textOnly) await resize(640);
                 const baseline = await nativeMetrics();
                 const metrics = await advance(2, baseline);
                 const kind = mode + (narrow ? '-narrow' : '-wide');
-                const rows = await measureActions({ page, target, themes, kind, touch: false, output, stacked });
+                const rows = await measureActions({ page, target, themes, kind, touch: false, output, comparison });
                 reports.push(...rows.map(row => ({ ...row, baselineMetrics: baseline, metrics })));
                 await reset();
                 const restored = await nativeMetrics();

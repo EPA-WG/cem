@@ -3,11 +3,12 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { runSliderBrowsers } from './slider-browser-runs.mjs';
-import { installActionSamples, measureOverrides } from './action-typography.mjs';
+import { actionComparison, installActionSamples, measureOverrides } from './action-typography.mjs';
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2]);
+const comparison = actionComparison(process.argv);
 await mkdir(output);
 const themes = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector', 'native'];
 await runSliderBrowsers({ chromium, firefox }, async (engine, browser, touch) => {
@@ -30,7 +31,7 @@ await runSliderBrowsers({ chromium, firefox }, async (engine, browser, touch) =>
             node.dataset.cemDensity = 'normal';
             await window.cemPlaygroundRuntime.whenRenderSettled(node);
         });
-        await measureOverrides(page, { id, touch, output, themes, stacked: process.argv.includes('--stacked') });
+        await measureOverrides(page, { id, touch, output, themes, comparison });
         assert.deepEqual(errors, []);
     });
     await context.close();

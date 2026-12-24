@@ -178,9 +178,81 @@ emulated touch on the icon, or Space under native zoom. The 9,450 inline
 button measurements matched the earlier narrow samples in width, line
 count and height within 0.01px.
 
-**Next decision.** Consider testing narrower demo insets around the
-inline fixture with existing theme tokens. Keep the stacked failures and
-symbol spacing open. Any production policy change needs separate review.
+## Narrow demo insets
+
+**The page-only change is the better candidate for a pilot.** It gave
+the inline label 64px more room at doubled root size without introducing
+target spacing conflicts. Reducing the demo's inner padding as well gave
+another 32px but introduced 28 conflicts with the current font.
+
+Both engines measured the same path through the gallery at a 32px root.
+The [page](../playgrounds/cem-gallery-page.xhtml) takes 1.5rem of padding
+per side from `--cem-dim-large`. The [demo](../../cem-demo-element/src/cem-demo-element.ts)
+adds a 1px border and its demo slot takes 1rem of padding per side.
+The form occupies the remaining width. Neither the form nor the action
+host adds a further inset.
+
+| Width in CSS pixels at 320px, doubled root | Original | Page only | Page and slot |
+| --- | ---: | ---: | ---: |
+| Page padding per side | 48 | 16 | 16 |
+| Demo including borders | 224 | 288 | 288 |
+| Demo inside borders | 222 | 286 | 286 |
+| Slot padding per side | 32 | 32 | 16 |
+| Form and full-width action | 158 | 222 | 254 |
+| D6 trailing label lines, normal density | 21 | 8 | 6 |
+| D6 button height in Firefox | 854.4 | 355.2 | 278.4 |
+
+The [probe](../../../tools/cem-components/action-typography.mjs) sets only
+`padding-inline` using [`--cem-dim-x-small`](../../cem-theme/src/lib/tokens/cem-dimension.md)
+(0.5rem). This dimension keeps a gutter in all three densities. The first
+override affects the gallery in the test page. The second additionally
+targets the injected action demo slot. The original price example keeps
+its own slot padding. Neither override changes the control tokens or sets
+a breakpoint.
+
+At a 16px root the forms measured 238, 270 and 286px. At native 200%
+page zoom Chromium's 320px viewport left a 312.5px page, so those widths
+were 230.5, 262.5 and 278.5px. The first audit assumed a 320px page.
+The corrected audit checks the measured page against document width,
+allows half a pixel for rounding and verifies every deduction from the
+same page width across all three layouts.
+
+### Inline results
+
+All 315 narrow conditions from the stacked trial were measured again
+with both fonts and the three inset settings. The 9,450 original button
+measurements matched the earlier inline samples in width, height and line
+count within 0.01px. All documents fit. Label, icon and glyph rectangles
+passed containment. The original 238 stacked glyph failures remain open.
+
+| Compared with the original insets | Page only | Page and slot |
+| --- | ---: | ---: |
+| Fewer lines with current font, out of 945 | 252 | 322 |
+| Fewer lines with D6, out of 945 | 357 | 420 |
+| Icon actions that grew taller, out of 1,890 | 0 | 0 |
+| New target conflicts with current font / D6 | 0 / 0 | 28 / 0 |
+| Positive scroll width differences, originally 84 | 14 | 14 |
+
+The long label still splits words with D6. Under Firefox native text zoom
+the current font went from 21 lines to six and five respectively. The 14
+remaining scroll differences were 1px on the D6 trailing arrow in Firefox
+super-compact with text spacing.
+
+In Chromium super-compact with default text, the wider 286px form lets
+“Save these settings for all of my future searches” fit on one line.
+With the current font its height drops from 30px to 15px. An 8px gap
+leaves only 23px between centers above and below it. Those two conflicts
+repeat across seven profiles with mouse and emulated touch. Both inset
+variants retain the 70 minus/plus conflicts per font and 63 other
+current-font conflicts. Reset stayed clear of the slider.
+
+All 810 Light icon activations and 270 submit, edit and reset sequences
+passed. These checks cover the injected actions and the original price
+form. Physical touch and pen remain separate.
+
+**Next decision.** Consider a fixture-only pilot of the page inset on
+the original slider gallery. Verify the header, links, focus and price
+controls before choosing a breakpoint or changing shared gallery CSS.
 
 ## Reproduction
 
@@ -217,3 +289,11 @@ uses `action-stack-01`, `action-stack-<mode>-01` and their process logs.
 failures, including the initial assumption that spacing conflicts would
 remain identical and an exact height comparison that caught 0.000016px
 of Firefox rounding on an unrelated button.
+
+For the inline inset trial use fresh directories and pass `--insets`
+in place of `--stacked` to both collectors and the report. The report
+checks geometry and activation and records spacing changes separately
+under `pageOnly.byFont` and `reduced.byFont`. Local reports use
+`action-inset-01`, `action-inset-<mode>-01` and their process logs.
+`action-inset-samples-01` retains the width trace, screenshots, first
+audit failure and corrected report.

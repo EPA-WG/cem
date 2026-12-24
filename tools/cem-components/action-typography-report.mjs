@@ -3,9 +3,11 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { actionComparison } from './action-typography.mjs';
 
 const [overrides, chromiumPage, firefoxPage, firefoxText] = process.argv.slice(2);
-const compareStack = process.argv.includes('--stacked');
+const comparison = actionComparison(process.argv);
+const variants = comparison === 'insets' ? ['pageOnly', 'reduced'] : comparison ? [comparison] : [];
 const modes = ['chromium-page', 'firefox-page', 'firefox-text'];
 const names = ['save', 'sentence', 'unbroken', 'leading', 'rtl', 'trailing', 'minus', 'plus',
     'small', 'medium', 'large', 'x-large', 'xx-large', 'disabled', 'reset'];
@@ -15,9 +17,10 @@ const profiles = ['light', 'dark', 'contrast-light', 'contrast-dark', 'projector
 const makeSummary = () => ({ pairs: 0, activations: 0, iconPairs: 0, maxCenterDifference: 0,
     wrapping: {}, spacing: {}, scrollExcess: [], conflicts: [] });
 const summary = { overrides: makeSummary(), native: makeSummary() };
-if (compareStack) summary.stacked = {
-    overrides: makeSummary(), native: makeSummary(), changes: {}, byFont: {}, glyphFailures: [],
-};
+for (const variant of variants) {
+    summary[variant] = { overrides: makeSummary(), native: makeSummary(), changes: {}, byFont: {} };
+    if (variant === 'stacked') summary.stacked.glyphFailures = [];
+}
 const load = async (folder, file) => JSON.parse(await readFile(join(folder, file + '.json'), 'utf8'));
 const center = box => [box.x + box.width / 2, box.y + box.height / 2];
 const lines = button => new Set(button.lines.map(line => line.top)).size;
@@ -58,26 +61,47 @@ function compareSpacing(baseline, candidate, report, id) {
     }
 }
 
-function compareLayouts(inline, stacked, kind, id, side) {
+function checkInsets(sample, variant, id) {
+    const rem = parseFloat(sample.rootFont);
+    const outer = rem * (variant ? .5 : 1.5);
+    const inner = rem * (variant === 'reduced' ? .5 : 1);
+    // A native scrollbar can occupy a fractional CSS width at page zoom.
+    const page = sample.widths.page;
+    assert.equal(sample.viewport, 320, id);
+    assert.ok(page <= sample.viewport && Math.abs(page - sample.documentWidth) <= .5, id);
+    const frame = page - 2 * outer;
+    const demo = frame - 2;
+    const form = demo - 2 * inner;
+    assert.deepEqual(sample.widths, {
+        page, outer: [outer, outer], frame, border: [1, 1], demo, inner: [inner, inner], form,
+    }, id);
+    for (const button of sample.buttons.filter(b => b.icon)) {
+        assert.equal(button.layout, 'row', id);
+        assert.equal(button.box.width, form, id);
+    }
+}
+
+function compareLayouts(inline, changed, variant, kind, id, side) {
     assert.equal(inline.viewport, 320);
     const group = kind.endsWith('-narrow') ? kind.replace(/-narrow$/, '') : kind.split('-').at(-1);
-    for (const field of ['rootFont', 'viewport', 'zone', 'dpr']) assert.equal(stacked[field], inline[field]);
-    for (const [i, button] of stacked.buttons.entries()) {
+    for (const field of ['rootFont', 'viewport', 'zone', 'dpr']) assert.equal(changed[field], inline[field]);
+    if (comparison === 'insets') assert.equal(changed.widths.page, inline.widths.page, id);
+    for (const [i, button] of changed.buttons.entries()) {
         const before = inline.buttons[i], name = names[i];
         for (const field of ['geometry', 'font', 'family', 'line', 'tracking', 'weight', 'optical', 'text', 'iconSize']) {
             assert.deepEqual(button[field], before[field], id + ' ' + name + ' ' + field);
         }
-        assert.equal(button.box.width, before.box.width, id);
-        if (!button.icon) {
-            assert.ok(Math.abs(button.box.height - before.box.height) < .01, id);
-            continue;
+        if (variant === 'stacked') {
+            assert.equal(button.box.width, before.box.width, id);
+            if (!button.icon) assert.ok(Math.abs(button.box.height - before.box.height) < .01, id);
         }
+        if (!button.icon) continue;
         assert.equal(before.layout, 'row');
-        assert.equal(button.layout, 'column');
+        assert.equal(button.layout, variant === 'stacked' ? 'column' : 'row');
         for (const dimension of ['width', 'height']) {
             assert.ok(Math.abs(button.glyph[dimension] - before.glyph[dimension]) < .01, id);
         }
-        const counts = summary.stacked.changes[[group, side, name].join('/')] ??= {
+        const counts = summary[variant].changes[[group, side, name].join('/')] ??= {
             fewer: 0, same: 0, more: 0, shorter: 0, unchanged: 0, taller: 0, maxLines: [0, 0],
             maxIconWidthChange: 0,
         };
@@ -87,15 +111,16 @@ function compareLayouts(inline, stacked, kind, id, side) {
         counts[delta > .1 ? 'taller' : delta < -.1 ? 'shorter' : 'unchanged']++;
         counts.maxLines = [before, button].map((b, j) => Math.max(counts.maxLines[j], lines(b)));
     }
-    const report = summary.stacked.byFont[side] ??= { spacing: {}, conflicts: [] };
-    compareSpacing(inline, stacked, report, id);
+    const report = summary[variant].byFont[side] ??= { spacing: {}, conflicts: [] };
+    compareSpacing(inline, changed, report, id);
 }
 
-function audit(rows, kind, report, stacked = false) {
+function audit(rows, kind, report, variant) {
+    const stacked = variant === 'stacked';
     assert.equal(rows.length, profiles.length);
     for (const [i, row] of rows.entries()) {
         const { theme, scheme, density } = row;
-        const { baseline, candidate } = stacked ? row.stacked : row;
+        const { baseline, candidate } = variant ? row[variant] : row;
         assert.deepEqual({ theme, scheme, density }, profiles[i]);
         assert.equal(row.kind, kind);
         assert.equal(row.touch, kind.includes('touch'));
@@ -105,13 +130,14 @@ function audit(rows, kind, report, stacked = false) {
         assert.notEqual(baseline.buttons[0].family, candidate.buttons[0].family);
         report.pairs++;
         for (const [side, sample] of Object.entries({ baseline, candidate })) {
-            if (stacked) compareLayouts(row[side], sample, kind, id, side);
+            if (comparison === 'insets') checkInsets(sample, variant, id);
+            if (variant) compareLayouts(row[side], sample, variant, kind, id, side);
             assert.equal(sample.buttons.length, names.length);
             assert.equal(sample.coarse, row.touch);
             assert.ok(sample.documentWidth <= sample.viewport, id);
             if (density === 'super-compact') assert.equal(sample.zone, '0px');
             if (theme === 'light') {
-                if (compareStack) assert.deepEqual(sample.clicks, [
+                if (comparison) assert.deepEqual(sample.clicks, [
                     ['Add to favorites', 'button', true], ['حفظ الإعدادات', 'button', true],
                     ['Download selected documents', 'button', true],
                 ], id);
@@ -166,18 +192,18 @@ function audit(rows, kind, report, stacked = false) {
 }
 
 for (const engine of ['chromium', 'firefox']) for (const pointer of ['mouse', 'touch']) {
-    for (const width of compareStack ? [320] : [320, 1280]) for (const override of ['default', 'spacing', 'double']) {
+    for (const width of comparison ? [320] : [320, 1280]) for (const override of ['default', 'spacing', 'double']) {
         const kind = [engine, pointer, width, override].join('-');
         const rows = await load(overrides, kind);
         assert.ok(rows.every(row => row.candidate.viewport === width && row.candidate.rootFont === (override === 'double' ? '32px' : '16px')));
         audit(rows, kind, summary.overrides);
-        if (compareStack) audit(rows, kind, summary.stacked.overrides, true);
+        for (const variant of variants) audit(rows, kind, summary[variant].overrides, variant);
     }
 }
 for (const [i, dir] of [chromiumPage, firefoxPage, firefoxText].entries()) {
     const rows = await load(dir, 'observations');
     const textOnly = modes[i] === 'firefox-text';
-    const parts = compareStack ? ['narrow'] : ['wide', 'narrow'];
+    const parts = comparison ? ['narrow'] : ['wide', 'narrow'];
     assert.equal(rows.length, profiles.length * parts.length);
     for (const part of parts) {
         const kind = modes[i] + '-' + part;
@@ -188,11 +214,11 @@ for (const [i, dir] of [chromiumPage, firefoxPage, firefoxText].entries()) {
             assert.equal(candidate.viewport, part === 'narrow' ? 320 : textOnly ? 1280 : 640);
         }
         audit(group, kind, summary.native);
-        if (compareStack) audit(group, kind, summary.stacked.native, true);
+        for (const variant of variants) audit(group, kind, summary[variant].native, variant);
     }
 }
 console.log(JSON.stringify(summary, null, 2));
-if (compareStack && summary.stacked.glyphFailures.length) {
+if (summary.stacked?.glyphFailures.length) {
     console.error(summary.stacked.glyphFailures.length, 'stacked glyph rectangles outside the button tolerance');
     process.exitCode = 1;
 }
