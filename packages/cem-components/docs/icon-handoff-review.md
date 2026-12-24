@@ -89,9 +89,9 @@ startup diagnostics and 24 packed late refusals remain separate. Both
 [consumer audits](icon-dependency-review.md#reproduction) and the
 [scope audit](icon-scope-review.md#reproduce) retained exit 1 and exact logs.
 
-**Next** — compare slow, missing and denied dependencies with the packed
-controls. Measure first usable native focus, keyboard activation and
-standalone fallback. Stop for a loading-policy decision before adoption.
+The [standalone keyboard comparison](icon-loading-review.md) covered
+slow, missing and denied icon reads. It found a loss of keyboard access
+with projected content. A loading-policy decision remains open.
 
 ## Reproduction
 

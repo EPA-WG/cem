@@ -218,8 +218,9 @@ the source and authority cases in step two. The [pending dependency
 comparison](icon-lifecycle-review.md) covered cancellation, stale completion,
 cycles and native definition rollback. The [handoff comparison](icon-handoff-review.md)
 covered disposal, registry changes, style handoff, last release and remount
-for page-root declarations. Continue with step three in isolated fixtures.
-Preserve the original evidence.
+for page-root declarations. The [standalone keyboard comparison](icon-loading-review.md)
+reached the decision in step three. The prerequisite fixture skipped
+usable projected commands. Pause adoption pending a loading-policy decision.
 
 1. Compare standalone individual and bundle buttons, sibling buttons,
    both dependency levels and both explicit owners in all three arrival

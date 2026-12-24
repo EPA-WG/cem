@@ -37,13 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Compare slow, missing and denied icon dependencies in the fixture only.**
-   Compare the [handoff fixture](../packages/cem-components/docs/icon-handoff-review.md)
-   with the saved package for standalone button fallback, first usable
-   native focus and keyboard activation. Keep early Tab skips separate.
-   Preserve native timing, read authority, duplicate rejection, style
-   ownership, super-compact sizing and raw failures. Stop for a loading-policy
-   decision before runtime changes or declaration migration.
+1. **Decision needed on standalone icon loading.** The [keyboard comparison](../packages/cem-components/docs/icon-loading-review.md)
+   found that waiting for an icon skipped six usable projected commands.
+   The packed fallback also left 28 zero-size focus observations. I recommend
+   a fixture-only trial of independent native rendering with verified visible
+   fallback. Keep read authority, duplicate rejection, native timing, style
+   ownership, super-compact sizing and raw failures. Stop before changing
+   the loading policy, runtime or declarations.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -698,9 +698,16 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Repeat cancellation, rollback, authority and ownership checks](../packages/cem-components/docs/icon-handoff-review.md#retained-evidence).
         All 32 lifecycle, 66 source and 32 compatible pairs matched. Preserve
         earlier failures and the initial shared-owner audit assertion.
-      - [ ] Compare slow, missing and denied dependencies against native
-        keyboard access and standalone fallback. Stop for a loading-policy
-        decision before changing the runtime or migrating declarations.
+      - [x] [Compare slow, missing and denied icon reads with native keyboard access](../packages/cem-components/docs/icon-loading-review.md#keyboard-results).
+        Record standalone label, projected content, supplemental tooltip, link,
+        forced-color and super-compact results across 64 pairs. Keep the eight
+        early skips separate from delayed icon access.
+      - [x] [Verify read authority and repeat the native link route](../packages/cem-components/docs/icon-loading-review.md#read-authority-and-links).
+        All 22 attempted denials stopped before transport. Retain six
+        application link render refusals and both original reverse-route misses.
+      - [ ] Decide whether to test independent native rendering with
+        verified visible fallback in a fixture. Keep icon-only fallback
+        policy explicit. No production adoption is approved.
       - [ ] Trace Firefox's settled bundle-page Tab route to the task
         and shell triggers independently of early header focus.
       - [ ] Investigate zero-size first focus between native control
