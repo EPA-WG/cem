@@ -20,12 +20,12 @@ and shared slider behavior. Native range inputs retain form ownership; this is
 not the single string-valued `form-control` capability. See the
 [metadata ownership rules](./conventions.md#41-intrinsic-capability-metadata).
 
-The [opt-in two-track design](slider-split-layout.md) is a proposal.
-This contract still defines the shipped single-track presentation.
+The default is one shared track. An author can opt a pair into
+[two independently reachable tracks](slider-split-layout.md).
 
 ## Owner and author vocabulary
 
-`cem-slider` owns one horizontal value-range visual. Its authored payload is
+`cem-slider` owns one horizontal interval. Its authored payload is
 strict and contains either one or two direct native inputs:
 
 ```html
@@ -47,11 +47,28 @@ owners after light-DOM projection. There is no `cem-slider-thumb` tag, tuple
 value, component form value, or custom slider event. Additional or malformed
 thumb payload is authoring non-conformance and is not silently reinterpreted.
 
-Parent attributes are `min`, `max`, `step`, `disabled`, `discrete`, and
-`show-tick-marks`. Finite `min` defaults to `0`; finite `max` must exceed the
+Parent attributes are `min`, `max`, `step`, `disabled`, `discrete`,
+`show-tick-marks` and `layout`. Finite `min` defaults to `0`; finite `max` must exceed the
 normalized minimum and otherwise defaults to `min + 100`; finite positive
 `step` defaults to `1`. `disabled` is the global authority and is projected to
 both native inputs. Input-level `disabled` is not an independent public state.
+
+Omit `layout` or set `layout="shared"` for the original presentation.
+Omission leaves the attribute absent. To separate the thumbs even at equal
+values, set `layout="split"` and supply two distinct, nonblank input
+`aria-label` strings. Both full-width rails show the same interval and
+optional ticks. Their order follows the authored inputs, including in RTL.
+Each visible caption uses the trimmed label as literal text. It stays
+visible without `discrete`. Captions belong to the hidden visual layer.
+The native inputs retain their names, focus, values and form order.
+
+The declaration reevaluates captions when the owner updates its payload.
+Missing, blank or matching trimmed labels, or any `aria-labelledby`, keep
+the pair on one track. Supplying eligible labels restores both tracks
+without rewriting the requested layout. Empty and unknown layout values
+also fall back. The range capability warns once per fallback reason per
+instance, without logging labels. A single input ignores `split` silently.
+Malformed payloads retain their existing refusal and diagnostic.
 
 `discrete` exposes a visual value label for every thumb. The visible text uses
 authored `aria-valuetext` when present and otherwise the native value. Localized
@@ -170,6 +187,7 @@ gate form the executable contract:
 | Stability | pointer enter/leave and focus retain dimensions, DOM identity, attributes, values, and event counts |
 | Optional visuals | tick marks and discrete labels mirror normalized values without accessible duplication |
 | Super-compact geometry | zero coupling retains intrinsic thumb size, centered tracks and input layers; thumb hit testing, inherited overrides, and exact native single/range keyboard events remain intact |
+| Split layout | [Focused changes and diagnostics](slider-layout-toggle.md), translated captions, RTL rail alignment, inherited sizing and independent native drags at equality |
 | Forced colors | system track/thumb/tick/focus colors and stable geometry with automatic adjustment |
 
 ## Benchmark references

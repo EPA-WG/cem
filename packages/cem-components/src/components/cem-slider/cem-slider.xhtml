@@ -1,6 +1,24 @@
 <cem-element xmlns="http://www.w3.org/1999/xhtml" tag="cem-slider" capability="range-input">
   <template id="cem-slider" type="text/cem-ml">
+{attribute @name=layout}
 {slice @name=mode | invalid}
+{cem:variable @name=pair @select='datadom.payload.nodes.attributes'}
+{cem:variable @name=first @select='seq:first(pair)'}
+{cem:variable @name=firstLabel @select='str:trim(first.aria-label ?? "")'}
+{cem:variable @name=lastLabel @select='str:trim(seq:last(pair).aria-label ?? "")'}
+{cem:variable @name=captionIssue @select='
+ if seq:count(pair.aria-labelledby) > 0 { "reference" } else {
+  if firstLabel == "" || lastLabel == "" { "missing" } else {
+   if firstLabel == lastLabel { "duplicate" } else { null }
+  }
+ }'}
+{cem:variable @name=layoutIssue @select='
+ if datadom.slices.mode == "invalid" || seq:count(datadom.attributes.layout) == 0 || layout == "shared" { null } else {
+  if layout != "split" { "unsupported" } else {
+   if datadom.slices.mode == "range" { captionIssue } else { null }
+  }
+ }'}
+{cem:variable @name=split @select='layout == "split" &amp;&amp; datadom.slices.mode == "range" &amp;&amp; !layoutIssue'}
 {style @type=text/css |```
 :scope[hidden]:where(:not([hidden="until-found" i])) { display: none; }
 :scope {
@@ -154,6 +172,57 @@
     outline: var(--cem-stroke-focus) solid var(--cem-zebra-color-1);
     outline-offset: var(--cem-stroke-indicator-offset);
 }
+/* Both layers share the caption and rail rows. Only the visual layer
+   gains children, so switching layout never moves the native inputs. */
+:scope > :where([part~=root])[data-layout=split] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto max(var(--cem-coupling-zone-min), var(--cem-slider-thumb-size))
+        var(--cem-gap-group) auto max(var(--cem-coupling-zone-min), var(--cem-slider-thumb-size));
+    padding-block-start: var(--cem-stroke-none);
+}
+[data-layout=split] > :is([part~=visual], [part~=inputs]) {
+    position: static;
+    display: grid;
+    grid-area: 1 / 1 / -1 / -1;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    block-size: auto;
+}
+:where(:scope[discrete]) [data-layout=split] [part~=visual] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--cem-gap-related);
+}
+[data-layout=split] :is([part~=caption], [part~=value]) {
+    margin-block-end: var(--cem-gap-related);
+    overflow-wrap: anywhere;
+    min-inline-size: 0;
+}
+[data-layout=split] [part~=caption] {
+    grid-column: 1;
+}
+[data-layout=split] [part~=value] {
+    position: static;
+    grid-column: 2;
+    justify-self: end;
+    transform: none;
+}
+[data-layout=split] [part~=inputs] > input:where([type=range]) {
+    position: static;
+    grid-column: 1 / -1;
+}
+[data-layout=split] :is([part~=track], [part~=ticks], [part~=active-track]) {
+    position: relative;
+    grid-column: 1 / -1;
+    inset-block-start: auto;
+    align-self: center;
+}
+[data-layout=split] :is([part~=first-caption], [part~=start-value]) { grid-row: 1; }
+[data-layout=split] :is([part~=second-caption], [part~=end-value]) { grid-row: 4; }
+:where([data-layout=split])[data-first=end] [part~=start-value] { grid-row: 4; }
+:where([data-layout=split])[data-first=end] [part~=end-value] { grid-row: 1; }
+[data-layout=split] :is([part~=track], [part~=ticks], [part~=active-track], input:first-of-type) { grid-row: 2; }
+[data-layout=split] :is([part~=lower], input:last-of-type) { grid-row: 5; }
 @media (forced-colors: active) {
 [part~=track],
 :scope:where([disabled], :has(> [part~=root] > [part~=inputs] > input:disabled)) [part~=track],
@@ -204,7 +273,9 @@
     }
 }
 ```}
-{div @class=cem-slider @part=root @data-mode={datadom.slices.mode} |
+{div @class=cem-slider @part=root @data-mode={datadom.slices.mode}
+ @data-layout={if split {"split"} else {null}} @data-layout-issue={layoutIssue}
+ @data-first={if split {if first.slot {first.slot} else {first.data-cem-slider-thumb}} else {null}} |
  {div @class=cem-slider__visual @part=visual @aria-hidden=true |
   {span @class=cem-slider__track @part=track}
   {span @class=cem-slider__active-track @part=active-track}
@@ -212,6 +283,13 @@
   {span @class=cem-slider__value @part="value single-value" @data-cem-slider-value=single}
   {span @class=cem-slider__value @part="value start-value" @data-cem-slider-value=start}
   {span @class=cem-slider__value @part="value end-value" @data-cem-slider-value=end}
+  {cem:if @test=split |
+   {span @part="caption first-caption" | {$firstLabel}}
+   {span @part="caption second-caption" | {$lastLabel}}
+   {span @part="track lower"}
+   {span @part="active-track lower"}
+   {span @part="ticks lower"}
+  }
  }
  {div @class=cem-slider__inputs @part=inputs | {cem:for-each @select=datadom.slices.thumbSlots @as=thumb | {slot @name={thumb}}}}
 }

@@ -1,5 +1,5 @@
 import { expect } from 'storybook/test';
-import preview, { loadCemDeclaration, whenCemRendered } from '../../../../cem-elements/.storybook/preview.js';
+import preview, { createCemStoryRuntime, loadCemDeclaration, whenCemRendered } from '../../../../cem-elements/.storybook/preview.js';
 import declarationSource from './cem-slider.xhtml?raw';
 const meta = preview.meta({ component: 'cem-slider', title: 'CEM Components/cem-slider', loaders: [async () => { await loadCemDeclaration('cem-slider', declarationSource); return {}; }] });
 
@@ -338,6 +338,152 @@ export const SuperCompactGeometry = meta.story({
             expect(events).toEqual([{ type: 'input', target: input, trusted: true }, { type: 'change', target: input, trusted: true }]);
         }
         expectGeometry(1.25 * rem);
+    },
+});
+
+export const SplitLayout = meta.story({
+    name: 'keeps focused, edited native inputs through split, fallback and default layouts',
+    render: () => `<form><cem-slider step="5">
+        <input type="range" slot="start" name="low" value="25" aria-label="  Low &lt;A&gt; ">
+        <input type="range" slot="end" name="high" value="75" aria-label="High">
+    </cem-slider></form>`,
+    play: async ({ canvasElement }) => {
+        if (import.meta.env.MODE !== 'test') return;
+        const { userEvent } = await import('vitest/browser');
+        const host = requiredElement<HTMLElement>(canvasElement, 'cem-slider');
+        await whenCemRendered(host);
+        const { inputs: [low, high] } = sliderParts(canvasElement, 'cem-slider');
+        expect(host.hasAttribute('layout')).toBe(false);
+        low.focus();
+        await userEvent.keyboard('{ArrowRight}');
+        const events: string[] = [];
+        for (const name of ['blur', 'input', 'change']) low.addEventListener(name, () => events.push(name));
+        for (const layout of ['split', 'shared', '', 'other', 'split', null]) {
+            if (layout === null) host.removeAttribute('layout');
+            else host.setAttribute('layout', layout);
+            await whenCemRendered(host);
+            const { inputs, owner, visual } = sliderParts(canvasElement, 'cem-slider');
+            expect(host.getAttribute('layout')).toBe(layout);
+            expect(owner.dataset.layoutIssue).toBe(layout === '' || layout === 'other' ? 'unsupported' : undefined);
+            expect(inputs[0]).toBe(low);
+            expect(inputs[1]).toBe(high);
+            expect(document.activeElement).toBe(low);
+            expect(events).toEqual([]);
+            expect([...new FormData(requiredElement<HTMLFormElement>(canvasElement, 'form'))]).toEqual([['low', '30'], ['high', '75']]);
+            const captions = [...visual.querySelectorAll('[part~=caption]')];
+            expect(captions.map(node => node.textContent)).toEqual(layout === 'split' ? ['Low <A>', 'High'] : []);
+            expect(captions.every(node => !node.childElementCount)).toBe(true);
+            expect(geometry(low).y === geometry(high).y).toBe(layout !== 'split');
+        }
+    },
+});
+
+export const SplitPayloadFallback = meta.story({
+    name: 'keeps single and malformed payloads on the existing range contract',
+    render: () => `<section>
+        <cem-slider layout="split"><input type="range" slot="single" aria-label="Volume"></cem-slider>
+        <cem-slider layout="split"><input type="range" slot="start" aria-label="Lower"></cem-slider>
+        <cem-slider layout="split">
+            <input type="range" slot="start" aria-label="Lower">
+            <input type="range" slot="end" aria-label="Upper" aria-labelledby="upper-label">
+        </cem-slider>
+        <span id="upper-label">Maximum</span>
+    </section>`,
+    play: async ({ canvasElement }) => {
+        const hosts = [...canvasElement.querySelectorAll<HTMLElement>('cem-slider')];
+        for (const host of hosts) await whenCemRendered(host);
+        const roots = hosts.map(host => requiredElement<HTMLElement>(host, '[part~=root]'));
+        expect(roots.map(root => root.dataset.mode)).toEqual(['single', 'invalid', 'range']);
+        expect(roots.map(root => root.dataset.layoutIssue)).toEqual([undefined, undefined, 'reference']);
+        for (const root of roots) expect(root.querySelectorAll('[part~=track]')).toHaveLength(1);
+        expect(requiredElement(roots[2], 'input[slot=end]')).toHaveAccessibleName('Maximum');
+    },
+});
+
+export const SplitCaptionUpdates = meta.story({
+    name: 'reevaluates translated captions and recovers from missing or duplicate labels',
+    render: () => '<section></section>',
+    play: async ({ canvasElement }) => {
+        const { runtime, declare, scope } = createCemStoryRuntime(canvasElement, false);
+        const tag = `price-range-${crypto.randomUUID()}`, parentTag = `price-form-${crypto.randomUUID()}`;
+        const parent = document.createElement(parentTag);
+        try {
+            await declare(declarationSource, tag);
+            await declare(`<cem-element><template type="text/cem-ml">
+              {slice @name=lower | Minimum}{slice @name=upper | Maximum}
+              {form |{${tag} @step=5 @layout=split @discrete=true |
+                {input @type=range @slot=start @name=low @value=25 @aria-label="{$datadom.slices.lower}"}
+                {input @type=range @slot=end @name=high @value=75 @aria-label="{$datadom.slices.upper}"}}}
+            </template></cem-element>`, parentTag);
+            canvasElement.append(parent);
+            const settle = async () => {
+                await runtime.whenRenderSettled(parent);
+                await runtime.whenRenderSettled(requiredElement<HTMLElement>(parent, tag));
+                return sliderParts(parent, tag);
+            };
+            const { host, inputs: [low, high] } = await settle();
+            low.focus();
+            low.value = '30';
+            low.dispatchEvent(new Event('input', { bubbles: true }));
+            const events: string[] = [];
+            for (const name of ['blur', 'input', 'change']) host.addEventListener(name, () => events.push(name), true);
+            for (const [lower, upper, issue] of [
+                ['Début', 'Fin'], [' Fin ', 'Fin', 'duplicate'], ['', 'Fin', 'missing'], ['Minimum', 'Maximum'],
+            ]) {
+                runtime.setInstanceSlices(parent, { lower, upper });
+                const { inputs, owner, visual } = await settle();
+                expect(host.getAttribute('layout')).toBe('split');
+                expect(owner.dataset.layoutIssue).toBe(issue);
+                expect([...visual.querySelectorAll('[part~=caption]')].map(node => node.textContent))
+                    .toEqual(issue ? [] : [lower, upper]);
+                expect(inputs[0]).toBe(low);
+                expect(inputs[1]).toBe(high);
+                expect(document.activeElement).toBe(low);
+                expect(low.value).toBe('30');
+                expect(events).toEqual([]);
+            }
+        } finally {
+            parent.remove();
+            scope.dispose();
+        }
+    },
+});
+
+export const SplitRailGeometry = meta.story({
+    name: 'aligns both RTL rails and wrapped captions in authored order at super-compact density',
+    render: () => `<section data-theme="cem-theme-light" data-cem-density="super-compact" data-cem-spacing="normal" dir="rtl" style="width: 12rem">
+        <cem-slider layout="split" step="5" discrete show-tick-marks>
+            <input type="range" slot="" data-cem-slider-thumb="end" value="75" aria-label="MaximumPriceIncludingShipping">
+            <input type="range" slot="start" value="10" aria-label="Minimum">
+        </cem-slider></section>`,
+    play: async ({ canvasElement }) => {
+        const host = requiredElement<HTMLElement>(canvasElement, 'cem-slider');
+        await whenCemRendered(host);
+        const { inputs, visual } = sliderParts(canvasElement, 'cem-slider');
+        const parts = (part: string) => [...visual.querySelectorAll<HTMLElement>(`[part~="${part}"]`)];
+        const captions = parts('caption');
+        expect(captions.map(node => node.textContent)).toEqual(['MaximumPriceIncludingShipping', 'Minimum']);
+        expect(geometry(captions[0]).height).toBeGreaterThan(geometry(captions[1]).height);
+        const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+        for (const extent of [1.25, 2]) {
+            if (extent === 2) host.style.setProperty('--cem-slider-thumb-size', '2rem');
+            expect(geometry(inputs[1]).y).toBeGreaterThan(inputs[0].getBoundingClientRect().bottom);
+            for (const [index, input] of inputs.entries()) {
+                const rect = input.getBoundingClientRect();
+                expect(rect.height).toBeCloseTo(extent * rem, 1);
+                expect(captions[index].getBoundingClientRect().bottom).toBeLessThanOrEqual(rect.top);
+                expect(parts(index ? 'start-value' : 'end-value')[0].getBoundingClientRect().top)
+                    .toBeCloseTo(geometry(captions[index]).y, 1);
+                for (const part of ['track', 'active-track', 'ticks']) {
+                    const rail = parts(part)[index].getBoundingClientRect();
+                    expect(rail.height).toBeGreaterThan(0);
+                    expect(rail.top + rail.height / 2).toBeCloseTo(rect.top + rect.height / 2, 1);
+                    expect(rail.width).toBeCloseTo(rect.width * (part === 'active-track' ? 0.65 : 1), 1);
+                    expect(rail.left - rect.left).toBeCloseTo(part === 'active-track' ? rect.width * 0.25 : 0, 1);
+                }
+            }
+            expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+        }
     },
 });
 

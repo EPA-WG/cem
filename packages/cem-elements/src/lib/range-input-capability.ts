@@ -25,6 +25,7 @@ interface RangeState {
     onChangeCapture?: EventListener;
     onInputCapture?: EventListener;
     warnedSignature: string;
+    layoutWarnings?: Set<string>;
 }
 
 const DEFAULT_MIN = 0;
@@ -64,6 +65,7 @@ export const CEM_RANGE_INPUT_CAPABILITY: CemProducedElementBehavior = {
     },
     rendered(instance) {
         synchronizeRange(instance);
+        reportLayoutFallback(instance);
     },
     disconnected(instance) {
         const state = stateFor(instance);
@@ -82,6 +84,26 @@ function stateFor(instance: HTMLElement): RangeState {
     state = { connected: false, valid: false, generation: 0, payloadSignature: '', warnedSignature: '' };
     RANGE_STATES.set(instance, state);
     return state;
+}
+
+// The declaration owns layout eligibility. Report each fallback reason once
+// per instance without retaining label text or warning during native input.
+const LAYOUT_WARNINGS = new Map([
+    ['unsupported', 'Use layout="shared" or layout="split".'],
+    ['missing', 'Split tracks require a nonblank aria-label on each input.'],
+    ['duplicate', 'Split tracks require distinct aria-label values.'],
+    ['reference', 'Split tracks require aria-label without aria-labelledby.'],
+]);
+
+function reportLayoutFallback(instance: HTMLElement): void {
+    const issue = instance.querySelector<HTMLElement>(':scope > [part~="root"]')?.dataset.layoutIssue;
+    if (!issue) return;
+    const message = LAYOUT_WARNINGS.get(issue);
+    if (!message) return;
+    const warned = stateFor(instance).layoutWarnings ??= new Set<string>();
+    if (warned.has(issue)) return;
+    warned.add(issue);
+    instance.ownerDocument.defaultView?.console.warn(`[range-input] Using shared layout. ${message}`);
 }
 
 function rangeInputs(instance: HTMLElement): RangeInputs {

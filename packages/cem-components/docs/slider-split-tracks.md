@@ -3,7 +3,7 @@
 **Both thumbs were independently reachable at equality.** From 100/100,
 all 84 leftward mouse drags on the upper track moved the start value.
 The [shared track](slider-adjacency.md) routed all 84 to the end and
-left the range closed. The production slider still uses one track.
+left the range closed. One track remains the default.
 
 The comparison covered 168 matching profiles of the gallery's native
 price form in Chromium 148.0.7778.96 and Firefox 150.0.2. It used the
@@ -75,13 +75,13 @@ original geometry. Six narrow Light screenshots were inspected.
 
 ## Design follow-up
 
-The [opt-in two-track proposal](slider-split-layout.md) covers authored
+The [opt-in two-track layout](slider-split-layout.md) covers authored
 captions, repeated interval paint, RTL, non-discrete controls, high
 contrast and enlarged text. The [projection check](slider-layout-toggle.md)
 uses the approved distinct input `aria-label` captions.
 Keep the [one-track contract](slider-contract.md#owner-and-author-vocabulary)
-and its pointer finding open. No production implementation or target-size
-exception is approved.
+and its pointer finding open. The opt-in layout does not establish a
+target-size exception.
 
 ## Reproduction
 

@@ -301,7 +301,7 @@ still block complete recovery. See the [credential checkpoint policy](../../../d
 | `cem-checkbox` | Native binary/mixed form choice. | Default slot replaces `label`; `name`, `value`, `form`, presence flags, native `indeterminate`, ARIA naming/help, `required-marker`, `indicator` and `busy`. See [checkable contract](./checkable-contract.md). | palette, stroke, control, bend, typography | Wrapping label must expose the visible text as the accessible name. |
 | `cem-radio` | Mutually exclusive form choice. | Default slot replaces `label`; `name` and native form owner group radios; checked/default reset, presence flags, ARIA naming/help, `required-marker`, `indicator` and `busy`. | palette, stroke, control, typography | Radio group context should provide the set label. |
 | `cem-switch` | Immediate boolean setting. | Default slot replaces `label`; native checkbox with `role="switch"`, `name`, `value`, `form`, checked/default reset, presence flags, ARIA naming/help, `required-marker`, `indicator` and `busy`. | palette, stroke, action, control, bend | Visible label must name the switch. |
-| `cem-slider` | Horizontal single-value or range input. | One direct native range input marked `single`, or exact `start`/`end` inputs; parent `min`, `max`, `step`, `disabled`, `discrete`, `show-tick-marks`. See the [slider contract](./slider-contract.md). | slider, coupling, stroke, bend, gap, typography | Every input retains native slider semantics and requires an accessible name; range thumbs require distinct names. Generated visuals are hidden. |
+| `cem-slider` | Horizontal single-value or range input. | One direct native range input marked `single`, or exact `start`/`end` inputs; parent `min`, `max`, `step`, `disabled`, `discrete`, `show-tick-marks`, `layout` (shared by default, split for pairs with distinct `aria-label` captions). See the [slider contract](./slider-contract.md). | slider, coupling, stroke, bend, gap, typography | Every input retains native slider semantics and requires an accessible name; range thumbs require distinct names. Generated visuals are hidden. |
 
 
 Documentation page chrome uses the separate [cem-gallery-page declaration](gallery-page-contract.md).
@@ -338,6 +338,8 @@ range values. It adds no tuple form value or custom event: each thumb serializes
 under its authored name and emits its own native `input`/`change` sequence.
 Parent bounds are normalized, range values cannot cross, and transient pointer
 or focus paint does not mutate component state or geometry.
+With `layout="split"`, each thumb gets its own rail in authored order.
+Missing or duplicate captions and `aria-labelledby` keep the shared track.
 
 Presence-only host `busy` projects exact `data-state="loading"` and
 `aria-busy="true"` markers to the same interactive control. It does not infer or

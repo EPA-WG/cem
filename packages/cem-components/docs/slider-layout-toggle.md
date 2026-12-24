@@ -1,23 +1,22 @@
 # Native input retention during slider layout changes
 
-**The focused projection check passed in 120 cases.** The candidate uses
+**The focused projection check passed in 120 cases.** The canonical slider uses
 the two native inputs' distinct `aria-label` strings as visible captions.
 All 480 switches between shared and split rows kept the edited inputs,
 focus and form values. A further 432 layout requests stayed on one track
 for single sliders or pairs without eligible captions.
 
-This is an isolated, compiled [design](slider-split-layout.md) check.
-The [shipped declaration](../src/components/cem-slider/cem-slider.xhtml)
-still renders one track. Existing applications see no change.
+The [declaration](../src/components/cem-slider/cem-slider.xhtml) now
+implements the [opt-in layout](slider-split-layout.md). Omission preserves
+the original shared track. The isolated candidate and the canonical
+implementation each passed the same 120 cases.
 
 ## What the check exercised
 
 The [probe](../../../tools/cem-components/slider-layout-toggle.mjs) serves
-the gallery and substitutes only the slider declaration response in a
-Playwright context. The normal CEM compiler installs the candidate's
-scoped stylesheet. The same range capability handles projection, events,
-bounds, non-crossing values and reset. The probe mounts a separate native
-form with the declared component in that page.
+the source gallery and mounts a separate native form in that page.
+The canonical run uses the gallery's real declaration, scoped stylesheet
+and range capability without substituting a response.
 
 | Coverage | Recorded result |
 | --- | --- |
@@ -41,8 +40,7 @@ and event history. A mutation observer also records removed inputs.
 
 ## Implementation findings
 
-- The [candidate](../../../tools/cem-components/fixtures/slider-layout.mjs)
-  reads `datadom.payload.nodes.attributes` in CEM-ML. Selecting first and
+- The declaration reads `datadom.payload.nodes.attributes` in CEM-ML. Selecting first and
   last from the node collection itself returned the first label twice in
   the pilot. Projecting the attribute records first preserved both labels
   and their order, even when two legacy inputs shared one slot. No new
@@ -53,24 +51,34 @@ and event history. A mutation observer also records removed inputs.
   characters, accented text, whitespace and end-first order. Native naming
   attributes stay intact. No caption API for external names was added.
 - An inline template default of `shared` wrote that attribute back onto
-  hosts. The final candidate declares `layout` without default text and
+  hosts. The declaration omits default text for `layout` and
   enables two rows only for an eligible explicit split request. Omission
   and removal leave the attribute absent. Explicit `shared` has the same
   layout.
-- The [candidate CSS](../../../tools/cem-components/fixtures/slider-layout.css)
-  lines up the visual and input layers using a common grid with subgrid
+- The embedded CSS aligns the visual and input layers with subgrid
   rows. Caption rows size to content. The existing input container and
   projection loop remain in place. The first pilot's specificity warnings
   were resolved within the existing selector limit. The final run had no
   page errors or runtime diagnostics.
 
-## Limits and next check
+## Canonical regression coverage
 
-Carry the approach into the canonical declaration and colocated regression
-tests. Verify fallback diagnostics, label updates, tick and interval paint,
-theme overrides, forced colors, RTL and text enlargement before adoption.
-This probe did not implement the proposed fallback warning or verify
-dynamic translation, pointer dragging, speech or package publication.
+Each of the 48 ineligible pairs produced one range warning across repeated
+requests. The 12 single inputs and 60 eligible pairs produced none.
+The [colocated stories](../src/components/cem-slider/cem-slider.stories.ts)
+also check unsupported values, malformed payloads, live translations,
+literal text, wrapped RTL captions, both rails and inherited sizing.
+An owner changed both labels with a focused, edited thumb. Duplicate and
+missing labels restored one track. Distinct labels restored both without
+replacing the inputs, losing focus or emitting new edits.
+
+At 320 CSS px in emulated forced colors and super-compact density, both
+engines kept 20px inputs and painted both rails with the expected system
+colors, including disabled tracks. Resetting to 50/50 before each mouse
+drag gave 25/50 from the upper thumb and 50/75 from the lower thumb.
+Each drag delivered trusted edits and one change to its own native input.
+These focused checks leave the full source and package interaction matrix,
+enlarged text and spoken accessibility checks open.
 
 Keep the [224 original pointer failures](slider-adjacency.md) and both
 incomplete shared-track traces open. The [separate split comparison](slider-split-tracks.md)
@@ -81,19 +89,25 @@ the measured super-compact size establishes a target-size exception.
 ## Reproduction
 
 With the built playground dependencies, use a fresh directory. Audit mode
-reads existing traces and verifies the candidate without launching browsers.
+reads saved traces and checks the declaration without launching browsers.
 
 ```sh
-d=dist/reports/slider-layout-toggle-03
+d=dist/reports/slider-layout-canonical-04
 node tools/cem-components/slider-layout-toggle.mjs "$d"
 node tools/cem-components/slider-layout-toggle.mjs "$d" --audit
 ```
 
-Local `dist/reports/slider-layout-toggle-02` holds the final candidate,
+Local `dist/reports/slider-layout-canonical-03` contains the declaration,
+120 keyboard traces, two forced-color traces and two empty failure lists.
+The 694 files from eight earlier runs verified against their manifests.
+Both pointer audits reproduced byte for byte with their original nonzero exits.
+
+The isolated candidate predates integration. Audit its saved declaration
+and traces with the original declaration hash using
+`node tools/cem-components/slider-layout-toggle.mjs dist/reports/slider-layout-toggle-02 --audit --historical`.
+Local `dist/reports/slider-layout-toggle-02` holds that candidate,
 120 traces, two empty failure lists and a SHA-256 manifest. The pilot
 and earlier 96-case run remain separate in `slider-layout-pilot-01` and
 `slider-layout-toggle-01`. Twelve altered traces were rejected, covering
 replacement, removal, blur, focus, captions, rendered values, form entries,
 listeners, sizes, event trust, attribute removal and missing requests.
-The previous 468 files verified against their manifests. Both pointer
-audits reproduced byte for byte with their original nonzero exits.

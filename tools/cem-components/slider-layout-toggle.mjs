@@ -1,10 +1,9 @@
-// Projection gate only. Serve a compiled declaration candidate in an isolated
-// browser context. The gallery, range capability and renderer stay unmodified.
+// Exercise the canonical gallery declaration and runtime without response overrides.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
-import { sliderCandidate } from './fixtures/slider-layout.mjs';
 import { withLoadDiagnostics } from './load-diagnostics.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -12,14 +11,19 @@ const output = resolve(process.argv[2]);
 const auditOnly = process.argv.includes('--audit');
 const declaration = '/packages/cem-components/src/components/cem-slider/cem-slider.xhtml';
 const original = await readFile(root + declaration, 'utf8');
-const candidate = await sliderCandidate(original);
-const declarationFile = resolve(output, 'candidate.xhtml');
-if (auditOnly) assert.equal(await readFile(declarationFile, 'utf8'), candidate);
+const declarationFile = resolve(output, 'cem-slider.xhtml');
+const historical = auditOnly && process.argv.includes('--historical');
+if (historical) {
+    // The original isolated declaration in slider-layout-toggle-02.
+    const saved = await readFile(resolve(output, 'candidate.xhtml'));
+    assert.equal(createHash('sha256').update(saved).digest('hex'), '22a9aa4590631b3bfbc589c001b4413fd6e1d2beb6a14593924ff9a0e0c65d89');
+} else if (auditOnly) assert.equal(await readFile(declarationFile, 'utf8'), original);
 else {
     await mkdir(dirname(output), { recursive: true });
     await mkdir(output);
-    await writeFile(declarationFile, candidate);
+    await writeFile(declarationFile, original);
 }
+const fallbackIssues = { missing: 'missing', duplicate: 'duplicate', blank: 'missing', external: 'reference' };
 const variants = [
     { id: 'named', discrete: true },
     { id: 'legacy', legacy: ['start', 'end'] },
@@ -46,6 +50,7 @@ async function mount({ variant, density }) {
     const host = document.createElement('cem-slider');
     host.setAttribute('step', '5');
     host.toggleAttribute('discrete', !!variant.discrete);
+    host.toggleAttribute('show-tick-marks', !!variant.equal);
     if (variant.external) {
         const label = document.createElement('span');
         label.id = 'upper-bound';
@@ -58,7 +63,7 @@ async function mount({ variant, density }) {
         const input = document.createElement('input');
         input.type = 'range';
         input.name = role;
-        input.setAttribute('value', role === 'end' ? '75' : '25');
+        input.setAttribute('value', variant.equal ? '50' : role === 'end' ? '75' : '25');
         input.setAttribute(variant.legacy?.includes(role) ? 'data-cem-slider-thumb' : 'slot', role);
         const labels = variant.labels ?? ['Floor <A> & B', 'Upper limit'];
         const label = labels[role === 'end' ? 1 : 0];
@@ -101,6 +106,7 @@ async function mount({ variant, density }) {
         });
         const captions = root.querySelectorAll('[part~=caption]');
         return {
+            issue: root.getAttribute('data-layout-issue'),
             request: host.getAttribute('layout'), split: root.dataset.layout === 'split',
             same: current.length === inputs.length && inputs.every((node, i) =>
                 current[i] === node && node.isConnected && node.form === form),
@@ -116,7 +122,7 @@ async function mount({ variant, density }) {
         };
     }
     window.toggleProbe = {
-        snapshot, cleanup() { observer.disconnect(); form.remove(); },
+        host, snapshot, cleanup() { observer.disconnect(); form.remove(); },
         async toggle(layout) {
             if (layout === null) host.removeAttribute('layout');
             else host.setAttribute('layout', layout);
@@ -164,6 +170,12 @@ async function exercise(page, row) {
 
 function verify(row) {
     const { variant, density, initial, steps } = row;
+    const issue = fallbackIssues[variant.id] ?? null;
+    if (!historical) {
+        assert.equal(row.warnings.length, issue ? 1 : 0);
+        if (issue) assert.match(row.warnings[0], /^\[range-input\] Using shared layout\. /);
+        assert.equal(initial.issue, null);
+    }
     const roles = variant.single ? ['single'] : variant.reverse ? ['end', 'start'] : ['start', 'end'];
     const defaults = roles.map(role => role === 'end' ? '75' : '25');
     const values = [...defaults];
@@ -218,6 +230,11 @@ function verify(row) {
             for (const state of [immediate, settled, frame]) assert.equal(state.request, layouts[i]);
             check(immediate, index, split);
             split = !variant.fallback && layouts[i] === 'split';
+            if (!historical) {
+                const expected = layouts[i] === 'split' ? issue : null;
+                assert.equal(settled.issue, expected);
+                assert.equal(frame.issue, expected);
+            }
             check(settled, index, split);
             check(frame, index, split);
         }
@@ -251,18 +268,98 @@ async function replay(engine) {
     console.log({ engine, cases, requests, switches, edits });
 }
 
+// Exercise both native thumbs from equality on the compiled declaration.
+async function forcedPair(page) {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.evaluate(mount, { variant: { discrete: true, equal: true }, density: 'super-compact' });
+    await page.evaluate(() => window.toggleProbe.toggle('split'));
+    const paint = disabled => page.evaluate(async disabled => {
+        const { host } = window.toggleProbe;
+        host.toggleAttribute('disabled', disabled);
+        await window.cemPlaygroundRuntime.whenRenderSettled(host);
+        const swatch = document.createElement('span');
+        host.parentNode.append(swatch);
+        const colors = ['GrayText', 'Highlight', 'CanvasText'].map(name => {
+            swatch.style.color = name;
+            return getComputedStyle(swatch).color;
+        });
+        swatch.remove();
+        const styles = part => [...host.querySelectorAll('[part~="' + part + '"]')].map(node => getComputedStyle(node));
+        return {
+            forced: matchMedia('(forced-colors: active)').matches, colors,
+            tracks: styles('track').map(style => style.backgroundColor),
+            active: styles('active-track').map(style => style.backgroundColor),
+            ticks: styles('ticks').map(style => style.backgroundImage),
+            inputs: [...host.querySelectorAll('input')].map(node => [node.disabled, getComputedStyle(node).forcedColorAdjust]),
+            state: window.toggleProbe.snapshot(),
+        };
+    }, disabled);
+    const enabled = await paint(false);
+    const drags = [];
+    for (const [index, box] of enabled.state.inputs.entries()) {
+        const before = await page.evaluate(() => window.toggleProbe.reset());
+        const x = box.x + box.width / 2, y = box.y + box.height / 2;
+        const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.name, [x, y]);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + (index ? 1 : -1) * box.width / 4, y, { steps: 5 });
+        await page.mouse.up();
+        drags.push({ hit, before, state: await page.evaluate(() => window.toggleProbe.snapshot()) });
+    }
+    const disabled = await paint(true);
+    await page.evaluate(() => window.toggleProbe.cleanup());
+    return { enabled, drags, disabled };
+}
+
+function verifyForcedPair({ enabled, disabled, drags, errors, warnings }) {
+    assert.deepEqual(errors, []);
+    assert.deepEqual(warnings, []);
+    for (const sample of [enabled, disabled]) {
+        const [gray, highlight, text] = sample.colors;
+        const active = sample === disabled ? gray : highlight;
+        assert.ok(sample.forced && sample.state.split && sample.state.same);
+        assert.deepEqual(sample.tracks, [gray, gray]);
+        assert.deepEqual(sample.active, [active, active]);
+        assert.equal(sample.ticks.length, 2);
+        assert.ok(sample.ticks.every(image => image.includes(text)));
+        assert.deepEqual(sample.inputs, Array(2).fill([sample === disabled, 'auto']));
+        assert.deepEqual(sample.state.inputs.map(box => box.height), [20, 20]);
+    }
+    assert.deepEqual(enabled.state.values, ['50', '50']);
+    assert.deepEqual(drags.map(drag => drag.hit), ['start', 'end']);
+    const [low, high] = drags.map(drag => drag.state.values);
+    assert.ok(+low[0] < 50 && low[1] === '50' && high[0] === '50' && +high[1] > 50);
+    for (const { hit, before, state } of drags) {
+        assert.deepEqual(before.values, ['50', '50']);
+        assert.ok(state.same && !state.removed.length);
+        assert.deepEqual(state.form, [['start', state.values[0]], ['end', state.values[1]]]);
+        const edits = state.events.filter(([type]) => type === 'input' || type === 'change');
+        assert.ok(edits.every(([, role, trusted]) => role === hit && trusted));
+        assert.ok(edits.some(([type]) => type === 'input'));
+        assert.equal(edits.filter(([type]) => type === 'change').length, 1);
+    }
+}
+
 async function run(engine, browserType) {
-    if (auditOnly) return replay(engine);
+    const forcedFile = resolve(output, engine + '-forced.json');
+    if (auditOnly) {
+        if (!historical) verifyForcedPair(JSON.parse(await readFile(forcedFile, 'utf8')));
+        return replay(engine);
+    }
     const browser = await browserType.launch();
     const errors = [];
     try {
         const page = await browser.newPage({ viewport: { width: 320, height: 900 } });
         page.on('pageerror', error => errors.push(error.message));
+        const warnings = [];
+        page.on('console', message => {
+            if (message.type() === 'warning' && message.text().startsWith('[range-input]')) warnings.push(message.text());
+        });
         await page.route('**/*', async route => {
             const url = new URL(route.request().url());
             const path = resolve(root, '.' + url.pathname);
             if (url.origin !== 'http://127.0.0.1' || !path.startsWith(root + '/')) return route.abort();
-            if (url.pathname === declaration) return route.fulfill({ body: candidate, contentType: 'application/xhtml+xml' });
             await route.fulfill({ path }).catch(() => route.abort());
         });
         await withLoadDiagnostics(page, resolve(output, engine), { engine }, async () => {
@@ -277,11 +374,16 @@ async function run(engine, browserType) {
                 const row = { engine, version: browser.version(), variant, width, density };
                 const file = filename(engine, width, density, variant);
                 await exercise(page, row);
+                row.warnings = warnings.splice(0);
                 try { verify(row); assert.deepEqual(errors, []); }
                 catch (error) { failures.push({ file, error: error.stack }); }
                 await writeFile(resolve(output, file), JSON.stringify({ ...row, errors }) + '\n', { flag: 'wx' });
             }
         }
+        const forced = { ...await forcedPair(page), errors, warnings };
+        await writeFile(forcedFile, JSON.stringify(forced, null, 2) + '\n');
+        try { verifyForcedPair(forced); }
+        catch (error) { failures.push({ file: forcedFile, error: error.stack }); }
         await writeFile(resolve(output, engine + '-failures.json'), JSON.stringify(failures, null, 2) + '\n');
         console.log(engine, failures.length, 'failures', failures[0] ?? '');
         if (failures.length) process.exitCode = 1;

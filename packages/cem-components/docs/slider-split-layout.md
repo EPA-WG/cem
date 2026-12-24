@@ -1,8 +1,8 @@
-# Proposed two-track layout for paired sliders
+# Opt-in two-track layout for paired sliders
 
-**Caption choice approved.** Keep the [current slider](slider-contract.md) as the
-default. Offer `layout="split"` when the author wants each endpoint of one
-interval on its own horizontal track. This proposal has no production support.
+**Implemented in the [canonical slider](slider-contract.md).** The shared
+track remains the default. Choose `layout="split"` for one horizontal track
+per endpoint of a single interval.
 The [comparison fixture](slider-split-tracks.md) tested the geometry with
 example-specific CSS. It did not implement the API or its label handling.
 
@@ -15,7 +15,7 @@ That tradeoff belongs to the author. Never switch layouts automatically
 as values approach, the viewport changes, a thumb receives focus or the
 input modality changes.
 
-## Proposed author contract
+## Author contract
 
 This illustrative markup changes only the layout on the existing gallery pair.
 
@@ -31,12 +31,12 @@ Declare one optional enumerated host attribute, `layout`. Omission means
 Keep the existing `single`, `range` and `invalid` modes independent of layout.
 Read the effective layout only after the existing payload check.
 
-| Request | Proposed result |
+| Request | Result |
 | --- | --- |
 | Absent or `shared` | Current single or paired rendering, parts, names, geometry and behavior |
 | `split` with a valid pair and two eligible captions | One full-width row per input in authored order |
 | `split` with a single input | Current single slider, including while switching modes on the property page |
-| Empty or unknown layout, or `split` with an ineligible pair | Keep the shared presentation and report the unsupported request once per distinct invalid configuration |
+| Empty or unknown layout, or `split` with an ineligible pair | Keep the shared presentation and report the unsupported request once per fallback reason per instance |
 | Invalid payload | Keep the existing invalid-mode diagnostic and refusal. No layout can repair a missing, extra or conflicting thumb |
 
 Accept the same named slots and legacy `data-cem-slider-thumb` markers,
@@ -61,8 +61,8 @@ attribute intact during fallback so a valid update restores split layout.
 
 Keep native labels, ID references, descriptions and accessible names
 intact. A pair named only by external `<label>` elements or using
-`aria-labelledby` keeps its current shared presentation under this
-proposal. Supporting those pairs in split layout would need a separate
+`aria-labelledby` keeps its current shared presentation in this
+version. Supporting those pairs in split layout would need a separate
 source of visible text. Do not scrape external nodes, replace a native
 name or add label elements to the strict two-input payload. The first version adds no external-caption API.
 
@@ -132,15 +132,15 @@ selection, form entries or emit input/change. Preserve silent updates,
 ordinary event batching and canceled reset. Do not redirect presses,
 synthesize commits or add a delay to the interaction path.
 
-## Acceptance before adoption
+## Acceptance checklist
 
-| Check | Evidence required after approval |
+| Check | Evidence required |
 | --- | --- |
 | Structure and naming | Colocated plays for omitted, explicit shared, split, single, unsupported and malformed requests. Exercise slots, aliases, reversed order, equal values, names, descriptions, localization and label changes. Verify exactly two native sliders for a pair and no duplicate announcements. |
 | Retained inputs | Toggle layout with focus on each thumb and live values different from defaults. Check identity, listener delivery, Tab and reverse Tab, disabled and hidden states, bounds changes, external forms, reset, veto and reconnect. Check projection and metadata after replay. |
 | Visual layout | Test captions with and without discrete values, ticks independently, long text, RTL, text spacing, 200% text and 320px reflow. Check both focus outlines, track alignment, hit maps and inherited sizing overrides across themes, densities and forced colors. |
 | Interaction | Compare compiled source and packaged examples without injected CSS. Reuse the 168-profile matrix at 25/75, 45/50, 50/50, 0/0 and 100/100. Check center and edge targets, native drags, clamping, both keyboard routes, serialization and emulated taps. Keep immediate and later samples distinct. |
-| Publication | Update the component reference, declaration, colocated stories and both playgrounds together. Expose omitted, shared and split choices. Keep default examples and cover all implemented attributes in the gallery. |
+| Publication | Keep the reference, declaration, colocated stories and both playgrounds aligned. Expose omitted, shared and split choices. Keep default examples and cover all implemented attributes in the gallery. |
 | Devices | Record physical touch dragging and pen dragging separately, including equal endpoints, reversal and cancellation. Keep spoken accessibility evidence separate from keyboard and emulated input. |
 
 Retain all [shared-track failures](slider-adjacency.md), including 224
@@ -155,5 +155,6 @@ Neither report closes MW-10 or establishes a target-size exception.
 Use distinct input `aria-label` values as visible captions and repeat the
 interval on both tracks. The [compiled layout-toggle probe](slider-layout-toggle.md)
 kept the same edited inputs and focus through 480 switches. An additional
-432 fallback requests stayed on one track. This clears the projection
-check. Canonical implementation and broader acceptance remain open.
+432 fallback requests stayed on one track. The canonical declaration
+passed the same checks. Playground examples, packaged behavior, broader
+interaction coverage and device checks remain open.
