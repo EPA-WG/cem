@@ -37,12 +37,11 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Ready next.** Test immediate Enter and Space after Tab reaches the
-   [visible Theme fallback](../packages/cem-components/docs/icon-gallery-fallback.md)
-   in a fixture only. Compare key delivery, popup binding, opening, menu
-   focus and Escape on slider and action in both deliveries. Keep early
-   Tab skips separate. Preserve native timing and raw failures. Stop before
-   changing shared loading, readiness or focus behavior.
+1. **Ready next.** Compare [rendering the Theme dropdown before the trigger](../packages/cem-components/docs/icon-gallery-activation.md#next-comparison)
+   in a fixture only. Check binding at insertion, immediate Enter and Space,
+   menu focus, Escape and consecutive Tab skips on both galleries and
+   deliveries. Preserve native timing, the visible fallback, super-compact
+   sizing and raw failures. Stop before adoption or shared behavior changes.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -742,9 +741,13 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         Verify continuous sampled visibility, single glyph handoff, native
         focus and unchanged super-compact sizing against the original traces.
         Retain the pilot sizing failures and the pre-insertion Tab skips.
-      - [ ] Test immediate Enter and Space on the visible Theme fallback
-        before and after native popup binding. Compare actual key timing,
-        menu focus and dismissal without delaying, replaying or stealing input.
+      - [x] [Test immediate Enter and Space on the visible Theme fallback](../packages/cem-components/docs/icon-gallery-activation.md).
+        Retain 14 missed action-gallery clicks before popup insertion.
+        All 18 bound early clicks and 16 settled controls opened, focused
+        Light and returned to Theme on Escape.
+      - [ ] Test dropdown-first Theme rendering in a fixture only. Check
+        native target availability, activation and focus order alongside
+        pre-insertion Tab skips. Stop before adopting a declaration change.
       - [ ] Resolve slider pointer access at overlapping and equal values.
         Stop before changing the single-track contract, native handling or sizes.
       - [ ] Verify physical touch dragging at close and equal values.

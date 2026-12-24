@@ -2,10 +2,12 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { activationRoutes, auditActivation } from './gallery-header-activation.mjs';
 
 const trials = Number(process.argv[3] ?? 2);
 assert.ok(Number.isInteger(trials) && trials > 0 && trials <= 10);
 const baseline = process.argv[4];
+const activation = process.argv.includes('--activation');
 const rows = [];
 const dispatches = { pair: ['link'], theme: ['link', 'theme'], upgrade: ['upgrade'], settled: [] };
 const zero = node => node?.width === 0 && node.height === 0;
@@ -65,7 +67,8 @@ function classify(event, key) {
 function compare(row, original) {
     assert.equal(row.fallback, true);
     assert.ok(!original.fallback);
-    for (const key of ['engine', 'version', 'delivery', 'gallery', 'route', 'trial', 'declarations']) {
+    assert.equal(activationRoutes[row.route] ?? row.route, original.route);
+    for (const key of ['engine', 'version', 'delivery', 'gallery', 'trial', 'declarations']) {
         assert.deepEqual(row[key], original[key]);
     }
     assert.deepEqual([...row.requests].sort(), [...original.requests].sort());
@@ -114,7 +117,17 @@ function audit(row) {
     assert.deepEqual(row.errors, []);
     const response = checkDelivery(row);
     const of = type => events.filter(e => e.type === type);
-    assert.deepEqual(of('dispatch').map(e => e.key), dispatches[route]);
+    const reference = activationRoutes[route] ?? route;
+    assert.deepEqual(of('dispatch').map(e => e.key), dispatches[reference]);
+    if (activationRoutes[route]) {
+        const focus = of('focusin');
+        checkReady(events.at(-1));
+        assert.equal(of('focusout').length, focus.length - 1);
+        return {
+            linkFocus: classify(focus[0], 'link'), themeFocus: classify(focus[1], 'theme'),
+            ...auditActivation(row),
+        };
+    }
     const reverse = route === 'settled';
     const keys = reverse ? ['Tab', 'Tab', 'Shift', 'Tab'] : route === 'upgrade' ? ['Tab'] : ['Tab', 'Tab'];
     assert.deepEqual(of('keydown').map(e => e.key), keys);
@@ -200,15 +213,16 @@ function audit(row) {
 }
 
 for (const engine of ['chromium', 'firefox']) for (const delivery of ['source', 'packed']) {
-    for (const gallery of ['slider', 'action']) for (const route of Object.keys(dispatches)) {
-        for (let trial = 1; trial <= (route === 'settled' ? 1 : trials); trial++) {
+    for (const gallery of ['slider', 'action']) for (const route of Object.keys(activation ? activationRoutes : dispatches)) {
+        for (let trial = 1; trial <= (route.startsWith('settled') ? 1 : trials); trial++) {
             const name = [engine, delivery, gallery, route, trial].join('-');
             const row = JSON.parse(await readFile(join(process.argv[2], name + '.json'), 'utf8'));
             assert.deepEqual([row.engine, row.delivery, row.gallery, row.route, row.trial],
                 [engine, delivery, gallery, route, trial]);
             try {
                 assert.equal(!!row.fallback, !!baseline, 'supply the baseline directory for the fallback comparison');
-                const match = baseline && compare(row, JSON.parse(await readFile(join(baseline, name + '.json'), 'utf8')));
+                const reference = [engine, delivery, gallery, activationRoutes[route] ?? route, trial].join('-');
+                const match = baseline && compare(row, JSON.parse(await readFile(join(baseline, reference + '.json'), 'utf8')));
                 rows.push({ name, ...audit(row), ...match });
             } catch (error) { throw new Error(name, { cause: error }); }
         }
@@ -218,7 +232,9 @@ const count = key => rows.reduce((tally, row) => {
     if (row[key] != null) tally[row[key]] = (tally[row[key]] ?? 0) + 1;
     return tally;
 }, {});
-const comparison = baseline && {
+const comparison = activation ? {
+    boundAtClick: count('boundAtClick'), opened: count('opened'), literalAtClick: count('literalAtClick'),
+} : baseline && {
     originalLink: count('originalLink'), originalTheme: count('originalTheme'),
     themeBoundAtFocus: count('themeBoundAtFocus'), themeLiteralAtFocus: count('themeLiteralAtFocus'),
 };

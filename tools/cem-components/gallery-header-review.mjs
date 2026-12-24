@@ -10,8 +10,9 @@ import { observeHeader } from './gallery-header-trace.mjs';
 import { unpackPlaygroundPackages } from './playground-packages.mjs';
 
 const args = process.argv.slice(2);
-const fallback = args.includes('--fallback');
-const [output, archives, rounds] = args.filter(arg => arg !== '--fallback');
+const activation = args.includes('--activation');
+const fallback = activation || args.includes('--fallback');
+const [output, archives, rounds] = args.filter(arg => arg !== '--fallback' && arg !== '--activation');
 const root = resolve(import.meta.dirname, '../..');
 const out = resolve(output);
 await mkdir(out);
@@ -48,14 +49,17 @@ async function visit(browser, engine, delivery, gallery, route, trial) {
         if (url.origin !== origin || !url.pathname.startsWith(prefix) || !r.ok()) row.errors.push([url.href, r.status()]);
         if (url.pathname.endsWith('.xhtml')) row.requests.push(url.pathname);
     });
-    await page.addInitScript(observeHeader, fallback);
+    const settled = route.startsWith('settled');
+    const key = route.endsWith('space') ? 'Space' : 'Enter';
+    await page.addInitScript(observeHeader, { fallback, activation });
     try {
         await page.goto(origin + folders[delivery] + 'cem-' + gallery + '-gallery.html', { waitUntil: 'domcontentloaded' });
-        if (route !== 'settled') {
+        if (!settled) {
             await page.evaluate(key => window.headerTrace.wait(key), route === 'upgrade' ? 'upgrade' : 'link');
             await page.keyboard.press('Tab');
-            if (route === 'theme') await page.evaluate(() => window.headerTrace.wait('theme'));
+            if (route === 'theme' || activation) await page.evaluate(() => window.headerTrace.wait('theme'));
             if (route !== 'upgrade') await page.keyboard.press('Tab');
+            if (activation) await page.keyboard.press(key);
         }
         for (const selector of ['[part=index] a [part~=glyph]', 'cem-theme-switch [part=trigger] button [part~=glyph]',
             'cem-theme-switch cem-menu cem-icon-button[aria-label="System"] button [part~=glyph]']) {
@@ -63,7 +67,16 @@ async function visit(browser, engine, delivery, gallery, route, trial) {
         }
         await page.waitForLoadState('networkidle');
         row.declarations = await page.evaluate(() => window.headerTrace.settle());
-        if (route === 'settled') {
+        if (activation) {
+            if (settled) {
+                for (const input of ['Tab', 'Tab', key]) await page.keyboard.press(input);
+            }
+            // The observation windows start only after the uninterrupted input
+            // and header settlement. Never wait for a particular focus outcome.
+            await page.evaluate(() => window.headerTrace.observe('beforeEscape'));
+            await page.keyboard.press('Escape');
+            await page.evaluate(() => window.headerTrace.observe('afterEscape'));
+        } else if (settled) {
             for (const key of ['Tab', 'Tab', 'Shift+Tab']) await page.keyboard.press(key);
         }
     } catch (e) {
@@ -74,11 +87,15 @@ async function visit(browser, engine, delivery, gallery, route, trial) {
         await writeFile(join(out, name + '.json'), JSON.stringify(row, null, 2) + '\n', { flag: 'wx' });
         await page.close();
     }
-    console.log(name, row.events?.filter(e => e.type === 'focusin').map(e => [e.target, e[e.target]?.width]), row.errors);
+    console.log(name, activation
+        ? row.events?.filter(e => ['click', 'beforeEscape', 'afterEscape'].includes(e.type))
+            .map(e => [e.type, e.theme?.bound, e.menu.open, e.active])
+        : row.events?.filter(e => e.type === 'focusin').map(e => [e.target, e[e.target]?.width]), row.errors);
     if (row.errors.length) process.exitCode = 1;
 }
 
-const routes = ['pair', 'theme', 'upgrade', 'settled'];
+const routes = activation ? ['early-enter', 'early-space', 'settled-enter', 'settled-space']
+    : ['pair', 'theme', 'upgrade', 'settled'];
 const trials = Number(rounds ?? 2);
 assert.ok(Number.isInteger(trials) && trials > 0 && trials <= 10);
 await new Promise(done => server.listen(0, '127.0.0.1', done));
@@ -88,7 +105,7 @@ try {
         try {
             for (let trial = 1; trial <= trials; trial++) {
                 for (const gallery of ['slider', 'action']) for (const route of routes) {
-                    if (route === 'settled' && trial > 1) continue;
+                    if (route.startsWith('settled') && trial > 1) continue;
                     const order = trial % 2 ? ['source', 'packed'] : ['packed', 'source'];
                     for (const delivery of order) await visit(browser, engine, delivery, gallery, route, trial);
                 }

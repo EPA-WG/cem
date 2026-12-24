@@ -1,6 +1,6 @@
 // Browser-side observations only. The driver waits on attachment, never a
 // layout or accessibility query, before issuing the early keyboard input.
-export function observeHeader(fallback) {
+export function observeHeader({ fallback, activation }) {
     performance.setResourceTimingBufferSize(4096);
     const events = [];
     const ids = new WeakMap();
@@ -15,7 +15,14 @@ export function observeHeader(fallback) {
         theme: 'header cem-theme-switch [part=trigger] button',
     };
     const find = name => document.querySelector(targets[name]);
-    const label = node => Object.keys(targets).find(k => node?.matches?.(targets[k])) ?? node?.localName;
+    const popupSelector = 'header cem-theme-switch [part=popup]';
+    function label(node) {
+        if (activation && node?.closest?.(popupSelector)) {
+            if (node.matches(popupSelector)) return 'popup';
+            return node.matches('button') ? node.getAttribute('aria-label') : node.localName;
+        }
+        return Object.keys(targets).find(k => node?.matches?.(targets[k])) ?? node?.localName;
+    }
     const attached = {};
     for (const key of Object.keys(targets)) {
         let resolve;
@@ -64,7 +71,7 @@ export function observeHeader(fallback) {
         const { x, y, width, height } = node.getBoundingClientRect();
         const glyph = node.querySelector('[part~=glyph]');
         const literal = node.querySelector('[part~=literal]');
-        const popup = document.querySelector('header cem-theme-switch [part=popup]');
+        const popup = document.querySelector(popupSelector);
         const css = getComputedStyle(node);
         return {
             id: id(node), width, height, visible: visible(node) && width > 0 && height > 0,
@@ -87,11 +94,28 @@ export function observeHeader(fallback) {
                 && node.popoverTargetAction === 'toggle' && node.getAttribute('aria-controls') === popup.id,
         };
     }
-    const view = () => ({ active: label(document.activeElement), link: sample('link'), theme: sample('theme') });
-    for (const type of ['keydown', 'keyup', 'focusin', 'focusout', 'click']) {
+    function menu() {
+        const popup = document.querySelector(popupSelector);
+        const active = document.activeElement;
+        return {
+            id: id(popup), open: !!popup?.matches(':popover-open'),
+            targeted: !!popup && find('theme')?.popoverTargetElement === popup,
+            inside: !!popup?.contains(active), activeId: id(active),
+            items: popup?.querySelectorAll('cem-menu button').length ?? 0,
+        };
+    }
+    const view = () => ({
+        active: label(document.activeElement), link: sample('link'), theme: sample('theme'),
+        ...(activation && { menu: menu() }),
+    });
+    const eventsToWatch = ['keydown', 'keyup', 'focusin', 'focusout', 'click'];
+    if (activation) eventsToWatch.push('beforetoggle', 'toggle');
+    for (const type of eventsToWatch) {
         document.addEventListener(type, event => {
             const at = performance.now();
+            if (type.endsWith('toggle') && !event.target.matches?.(popupSelector)) return;
             record(type, { at, target: label(event.target), trusted: event.isTrusted, key: event.key, shift: event.shiftKey,
+                ...(activation && { targetId: id(event.target), state: event.newState, code: event.code }),
                 ...view() });
         }, true);
     }
@@ -119,6 +143,10 @@ export function observeHeader(fallback) {
                 })]);
                 record('dispatch', { key });
             } finally { clearTimeout(timer); }
+        },
+        async observe(phase) {
+            await new Promise(done => setTimeout(done, 250));
+            record(phase, view());
         },
         async settle() {
             const runtime = window.cemPlaygroundRuntime;

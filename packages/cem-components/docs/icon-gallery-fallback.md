@@ -35,12 +35,12 @@ All 3,080 XHTML responses matched the original paths and counts. Each
 visit retained seven rejected icon duplicates and either two rejected
 button duplicates on slider or one on action.
 
-**Activation remains open.** The Theme button initially lacked its native
+**Activation requires separate evidence.** The Theme button initially lacked its native
 popup binding in every visit. On the early second Tab at button insertion,
 binding was present by focus on all eight slider visits and still absent
-on all eight action visits. No activation key was sent. Next, test
-immediate Enter and Space in this fixture and trace actual binding at
-keydown, click, menu entry and Escape. Keep pre-insertion skips separate.
+on all eight action visits. No activation key was sent in this comparison.
+The [activation follow-up](icon-gallery-activation.md) traces immediate
+Enter and Space, native clicks, menu entry and Escape. Keep pre-insertion skips separate.
 Stop before any change to native timing, focus or shared rendering.
 
 ## What changed in the fixture
