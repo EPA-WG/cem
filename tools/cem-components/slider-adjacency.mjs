@@ -18,7 +18,9 @@ const packaged = process.argv.includes('--packaged');
 const fixture = process.argv.includes('--split');
 assert.ok(!(canonical && fixture) && (!packaged || canonical), 'Use --canonical [--packaged] or --split');
 const split = canonical || fixture;
+const priceSwitch = process.argv.includes('--price-switch');
 const trace = process.argv.includes('--trace-firefox');
+if (priceSwitch) assert.ok(canonical && !trace && !releaseCheck, 'Use --price-switch with a full --canonical run');
 if (trace) assert.ok(packaged && !releaseCheck && !process.argv.includes('--continue-from'));
 const followUp = trace ? resolve(process.argv[process.argv.indexOf('--trace-firefox') + 1])
     : split && releaseCheck && resolve(process.argv[process.argv.indexOf('--release-check') + 1]);
@@ -47,6 +49,7 @@ if (prior) {
     for (const file of await readdir(prior)) {
         if (!/^(chromium|firefox)-(touch|mouse)-.*\.json$/.test(file)) continue;
         const row = JSON.parse(await readFile(resolve(prior, file), 'utf8'));
+        assert.equal(Boolean(row.switches), priceSwitch);
         assert.equal(row.delivery, packaged ? 'package' : 'source');
         assert.equal(file, [row.engine, row.touch ? 'touch' : 'mouse', row.width, row.theme, row.scheme, row.density].join('-') + '.json');
         if (!row.touch && row.width === 320 && row.theme === 'light') {
@@ -294,7 +297,7 @@ async function openGallery(engine, browser, touch) {
         await route.fulfill({ path }).catch(() => route.abort());
     });
     const shared = page.locator('cem-demo-element[legend="Native form and reset"] [slot=demo] form');
-    const form = canonical ? page.locator('cem-demo-element[legend="Split tracks and reset"] [slot=demo] form') : shared;
+    const form = canonical && !priceSwitch ? page.locator('cem-demo-element[legend="Split tracks and reset"] [slot=demo] form') : shared;
     await withLoadDiagnostics(page, resolve(output, id), { engine, touch }, async () => {
         await page.goto('http://127.0.0.1' + pages + 'cem-slider-gallery.html');
         await form.locator('cem-slider [part~=inputs] input[slot=end]').waitFor();
@@ -307,7 +310,7 @@ async function openGallery(engine, browser, touch) {
         });
         await page.evaluate(() => document.fonts.ready);
         if (canonical) {
-            await form.locator('cem-slider[layout=split] [part~=root][data-layout=split]').waitFor();
+            if (!priceSwitch) await form.locator('cem-slider[layout=split] [part~=root][data-layout=split]').waitFor();
             await shared.locator('cem-slider:not([layout]) input[slot=end]').waitFor();
         }
         await form.evaluate(observe, { split, canonical });
@@ -316,6 +319,30 @@ async function openGallery(engine, browser, touch) {
         [['start', 'minimum', '0', '100', '5', '25'], ['end', 'maximum', '0', '100', '5', '75']]);
     });
     return { page, context, errors, shared, form, id };
+}
+
+// Change only the presentation of the edited original pair. Capture the
+// checkbox events separately so they cannot satisfy a native thumb trial.
+async function changePriceLayout(page, form, touch, separate) {
+    await prepare(page, separate ? [100, 100] : [0, 0]);
+    const box = page.locator('cem-demo-element[legend="Native form and reset"] [slot=demo]')
+        .getByRole('checkbox', { name: 'Use separate tracks' });
+    if (touch) await box.tap();
+    else await box.click();
+    await form.locator(separate ? 'cem-slider[layout=split] [data-layout=split]'
+        : 'cem-slider:not([layout]) [part~=root]:not([data-layout=split])').waitFor();
+    return box.evaluate(input => {
+        const probe = window.sliderProbe;
+        const host = probe.form.querySelector('cem-slider');
+        const values = [...host.querySelectorAll('[part~=start-value], [part~=end-value]')];
+        const label = input.closest('label');
+        return {
+            ...probe.snapshot(), checked: input.checked, outside: !input.form,
+            layout: host.getAttribute('layout'), tracks: host.querySelectorAll('[part~=track]').length,
+            clearance: Math.min(...values.map(el => el.getBoundingClientRect().top)) - label.getBoundingClientRect().bottom,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+        };
+    });
 }
 
 async function run(engine, browser, touch) {
@@ -343,8 +370,12 @@ async function run(engine, browser, touch) {
                         node.dataset.cemDensity = state.density;
                     }, { theme, density });
                     const row = { engine, version: browser.version(), touch, width, theme, scheme, density, states: [] };
-                    if (canonical) {
-                        row.delivery = packaged ? 'package' : 'source';
+                    if (canonical) row.delivery = packaged ? 'package' : 'source';
+                    if (priceSwitch) {
+                        const original = await shared.evaluate(node => window.sliderProbe.layout(node));
+                        row.switches = [await changePriceLayout(page, form, touch, true)];
+                        row.layout = { original, split: await page.evaluate(() => window.sliderProbe.layout()) };
+                    } else if (canonical) {
                         row.layout = await shared.evaluate(node => ({
                             original: window.sliderProbe.layout(node), split: window.sliderProbe.layout(),
                         }));
@@ -364,6 +395,7 @@ async function run(engine, browser, touch) {
                             await form.locator('cem-slider').screenshot({ path: resolve(output, id + '-' + density + '.png') });
                         }
                     }
+                    if (priceSwitch) row.switches.push(await changePriceLayout(page, form, touch, false));
                     await writeFile(resolve(output, file),
                         JSON.stringify({ ...row, errors }) + '\n', { flag: 'wx' });
                     assert.deepEqual(errors, []);

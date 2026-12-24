@@ -141,6 +141,11 @@ cem-demo-element > [slot="demo"] :where(input:not([type]), input[type="text"]) {
     min-inline-size: 0;
 }
 
+/* Reserve the floating value line above a shared rail in the price demo. */
+.demo-value-clearance {
+    padding-block-start: calc(var(--cem-typography-data-font-size) * var(--cem-typography-data-line-height) + var(--cem-gap-related));
+}
+
 /* Distinct demo sections need more separation than controls in one group. */
 .demo-sections {
     gap: var(--cem-gap-section);

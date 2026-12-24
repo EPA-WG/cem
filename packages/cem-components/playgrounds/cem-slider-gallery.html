@@ -118,7 +118,21 @@ window.cemPlaygroundRuntime = runtime;
 <cem-slider layout="split" min="0" max="100" step="5" discrete show-tick-marks><input slot="start" type="range" aria-label="Minimum price" name="minimum" value="25"><input slot="end" type="range" aria-label="Maximum price" name="maximum" value="75"></cem-slider></div></template></cem-demo-element>
 </div><div class="cem-theme-native" data-gallery-theme="native"><cem-demo-element id="theme-native" legend="native variation matrix" description="Compare single, disabled, shared and split controls. Tab through the thumbs or drag them to explore native focus and hover."><template slot="source"><div class="demo-control-group demo-full-width"><cem-slider min="0" max="100" step="5" ><input slot="single" type="range" aria-label="Volume" value="50" ></cem-slider><cem-slider min="0" max="100" step="5" disabled="false"><input slot="single" type="range" aria-label="Disabled volume" value="50" ></cem-slider><cem-slider min="0" max="100" step="5" discrete show-tick-marks><input slot="start" type="range" aria-label="Minimum price" name="minimum" value="25"><input slot="end" type="range" aria-label="Maximum price" name="maximum" value="75"></cem-slider>
 <cem-slider layout="split" min="0" max="100" step="5" discrete show-tick-marks><input slot="start" type="range" aria-label="Minimum price" name="minimum" value="25"><input slot="end" type="range" aria-label="Maximum price" name="maximum" value="75"></cem-slider></div></template></cem-demo-element>
-</div></section><cem-demo-element id="forms" legend="Native form and reset" description="Each input submits its own name and value. Reset restores both thumbs."><template slot="source"><div class="demo-control-group demo-full-width"><form class="demo-full-width"><cem-slider min="0" max="100" step="5" discrete show-tick-marks><input slot="start" type="range" aria-label="Minimum price" name="minimum" value="25"><input slot="end" type="range" aria-label="Maximum price" name="maximum" value="75"></cem-slider><cem-action type="reset" label="Reset"></cem-action></form></div></template></cem-demo-element>
+</div></section><cem-demo-element id="forms" legend="Native form and reset" description="If the thumbs overlap, separate the tracks to move either price. Reset restores both prices and keeps your layout.">
+<template slot="source"><cem-element class="demo-full-width"><template type="text/cem-ml">
+{slice @name=separate | false}
+{div @class="demo-control-group demo-full-width" |
+    {cem-checkbox @label="Use separate tracks" @slice=separate @slice-event=change @slice-value="$target.checked"}
+    {form @class={if datadom.slices.separate {"demo-full-width"} else {"demo-full-width demo-value-clearance"}} |
+        {cem-slider @layout={if datadom.slices.separate {"split"} else {null}} @min=0 @max=100 @step=5 @discrete=true @show-tick-marks=true |
+            {input @slot=start @type=range @aria-label="Minimum price" @name=minimum @value=25}
+            {input @slot=end @type=range @aria-label="Maximum price" @name=maximum @value=75}
+        }
+        {cem-action @type=reset @label=Reset}
+    }
+}
+</template></cem-element></template>
+</cem-demo-element>
 <cem-demo-element id="split-form" legend="Split tracks and reset" description="Drag both prices to the same value, then move either thumb away. Reset restores both original prices.">
 <template slot="source"><div class="demo-control-group demo-full-width"><form class="demo-full-width">
 <cem-slider layout="split" min="0" max="100" step="5" discrete show-tick-marks><input slot="start" type="range" aria-label="Minimum price" name="minimum" value="25"><input slot="end" type="range" aria-label="Maximum price" name="maximum" value="75"></cem-slider>

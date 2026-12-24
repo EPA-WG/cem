@@ -11,6 +11,62 @@ theme and adds a [separate resettable form](../playgrounds/cem-slider-gallery.ht
 The [French example](../playgrounds/cem-slider-gallery.html#captions)
 compares explicit shared and split layouts without discrete values.
 
+## Original price form pilot
+
+In [Native form and reset](../playgrounds/cem-slider-gallery.html#forms),
+select **Use separate tracks** to move either price when the thumbs overlap.
+Clear it to return to the shared track. Both actions keep the current prices.
+**Reset** restores 25 and 75 and leaves the current layout in place.
+
+The gallery binds the native checkbox change to a local slice. Only the
+layout attribute and demo spacing depend on it. The checkbox sits outside
+the form. The same two range inputs own the minimum and maximum throughout.
+The shared default omits `layout`. The independent split example remains
+available for comparison. No application opts into the switch automatically.
+
+At 320px in super-compact density, floating shared values initially
+overlapped the checkbox label by about 14px. The demo now reserves the
+data font size times its unitless line height, plus the related gap.
+Split tracks already have caption rows, so they need no extra padding.
+
+The [page checks](../../../tools/cem-components/slider-page-checks.mjs)
+edit both inputs to 100, return to the checkbox with Shift+Tab, press
+Space and Tab back to minimum. ArrowLeft opens the interval to 95/100.
+Clicking the label restores one track and keeps those values. Switching
+back and resetting checks native defaults, input identity, form ownership
+and the two submitted entries.
+
+The runner's `--price-switch` mode activates the original checkbox by
+mouse or emulated tap at 100/100. It runs the five split states on that
+form, then returns to shared at 0/0. The audit checks both transitions
+separately from the slider trials. It requires trusted checkbox events,
+no range edits during each switch, unchanged entries, the correct track
+count, positive label clearance and no horizontal document overflow.
+
+Both browsers passed the keyboard sequence on source and package pages.
+At 320px, all 48 samples across those deliveries, three densities, both
+layouts and separate text-spacing and 200% root-font overrides kept the
+label clear of the prices and fit the page. At doubled text the narrow
+split captions can wrap within words. The samples used the working tree's
+existing text-scale opt-in. They do not exercise OS scaling.
+
+The source and package audits each passed 168 profiles at 320px and
+1280px. Each recorded 336 layout changes with at least 8px clearance,
+714 native mouse drags, 882 emulated taps, 1,344 keyboard moves and 336
+crossing checks. The split route passed all 224 comparisons on each
+delivery. Neither audit found an incomplete trial or needed a later
+sample. Super-compact inputs stayed 20px tall at the default root size.
+The original shared-track failures remain open.
+
+Local runs under `dist/reports/slider-price-` retained three interrupted
+sessions. The tool reported exit 143 without a child exit record at
+165 source profiles (`source-01`) and 61 then 75 cumulative package
+profiles (`package-01` and `package-02`). The cause remains unknown.
+Using `--continue-from`, `source-02` and `package-03` finished the missing
+profiles with child exit 0. Both package continuations used
+`--packages-from dist/reports/slider-price-package-01`. All retained
+profiles, images, archives and installed files matched byte for byte.
+
 ## Browser results
 
 The [page checks](../../../tools/cem-components/slider-page-checks.mjs)
@@ -97,6 +153,20 @@ node tools/cem-components/slider-adjacency.mjs "$src" --canonical
 node tools/cem-components/slider-adjacency-report.mjs "$src" "$base" source > "$src/audit.json"
 node tools/cem-components/slider-adjacency.mjs "$pkg" --canonical --packaged
 node tools/cem-components/slider-adjacency-report.mjs "$pkg" "$base" package > "$pkg/audit.json"
+```
+
+For the original price form pilot, use the updated gallery and pass
+`--price-switch` to both collection and audit. Keep the historical
+separate-form runs in their original directories.
+
+```sh
+base=dist/reports/slider-adjacency-01
+src=dist/reports/slider-price-source-03
+pkg=dist/reports/slider-price-package-04
+node tools/cem-components/slider-adjacency.mjs "$src" --canonical --price-switch
+node tools/cem-components/slider-adjacency-report.mjs "$src" "$base" source --price-switch > "$src/audit.json"
+node tools/cem-components/slider-adjacency.mjs "$pkg" --canonical --packaged --price-switch
+node tools/cem-components/slider-adjacency-report.mjs "$pkg" "$base" package --price-switch > "$pkg/audit.json"
 ```
 
 For incomplete Firefox mouse traces only, use

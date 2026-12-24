@@ -9,10 +9,13 @@ const directory = resolve(process.argv[2]);
 // retains its failed attempts as a distinct comparison group.
 const baseline = process.argv[3];
 const delivery = process.argv[4];
+const priceSwitch = process.argv.includes('--price-switch');
+if (priceSwitch) assert.ok(delivery && baseline);
 if (delivery) assert.ok(baseline && ['source', 'package'].includes(delivery));
 const comparison = baseline && { heights: {}, crossing: 0, matchedFailures: 0, recovered: 0, equalValueTaps: 0 };
 const summary = { profiles: 0, versions: {}, geometry: {}, pointer: {}, keyboard: 0, incomplete: [], failures: [] };
 if (delivery) Object.assign(summary, { delivery, later: [], thumbPaint: [] });
+if (priceSwitch) summary.switches = { count: 0, minimumClearance: Infinity };
 const states = [
     ['separated', [25, 75]], ['close', [45, 50]], ['equal', [50, 50]],
     ['minimum', [0, 0]], ['maximum', [100, 100]],
@@ -132,7 +135,30 @@ function verifyLayout(row, prior) {
     }
 }
 
+function auditPriceSwitches(row) {
+    assert.equal(row.switches.length, 2);
+    for (const [i, result] of row.switches.entries()) {
+        const expected = i ? [0, 0] : [100, 100];
+        assert.deepEqual(result.values, expected);
+        assert.deepEqual([result.checked, result.layout, result.tracks, result.outside],
+            i ? [false, null, 1, true] : [true, 'split', 2, true]);
+        assert.deepEqual(result.events.map(e => e.type), ['pointerdown', 'pointerup', 'input', 'change']);
+        for (const event of result.events) {
+            assert.equal(event.target, 'input'); // The two native ranges are recorded as start and end.
+            assert.deepEqual(event.values, expected);
+            if (event.type.startsWith('pointer')) assert.equal(event.pointer, row.touch ? 'touch' : 'mouse');
+        }
+        checkResult(result);
+        assert.equal(result.overflow, 0);
+        assert.ok(Number.isFinite(result.clearance) && result.clearance > 0);
+        summary.switches.minimumClearance = Math.min(summary.switches.minimumClearance, result.clearance);
+        summary.switches.count++;
+    }
+}
+
 function audit(row, file, failed) {
+    assert.equal(Boolean(row.switches), priceSwitch, file + ' must match --price-switch mode');
+    if (priceSwitch) auditPriceSwitches(row);
     const { engine, touch, width, density, version } = row;
     assert.deepEqual(row.errors, []);
     summary.versions[engine] ??= version;

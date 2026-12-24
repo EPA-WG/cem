@@ -110,5 +110,6 @@ focus, sizing and missing-trial evidence.
 
 The [two-track fixture](slider-split-tracks.md) led to an
 [opt-in split layout](slider-split-layout.md). Its [packaged verification](slider-firefox-traces.md#standard-runner-verification)
-covers a separate price form. The original form still uses the shared track
-and its pointer failures remain open.
+covers a separate price form. The [original form pilot](slider-playgrounds.md#original-price-form-pilot)
+adds a checkbox to change layout on the same inputs. It starts on the shared
+track and its original pointer failures remain open.
