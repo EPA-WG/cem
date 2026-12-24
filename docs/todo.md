@@ -37,14 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Test a fixture-only focus handoff for the empty Theme menu.**
-   [Matched Chromium traces](../packages/cem-components/docs/slider-trigger-startup.md#matched-popup-focus-traces)
-   show 22 losses when the focused container loses its temporary
-   `tabindex`. Try focusing the first eligible button before removal only
-   while the same popup remains open and the container still has focus.
-   Check dismissal, blur and outside focus. Keep early Tab skips and the
-   11 cases with focus still on the trigger separate. Stop before changing
-   shared behavior.
+1. **Trace Theme popup entry when the container is absent at Enter.**
+   The [fixture-only handoff](../packages/cem-components/docs/slider-trigger-startup.md#fixture-only-empty-menu-handoff)
+   worked in all 23 focused empty menus. In nine separate openings,
+   focus stayed on the trigger after buttons arrived. Trace the entry
+   request through container and button arrival, dismissal, blur and
+   outside focus. Preserve early Tab skips and earlier failures separately.
+   Stop before changing shared behavior.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -524,8 +523,8 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         readiness, native activation without replay and super-compact sizing.
       - [x] [Trace focus before Escape with matched guarded and unguarded activation](../packages/cem-components/docs/slider-trigger-startup.md#what-removed-focus).
         Retain both original failures and separate early Tab skips.
-      - [ ] Test a fixture-only handoff from the focused empty menu before
-        removing `tabindex`. Preserve native dismissal and newer focus.
+      - [x] [Test a fixture-only handoff from the focused empty menu before removing `tabindex`](../packages/cem-components/docs/slider-trigger-startup.md#fixture-only-empty-menu-handoff).
+        Verify native dismissal, blur, outside focus and reopening.
       - [ ] Review entry when the menu container is missing at Enter and
         focus stays on the trigger even after buttons arrive.
       - [ ] Resolve slider pointer access at overlapping and equal values.

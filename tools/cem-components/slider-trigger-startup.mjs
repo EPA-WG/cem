@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { handoffResponse, menuModule } from './slider-menu-handoff.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const output = resolve(process.argv[2]);
@@ -16,6 +17,7 @@ const guarded = process.argv.includes('--guard');
 const matched = process.argv.includes('--match-focus');
 const frameReady = process.argv.includes('--frame-ready');
 const waitForItem = process.argv.includes('--escape-after-item');
+const handoff = process.argv.includes('--handoff');
 
 // A separate timeline on the same performance clock. Capture the synchronous
 // blur stack before mutation delivery, without wrapping DOM or focus methods.
@@ -170,6 +172,7 @@ async function run(browser, mode, touch, iteration) {
     // dismissal in the other phase, with identical timing in both arms.
     const deferredEscape = waitForItem ? (iteration % 2 ? 'recover' : 'settled') : null;
     const row = { id, mode, pointer, guarded, ...(matched && { matched, frameReady, deferredEscape }),
+        ...(handoff && { handoff: true, replacements: 0 }),
         version: browser.version(), held: [], errors: [] };
     page.on('pageerror', error => row.errors.push(error.message));
     page.on('requestfailed', req => {
@@ -181,6 +184,10 @@ async function run(browser, mode, touch, iteration) {
         const u = new URL(route.request().url());
         const path = resolve(root, '.' + u.pathname);
         if (u.origin !== 'http://127.0.0.1' || !path.startsWith(root + '/')) return route.abort();
+        if (handoff && u.pathname === menuModule) {
+            row.replacements++;
+            return route.fulfill(candidate);
+        }
         if (gates[mode] && path.endsWith('/' + gates[mode])) {
             row.held.push(u.pathname);
             await gate;
@@ -295,8 +302,10 @@ async function run(browser, mode, touch, iteration) {
     if (row.errors.length) process.exitCode = 1;
 }
 
-const flags = ['--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item'];
+const flags = ['--guard', '--hold-dropdown', '--match-focus', '--frame-ready', '--escape-after-item', '--handoff'];
 assert.ok(process.argv.slice(3).every(flag => flags.includes(flag)));
+assert.ok(!handoff || matched);
+const candidate = handoff && await handoffResponse();
 assert.ok(!waitForItem || frameReady);
 assert.ok(!frameReady || matched);
 assert.ok(!matched || !process.argv.includes('--hold-dropdown'));

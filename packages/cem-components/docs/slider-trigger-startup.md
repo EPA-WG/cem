@@ -205,10 +205,65 @@ can supply the empty container. Its nested submenu path records a pending
 entry and tries to focus the arriving item before removing `tabindex`.
 The standalone dropdown path has no corresponding pending request.
 
-**Next** test a fixture-only handoff to the first eligible button while
-the same popup is open and the empty menu still owns focus. Check early
-dismissal, blur and outside focus. Keep the missing-container case
-separate before deciding how shared popup entry should work.
+## Fixture-only empty menu handoff
+
+**All 23 focused empty menus transferred focus to Light before losing
+`tabindex`.** All 64 gallery activations opened the popup and all 64
+Escapes closed it with focus on Change theme. No new focus loss to the
+document body occurred. Nine openings still had focus on the trigger
+after buttons arrived.
+
+The [fixture](../../../tools/cem-components/slider-menu-handoff.mjs)
+changes only Playwright's response for the built composite menu module.
+It remembers a first-item request when a standalone Theme popup opens
+with an empty focusable container. Blur or native closing cancels the
+request. Immediately before removing `tabindex`, it focuses the first
+eligible item only if the same container still has focus inside the same
+open popup. It uses the runtime's item order and leaves native keyboard
+delivery, activation and dismissal intact. No shared code or built file
+changed.
+
+The two arms repeated batch 03's keyboard timing on fresh gallery loads.
+Each load had one opening held through button arrival and one immediate
+dismissal. The table covers only the held openings.
+
+| Trigger guard | Handoffs after Shift+Tab | Handoffs on reopening | Focus stayed on trigger |
+| --- | ---: | ---: | ---: |
+| Off | 3/8 | 8/8 | 5/16 |
+| On | 4/8 | 8/8 | 4/16 |
+
+In every handoff, Light received focus while the container still had
+`tabindex="-1"`, held focus through its removal and received Escape.
+The nine other held openings lacked a container at Enter. They never
+focused the empty menu and remain separate from the 11 earlier cases.
+These are fresh timing observations. The original 22 losses remain
+recorded in the earlier batches.
+
+**Early Tab** passed an absent button on all 32 loads. Focus stayed on
+the field until reverse navigation. There were no inert skips. The
+super-compact trigger remained 13.96875×16 CSS pixels at 320px with
+zero zone and minimum height.
+
+### Cancellation controls
+
+The [isolated checks](../../../tools/cem-components/slider-menu-handoff-check.mjs)
+connected the real popup and menu capabilities to an empty menu. After
+keyboard entry, each case inserted a disabled button followed by Light
+and Dark. The original and candidate ran separately. Explicit blur and
+outside focus used DOM methods to control the exact point of departure.
+
+| Before the items arrived | Original | Candidate |
+| --- | --- | --- |
+| Empty menu focused | Focus dropped to body | Light received focus, then Escape returned to trigger |
+| Escape | Trigger retained focus | Trigger retained focus |
+| Explicit blur | Body retained focus | Body retained focus |
+| Outside button focused | Popup closed with focus outside | Popup closed with focus outside |
+| Escape and fresh Enter | Focus dropped to body | New opening transferred focus to Light, then Escape returned to trigger |
+
+**Next** trace standalone entry when the container itself is missing at
+Enter. Establish which request is still current at container and button
+arrival, including after dismissal, blur or a move outside. Keep this
+separate from adopting a shared behavior change.
 
 ## Reproduction
 
@@ -262,3 +317,21 @@ The recorded arms ran concurrently in separate Chromium launches.
 Local raw traces, process logs and reports use `slider-focus-plain-*`,
 `slider-focus-guarded-*` and `slider-focus-audit-*/results.json` with
 checksums. Reports 01 and 03 exited 1 and report 02 exited 0.
+
+### Reproduce the handoff
+
+Use fresh output paths. Both gallery commands use the candidate.
+`--guard` independently enables the trigger readiness guard.
+
+```sh
+base=dist/reports/slider-handoff
+node tools/cem-components/slider-trigger-startup.mjs "$base-plain-02" --match-focus --frame-ready --escape-after-item --handoff
+node tools/cem-components/slider-trigger-startup.mjs "$base-guarded-02" --match-focus --frame-ready --escape-after-item --handoff --guard
+node tools/cem-components/slider-popup-focus-report.mjs "$base-plain-02" "$base-guarded-02"
+node tools/cem-components/slider-menu-handoff-check.mjs "$base-control-03"
+```
+
+Local evidence uses `slider-handoff-plain-01`, `slider-handoff-guarded-01`,
+`slider-handoff-audit-01/results.json` and two `slider-handoff-control-*`
+runs with process logs and checksums. The second control run tightened
+the focus and activation assertions. Both runs recorded the same outcomes.

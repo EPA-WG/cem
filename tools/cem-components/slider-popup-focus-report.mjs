@@ -74,7 +74,23 @@ function review(row) {
         check(escapeFocus !== 'body', phase + ' focus lost before Escape');
         const waited = phase === row.deferredEscape;
         if (waited) check(mark(phase + '-item')?.open && escape.count > 0, phase + ' missing button at Escape');
+        let transferred = false;
+        if (row.handoff) {
+            const moves = untilEscape.filter(e => e.type === 'focusin' && e.stack.includes('transferEmptyMenu'));
+            const [move] = moves;
+            if (moves.length || (fallback && escape.count)) {
+                transferred = Boolean(moves.length === 1 && stable && fallback?.count === 0 && fallback.tabindex === '-1' &&
+                    blur?.related === move.target && blur.tabindex === '-1' && move.related === fallback.target &&
+                    move.open && move.connected && move.tabindex === '-1' && move.target === move.first &&
+                    move.label === 'Light' && removal && removal.at >= move.at && removal.active === move.target &&
+                    escape.active === move.target);
+                check(transferred, phase + ' missing or invalid fallback handoff');
+            }
+            check(!closing.some(e => e.type === 'focusin' && e.stack.includes('transferEmptyMenu')),
+                phase + ' late transfer after dismissal');
+        }
         return {
+            ...(row.handoff && { transferred }),
             phase, waited, buttonsAtEnter: enter.count, buttonsAtEscape: escape.count, stable, escapeFocus,
             stayedOnTrigger: untilEscape.every(e => e.active === e.trigger),
             boxAtEnter: enter.box, boxAtEscape: escape.box, panel: enter.panel, trigger: enter.trigger,
@@ -89,7 +105,7 @@ function review(row) {
     return { id, guarded: row.guarded, earlySkip, size: [ready.button.width, ready.button.height], phases, failures };
 }
 
-let timing, version, waitForItem;
+let timing, version, waitForItem, handoff;
 for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
     const id = 'early-' + pointer + '-' + i;
     for (const directory of [plain, guarded]) {
@@ -98,6 +114,9 @@ for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
         assert.equal(row.pointer, pointer);
         assert.ok(row.matched && !row.held.length);
         assert.equal(row.guarded, directory === guarded);
+        handoff ??= Boolean(row.handoff);
+        assert.equal(Boolean(row.handoff), handoff, id);
+        if (handoff) assert.equal(row.replacements, 1, id);
         timing ??= Boolean(row.frameReady);
         waitForItem ??= Boolean(row.deferredEscape);
         assert.equal(row.deferredEscape ?? null, waitForItem ? (i % 2 ? 'recover' : 'settled') : null, id);
@@ -107,12 +126,18 @@ for (const pointer of ['mouse', 'touch']) for (let i = 1; i <= 8; i++) {
         results.push(review(row));
     }
 }
-console.log(JSON.stringify({ version, frameReady: timing, waitForItem, results }, null, 2));
+console.log(JSON.stringify({ version, frameReady: timing, waitForItem, ...(handoff && { handoff }), results }, null, 2));
 const failed = results.filter(r => r.failures.length);
 for (const arm of [false, true]) {
     const rows = results.filter(row => row.guarded === arm);
     const phases = rows.flatMap(row => row.phases);
+    const transfers = phases.filter(p => p.transferred).length;
+    if (handoff && waitForItem && !transfers) {
+        console.error('No fallback handoff exercised in this arm');
+        process.exitCode = 1;
+    }
     console.error(arm ? 'guarded' : 'plain', {
+        ...(handoff && { transfers }),
         absentSkips: rows.filter(r => r.earlySkip === 'absent').length,
         inertSkips: rows.filter(r => r.earlySkip === 'inert').length,
         lostOnRemoval: phases.filter(p => p.lostOnRemoval).length,
