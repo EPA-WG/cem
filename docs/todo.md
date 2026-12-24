@@ -37,13 +37,12 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Decision needed on standalone icon loading.** The [keyboard comparison](../packages/cem-components/docs/icon-loading-review.md)
-   found that waiting for an icon skipped six usable projected commands.
-   The packed fallback also left 28 zero-size focus observations. I recommend
-   a fixture-only trial of independent native rendering with verified visible
-   fallback. Keep read authority, duplicate rejection, native timing, style
-   ownership, super-compact sizing and raw failures. Stop before changing
-   the loading policy, runtime or declarations.
+1. **Decision needed on icon-only fallback.** The [independent rendering trial](../packages/cem-components/docs/icon-independent-review.md)
+   kept authored text usable in all 24 missing or denied cases. I recommend
+   testing a locally authored literal Unicode glyph for icon-only controls
+   in a fixture. Keep `aria-label` for naming. URL and font-backed fallback
+   remain open. Preserve read authority, duplicate rejection, native timing,
+   super-compact sizing and raw failures. Stop before production adoption.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -705,9 +704,16 @@ Keep current acceptance and conditional diagnostic items below separate from it.
       - [x] [Verify read authority and repeat the native link route](../packages/cem-components/docs/icon-loading-review.md#read-authority-and-links).
         All 22 attempted denials stopped before transport. Retain six
         application link render refusals and both original reverse-route misses.
-      - [ ] Decide whether to test independent native rendering with
-        verified visible fallback in a fixture. Keep icon-only fallback
-        policy explicit. No production adoption is approved.
+      - [x] [Test independent native rendering with verified visible text](../packages/cem-components/docs/icon-independent-review.md#results).
+        All ten held requests kept the original focused control. All 40 successful
+        loads matched packed dimensions. Keep three early Chromium skips open.
+      - [x] [Verify label precedence, preloaded denial and duplicate challenges](../packages/cem-components/docs/icon-independent-review.md#fallback-and-authority).
+        All 14 denied reads stopped before transport. All 104 deliberate
+        duplicates were refused. Keep the four packed preloaded observations.
+      - [ ] Decide which visible fallback to test for icon-only commands.
+        Keep the accessible name independent and stop before production changes.
+      - [ ] Compare first Tab from a common startup milestone for both loaders.
+        Preserve the three Chromium skips and separate first-render evidence.
       - [ ] Trace Firefox's settled bundle-page Tab route to the task
         and shell triggers independently of early header focus.
       - [ ] Investigate zero-size first focus between native control

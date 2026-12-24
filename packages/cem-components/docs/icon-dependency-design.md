@@ -220,7 +220,9 @@ cycles and native definition rollback. The [handoff comparison](icon-handoff-rev
 covered disposal, registry changes, style handoff, last release and remount
 for page-root declarations. The [standalone keyboard comparison](icon-loading-review.md)
 reached the decision in step three. The prerequisite fixture skipped
-usable projected commands. Pause adoption pending a loading-policy decision.
+usable projected commands. The [independent rendering follow-up](icon-independent-review.md)
+tested commands with visible text. Icon-only fallback and startup timing
+remain open. Pause adoption pending a loading-policy decision.
 
 1. Compare standalone individual and bundle buttons, sibling buttons,
    both dependency levels and both explicit owners in all three arrival

@@ -1,6 +1,6 @@
 # Standalone keyboard access during icon loading
 
-**Loading-policy decision needed.** Waiting for the icon before defining
+**Prerequisite comparison.** Waiting for the icon before defining
 `cem-icon-button` removes an otherwise usable command. In Chromium and
 Firefox, projected “Inspect” text kept the packed button visible, named and
 keyboard-operable while the icon was slow, missing or denied. The
@@ -8,13 +8,10 @@ keyboard-operable while the icon was slow, missing or denied. The
 all six cases. The packed behavior also leaves empty focus targets for
 other configurations. Neither behavior meets the full fallback goal.
 
-I recommend testing independent native rendering with a verified visible
-fallback in a fixture. Preserve projected content and test the documented
-visible `label` fallback. Keep `aria-label` as the accessible name and
-decide separately how icon-only controls should indicate an unavailable
-glyph. Preserve the same native control and focus when an authorized icon
-arrives. Reject unverified reads and retain duplicate checks. This review
-stops before implementing that experiment or changing the runtime.
+The [independent rendering follow-up](icon-independent-review.md) tested
+visible text and verified icon acquisition separately. It retains the
+original focus target after first render. Early skips and icon-only
+fallback remain open. No production adoption is approved.
 
 ## Keyboard results
 

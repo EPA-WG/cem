@@ -5,7 +5,7 @@ import { collectRegistryComparison } from './registry-browser.mjs';
 import { handoffResponses } from './icon-handoff-fixture.mjs';
 import { cases, fallbackPath, key } from './icon-loading-cases.mjs';
 
-async function inspect({ kind, profile, path, policy, iconPath }) {
+async function inspect({ kind, profile, path, policy, iconPath, independent }) {
     const { CemElementRuntime, grantCemApplicationNetwork } = await import('@epa-wg/cem-elements');
     const events = [], attempts = [];
     const runtime = new CemElementRuntime({ applicationHttpHop(url, init) {
@@ -25,14 +25,14 @@ async function inspect({ kind, profile, path, policy, iconPath }) {
             document.head.append(link);
         });
     }
-    const area = document.createElement(['allowed', 'denied'].includes(policy) ? 'cem-application' : 'div');
+    const area = document.createElement(['allowed', 'denied', 'preloaded', 'refused'].includes(policy) ? 'cem-application' : 'div');
     area.id = 'loading';
     document.body.innerHTML = '<button id="before">Before</button>';
     document.body.append(area);
     document.body.insertAdjacentHTML('beforeend', '<button id="after">After</button><div id="destination"></div>');
     if (area.localName === 'cem-application') {
         const rules = document.createElement('template');
-        const paths = policy === 'allowed' ? [path, iconPath] : [path];
+        const paths = ['allowed', 'preloaded'].includes(policy) ? [path, iconPath] : [path];
         rules.innerHTML = '<export api="network" to="loading">' + paths.map(file =>
             '<allow transport="http" scheme="http" host="127.0.0.1" path="' + file + '" methods="GET"></allow>'
         ).join('') + '</export>';
@@ -61,10 +61,16 @@ async function inspect({ kind, profile, path, policy, iconPath }) {
         parent.append(node);
         return node;
     }
-    if (profile === 'projected') {
+    if (kind === 'projected') {
         const tooltip = declaration(document.body, 'cem-tooltip', '../src/components/cem-tooltip/cem-tooltip.xhtml', 'native-surface');
         await runtime.whenDeclarationSettled(tooltip);
         if (code(tooltip).length) throw Error('tooltip ' + code(tooltip));
+    }
+    let provider;
+    if (policy === 'preloaded' || policy === 'refused') {
+        provider = declaration(document.body, icon, iconPath);
+        await runtime.whenDeclarationSettled(provider);
+        if (code(provider).length || !customElements.get(icon)) throw Error('missing explicit icon');
     }
     const host = () => area.querySelector(button);
     const control = () => host()?.querySelector('button,a');
@@ -81,6 +87,23 @@ async function inspect({ kind, profile, path, policy, iconPath }) {
     };
     const who = node => node && node === control() ? 'control' : node?.id || node?.localName;
     const frame = () => new Promise(done => requestAnimationFrame(done));
+    // A nonempty control box alone does not establish a visible label.
+    function visibleText(node) {
+        if (!node) return [];
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        const runs = [];
+        while (walker.nextNode()) {
+            const text = walker.currentNode;
+            if (!text.data.trim() || text.parentElement.closest('[part~=glyph]')) continue;
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            const box = range.getBoundingClientRect();
+            if (box.width && box.height && text.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
+                runs.push(text.data.trim());
+            }
+        }
+        return runs;
+    }
     function snapshot() {
         const native = control();
         const glyph = native?.querySelector('[part~=glyph]');
@@ -97,6 +120,8 @@ async function inspect({ kind, profile, path, policy, iconPath }) {
             defined: [button, icon].filter(tag => customElements.get(tag)),
             styles: [...document.querySelectorAll('style[data-cem-declaration-style]')].map(node =>
                 [id(node), node.parentElement.getAttribute('tag'), node.dataset.cemStyleKey]),
+            ...(independent ? { embedded: !!native?.querySelector(icon),
+                visibleText: visibleText(native) } : {}),
             hash: location.hash,
         };
     }
@@ -105,20 +130,31 @@ async function inspect({ kind, profile, path, policy, iconPath }) {
             events.push([type, who(event.target), event.key ?? null, event.isTrusted, id(control()), size(control())]);
         }, true);
     }
+    let last;
     const observer = new MutationObserver(() => {
         if (control() && !events.some(e => e[0] === 'insert')) events.push(['insert', snapshot()]);
+        if (independent && control()) {
+            const node = control();
+            const state = [id(node), who(document.activeElement), node.innerText.trim(), size(node), visibleText(node)];
+            if (JSON.stringify(last) !== JSON.stringify(state)) events.push(['content', ...state]);
+            last = state;
+        }
     });
-    observer.observe(area, { subtree: true, childList: true });
+    observer.observe(area, { subtree: true, childList: true, characterData: !!independent });
     let root;
     async function start() {
-        const attributes = kind === 'label' ? 'label="Inspect"' : kind === 'projected' ? 'slot="trigger"' :
+        const attributes = profile === 'distinct' ? 'label="Details" aria-label="Inspect"' :
+            profile === 'precedence' ? 'label="Inspect" slot="trigger"' :
+            kind === 'label' ? 'label="Inspect"' : kind === 'projected' ? 'slot="trigger"' :
             kind === 'link' ? 'aria-label="Inspect" href="#destination"' : 'aria-label="Inspect"';
         const command = '<cem-icon-button image="◐" variant="contextual" ' + attributes + '>' +
-            (kind === 'projected' ? '<template>Inspect</template>' : '') + '</cem-icon-button>';
+            (profile === 'precedence' ? '<template><strong>Details</strong></template>' :
+                kind === 'projected' ? '<template>Inspect</template>' : '') + '</cem-icon-button>';
         area.innerHTML = kind === 'projected'
             ? '<cem-tooltip message="Opens details" show-delay="0">' + command + '</cem-tooltip>' : command;
         if (kind === 'projected') await runtime.whenRenderSettled(area.querySelector('cem-tooltip'));
         if (profile === 'forced' || kind === 'projected') host().style.setProperty('--cem-icon-size', '1.5rem');
+        if (independent) host().setAttribute('fixture-icon-ready', 'spoof');
         root = declaration(area, button, path);
     }
     async function settle() {
@@ -136,7 +172,21 @@ async function inspect({ kind, profile, path, policy, iconPath }) {
         }
         throw Error('unsettled standalone host');
     }
-    window.loading = { start, settle, events, snapshot, async sample(stage) {
+    async function challenge() {
+        const requests = [];
+        for (const [tag, url] of [[button, path], ...(customElements.get(icon) ? [[icon, iconPath]] : [])]) {
+            const count = tag === icon && !provider ? 2 : 1;
+            for (let n = 0; n < count; n++) {
+                const node = declaration(area, tag, url);
+                await runtime.whenDeclarationSettled(node);
+                requests.push([tag, runtime.declarationOwners.has(node), code(node)]);
+            }
+        }
+        await frame();
+        return { requests, after: snapshot() };
+    }
+    window.loading = { start, settle, events, snapshot, challenge,
+        initial: () => runtime.whenRenderSettled(host()), async sample(stage) {
         await frame();
         await frame();
         events.push(['stage', stage]);
@@ -169,7 +219,7 @@ async function interact(page, row) {
     let reached, resume;
     const held = new Promise(done => { reached = done; });
     const released = new Promise(done => { resume = done; });
-    const delayed = policy === 'slow' || policy === 'early';
+    const delayed = ['slow', 'early', 'held'].includes(policy);
     if (policy === 'missing') {
         // Packed nested loading can also try the authored path relative to the page.
         for (const file of [iconPath, fallbackPath]) {
@@ -217,6 +267,7 @@ async function interact(page, row) {
                     timer = setTimeout(() => fail(Error('missing held request')), 15000);
                 })]);
             } finally { clearTimeout(timer); }
+            if (policy === 'held') await page.evaluate(() => window.loading.initial());
             await sample('held');
             await exercise('pending');
         }
@@ -234,7 +285,16 @@ async function interact(page, row) {
     await press('Tab');
     await sample('next');
     Object.assign(row.result, await page.evaluate(() => window.loading.finish()));
+    if (independent && row.mode === 'candidate') {
+        row.result.mainTransport = transport.length;
+        row.result.duplicate = await page.evaluate(() => window.loading.challenge());
+    }
 }
-const selection = cases.filter(test => !process.argv[4] || key('', '', test).includes(process.argv[4]));
+const independent = process.argv[4] === '--independent';
+const suite = independent ? (await import('./icon-independent-cases.mjs')).cases : cases;
+const candidate = independent ? (await import('./icon-independent-fixture.mjs')).independentResponses : handoffResponses;
+const filter = process.argv[independent ? 5 : 4];
+const selection = suite.filter(test => !filter || key('', '', test).includes(filter));
 assert.ok(selection.length);
-await collectRegistryComparison({ cases: selection, key, candidate: handoffResponses, controls: true, inspect, interact });
+await collectRegistryComparison({ cases: selection, key, candidate, controls: true, inspect, interact,
+    assets: test => independent ? { independent: true } : {} });
