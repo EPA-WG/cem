@@ -214,8 +214,11 @@ until a compatible runtime and package version can be required together.
 
 The [fixture-only comparison](icon-acquisition-review.md) completed the
 first step below. The [source comparison](icon-source-review.md) covered
-the source and authority cases in step two. Continue with lifecycle checks
-in fresh Chromium and Firefox documents. Keep the original audits unchanged.
+the source and authority cases in step two. The [pending dependency
+comparison](icon-lifecycle-review.md) covered cancellation, stale completion,
+cycles and native definition rollback. Continue with disposal, registry
+changes, style handoff, last release and remount in fresh Chromium and
+Firefox documents. Preserve the original evidence.
 
 1. Compare standalone individual and bundle buttons, sibling buttons,
    both dependency levels and both explicit owners in all three arrival

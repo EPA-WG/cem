@@ -203,9 +203,11 @@ async function inspect({ layout, source, target, order }) {
         density: document.body.dataset.cemDensity, zone: getComputedStyle(document.body).getPropertyValue('--cem-coupling-zone-min') };
 }
 
+const lifecycle = process.argv[4] === '--lifecycle';
 const guarded = process.argv[4] === '--guarded';
-const filter = process.argv[guarded ? 5 : 4];
+const filter = process.argv[guarded || lifecycle ? 5 : 4];
 const selection = cases.filter(test => !filter || key('', '', test).includes(filter));
 if (!selection.length) throw Error('no matching cases');
-const candidate = guarded ? (await import('./icon-source-fixture.mjs')).guardedResponses : acquisitionResponses;
+const candidate = lifecycle ? (await import('./icon-lifecycle-fixture.mjs')).lifecycleResponses :
+    guarded ? (await import('./icon-source-fixture.mjs')).guardedResponses : acquisitionResponses;
 await collectRegistryComparison({ cases: selection, key, inspect, controls: true, candidate });

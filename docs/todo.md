@@ -37,12 +37,13 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Test dependency cancellation, cycles and rollback in the fixture only.**
-   Build on the [source and authority checks](../packages/cem-components/docs/icon-source-review.md).
-   Cancel one borrower while another needs the shared read. Check stale
-   completion, cyclic waits and failed native definition. Preserve standalone
-   loading, read authority, duplicate rejection, style ownership and raw
-   failures. Stop before changing production behavior.
+1. **Test scope disposal, registry changes, style handoff, last release
+   and remount in the fixture only.** Build on the
+   [pending dependency checks](../packages/cem-components/docs/icon-lifecycle-review.md).
+   Verify that removing one owner preserves the remaining owner's styles,
+   that the last release detaches managed nodes and that remount reacquires
+   once. Preserve read authority, duplicate rejection, native behavior and
+   raw failures. Stop before changing production behavior.
 
 2. Keep native editing and physical-device/spoken accessibility acceptance
    separate. Completed family matrices are not a rerun queue; repeat a scope only
@@ -676,10 +677,20 @@ Keep current acceptance and conditional diagnostic items below separate from it.
         the original fixture's eight target and 14 authority failures.
       - [x] [Repeat the compatible ownership matrix with the fixture guards](../packages/cem-components/docs/icon-source-review.md#compatibility-and-evidence).
         All 32 pairs passed. Keep packed failures separate.
-      - [ ] Test cancellation of one borrower during shared reads, stale
-        completion, cycle handling and native definition rollback in the fixture.
-      - [ ] Verify scope disposal, style handoff, last release and remount
-        in the fixture.
+      - [x] [Cancel either or both borrowers during a shared read](../packages/cem-components/docs/icon-lifecycle-review.md#pending-reads).
+        All eight removed borrowers cancelled. Surviving roots shared one read.
+      - [x] Test stale completion after reinsertion, source change and queued
+        removal. Four retries finished before the old response and two queued
+        cancellations left the first claim intact.
+      - [x] [Check self-reference, paired cycles, concurrent roots and depth](../packages/cem-components/docs/icon-lifecycle-review.md#cycles-and-depth).
+        Six cycles and two over-depth chains were refused. Valid chains passed.
+      - [x] [Inject native definition failures and verify rollback](../packages/cem-components/docs/icon-lifecycle-review.md#native-definition-failure).
+        Eight retries preserved surviving children and refused eight duplicates.
+        Keep the control's six leaked branches and eight unsuccessful retries.
+      - [x] [Rerun source authority and compatible ownership checks](../packages/cem-components/docs/icon-lifecycle-review.md#regression-evidence).
+        All 66 source pairs and 32 ownership pairs matched. Retain raw failures.
+      - [ ] Verify scope disposal, registry changes, style handoff, last
+        release and remount in the fixture.
       - [ ] Compare slow, missing and denied dependencies against native
         keyboard access and standalone fallback. Stop for a loading-policy
         decision before changing the runtime or migrating declarations.

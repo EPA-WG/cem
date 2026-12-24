@@ -87,9 +87,9 @@ automatic read. The audit rejected 14 altered copies. Both earlier
 [scope report](icon-scope-review.md#reproduce) reproduced their original
 exit code 1 and exact logs. Earlier timing and navigation failures stay open.
 
-**Next** — test cancellation of one borrower during a shared read, stale
-completion, cycles and rollback after native definition failure in isolation.
-Then check disposal, last release and remount. This experiment covers a
+The [lifecycle follow-up](icon-lifecycle-review.md) tested pending
+cancellation, stale completion, cycles and native definition rollback.
+Disposal, last release and remount remain open. The source comparison covers a
 fixed acyclic page-root graph. It does not establish production application
 admission, SSR, compiled declarations or native keyboard behavior during
 a delayed or failed icon load. Stop before adopting a loading policy.

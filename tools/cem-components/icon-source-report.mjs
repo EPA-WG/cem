@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { cases, key, icon, button, nav, source, bundle, parent } from './icon-source-cases.mjs';
 
-const [original, guarded] = process.argv.slice(2);
+const [original, guarded, fixture = 'guarded'] = process.argv.slice(2);
+assert.ok(['guarded', 'lifecycle'].includes(fixture));
 const origin = 'http://127.0.0.1';
 const tags = [icon, button, nav];
 const totals = { pairs: 0, mirror: 0, edge: 0, invalidTargets: 0, authority: 0, permitted: 0,
@@ -112,7 +113,7 @@ function checkTarget(test, result, trace) {
 }
 
 async function read(engine, test, fixed) {
-    const variant = fixed ? 'guarded' : 'original';
+    const variant = fixed ? fixture : 'original';
     const name = key(engine, 'candidate', test);
     id = variant + ' ' + name;
     const row = JSON.parse(await readFile(join(fixed ? guarded : original, name + '.json'), 'utf8'));
