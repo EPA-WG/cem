@@ -3,7 +3,9 @@
 Reconciled 2026-12-11 against fixture registration and retained evidence through
 committed `311efbed`, with early link ownership, demo repair and the completed
 320px field/choice matrix, completed original-sample interactions, ownership review and demo repair added on
-2026-12-12. **MW-10 acceptance remains open.**
+2026-12-12. See the [2026-12-24 browser comparison](mw-browser-acceptance.md)
+for the later cross-engine checks and complete Firefox paginator sampling.
+**MW-10 acceptance remains open.**
 This ledger audits recorded evidence; current browser acceptance is limited to
 the scopes of its linked runs. Native selection, supplemental tooltips, canonical REM tokens and explicit
 super-compact sizing remain unchanged. Canonical target findings remain open.
@@ -45,7 +47,7 @@ percentage: revisions, widths, changed states and passive/active scopes differ.
 | Datepicker, timepicker, slider / 6 | 1,008 pass | 1,008 pass | [Collection/picker utility repair](collection-picker-utility-link-repair.md). Thumb/row limits remain below. |
 | Nav, tabs, stepper, tree / 8 | Historical 1,344 pass; repair 192 Light conditions | Historical 1,344 pass; repair 192 Light conditions | [Navigation repair](navigation-utility-link-repair.md): latest all-theme geometry covers 1,344 states. Do not label the latest interaction subset all-theme. |
 | Accordion, expansion, dropdown / 6 | 1,008 pass | 1,008 pass | [Disclosure link review](disclosure-link-gap-review.md). |
-| Table, sort-header, paginator / 6 | 1,008 pass | 924 pass / 2 fail / 82 unreached | [Table repair](table-demo-layout-repair.md). Independent closed geometry covers 1,008; keyboard evidence does not replace failed pointer conditions. |
+| Table, sort-header, paginator / 6 | 1,008 pass | 924 pass / 2 fail / 82 unreached | [Table repair](table-demo-layout-repair.md). Independent closed geometry covers 1,008. See the [subsequent Firefox sample](mw-browser-acceptance.md#firefox-paginator) for all 84 coarse paginator outcomes. |
 | Chip, app-bar, sheet / 6 | 1,008 pass | 1,008 pass | [Composition review](composition-demo-gap-review.md); includes passive app-bar gallery. |
 | Card, badge, alert / 6 | 1,008 pass | 1,008 pass | [Content review](content-demo-gap-review.md); includes passive badge/alert galleries. |
 | Progress, progress-spinner / 4 | 672 pass | 672 pass | [Progress review](progress-demo-gap-review.md); 336 passive gallery conditions. |
@@ -102,22 +104,13 @@ The [demo repair](original-sample-demo-repair.md) now passes both complete
 approved container-driven external-button widths separately. All 516 historical
 hashes and eight pilot files match. Only the 210 sentence-link observations remain.
 
-1. **Apply the root repair and decide forced-color option paint.**
-   The [visual diagnosis](selection-chooser-visual-diagnosis.md) verifies 96 theme
-   states and 28 paint variants. The root selector candidate is ready for the
-   canonical build path. Chromium's backplate issue reproduces without CEM;
-   Native-pair/adjustment candidates need an owner decision and hovered/rich/disabled
-   coverage before production adoption. Historical process capture stays conditional
-   on recurrence; do not repeat completed matrices without a relevant change.
-2. **Extend the bounded chooser prototype with new cases.**
-   The owner selected a separate normal-density chooser while preserving dense
-   originals. The [prototype report](selection-chooser-prototype.md) keeps its
-   52 interaction assertion / 16 clean-exit layout passes separate from the 2,744 closed field, 224 opened field, 224
-   collection and 560 time-option findings. No sizing-policy revision or
-   equivalent-control exception is adopted.
-3. **Keep native/device acceptance separate.** Historical editing and selection
-   failures need their own evidence; keyboard or deliberate-touch passes do not
-   clear them. Completed family matrices are not a blanket rerun queue.
+The [root and selection repair](selection-chooser-repair.md),
+[rich-label treatment](forced-rich-label-implementation.md) and
+[chooser state verification](selection-chooser-state-verification.md) have
+landed. Keep the [paired Priority pause](priority-ps01-review.md#paired-work-paused).
+The ordinary pilot and [same-page alternatives](selection-row-alternatives.md)
+do not grant a general target exception. The [browser comparison](mw-browser-acceptance.md)
+separates the remaining acceptance gates from completed family work.
 
 ## Canonical and contextual findings remain open
 
@@ -145,9 +138,9 @@ remain authoritative. This ledger changes no tokens, hit areas or interactions.
 | --- | --- |
 | Seven historical Chromium coarse textarea edits at 320px, plus one Light/compact occurrence in the link-repair batch | Script-free reproduction retains the center-tap assertion. Wide spacing or keyboard passes do not close native editing acceptance. |
 | [Slider adjacency](slider-adjacency.md) across 168 profiles | 56 wrong recipients at 45/50 and 168 blocked left drags at equality. Keep two incomplete Firefox edge traces separate from 20 focused repeats and 1,344 keyboard passes. |
-| [Two-track slider fixture](slider-split-tracks.md) | 223 of the 224 prior failures have complete successful comparisons. Eight immediate Firefox observations were incomplete overall. Keep the 80 complete repeats separate. Production and physical input acceptance remain open. |
+| [Two-track slider fixture](slider-split-tracks.md) | 223 of the 224 prior failures have complete successful comparisons. Eight immediate Firefox observations were incomplete overall. Keep the 80 complete repeats separate. The [opt-in split layout](slider-playgrounds.md) is available. Keep physical input and the default shared track separate. |
 | [Original price form switch](slider-playgrounds.md#original-price-form-pilot) | The gallery can separate the same native pair after editing. The [checkbox spacing review](slider-price-targets.md) found no label conflicts across 504 profiles per delivery. Keep the original shared-track failures, the [three incomplete packaged Firefox traces](slider-firefox-traces.md) and successful comparisons separate. The switch does not establish an exception for other forms. |
-| Two Firefox paginator tap → Home/Enter size failures; 82 unreached conditions | Requested size 10 remains 25. Separate keyboard results and 1,008 geometry states do not replace failed/unreached pointer outcomes. |
+| Two Firefox paginator tap → Home/Enter size failures; 82 unreached conditions | The [follow-up](mw-browser-acceptance.md#firefox-paginator) records 84/84 failures with tap → Home → Enter and 84/84 size restorations separately with keyboard entry. Retain the original incomplete run. |
 | 42 Chromium coarse preview restoration failures; intermittent media-preview and identity pilot failures | Complete identity passes do not explain an earlier raw failure. Preserve each route and revision. |
 | 20 command-property pointer failures | Keep the prior 21 failures, 20 raw dimension differences and 8,489 immediate/settled differences. Settled-state geometry passes are separate, not a native-input repair. |
 | 15 editor rapid-tap failures and earlier pilots | The 168 deliberately paced touch passes retain separate paths/labels; native selection, undo and default timing are unchanged. |
@@ -161,7 +154,7 @@ storage publication, checkpoint theme-choice fixtures, diagnostic-before-settlem
 publication and the historical resource-catalog inventory omission are documented
 as completed in the active checklist. Their original negative evidence remains.
 
-Physical touch/pen/IME, hybrid/unknown media, supported-host Safari/WebKit and
+Physical touch/pen/IME, hybrid/unknown media, Safari and
 spoken assistive technology remain MW-05/MW-11 acceptance work. Emulated coarse
 input is not physical-device acceptance. Text-range scanners do not establish
 native placeholder/caret readability, native undo, spoken output, every clipped

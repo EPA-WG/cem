@@ -111,6 +111,9 @@ consumer failures and the scope failure retained exit 1 and identical logs.
 
 ## Next comparison
 
+The [page declaration comparison](mw-browser-acceptance.md#theme-startup)
+is now complete. Keep the initial proposal below for context.
+
 The [slider gallery](../playgrounds/cem-slider-gallery.html) declares
 `cem-dropdown` with the popup capability at page level. The
 [action gallery](../playgrounds/cem-action-gallery.html) relies on the

@@ -58,3 +58,13 @@ export function dropdownBeforeTrigger(source) {
     lines.splice(slot - 1, 0, button);
     return lines.join('\n');
 }
+
+// Borrow only the slider page's dropdown declaration. Keep the nested
+// Theme declaration so normal same-scope duplicate rejection still runs.
+export function pageDropdown(source) {
+    const theme = '{cem-element @tag=cem-theme-switch ';
+    assert.equal(source.split(theme).length, 2);
+    assert.ok(!source.includes('{cem-element @tag=cem-dropdown '));
+    const declaration = '{cem-element @tag=cem-dropdown @capability=popup @src="@epa-wg/cem-components/components/cem-dropdown/cem-dropdown.xhtml#cem-dropdown"}';
+    return source.replace(theme, declaration + '\n\n' + theme);
+}

@@ -23,7 +23,9 @@ const runtime = installCemElementRuntime(window, { processingPoolPolicy: { queue
 window.cemPlaygroundRuntime = runtime;
 </script>
 <link rel="stylesheet" href="../demo.css">
-<style>body { margin: 0; font-family: var(--cem-typography-ui-font-family); } main, .properties { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); display: grid; gap: var(--cem-gap-group); } [data-gallery-theme] { padding: var(--cem-inset-container); background: var(--cem-palette-comfort); color: var(--cem-palette-comfort-text); } cem-demo-element { display: block; margin-block: var(--cem-gap-group); }</style>
+<style>
+.component-description { overflow-wrap: anywhere; }
+body { margin: 0; font-family: var(--cem-typography-ui-font-family); } main, .properties { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); display: grid; gap: var(--cem-gap-group); } [data-gallery-theme] { padding: var(--cem-inset-container); background: var(--cem-palette-comfort); color: var(--cem-palette-comfort-text); } cem-demo-element { display: block; margin-block: var(--cem-gap-group); }</style>
 </head><body><cem-element hidden><template type="text/cem-ml">
 {cem-element @tag=cem-source-editor @src="@epa-wg/cem-components/components/cem-source-editor/cem-source-editor.xhtml#cem-source-editor"}
 {cem-element @tag=cem-gallery-page @src="@epa-wg/cem-components/playgrounds/cem-gallery-page.xhtml#cem-gallery-page"}
@@ -75,7 +77,7 @@ window.cemPlaygroundRuntime = runtime;
 {cem-field @label="Source content type" @value={datadom.slices.contentType ?? "text/cem-ml"} @slice=contentType @slice-event=input @slice-value="$target.value"}
 {cem-field @label="Source identity" @value={datadom.slices.sourceId} @slice=sourceId @slice-event=input @slice-value="$target.value"}
 {cem-radio @label="Color automatically" @name=highlight @value=auto @checked={if (datadom.slices.highlight ?? "auto") == "auto" { true } else { null }} @slice=highlight @slice-event=change @slice-value="$target.value"}
-{cem-radio @label="Plain source" @name=highlight @value=off @checked={if datadom.slices.highlight == "off" { true } else { null }} @slice=highlight @slice-event=change @slice-value="$target.value"}
+{cem-radio @label="Plain source" @name=highlight @value=off @checked={if (datadom.slices.highlight ?? "auto") == "off" { true } else { null }} @slice=highlight @slice-event=change @slice-value="$target.value"}
 {div @style="block-size:55vb" |
  {cem-source-editor @content-type={datadom.slices.contentType ?? "text/cem-ml"} @highlight={datadom.slices.highlight ?? "auto"} @source-id={datadom.slices.sourceId} @label={datadom.slices.label} @aria-label={datadom.slices.ariaLabel} @value={datadom.slices.value} @slice=value @slice-event=input @slice-value="$target.value" @fit={datadom.slices.fit} @dir={datadom.slices.dir} @class={datadom.slices.class} @describedby={datadom.slices.describedby}
  @readonly={if datadom.slices.readonly { true } else { null }} @disabled={if datadom.slices.disabled { true } else { null }} @hidden={if datadom.slices.hidden { true } else { null }}

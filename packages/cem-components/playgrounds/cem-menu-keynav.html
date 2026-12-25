@@ -22,7 +22,15 @@
     <style>
         /* Page-owned focus clearance, matching the shared demos. */
         html { scroll-padding-block: 4em; }
-        body { max-width: 74rem; margin: auto; padding: 1rem; font-family: system-ui, sans-serif; }
+        body {
+            max-width: 74rem;
+            margin: auto;
+            padding-block: 1rem;
+            /* The dropdown needs four control heights across. Share any spare width between the insets. */
+            padding-inline: clamp(0rem, 50% - 2 * var(--cem-control-height), 1rem);
+            font-family: system-ui, sans-serif;
+            overflow-wrap: anywhere;
+        }
         main { display: grid; gap: 1.5rem; }
         main > section { min-width: 0; }
         main cem-menu { box-shadow: 0 0 0.5rem lime; }

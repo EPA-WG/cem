@@ -1,19 +1,20 @@
-// Serve the original galleries or the opt-in button fixture. No delayed responses,
-// injected declarations, focus changes, retries or early visibility waits.
+// Serve the original galleries or opt-in response transforms. No delayed responses,
+// focus changes, retries or early visibility waits.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { activationRoutes, dropdownRoutes } from './gallery-header-activation.mjs';
-import { dropdownBeforeTrigger, headerFallback } from './gallery-header-fixture.mjs';
+import { dropdownBeforeTrigger, headerFallback, pageDropdown } from './gallery-header-fixture.mjs';
 import { observeHeader } from './gallery-header-trace.mjs';
 import { unpackPlaygroundPackages } from './playground-packages.mjs';
 
 const args = process.argv.slice(2);
 const dropdownFirst = args.includes('--dropdown-first');
-const fallback = dropdownFirst || args.includes('--activation') || args.includes('--fallback');
-const flags = ['--fallback', '--activation', '--dropdown-first'];
+const earlier = args.includes('--page-dropdown');
+const fallback = earlier || dropdownFirst || args.includes('--activation') || args.includes('--fallback');
+const flags = ['--fallback', '--activation', '--dropdown-first', '--page-dropdown'];
 const [output, archives, rounds] = args.filter(arg => !flags.includes(arg));
 const root = resolve(import.meta.dirname, '../..');
 const out = resolve(output);
@@ -32,6 +33,7 @@ const server = createServer(async (req, res) => {
     let body;
     try { body = await readFile(file); }
     catch { return res.writeHead(404).end(); }
+    if (earlier && path.endsWith('/cem-action-gallery.html')) body = pageDropdown(body.toString());
     if (fallback && path.endsWith('/cem-icon-button/cem-icon-button.xhtml')) {
         body = headerFallback(body.toString());
     }
@@ -44,7 +46,7 @@ const server = createServer(async (req, res) => {
 async function visit(browser, engine, delivery, gallery, route, trial) {
     const name = [engine, delivery, gallery, route, trial].join('-');
     const activation = !!activationRoutes[route];
-    const row = { fallback, dropdownFirst, engine, version: browser.version(), delivery, gallery, route, trial, errors: [], requests: [] };
+    const row = { fallback, earlier, dropdownFirst, engine, version: browser.version(), delivery, gallery, route, trial, errors: [], requests: [] };
     const page = await browser.newPage({ viewport: { width: 320, height: 900 } });
     const origin = 'http://127.0.0.1:' + server.address().port;
     const prefix = delivery === 'source' ? '/packages/' : '/node_modules/@epa-wg/';
@@ -57,7 +59,7 @@ async function visit(browser, engine, delivery, gallery, route, trial) {
     });
     const settled = route.startsWith('settled');
     const key = route.endsWith('space') ? 'Space' : 'Enter';
-    await page.addInitScript(observeHeader, { fallback, activation, dropdownFirst });
+    await page.addInitScript(observeHeader, { fallback, activation, dropdownFirst, earlier });
     try {
         await page.goto(origin + folders[delivery] + 'cem-' + gallery + '-gallery.html', { waitUntil: 'domcontentloaded' });
         if (!settled) {
@@ -73,6 +75,14 @@ async function visit(browser, engine, delivery, gallery, route, trial) {
         }
         await page.waitForLoadState('networkidle');
         row.declarations = await page.evaluate(() => window.headerTrace.settle());
+        if (earlier) row.dropdowns = await page.evaluate(async () => {
+            const runtime = window.cemPlaygroundRuntime;
+            return Promise.all([...document.querySelectorAll('cem-element[tag="cem-dropdown"]')].map(async node => {
+                await runtime.whenDeclarationSettled(node);
+                return { owner: node.parentElement.localName, src: node.getAttribute('src'),
+                    diagnostics: runtime.diagnosticsFor(node).map(d => d.code) };
+            }));
+        });
         if (activation) {
             if (settled) {
                 for (const input of ['Tab', 'Tab', key]) await page.keyboard.press(input);
@@ -100,7 +110,7 @@ async function visit(browser, engine, delivery, gallery, route, trial) {
     if (row.errors.length) process.exitCode = 1;
 }
 
-const routes = dropdownFirst ? dropdownRoutes
+const routes = earlier || dropdownFirst ? dropdownRoutes
     : args.includes('--activation') ? Object.keys(activationRoutes) : ['pair', 'theme', 'upgrade', 'settled'];
 const trials = Number(rounds ?? 2);
 assert.ok(Number.isInteger(trials) && trials > 0 && trials <= 10);
@@ -110,7 +120,7 @@ try {
         const browser = await type.launch();
         try {
             for (let trial = 1; trial <= trials; trial++) {
-                for (const gallery of ['slider', 'action']) for (const route of routes) {
+                for (const gallery of earlier ? ['action'] : ['slider', 'action']) for (const route of routes) {
                     if (route.startsWith('settled') && trial > 1) continue;
                     const order = trial % 2 ? ['source', 'packed'] : ['packed', 'source'];
                     for (const delivery of order) await visit(browser, engine, delivery, gallery, route, trial);

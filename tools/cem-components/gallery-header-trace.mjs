@@ -1,6 +1,6 @@
 // Browser-side observations only. The driver waits on attachment, never a
 // layout or accessibility query, before issuing the early keyboard input.
-export function observeHeader({ fallback, activation, dropdownFirst }) {
+export function observeHeader({ fallback, activation, dropdownFirst, earlier }) {
     performance.setResourceTimingBufferSize(4096);
     const events = [];
     const ids = new WeakMap();
@@ -39,9 +39,10 @@ export function observeHeader({ fallback, activation, dropdownFirst }) {
         return !!button && !!popup && popup.popover === 'auto' && button.popoverTargetElement === popup
             && button.popoverTargetAction === 'toggle' && button.getAttribute('aria-controls') === popup.id;
     }
+    if (earlier) customElements.whenDefined('cem-dropdown').then(() => record('defined', { tag: 'cem-dropdown' }));
     const previous = {};
     const observer = new MutationObserver(() => {
-        if (dropdownFirst) {
+        if (dropdownFirst || earlier) {
             const dropdown = document.querySelector('header cem-theme-switch > cem-dropdown[part=menu]');
             const host = document.querySelector('header cem-theme-switch > [part=trigger]');
             const button = find('theme');
@@ -72,7 +73,7 @@ export function observeHeader({ fallback, activation, dropdownFirst }) {
     });
     observer.observe(document, {
         childList: true, subtree: true, characterData: true,
-        ...(dropdownFirst && { attributeFilter: ['popover', 'popovertarget', 'popovertargetaction', 'aria-controls'] }),
+        ...((dropdownFirst || earlier) && { attributeFilter: ['popover', 'popovertarget', 'popovertargetaction', 'aria-controls'] }),
     });
 
     const visible = node => node.checkVisibility({ opacityProperty: true, visibilityProperty: true });

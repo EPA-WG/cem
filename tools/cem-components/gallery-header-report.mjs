@@ -9,9 +9,11 @@ const trials = Number(process.argv[3] ?? 2);
 assert.ok(Number.isInteger(trials) && trials > 0 && trials <= 10);
 const baseline = process.argv[4];
 const activation = process.argv.includes('--activation');
-const dropdownFirst = process.argv[5] === '--dropdown-first';
-const [priorActivation, priorNavigation] = process.argv.slice(6);
-if (dropdownFirst) assert.ok(priorActivation && priorNavigation, 'supply both trigger-first trace directories');
+const earlier = process.argv.includes('--page-dropdown');
+const dropdownFirst = process.argv.includes('--dropdown-first');
+const ordered = earlier || dropdownFirst;
+const [priorActivation, priorNavigation] = process.argv.slice(5).filter(arg => !arg.startsWith('--'));
+if (ordered) assert.ok(priorActivation && priorNavigation, 'supply both reference trace directories');
 const rows = [];
 const dispatches = { pair: ['link'], theme: ['link', 'theme'], upgrade: ['upgrade'], settled: [] };
 const zero = node => node?.width === 0 && node.height === 0;
@@ -75,7 +77,13 @@ function compare(row, original) {
     for (const key of ['engine', 'version', 'delivery', 'gallery', 'trial', 'declarations']) {
         assert.deepEqual(row[key], original[key]);
     }
-    assert.deepEqual([...row.requests].sort(), [...original.requests].sort());
+    const expectedRequests = [...original.requests];
+    if (row.earlier) {
+        const dropdown = expectedRequests.filter(path => path.endsWith('/cem-dropdown/cem-dropdown.xhtml'));
+        assert.equal(dropdown.length, 1);
+        expectedRequests.push(...dropdown);
+    }
+    assert.deepEqual([...row.requests].sort(), expectedRequests.sort());
     const previous = audit(original);
     for (const key of ['link', 'theme']) {
         const link = key === 'link';
@@ -216,12 +224,12 @@ function audit(row) {
     };
 }
 
-const routes = dropdownFirst ? dropdownRoutes
+const routes = ordered ? dropdownRoutes
     : Object.keys(activation ? activationRoutes : dispatches);
 const readTrace = async (dir, name) => JSON.parse(await readFile(join(dir, name + '.json'), 'utf8'));
 
 for (const engine of ['chromium', 'firefox']) for (const delivery of ['source', 'packed']) {
-    for (const gallery of ['slider', 'action']) for (const route of routes) {
+    for (const gallery of earlier ? ['action'] : ['slider', 'action']) for (const route of routes) {
         for (let trial = 1; trial <= (route.startsWith('settled') ? 1 : trials); trial++) {
             const name = [engine, delivery, gallery, route, trial].join('-');
             const row = await readTrace(process.argv[2], name);
@@ -230,11 +238,12 @@ for (const engine of ['chromium', 'firefox']) for (const delivery of ['source', 
             try {
                 assert.equal(!!row.fallback, !!baseline, 'supply the baseline directory for the fallback comparison');
                 const reference = [engine, delivery, gallery, activationRoutes[route] ?? route, trial].join('-');
+                assert.equal(!!row.earlier, earlier);
                 assert.equal(!!row.dropdownFirst, dropdownFirst);
                 const original = baseline && await readTrace(baseline, reference);
                 const match = original && compare(row, original);
                 const outcome = { name, ...audit(row), ...match };
-                if (dropdownFirst) {
+                if (ordered) {
                     const prior = await readTrace(activationRoutes[route] ? priorActivation : priorNavigation, name);
                     compare(prior, original);
                     Object.assign(outcome, auditOrder(row, prior, audit(prior)));
@@ -248,7 +257,7 @@ const count = key => rows.reduce((tally, row) => {
     if (row[key] != null) tally[row[key]] = (tally[row[key]] ?? 0) + 1;
     return tally;
 }, {});
-const comparison = dropdownFirst ? {
+const comparison = ordered ? {
     popupAtInsertion: count('popupAtInsertion'), boundAtInsertion: count('boundAtInsertion'),
     priorThemeFocus: count('priorThemeFocus'), priorOpened: count('priorOpened'), opened: count('opened'),
 } : activation ? {

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <title>CEM release bundle playground</title>
 <script type="importmap">{
     "imports": {
@@ -29,7 +30,15 @@ window.cemPlaygroundRuntime = installCemElementRuntime(window, { processingPoolP
     /* Page-owned clearance accommodates the large action at 400% zoom. */
     html { scroll-padding-block: 4em; }
     body { margin: 0; font-family: system-ui, sans-serif; }
-    main { display: grid; gap: 1.5rem; max-width: 40rem; }
+    main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--cem-dim-large);
+        max-width: 40rem;
+        overflow-wrap: anywhere;
+        /* Borrow at most the gallery inset when the dropdown needs four control heights. */
+        margin-inline: clamp(-1 * var(--cem-dim-large), 50% - 2 * var(--cem-control-height), 0rem);
+    }
     .record-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--cem-gap-related); }
 </style>
 </head>
