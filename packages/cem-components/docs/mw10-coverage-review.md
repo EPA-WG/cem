@@ -1,5 +1,9 @@
 # MW-10 coverage ledger
 
+See the [software follow-up](mw-software-review.md) for in-place density
+changes, shared range hit areas, early Theme access and separate native
+input comparisons. The counts below describe the original measurements.
+
 Reconciled 2026-12-11 against fixture registration and retained evidence through
 committed `311efbed`, with early link ownership, demo repair and the completed
 320px field/choice matrix, completed original-sample interactions, ownership review and demo repair added on

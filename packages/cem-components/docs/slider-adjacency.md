@@ -1,5 +1,8 @@
 # Native range thumb adjacency
 
+The [midpoint follow-up](mw-software-review.md#native-range-inputs) tests
+the repaired rail. This report retains the original unpartitioned hit areas.
+
 **MW-10 remains open.** At 100/100, all 84 leftward mouse drags from
 the shared center reached the end input. The non-crossing constraint
 kept the end at 100. None moved the start, the only thumb that could

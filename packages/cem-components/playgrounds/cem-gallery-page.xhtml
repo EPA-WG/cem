@@ -1,12 +1,12 @@
 <cem-element xmlns="http://www.w3.org/1999/xhtml" tag="cem-gallery-page">
   <!-- Documentation page chrome; example themes and storage remain independent. -->
   <template id="cem-gallery-page" type="text/cem-ml">
-    {cem-element @tag=cem-icon-button @src="../src/components/cem-icon-button/cem-icon-button.xhtml#cem-icon-button"}
     {cem-element @tag=cem-theme-switch @src="../src/components/cem-theme-switch/cem-theme-switch.xhtml#cem-theme-switch"}
+    {slice @name=density | normal}
     {attribute @name=heading | Components}
     {attribute @name=index-href | ./index.html}
     {attribute @name=storage-key | cem-playground-theme}
-    {attribute @name=data-cem-density | super-compact}
+    {attribute @name=data-cem-density @select='datadom.attributes.data-cem-density ?? (if seq:count(datadom.attributes.density-picker) > 0 { "normal" } else { "super-compact" })'}
     {attribute @name=data-cem-spacing | normal}
     {local-storage @slice=theme @key="{$storage-key}" @type=text @live=true}
     {attribute @name=data-theme @select='if ((datadom.slices.theme ?? "") == "cem-theme-projector") || ((datadom.slices.theme ?? "") == "cem-theme-dark") || ((datadom.slices.theme ?? "") == "cem-theme-contrast-light") || ((datadom.slices.theme ?? "") == "cem-theme-contrast-dark") || ((datadom.slices.theme ?? "") == "cem-theme-native") { datadom.slices.theme } else { "cem-theme-light" }'}
@@ -14,6 +14,45 @@
       :scope { display: block; box-sizing: border-box; min-block-size: 100vh; padding: var(--cem-dim-large); background-color: var(--cem-palette-comfort); color: var(--cem-palette-comfort-text); }
       :scope[hidden]:where(:not([hidden="until-found" i])) { display: none; }
 
+      [part~='density'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--cem-gap-group);
+        margin-block-end: var(--cem-gap-group);
+      }
+      [part~='density'] select {
+        max-inline-size: 100%;
+        min-block-size: var(--cem-coupling-zone-min);
+        font: inherit;
+      }
+      [part~='index'] a {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--cem-dim-x-small);
+        padding: var(--cem-control-padding-y) var(--cem-control-padding-x);
+        color: var(--cem-action-contextual-default-text);
+        background-color: var(--cem-action-contextual-default-background);
+        border-radius: var(--cem-bend-control);
+        overflow-wrap: anywhere;
+      }
+      [part~='index'] a:hover {
+        color: var(--cem-action-contextual-hover-text);
+        background-color: var(--cem-action-contextual-hover-background);
+      }
+      [part~='glyph'] { font-size: var(--cem-icon-size); line-height: 1; }
+      /* Keep the native picker in the tab order until the popup owns a
+         visible button. Never replace the native picker while it has focus. */
+      [part~='theme-startup'] {
+        font: inherit;
+        max-inline-size: 100%;
+        grid-area: theme;
+        justify-self: end;
+      }
+      :scope [part~='theme'] { display: flex; align-items: center; }
+      :scope [part~='theme']:where(:not(:has([part~=trigger] button[aria-expanded] [part~=glyph]))),
+      :scope [part~='theme']:where(:has(+ [part~=theme-startup]:focus)) { display: none; }
+      [part~='theme']:where(:has([part~=trigger] button[aria-expanded] [part~=glyph])) + [part~='theme-startup']:where(:not(:focus)) { display: none; }
       [part~='navigation'] { display: block; margin-block-end: var(--cem-dim-large); }
       [part~='navigation-row'] {
         display: flex;
@@ -63,14 +102,32 @@
         [part~='title'] { flex-basis: 100%; order: -1; }
       }
     ```}
-    {header @part=navigation |
+    {header @part=navigation @data-cem-density={if seq:count(datadom.attributes.density-picker) > 0 {"super-compact"} else {null}} |
       {nav @part=navigation-row @aria-label="Gallery navigation" |
-        {cem-icon-button @part=index @href="{$index-href}" @image="⌂" @variant=contextual @aria-label="Component playground" | Playground}
+        {span @part=index | {a @href="{$index-href}" @aria-label="Component playground" | {span @part=glyph @aria-hidden=true | ⌂} Playground}}
         {h1 @part=title | {$heading}}
         {span @part=theme-label @aria-hidden=true | Theme}
-        {cem-theme-switch @part=theme @style="display: flex; align-items: center" @storage-key="{$storage-key}" @value="{$data-theme}"}
+        {cem-theme-switch @part=theme @storage-key="{$storage-key}" @value="{$data-theme}"}
+        {select @part=theme-startup @aria-label="Change theme" @slice=theme @slice-event=change @slice-value="$target.value" |
+          {option @value=cem-theme-light @selected={if $data-theme == "cem-theme-light" {true} else {null}} | Light}
+          {option @value=cem-theme-dark @selected={if $data-theme == "cem-theme-dark" {true} else {null}} | Dark}
+          {option @value=cem-theme-contrast-light @selected={if $data-theme == "cem-theme-contrast-light" {true} else {null}} | Contrast light}
+          {option @value=cem-theme-contrast-dark @selected={if $data-theme == "cem-theme-contrast-dark" {true} else {null}} | Contrast dark}
+          {option @value=cem-theme-projector @selected={if $data-theme == "cem-theme-projector" {true} else {null}} | Presentation}
+          {option @value=cem-theme-native @selected={if $data-theme == "cem-theme-native" {true} else {null}} | System}
+        }
       }
     }
-    {div @part=content @data-cem-density=normal @data-cem-spacing=normal | {slot}}
+    {cem:if @test="seq:count(datadom.attributes.density-picker) > 0" |
+      {label @part=density @data-cem-density=normal |
+        {span | Example density}
+        {select @slice=density @slice-event=change @slice-value="$target.value" |
+          {option @value=normal | Normal}
+          {option @value=compact | Compact}
+          {option @value=super-compact | Super-compact}
+        }
+      }
+    }
+    {div @part=content @data-cem-density={datadom.slices.density} @data-cem-spacing=normal | {slot}}
   </template>
 </cem-element>

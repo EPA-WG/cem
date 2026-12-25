@@ -186,6 +186,19 @@ function updateVisuals(instance: HTMLElement, inputs: RangeInputs, bounds: Range
     const endPosition = percentage(endInput.valueAsNumber, bounds);
     owner.style.setProperty('--_cem-range-start-position', `${startPosition}%`);
     owner.style.setProperty('--_cem-range-end-position', `${endPosition}%`);
+    // CSS knows the actual thumb travel. Supply the dimensionless half-interval
+    // and give the only movable thumb the whole hit area at a shared endpoint.
+    if (inputs.mode === 'range') {
+        const coincident = startInput.valueAsNumber === endInput.valueAsNumber;
+        const atMin = coincident && startInput.valueAsNumber === bounds.min;
+        const remainingSteps = (bounds.max - endInput.valueAsNumber) / bounds.step;
+        const atMax = coincident && remainingSteps < 1 - Number.EPSILON * 8;
+        owner.style.setProperty('--_cem-range-half-span', String((endPosition - startPosition) / 200));
+        owner.style.setProperty('--_cem-range-start-cut', atMin ? '100%' : atMax ? '0%' : '50%');
+    } else {
+        owner.style.removeProperty('--_cem-range-half-span');
+        owner.style.removeProperty('--_cem-range-start-cut');
+    }
     owner.style.setProperty('--_cem-range-tick-spacing', `${tickSpacing(bounds)}%`);
 
     updateValueLabel(owner, 'single', inputs.single);

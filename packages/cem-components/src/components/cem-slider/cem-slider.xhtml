@@ -146,6 +146,34 @@
     inline-size: max(var(--cem-coupling-zone-min), var(--cem-slider-thumb-size));
     pointer-events: auto;
 }
+/* Divide only overlapping hit areas at the midpoint between native thumb centers.
+   The inputs retain their full travel, focus outlines and native drag behavior. */
+:where([data-mode=range]:not([data-layout=split])) > [part~=inputs] {
+    container-type: inline-size;
+}
+:where([data-mode=range]:not([data-layout=split])) > [part~=inputs] > input {
+    --_cem-range-half-distance: calc((100cqi - max(var(--cem-coupling-zone-min), var(--cem-slider-thumb-size))) * var(--_cem-range-half-span));
+}
+:where([data-mode=range]:not([data-layout=split])) > [part~=inputs] > :where([slot=start], [data-cem-slider-thumb=start]) {
+    --_cem-range-cut: max(0%, calc(var(--_cem-range-start-cut) - var(--_cem-range-half-distance)));
+}
+:where([data-mode=range]:not([data-layout=split])) > [part~=inputs] > :where([slot=end], [data-cem-slider-thumb=end]) {
+    --_cem-range-cut: max(0%, calc(100% - var(--_cem-range-start-cut) - var(--_cem-range-half-distance)));
+}
+[part~=inputs] > :where([slot=start], [data-cem-slider-thumb=start]):dir(ltr),
+[part~=inputs] > :where([slot=end], [data-cem-slider-thumb=end]):dir(rtl) {
+    --_cem-range-clip: inset(0 var(--_cem-range-cut) 0 0);
+}
+[part~=inputs] > :where([slot=start], [data-cem-slider-thumb=start]):dir(rtl),
+[part~=inputs] > :where([slot=end], [data-cem-slider-thumb=end]):dir(ltr) {
+    --_cem-range-clip: inset(0 0 0 var(--_cem-range-cut));
+}
+:where([data-mode=range]:not([data-layout=split])) > [part~=inputs] > :where(input)::-webkit-slider-thumb {
+    clip-path: var(--_cem-range-clip);
+}
+:where([data-mode=range]:not([data-layout=split])) > [part~=inputs] > :where(input)::-moz-range-thumb {
+    clip-path: var(--_cem-range-clip);
+}
 [part~=inputs] > :where(input[type='range']):where(:enabled:hover)::-webkit-slider-thumb {
     background-color: var(--cem-slider-thumb-hover-color);
 }

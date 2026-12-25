@@ -9,7 +9,7 @@ import { canonicalSourcesInPage, verifyCanonicalSources } from '../cem-component
 import { unpackPlaygroundPackages } from '../cem-components/playground-packages.mjs';
 import { verifySliderGallery, verifySliderLayout } from '../cem-components/slider-page-checks.mjs';
 import { verifyFieldsetPage } from '../cem-components/fieldset-page-checks.mjs';
-import { verifyPriorityKeyboard } from '../cem-components/priority-page-checks.mjs';
+import { verifySinglePriority } from '../cem-components/mw-engineering.mjs';
 import { verifyReviewerKeyboard } from '../cem-components/reviewer-page-checks.mjs';
 import { verifyDialogPresentations } from '../cem-components/dialog-presentation-checks.mjs';
 import { verifyNativeControls } from '../cem-components/native-control-checks.mjs';
@@ -76,7 +76,7 @@ try {
     if (!['chromium', 'firefox', 'webkit'].includes(nativeBrowser)) throw new Error('Unknown native browser');
     if (iconsOnly && (navigationOnly || actionOnly || suggestionsOnly)) throw new Error('Choose one focused verification mode');
     if (nativeDatalistOnly && historyOnly) throw new Error('Choose one evidence mode');
-    if (!evidenceOnly && (headed || nativeBrowser !== 'chromium' && !nativeInvokersOnly && !menusOnly && !choicesOnly && !retainedReadersOnly && !tooltipsOnly && !nativeControlsOnly && !disclosureDataOnly || evidenceOutput)) throw new Error('Browser selection requires --native-invokers-only, --menus-only, --choices-only, --retained-readers-only, --tooltips-only, --native-controls-only, --disclosure-data-only or a native evidence mode; headed/output flags require a native evidence mode');
+    if (!evidenceOnly && (headed || nativeBrowser !== 'chromium' && !nativeInvokersOnly && !menusOnly && !choicesOnly && !timeRangeOnly && !retainedReadersOnly && !tooltipsOnly && !nativeControlsOnly && !disclosureDataOnly || evidenceOutput)) throw new Error('Browser selection requires --native-invokers-only, --menus-only, --choices-only, --time-range-only, --retained-readers-only, --tooltips-only, --native-controls-only, --disclosure-data-only or a native evidence mode; headed/output flags require a native evidence mode');
     browser = await ({ chromium, firefox, webkit })[nativeBrowser].launch({ headless: !headed });
     if (nativeInvokersOnly || actionOnly || menusOnly) await verifyNativeInvokerBaseline();
     let sourceViewerPages;
@@ -535,7 +535,7 @@ async function verifySelect(url) {
         await choose('Required', 'False');
         await page.waitForFunction(() => document.querySelector('#select-preview')?.validity.valid);
         await verifyThemeControls(page);
-        await verifyPriorityKeyboard(page);
+        await verifySinglePriority(page);
         await page.locator('#example-grouped [role=combobox]').click();
         await page.locator('#example-grouped').getByRole('option', { name: 'Grace Hopper' }).click();
         await page.locator('#example-single').getByRole('option', { name: 'High', exact: true }).click();

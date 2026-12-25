@@ -18,6 +18,8 @@ const packaged = process.argv.includes('--packaged');
 const fixture = process.argv.includes('--split');
 assert.ok(!(canonical && fixture) && (!packaged || canonical), 'Use --canonical [--packaged] or --split');
 const split = canonical || fixture;
+const midpoint = process.argv.includes('--midpoint');
+assert.ok(!midpoint || (!split && !releaseCheck));
 const priceSwitch = process.argv.includes('--price-switch');
 const trace = process.argv.includes('--trace-firefox');
 if (priceSwitch) assert.ok(canonical && !trace && !releaseCheck, 'Use --price-switch with a full --canonical run');
@@ -163,6 +165,12 @@ async function prepare(page, values) {
 }
 
 function routes(name, { centers: [start, end], size }, touch) {
+    // At equality the center is a boundary, so aim inside each movable half.
+    if (midpoint && start === end) {
+        if (name === 'minimum') return [['end', end]];
+        if (name === 'maximum') return [['start', start]];
+        return [['start', start - size / 4], ['end', end + size / 4]];
+    }
     if (split && start === end && touch) return [['start', start], ['end', end]];
     if (start === end && touch) return [['shared', start]];
     const points = [];
@@ -195,7 +203,7 @@ async function pointerTrial(page, touch, { width, y, size }, aim, center) {
     }
     const result = { aim, intended, x, immediate, ...await page.evaluate(() => window.sliderProbe.snapshot()) };
     // Preserve the immediate result even when Firefox delivers release later.
-    if (canonical && !releaseCheck && (!result.events.some(e => e.type === 'pointerup') ||
+    if ((canonical || midpoint) && !releaseCheck && (!result.events.some(e => e.type === 'pointerup') ||
         (!touch && !result.events.some(e => e.type === 'change')))) {
         await page.waitForFunction(touch => window.sliderProbe.events.some(e => e.type === (touch ? 'pointerup' : 'change')),
             touch, { timeout: 2000 }).catch(error => { if (error.name !== 'TimeoutError') throw error; });

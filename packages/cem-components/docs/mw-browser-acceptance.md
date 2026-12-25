@@ -1,5 +1,9 @@
 # MW-10 and MW-11 browser evidence
 
+For the subsequent startup, slider and native input checks, see the
+[software verification](mw-software-review.md). The results below retain the
+original implementations and their observed failures.
+
 Reviewed 2026-12-24. The [coverage ledger](mw10-coverage-review.md) accounts for
 122 playgrounds. The fresh cross-engine comparison samples **18 pages**.
 Use the boundaries below when deciding whether to rely on a feature. Physical

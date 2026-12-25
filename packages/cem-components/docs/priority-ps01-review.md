@@ -1,5 +1,8 @@
 # Priority PS-01 acceptance review
 
+The [live example](mw-software-review.md#density-and-target-access) now
+resizes a single list. The paired pilot remains at revision `b773f8e7`.
+
 **PS-01 failed the delivery requirement. PS-02 remains blocked.**
 This review covers the retained evidence through `46193d40`.
 The [contract](../../../docs/cem-paired-selection-contract.md#what-counts-as-ready)

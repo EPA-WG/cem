@@ -6,7 +6,7 @@ sequencing lives in [roadmap.md](../roadmap.md); wishlist work lives in
 
 ## Categories and readiness
 
-MW-10 and MW-11 updated 2026-12-24 against the [browser comparison](../packages/cem-components/docs/mw-browser-acceptance.md).
+MW-10 and MW-11 updated 2026-12-25 against the [software verification](../packages/cem-components/docs/mw-software-review.md).
 This index describes readiness to proceed and the limits of existing acceptance;
 the linked reports identify new runs and their limits. Parent/child checkboxes
 and overlapping evidence must not be summed into a completion percentage.
@@ -23,9 +23,9 @@ not a current blocker. **Conditional watch** activates on recurrence.
 | Canonical components, theme contracts and demo UI | **Verified baseline** | Declarative migration and approved narrow/wide header repairs are complete. Preserve CEM REM tokens, native selection, supplemental tooltips and explicit super-compact sizing. Broader acceptance stays open under the [component audit](#component-web-audit-and-runtime-coupling). |
 | Autocomplete forced colors | **Verified in emulation** | The [compiled repair](../packages/cem-components/docs/autocomplete-forced-contrast.md#compiled-verification) passed Firefox and Chromium checks. Chromium dark measured 4.5367:1. Physical high-contrast palettes remain unverified. |
 | MW-10 demo-link ownership and interaction coverage | **Demo repair verified; bounded coverage complete** | Original-sample utility/form repairs pass 672 spacing, 672 pointer and 168 native-form conditions. CEM REM gaps and six utility links are preserved; the approved external-button width follows its container. The 210 sentence-link observations stay contextual. See the [repair](../packages/cem-components/docs/original-sample-demo-repair.md) and [ledger](../packages/cem-components/docs/mw10-coverage-review.md#open-coverage-and-ownership-work). |
-| Canonical target spacing and hit areas | **Price form switch spacing reviewed. Shared-track access and three original Firefox traces open. Paired Priority work paused** | [Slider overlap](../packages/cem-components/docs/slider-adjacency.md) blocked all 84 left drags at 100/100. The [acceptance review](../packages/cem-components/docs/priority-ps01-review.md) records 43 rapid actions before the queued update and 32 missed clicks on immediate reopening. Keep the ordinary pilot and raw failures. PS-01 failed and PS-02 remains blocked. The [Channel](../packages/cem-components/docs/fieldset-channel-pilot.md), [Reviewer](../packages/cem-components/docs/reviewer-chooser-pilot.md) and [Priority](../packages/cem-components/docs/priority-sequencing.md) pilots cover four of the [30 original controls](../packages/cem-components/docs/selection-row-alternatives.md). One radio presentation and two time inputs remain candidates. The other 23 persistent listboxes lack an identified alternative. All canonical findings and the [56 rapid lost-toggle findings](../packages/cem-components/docs/selection-chooser-paired-verification.md) stay open. |
-| Native editing and pointer failures | **Acceptance open; browser/device follow-up needed** | Retain Chromium rapid-tap/editing failures and Firefox paginator selection failures, including the original partial run and [complete follow-up](../packages/cem-components/docs/mw-browser-acceptance.md#firefox-paginator). Keep keyboard, settled geometry and deliberate-touch passes separate; stop before shared selection workarounds or timing-policy changes. See [raw failures](../packages/cem-components/docs/mw10-coverage-review.md#raw-failures-and-separate-positive-evidence). |
-| Physical input, browser and spoken accessibility | **Browser matrix published. Hardware and reader acceptance pending** | [WebKit on Windows, Chromium and Firefox](../packages/cem-components/docs/mw-browser-acceptance.md) have bounded results. Keep Safari, NVDA beyond the table, JAWS, VoiceOver, physical keyboard/touch/pen/IME, hybrid input, palettes and Back gestures separate. Firefox/Orca locale retesting has an upstream prerequisite. |
+| MW-10 target reachability | **Software routes implemented** | Use the same controls at normal density for touch-critical tasks. The shared slider separates close hit areas. Keep split tracks available. Super-compact geometry has no blanket exception. |
+| Native editing and pointer failures | **Browser limitations retained** | Compare the original Chromium rapid taps and Firefox picker failures with the separate replacement, undo and keyboard re-entry checks. Preserve native selection. |
+| MW-11 browser support and MW-05 speech | **Browser evidence published. Manual verification pending** | Use the [manual checklist](#manual-verification-on-devices-and-with-assistive-technology) for physical input, actual palettes, readers and Apple platforms. |
 | OS text scaling and future theme evaluations | **Initial opt-in/sample checks recorded; broader verification planned** | Existing working-tree changes record page opt-in and representative Chromium scaling checks. Broader browser/density/device coverage and future theme-policy evaluations remain in the [theme roadmap](../roadmap.md#cem-theme-follow-ups-from-modern-web-guidance). Historical zoom/spacing passes do not verify these new changes; pending proposals do not supersede current contracts. |
 | Reproduced shared-runtime defects | **Verified baseline; listed repairs complete** | Guarded storage publication, checkpoint theme-choice fixtures, before-render diagnostic settlement and the resource-catalog inventory repair have recorded regressions. Do not reopen them merely because broader acceptance remains incomplete. See the [component audit](#component-web-audit-and-runtime-coupling) and [inventory diagnosis](../packages/cem-elements/docs/widget-inventory-diagnosis.md). |
 | Studio/presentation and application contracts | **Delivery baseline accepted; broader runtime acceptance incomplete** | Preserve accepted delivery and recovery/privacy budgets. Cross-app routing, CEM storage-provider integration and locale-publication races remain beyond accepted designs and primitive probes. See [evidence and constraints](#evidence-and-standing-constraints) and [application acceptance](#cem-application-acceptance). |
@@ -37,18 +37,15 @@ not a current blocker. **Conditional watch** activates on recurrence.
 
 ### Ready next, without reopening completed work
 
-1. **Ready next.** Confirm the [Firefox native picker failure](../packages/cem-components/docs/mw-browser-acceptance.md#firefox-paginator)
-   with the OS picker and physical touch. Keep the 84 failed tap-to-key
-   results separate from successful keyboard size changes. Avoid a synthetic
-   selection or a timing workaround.
-2. Run the [hardware and speech checks](../packages/cem-components/docs/mw-browser-acceptance.md#remaining-acceptance-gates)
-   on the target devices. Retain browser failures and keyboard evidence independently.
-3. Keep [early Theme skips](../packages/cem-components/docs/mw-browser-acceptance.md#theme-startup)
-   open. A duplicated dropdown declaration improved immediate activation only
-   in the fixture. Preserve native traversal and avoid replaying keys.
+1. For MW-10 and MW-11, collect the [device and reader results](#manual-verification-on-devices-and-with-assistive-technology)
+   on the relevant hosts. Keep original browser failures, successful comparisons
+   and physical results distinct.
+2. Independent engineering can proceed with the [shared keynav work](#separate-shared-keynav-capability).
+   Review the first consumer against its own focus and activation contract.
 
 [Paired Priority work is paused](../packages/cem-components/docs/priority-ps01-review.md#paired-work-paused).
-Keep the ordinary pilot. No further paired fixtures or design review are queued.
+The live example resizes one list. Keep the previous paired pilot available
+at revision `b773f8e7` for reproducing its failures.
 
 The [reconciled MW-10 ledger](../packages/cem-components/docs/mw10-coverage-review.md)
 records completed families, raw failures and open canonical/device findings.
@@ -323,108 +320,59 @@ Keep current acceptance and conditional diagnostic items below separate from it.
 
 ## Component web audit and runtime coupling
 
-- [ ] Resolve findings from the [CEM component web audit](../packages/cem-components/docs/modern-web-guidance-audit.md):
-  - [ ] **Owner priority: preserve declarative components and generic runtime APIs.**
-        Final clarification 2026-11-15: JavaScript is allowed in `cem-elements`
-        for generic browser/HTML APIs and reusable declarative capabilities;
-        production JavaScript is prohibited in `cem-components`. The earlier
-        zero-browser-JavaScript interpretation, including removal of the generic
-        runtime, is superseded. Shared framework code must not branch on specific
-        CEM component tags or conceal component-specific controllers.
-  - [ ] On recurrence of the silent between-file stall, capture the last
-        running browser file and its worker state. The November run stopped
-        after 116 passes, including all six menu stories. The historical
-        cause remains unknown, and the shell wall-clock discontinuity still
-        has no established link to it. The two-theme action contrast fixture
-        passed 51 checks after its trusted-hover locator correction.
+The [component audit](../packages/cem-components/docs/modern-web-guidance-audit.md)
+keeps component UI declarative. Generic browser capabilities belong in
+`cem-elements`. Preserve the component-independent API boundary.
 
-  - [ ] MW-05: finish spoken table/sort-header acceptance under the
-        [native table contract](../packages/cem-components/docs/native-table-design.md).
-    - [ ] Repeat the spoken table check with JAWS and VoiceOver when those
-          hosts are available.
-  - [ ] MW-10 acceptance requires resolution of the outstanding target,
-        native interaction and early navigation findings below.
-    - [x] Reconcile the [122-page family ledger](../packages/cem-components/docs/mw10-coverage-review.md)
-      for spacing, coarse pointer, text resize and reflow. Preserve all failures.
-    - [x] Check [320px reflow, spacing and 200% root sizing](../packages/cem-components/docs/mw-browser-acceptance.md#layout-profiles)
-      independently on 18 pages, seven theme/scheme settings, three densities
-      and three engines. Retain the separate native browser zoom evidence.
-    - [x] Exercise [both paginator pages](../packages/cem-components/docs/mw-browser-acceptance.md#firefox-paginator)
-      with Firefox coarse input at both widths and a separate keyboard comparison.
-    - [x] Compare [earlier action-gallery dropdown registration](../packages/cem-components/docs/mw-browser-acceptance.md#theme-startup)
-      under both host orders, including duplicate rejection, binding, native
-      Enter, Space, Escape and early Tab. Keep URL and font-backed rendering
-      unchanged without a separately visible authored fallback.
-    - [x] Repair the nine [combined 320px and 200% root overflow cases](../packages/cem-components/docs/mw-browser-acceptance.md#layout-profiles)
-      and the additional paginator gallery inventory table. Verify demo wrapping,
-      grid shrinkage, page insets, density minima and native keyboard behavior.
-    - [ ] Resolve the pre-insertion Theme Tab skips without replaying native input.
-    - [ ] Complete target and input acceptance.
-      - [ ] Resolve field/choice native-editing acceptance after the MW-11
-        physical-device confirmation. Preserve the failing center-tap assertion;
-        stop for any shared caret or other production-policy decision. Also keep
-        the link-repair batch's Light/compact, 320px Chromium coarse property-input
-        failure separate from the original seven all-theme failures; geometry and
-        keyboard passes do not resolve it.
-      - [ ] Retain 224 collection select-row and 560 time-option observations as
-        canonical super-compact spacing findings. No target exception is established;
-        review any equivalent route explicitly before closure, and stop for a
-        decision before changing canonical row or density policy.
-      - [ ] Resolve slider pointer access at overlapping and equal values.
-        Stop before changing the single-track contract, native handling or sizes.
-      - [ ] Verify physical touch dragging at close and equal values.
-      - [ ] Verify pen dragging separately at close and equal values.
-      - [ ] Retain 392 vertical-tab and 3,192 condensed-tree observations as open
-        canonical target-spacing findings. CEM's explicit density policy explains
-        their geometry but does not establish an external target exception. Keep
-        keyboard evidence separate and stop before canonical sizing/policy changes
-        or an equivalent-control/essential-presentation exception claim.
-      - [ ] Retain super-compact paginator action spacing as an unresolved
-        canonical finding: 13.33px actions and 4px gaps. Changing canonical spacing
-        requires a separate owner decision; no conformance exception is established.
-      - [ ] If network interruptions recur, decide host mitigation before
-        changing network settings. Review a
-        fixed Wi-Fi metric or WSL networking alternative and its routing impact;
-        then rerun the same paired probe if approved. No host setting changes,
-        automatic retries or longer readiness waits have been applied.
-        Keep original interrupted reports and passing isolated runs separate
-        from component interaction acceptance.
-      - [ ] Keep Chromium rapid-tap selection failures open: 15 retained pointer
-        failures and earlier pilot failures remain unresolved. Deliberate-touch
-        coverage and independent keyboard passes do not close this browser issue;
-        retain native selection pending browser/physical-touch follow-up.
-      - [ ] Keep workspace native rapid-tap failures open for browser/physical-
-        device follow-up: retain the 37 property-field and 42 gallery baseline
-        failures plus 17 post-gap coarse-gallery failures. The native reproduction
-        identifies no precise internal Chromium mechanism. Preserve native
-        selection; keyboard, popup and deliberate-touch passes do not close this
-        issue. No shared caret-reset or default delay is authorized.
-      - Retained index startup misses are conditional diagnostic follow-ups:
-        capture event/geometry evidence on recurrence; do not treat them as a
-        request to rerun already-passing matrices. Native-input failures retain
-        their separate physical-device/browser acceptance requirements.
-        Also retain the two wide-adoption pre-render boundary timeouts. On
-        recurrence, capture local requests/page errors and early document state;
-        passing repeats do not establish their cause or authorize runtime changes.
-      - [ ] Resolve remaining canonical hit-area/spacing findings before closing
-        MW-10; the coverage ledger is reconciled, not accepted. Keep select/time
-        rows, slider thumbs, tabs/tree, paginator actions and workspace popup
-        rows open. Preserve thumb/paint-ownership limits and hybrid/unknown-device, physical-touch/AT
-        boundaries; rectangular geometry or hit-testing is not conformance.
-        Stop for any canonical policy change or new exception claim.
-  - [ ] MW-11 device and speech acceptance
-    - [x] Publish the [per-feature support and refusal matrix](../packages/cem-components/docs/mw-browser-acceptance.md#feature-support-and-refusal-matrix).
-      Verify WebKit on Windows alongside Chromium and Firefox, including
-      native Tab calibration, scoped CSS, form value, fragment reveal, modal,
-      popover, settled Theme and split slider behavior.
-    - [x] Repair the absent source-editor highlight comparison. Check automatic,
-      plain and restored automatic modes, retained surface, text and diagnostics.
-    - [ ] Complete the [physical and reader checks](../packages/cem-components/docs/mw-browser-acceptance.md#remaining-acceptance-gates)
-      for keyboard, touch, pen, hybrid devices, NVDA, VoiceOver and Safari.
-      Keep MW-05 table speech evidence separate.
-    - [ ] Verify [autocomplete contrast](../packages/cem-components/docs/autocomplete-forced-contrast.md)
-      with physical palettes. Reproduce Chromium center-tap editing on hardware
-      before considering shared recovery. Retain the [native diagnostic](../packages/cem-components/docs/target-spacing-demo-repair.md).
+- [x] MW-10. Verify the [shared rail midpoint fixture](../tools/cem-components/slider-midpoint-report.mjs)
+  for close, equal and endpoint values, including native input recipients,
+  form entries, keyboard moves and separate emulated taps. Check RTL and reset.
+- [x] MW-10. Exercise the [live density and Priority fixture](../tools/cem-components/mw-engineering.mjs)
+  with normal, compact and explicitly super-compact examples. Keep the same
+  controls, verify normal row sizes and preserve the original dense measurements.
+- [x] MW-10. Run the [native re-entry and editing comparisons](../packages/cem-components/docs/mw-software-review.md#native-input)
+  separately from the failed center taps and uninterrupted picker route.
+- [x] MW-11. Verify the [header startup fixture](../tools/cem-components/mw-browser-review.mjs)
+  in source and packaged delivery, including initial Tab order, storage,
+  focused fallback, menu activation and Escape.
+- [x] MW-11. Publish the [browser support and refusal matrix](../packages/cem-components/docs/mw-browser-acceptance.md#feature-support-and-refusal-matrix)
+  and check plain and automatic source-editor highlighting.
+
+### Browser evidence and conditional follow-ups
+
+- Preserve the [software results and their limits](../packages/cem-components/docs/mw-software-review.md).
+  Normal-density routes do not establish a target-size exception for dense
+  select/time rows, vertical tabs, trees, paginator actions or workspace options.
+  Retain the Chromium and Firefox native-only failures for upstream comparison.
+- If a startup or navigation miss recurs, capture event timing, geometry and
+  failed resources. Keep interrupted runs and passing repeats separate.
+  If the November between-file stall recurs, record the last file and worker
+  state. That run stopped after 116 passes, including six menu stories.
+  Review host routing separately if network interruptions recur.
+
+## Manual verification on devices and with assistive technology
+
+- [ ] MW-10. Drag the shared and split sliders at 45/50, 50/50, 0/0 and
+  100/100 with physical touch. Record the recipient and submitted values.
+- [ ] MW-10. Repeat those slider drags separately with a pen.
+- [ ] MW-10. Check the original 320px rapid center taps, typing and undo on
+  Chromium textarea, source editor and workspace. Compare deliberate taps.
+  Exercise the Firefox OS paginator picker and the original tap → Home → Enter.
+- [ ] MW-10/11. Check cold and settled forward/reverse navigation with a
+  physical keyboard, then change devices on a hybrid host. Check focus,
+  visibility, hit areas and density with coarse, mixed and unknown input.
+- [ ] MW-11. Check rich, grouped, disabled, hovered and selected labels in
+  select and [autocomplete](../packages/cem-components/docs/autocomplete-forced-contrast.md)
+  with real light and dark high-contrast palettes.
+- [ ] MW-11. Check the Theme picker and menu, disabled items, editor, modal
+  entry and focus return with NVDA and VoiceOver. Check Safari navigation
+  preferences, touch and Back dismissal on Apple hardware.
+- [ ] MW-05. Record JAWS and VoiceOver [table and sort-header speech](../packages/cem-components/docs/native-table-design.md#windows-nvda-verification)
+  separately from the existing NVDA evidence.
+
+Follow the [manual test protocol](../packages/cem-components/docs/mw-browser-acceptance.md#remaining-acceptance-gates).
+Record each environment and missed attempt before repeating. Leave device
+acceptance open until those observations are available.
 
 ## CEM application acceptance
 

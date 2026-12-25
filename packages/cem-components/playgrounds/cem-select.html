@@ -110,7 +110,7 @@
 </template>
 </cem-element>
 
-<cem-gallery-page id="playground-theme" heading="cem-select: Property playground">
+<cem-gallery-page density-picker="" id="playground-theme" heading="cem-select: Property playground">
 <template>
 
 
@@ -236,27 +236,10 @@
 <cem-option-group label="Unavailable" disabled><cem-option value="retired">Former reviewer</cem-option></cem-option-group>
 </cem-select></article>
 <article><h3>Single listbox</h3>
-<cem-element><template type="text/cem-ml">
-{slice @name=priority | normal}
-{div @class=property-fields |
-    {cem-select @id=example-single @label=Priority @size=4 @indicator=outline
-        @value="{$datadom.slices.priority}" @slice=priority @slice-event=change @slice-value="$target.value" |
-        {cem-option @value=low | Low}
-        {cem-option @value=normal @selected=true | Normal}
-        {cem-option @value=high | High}
-    }
-    {div @data-cem-density=normal |
-        {cem-dialog @label="Choose a priority" @trigger="Larger priority choices" @close-label=Done @mode=modal
-            @slice=priority @slice-event=change @slice-value="$target.value" |
-            {cem-select @label=Priority @size=3 @indicator=outline @value="{$datadom.slices.priority}" |
-                {cem-option @value=low | Low}
-                {cem-option @value=normal @selected=true | Normal}
-                {cem-option @value=high | High}
-            }
-        }
-    }
-}
-</template></cem-element></article>
+<p>Choose Normal under Example density to enlarge this list without changing your selection.</p>
+<cem-select id="example-single" label="Priority" size="4" indicator="outline">
+<cem-option value="low">Low</cem-option><cem-option value="normal" selected>Normal</cem-option><cem-option value="high">High</cem-option>
+</cem-select></article>
 <article><h3>Multiple listbox</h3>
 <cem-select id="example-multiple" label="Channels" multiple size="4">
 <cem-option value="email" selected>Email</cem-option><cem-option value="chat">Chat</cem-option><cem-option value="phone" disabled>Phone unavailable</cem-option>

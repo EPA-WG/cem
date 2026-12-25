@@ -21,6 +21,41 @@ async function verifyDoubleText(page, pairs) {
     }
 }
 
+// Both native inputs stay on the same rail. At equality, either half must
+// remain operable. At a shared endpoint only the inward move is possible.
+async function verifySharedTargets(page, slider, start, end) {
+    const form = slider.locator('xpath=ancestor::form[1]');
+    const before = await form.getAttribute('dir');
+    try {
+        for (const dir of ['ltr', 'rtl']) {
+            await form.evaluate((node, dir) => node.dir = dir, dir);
+            for (const [value, move, expected] of [
+                [75, () => start.press('End'), ['start', 'end']],
+                [100, async () => { await end.press('End'); await start.press('End'); }, ['start', 'start']],
+                [0, async () => { await start.press('Home'); await end.press('Home'); }, ['end', 'end']],
+            ]) {
+                await move();
+                const hits = await slider.evaluate(async (host, value) => {
+                    const inputs = [...host.querySelectorAll('input')];
+                    inputs[0].scrollIntoView({ block: 'center', behavior: 'instant' });
+                    await new Promise(requestAnimationFrame);
+                    const box = inputs[0].getBoundingClientRect();
+                    const rtl = getComputedStyle(inputs[0]).direction === 'rtl';
+                    const center = box.left + box.height / 2 + (box.width - box.height) * (rtl ? 100 - value : value) / 100;
+                    const quarter = box.height / 4;
+                    const y = box.top + box.height / 2;
+                    return { values: inputs.map(e => e.valueAsNumber),
+                        targets: [-quarter, quarter].map(dx => document.elementFromPoint(center + dx, y)?.slot) };
+                }, value);
+                assert.deepEqual(hits, { values: [value, value], targets: dir === 'rtl' ? [...expected].reverse() : expected });
+            }
+            await form.getByRole('button', { name: 'Reset', exact: true }).click();
+        }
+    } finally {
+        await form.evaluate((node, dir) => dir === null ? node.removeAttribute('dir') : node.setAttribute('dir', dir), before);
+    }
+}
+
 // The gallery switch edits only layout. Exercise the same price controls
 // through native keyboard edits, label activation and the real reset button.
 async function verifyPriceSwitch(page) {
@@ -71,6 +106,8 @@ async function verifyPriceSwitch(page) {
     await check(true, '25', '75');
     await verifyDoubleText(page, slider);
     await toggle.press('Space');
+    await check(false, '25', '75');
+    await verifySharedTargets(page, slider, start, end);
     await check(false, '25', '75');
     await original.dispose();
 }
