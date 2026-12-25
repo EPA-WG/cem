@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="468" viewBox="0 0 1160 468" role="img" aria-labelledby="title desc" font-family="Arial, 'Liberation Sans', sans-serif" fill="#1d2735">
+<title id="title">Three ways to mark the same light comfort path</title>
+<desc id="desc">Colors are located by cumulative Oklab distance along the same sRGB recipe. Equal recipe weights bunch up near the light end. Quarter distances require 28.4, 54.9 and 79.2 percent extreme. Contextual action samples are clustered toward both ends.</desc>
+<rect x="0" y="0" width="1160" height="468" fill="#fcfcfd"/>
+<text x="32" y="37" font-size="14" fill="#48576a" font-weight="bold" letter-spacing="1.6">COMFORT    /    LIGHT    /    ONE RECIPE</text>
+<text x="32" y="79" font-size="31" font-weight="bold">What counts as an even step?</text>
+<path d="M291 127 L291 375" fill="none" stroke="#bac5d1" stroke-width="1" stroke-dasharray="3 5"/>
+<path d="M495.25 127 L495.25 375" fill="none" stroke="#bac5d1" stroke-width="1" stroke-dasharray="3 5"/>
+<path d="M699.5 127 L699.5 375" fill="none" stroke="#bac5d1" stroke-width="1" stroke-dasharray="3 5"/>
+<path d="M903.75 127 L903.75 375" fill="none" stroke="#bac5d1" stroke-width="1" stroke-dasharray="3 5"/>
+<path d="M1108 127 L1108 375" fill="none" stroke="#bac5d1" stroke-width="1" stroke-dasharray="3 5"/>
+<text x="291" y="110" font-size="14" fill="#48576a" font-weight="bold" text-anchor="middle" letter-spacing="1.6">BASE</text>
+<text x="1108" y="110" font-size="14" fill="#48576a" font-weight="bold" text-anchor="middle" letter-spacing="1.6">EXTREME</text>
+<text x="32" y="156" font-size="20" font-weight="bold">Equal weights</text>
+<text x="32" y="181" font-size="17" fill="#48576a">sRGB recipe</text>
+<path d="M291 152 L1108 152" fill="none" stroke="#788596" stroke-width="1.4"/>
+<circle cx="291" cy="152" r="12" fill="#f1fefe" stroke="#1d2735" stroke-width="1.15"/>
+<text x="291" y="190" font-size="17" text-anchor="middle">0%</text>
+<circle cx="470.27" cy="152" r="12" fill="#b5c3c3" stroke="#1d2735" stroke-width="1.15"/>
+<text x="470.27" y="190" font-size="17" text-anchor="middle">25%</text>
+<circle cx="660.37" cy="152" r="12" fill="#798787" stroke="#1d2735" stroke-width="1.15"/>
+<text x="660.37" y="190" font-size="17" text-anchor="middle">50%</text>
+<circle cx="866.92" cy="152" r="12" fill="#3c4c4c" stroke="#1d2735" stroke-width="1.15"/>
+<text x="866.92" y="190" font-size="17" text-anchor="middle">75%</text>
+<rect x="1097" y="141" width="22" height="22" fill="#001010" stroke="#1d2735" stroke-width="1.15"/>
+<text x="1108" y="190" font-size="17" text-anchor="middle">100%</text>
+<text x="32" y="254" font-size="20" font-weight="bold">Equal path lengths</text>
+<text x="32" y="279" font-size="17" fill="#48576a">Oklab arc length</text>
+<path d="M291 250 L1108 250" fill="none" stroke="#788596" stroke-width="1.4"/>
+<circle cx="291" cy="250" r="12" fill="#f1fefe" stroke="#1d2735" stroke-width="1.15"/>
+<text x="291" y="288" font-size="17" text-anchor="middle">0%</text>
+<circle cx="495.25" cy="250" r="12" fill="#adbaba" stroke="#1d2735" stroke-width="1.15"/>
+<text x="495.25" y="288" font-size="17" text-anchor="middle">28.4%</text>
+<circle cx="699.5" cy="250" r="12" fill="#6d7b7b" stroke="#1d2735" stroke-width="1.15"/>
+<text x="699.5" y="288" font-size="17" text-anchor="middle">54.9%</text>
+<circle cx="903.75" cy="250" r="12" fill="#324242" stroke="#1d2735" stroke-width="1.15"/>
+<text x="903.75" y="288" font-size="17" text-anchor="middle">79.2%</text>
+<rect x="1097" y="239" width="22" height="22" fill="#001010" stroke="#1d2735" stroke-width="1.15"/>
+<text x="1108" y="288" font-size="17" text-anchor="middle">100%</text>
+<text x="32" y="352" font-size="20" font-weight="bold">Action samples</text>
+<text x="32" y="377" font-size="17" fill="#48576a">Contextual feedback</text>
+<path d="M291 348 L1108 348" fill="none" stroke="#788596" stroke-width="1.4"/>
+<circle cx="291" cy="348" r="12" fill="#f1fefe" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="361.63" cy="348" r="12" fill="#d9e6e6" stroke="#1d2735" stroke-width="1.15"/>
+<text x="361.63" y="386" font-size="17" text-anchor="middle">10%</text>
+<circle cx="433.67" cy="348" r="12" fill="#c1cece" stroke="#1d2735" stroke-width="1.15"/>
+<text x="433.67" y="386" font-size="17" text-anchor="middle">20%</text>
+<circle cx="507.3" cy="348" r="12" fill="#a9b7b7" stroke="#1d2735" stroke-width="1.15"/>
+<text x="507.3" y="386" font-size="17" text-anchor="middle">30%</text>
+<circle cx="866.92" cy="348" r="12" fill="#3c4c4c" stroke="#1d2735" stroke-width="1.15"/>
+<text x="866.92" y="386" font-size="17" text-anchor="middle">75%</text>
+<circle cx="1053.19" cy="348" r="12" fill="#0c1c1c" stroke="#1d2735" stroke-width="1.15"/>
+<text x="1053.19" y="386" font-size="17" text-anchor="middle">95%</text>
+<rect x="1097" y="337" width="22" height="22" fill="#001010" stroke="#1d2735" stroke-width="1.15"/>
+<path d="M32 409 L1128 409" fill="none" stroke="#cdd5df" stroke-width="1"/>
+<text x="32" y="443" font-size="17" fill="#48576a">Labels give the sRGB weight of the extreme. The contextual action rests on a transparent fill.</text>
+</svg>

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="652" viewBox="0 0 1160 652" role="img" aria-labelledby="title desc" font-family="Arial, 'Liberation Sans', sans-serif" fill="#1d2735">
+<title id="title">Two ways to center an emotional color wheel</title>
+<desc id="desc">In both wheels angle is Oklch hue. Left shows decreasing lightness with faint curves for the seven recipes. The comfort and calm curves overlap. Right shows distances to creativity, with trust the closest other endpoint at 0.090.</desc>
+<rect x="0" y="0" width="1160" height="652" fill="#fcfcfd"/>
+<text x="32" y="37" font-size="14" fill="#48576a" font-weight="bold" letter-spacing="1.6">CEM    /    ONE HUE ANGLE    /    TWO RADII</text>
+<text x="32" y="79" font-size="31" font-weight="bold">What should the center mean?</text>
+<circle cx="892" cy="64" r="8" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<text x="910" y="70" font-size="17">Base</text>
+<rect x="992.5" y="56.5" width="15" height="15" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<text x="1018" y="70" font-size="17">Extreme</text>
+<path d="M32 102 L1128 102" fill="none" stroke="#cdd5df" stroke-width="1"/>
+<path d="M580 127 L580 622" fill="none" stroke="#cdd5df" stroke-width="1"/>
+<text x="290" y="143" font-size="22" font-weight="bold" text-anchor="middle">Lightest at the center</text>
+<circle cx="290" cy="370" r="46.8" fill="none" stroke="#bac4cf" stroke-dasharray="3 5"/>
+<text x="248.82" y="352.77" font-size="14" fill="#48576a" text-anchor="middle">0.2</text>
+<circle cx="290" cy="370" r="93.6" fill="none" stroke="#bac4cf" stroke-dasharray="3 5"/>
+<text x="207.63" y="330.54" font-size="14" fill="#48576a" text-anchor="middle">0.4</text>
+<circle cx="290" cy="370" r="140.4" fill="none" stroke="#bac4cf" stroke-dasharray="3 5"/>
+<text x="166.45" y="308.31" font-size="14" fill="#48576a" text-anchor="middle">0.6</text>
+<circle cx="290" cy="370" r="187.2" fill="none" stroke="#bac4cf" stroke-dasharray="3 5"/>
+<text x="125.26" y="286.08" font-size="14" fill="#48576a" text-anchor="middle">0.8</text>
+<circle cx="290" cy="370" r="2" fill="#1d2735"/>
+<path d="M287.18 370.86 L282.19 372.38 L277.16 373.91 L272.11 375.44 L267.02 376.98 L261.9 378.53 L256.75 380.09 L251.56 381.66 L246.34 383.23 L241.07 384.81 L235.77 386.4 L230.42 388 L225.03 389.61 L219.59 391.23 L214.1 392.86 L208.56 394.5 L202.97 396.14 L197.31 397.79 L191.59 399.46 L185.81 401.13 L179.95 402.81 L174.01 404.49 L167.99 406.18 L161.88 407.87 L155.66 409.56 L149.33 411.24 L142.87 412.91 L136.27 414.56 L129.51 416.17 L122.56 417.72 L115.39 419.18 L107.92 420.47 L99.18 420.31" fill="none" stroke="#48576a" stroke-width="1.5"/>
+<path d="M266.15 376.29 L263.38 377.02 L260.6 377.75 L257.8 378.49 L255 379.23 L252.19 379.97 L249.36 380.71 L246.53 381.46 L243.68 382.21 L240.83 382.96 L237.96 383.72 L235.08 384.48 L232.18 385.24 L229.28 386.01 L226.36 386.78 L223.43 387.55 L220.49 388.33 L217.53 389.11 L214.55 389.89 L211.57 390.68 L208.56 391.47 L205.55 392.26 L202.51 393.06 L199.46 393.87 L196.39 394.68 L193.31 395.49 L190.2 396.31 L187.08 397.13 L183.93 397.96 L180.77 398.8 L177.58 399.64 L174.37 400.48 L171.14 401.33" fill="none" stroke="#48576a" stroke-width="1.5"/>
+<path d="M289 389.76 L288.36 393.85 L287.61 397.95 L286.76 402.05 L285.81 406.15 L284.78 410.26 L283.68 414.36 L282.5 418.47 L281.26 422.59 L279.97 426.7 L278.62 430.83 L277.23 434.96 L275.8 439.09 L274.32 443.24 L272.82 447.4 L271.28 451.56 L269.73 455.75 L268.15 459.94 L266.55 464.15 L264.95 468.38 L263.35 472.62 L261.76 476.89 L260.19 481.17 L258.65 485.49 L257.17 489.83 L255.77 494.2 L254.47 498.61 L253.34 503.07 L252.42 507.58 L251.81 512.16 L251.6 516.81 L251.75 521.52 L250.9 526.06" fill="none" stroke="#48576a" stroke-width="1.5"/>
+<path d="M289.41 349.66 L289.53 345.66 L289.73 341.64 L290.04 337.61 L290.44 333.56 L290.94 329.5 L291.56 325.42 L292.31 321.34 L293.18 317.25 L294.19 313.15 L295.35 309.05 L296.66 304.96 L298.15 300.88 L299.82 296.8 L301.68 292.76 L303.74 288.73 L306.03 284.75 L308.56 280.82 L311.34 276.94 L314.38 273.14 L317.72 269.44 L321.37 265.84 L325.35 262.38 L329.67 259.08 L334.38 255.97 L339.48 253.08 L345.01 250.47 L350.99 248.18 L357.45 246.27 L364.42 244.82 L371.85 243.85 L378.99 242.91 L385.26 241.49" fill="none" stroke="#48576a" stroke-width="1.5"/>
+<path d="M318.44 392.74 L320.61 395.11 L322.76 397.51 L324.89 399.93 L327 402.37 L329.1 404.83 L331.18 407.3 L333.25 409.79 L335.3 412.29 L337.34 414.81 L339.36 417.35 L341.36 419.89 L343.35 422.45 L345.32 425.03 L347.27 427.61 L349.2 430.21 L351.1 432.83 L352.97 435.46 L354.81 438.1 L356.62 440.75 L358.39 443.42 L360.11 446.1 L361.78 448.8 L363.4 451.52 L364.95 454.25 L366.43 457 L367.82 459.77 L369.12 462.55 L370.3 465.36 L371.36 468.2 L372.28 471.05 L373.04 473.94 L373.6 476.86" fill="none" stroke="#6a1b9a" stroke-width="2.4"/>
+<path d="M392.34 316.27 L393.45 315.7 L394.56 315.14 L395.67 314.57 L396.79 314.01 L397.9 313.44 L399.02 312.87 L400.15 312.3 L401.27 311.73 L402.4 311.15 L403.53 310.58 L404.66 310 L405.8 309.42 L406.94 308.84 L408.08 308.25 L409.23 307.67 L410.37 307.08 L411.52 306.49 L412.67 305.9 L413.83 305.3 L414.98 304.7 L416.15 304.1 L417.33 303.52 L418.52 302.94 L419.73 302.37 L420.96 301.81 L422.19 301.24 L423.43 300.68 L424.68 300.11 L425.95 299.53 L427.23 298.95 L428.51 298.37 L429.81 297.78" fill="none" stroke="#48576a" stroke-width="1.5"/>
+<path d="M287.1 360.24 L285.64 355.77 L284.09 351.3 L282.45 346.83 L280.72 342.37 L278.88 337.91 L276.95 333.46 L274.92 329.02 L272.77 324.59 L270.52 320.17 L268.14 315.77 L265.65 311.39 L263.03 307.02 L260.29 302.68 L257.41 298.36 L254.39 294.07 L251.23 289.81 L247.93 285.58 L244.46 281.39 L240.84 277.24 L237.06 273.13 L233.1 269.07 L228.97 265.06 L224.65 261.1 L220.14 257.2 L215.42 253.36 L210.5 249.58 L205.36 245.88 L199.99 242.24 L194.37 238.67 L188.49 235.18 L182.32 231.76 L175.85 228.41" fill="none" stroke="#48576a" stroke-width="1.5"/>
+<rect x="92.18" y="413.31" width="14" height="14" fill="#001010" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="287.18" cy="370.86" r="5.5" fill="#f1fefe" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="164.14" y="394.33" width="14" height="14" fill="#006a6a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="266.15" cy="376.29" r="5.5" fill="#00fbfb" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="243.9" y="519.06" width="14" height="14" fill="#002f65" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="289" cy="389.76" r="5.5" fill="#d7e3ff" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="378.26" y="234.49" width="14" height="14" fill="#502400" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="289.41" cy="349.66" r="5.5" fill="#ffe082" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="366.6" y="469.86" width="14" height="14" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="318.44" cy="392.74" r="8" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="422.81" y="290.78" width="14" height="14" fill="#690005" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="392.34" cy="316.27" r="5.5" fill="#ba1a1a" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="168.85" y="221.41" width="14" height="14" fill="#1a1c18" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="287.1" cy="360.24" r="5.5" fill="#f1f1eb" stroke="#1d2735" stroke-width="1.15"/>
+<text x="870" y="143" font-size="22" font-weight="bold" text-anchor="middle">Distance from creativity</text>
+<circle cx="870" cy="370" r="56.6" fill="none" stroke="#bac4cf" stroke-dasharray="3 5"/>
+<text x="919.81" y="401.88" font-size="14" fill="#48576a" text-anchor="middle">0.2</text>
+<circle cx="870" cy="370" r="113.2" fill="none" stroke="#bac4cf" stroke-dasharray="3 5"/>
+<text x="969.62" y="428.77" font-size="14" fill="#48576a" text-anchor="middle">0.4</text>
+<circle cx="870" cy="370" r="169.8" fill="none" stroke="#bac4cf" stroke-dasharray="3 5"/>
+<text x="1019.42" y="455.65" font-size="14" fill="#48576a" text-anchor="middle">0.6</text>
+<path d="M870 370 L826.13 383.36" fill="none" stroke="#a8b1bf" stroke-width="1"/>
+<path d="M870 370 L680.33 420" fill="none" stroke="#a8b1bf" stroke-width="1"/>
+<path d="M870 370 L813.43 384.91" fill="none" stroke="#a8b1bf" stroke-width="1"/>
+<path d="M870 370 L762.5 398.34" fill="none" stroke="#a8b1bf" stroke-width="1"/>
+<path d="M870 370 L868.72 395.39" fill="none" stroke="#6a1b9a" stroke-width="1.8"/>
+<path d="M870 370 L832.78 518.55" fill="none" stroke="#6a1b9a" stroke-width="1.8"/>
+<path d="M870 370 L868.49 317.99" fill="none" stroke="#a8b1bf" stroke-width="1"/>
+<path d="M870 370 L960.78 247.54" fill="none" stroke="#a8b1bf" stroke-width="1"/>
+<path d="M870 370 L870 370" fill="none" stroke="#6a1b9a" stroke-width="1.8"/>
+<path d="M870 370 L947.13 468.59" fill="none" stroke="#6a1b9a" stroke-width="1.8"/>
+<path d="M870 370 L965.65 319.78" fill="none" stroke="#a8b1bf" stroke-width="1"/>
+<path d="M870 370 L1003.57 301" fill="none" stroke="#a8b1bf" stroke-width="1"/>
+<path d="M870 370 L859.16 333.51" fill="none" stroke="#a8b1bf" stroke-width="1"/>
+<path d="M870 370 L758.77 232.04" fill="none" stroke="#a8b1bf" stroke-width="1"/>
+<rect x="673.33" y="413" width="14" height="14" fill="#001010" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="826.13" cy="383.36" r="5.5" fill="#f1fefe" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="755.5" y="391.34" width="14" height="14" fill="#006a6a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="813.43" cy="384.91" r="5.5" fill="#00fbfb" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="825.78" y="511.55" width="14" height="14" fill="#002f65" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="868.72" cy="395.39" r="5.5" fill="#d7e3ff" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="953.78" y="240.54" width="14" height="14" fill="#502400" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="868.49" cy="317.99" r="5.5" fill="#ffe082" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="940.13" y="461.59" width="14" height="14" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="870" cy="370" r="8" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="996.57" y="294" width="14" height="14" fill="#690005" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="965.65" cy="319.78" r="5.5" fill="#ba1a1a" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="751.77" y="225.04" width="14" height="14" fill="#1a1c18" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="859.16" cy="333.51" r="5.5" fill="#f1f1eb" stroke="#1d2735" stroke-width="1.15"/>
+<text x="239" y="202" font-size="16" font-weight="bold" text-anchor="end">Conservative</text>
+<text x="409" y="229" font-size="16" font-weight="bold">Enthusiasm</text>
+<text x="450" y="304" font-size="16" font-weight="bold">Danger</text>
+<text x="389" y="483" font-size="16" fill="#6a1b9a" font-weight="bold">Creativity</text>
+<text x="268" y="554" font-size="16" font-weight="bold" text-anchor="middle">Trust</text>
+<text x="93" y="386" font-size="16" font-weight="bold" text-anchor="middle">Comfort</text>
+<text x="174" y="432" font-size="16" font-weight="bold" text-anchor="middle">Calm</text>
+<path d="M881 370 L960 370" fill="none" stroke="#788596" stroke-width="1"/>
+<text x="968" y="375" font-size="16" fill="#6a1b9a" font-weight="bold">Creativity</text>
+<path d="M858 401 L822 459 L783 459" fill="none" stroke="#788596" stroke-width="1"/>
+<text x="775" y="464" font-size="16" font-weight="bold" text-anchor="end">Trust</text>
+<text x="775" y="484" font-size="16" fill="#48576a" text-anchor="end">0.090</text>
+<text x="290" y="603" font-size="19" font-weight="bold" text-anchor="middle">Radius = 1 − L</text>
+<text x="290" y="628" font-size="17" fill="#48576a" text-anchor="middle">Comfort and calm share much of one path.</text>
+<text x="870" y="603" font-size="19" font-weight="bold" text-anchor="middle">Radius = ΔEOK to the selected base</text>
+<text x="870" y="628" font-size="17" fill="#48576a" text-anchor="middle">Only distances from the center are exact.</text>
+</svg>

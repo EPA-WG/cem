@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="680" viewBox="0 0 1160 680" role="img" aria-labelledby="title desc" font-family="Arial, 'Liberation Sans', sans-serif" fill="#1d2735">
+<title id="title">What a flat map loses</title>
+<desc id="desc">Four projections of the same fourteen branded light endpoints at one scale. The hue plane preserves three nearest neighbors. The lightness and chroma fold preserves six. PCA and metric MDS each preserve twelve.</desc>
+<rect x="0" y="0" width="1160" height="680" fill="#fcfcfd"/>
+<text x="32" y="37" font-size="14" fill="#48576a" font-weight="bold" letter-spacing="1.6">CEM    /    14 ENDPOINTS    /    91 PAIRS</text>
+<text x="32" y="78" font-size="32" font-weight="bold">What a flat map loses</text>
+<circle cx="704" cy="64" r="8" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<text x="722" y="70" font-size="17">Base</text>
+<rect x="799.5" y="56.5" width="15" height="15" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<text x="825" y="70" font-size="17">Extreme</text>
+<path d="M947 64 L1043 64" fill="none" stroke="#48576a" stroke-width="1.4"/>
+<path d="M947 59 L947 69" fill="none" stroke="#48576a" stroke-width="1.4"/>
+<path d="M1043 59 L1043 69" fill="none" stroke="#48576a" stroke-width="1.4"/>
+<text x="1053" y="69" font-size="15" fill="#48576a">0.20 ΔEOK</text>
+<path d="M32 102 L1128 102" fill="none" stroke="#cdd5df" stroke-width="1"/>
+<text x="160" y="140" font-size="20" font-weight="bold" text-anchor="middle">Hue and chroma</text>
+<text x="160" y="166" font-size="17" fill="#48576a" text-anchor="middle">a × b</text>
+<circle cx="160" cy="378" r="48" fill="none" stroke="#cdd5df" stroke-dasharray="3 5"/>
+<circle cx="160" cy="378" r="96" fill="none" stroke="#cdd5df" stroke-dasharray="3 5"/>
+<path d="M51 378 L269 378" fill="none" stroke="#cdd5df" stroke-width="1"/>
+<path d="M160 269 L160 487" fill="none" stroke="#cdd5df" stroke-width="1"/>
+<path d="M153.73 379.91 L147.59 381.27" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M89.12 396.69 L122.39 387.92" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M158.34 320.99 L182.82 347.21" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M159.02 397.37 L147.58 427.55" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M241.87 335.01 L216.97 348.57" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M185.35 398.27 L216.24 449.89" fill="none" stroke="#6a1b9a" stroke-width="2.5" stroke-dasharray="5 4"/>
+<path d="M158.91 374.34 L157.54 374.94" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<rect x="141.09" y="374.77" width="13" height="13" fill="#001010" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="153.73" cy="379.91" r="7.5" fill="#f1fefe" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="115.89" y="381.42" width="13" height="13" fill="#006a6a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="89.12" cy="396.69" r="7.5" fill="#00fbfb" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="176.32" y="340.71" width="13" height="13" fill="#502400" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="158.34" cy="320.99" r="7.5" fill="#ffe082" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="141.08" y="421.05" width="13" height="13" fill="#002f65" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="159.02" cy="397.37" r="7.5" fill="#d7e3ff" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="210.47" y="342.07" width="13" height="13" fill="#690005" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="241.87" cy="335.01" r="7.5" fill="#ba1a1a" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="209.74" y="443.39" width="13" height="13" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="185.35" cy="398.27" r="7.5" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="151.04" y="368.44" width="13" height="13" fill="#1a1c18" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="158.91" cy="374.34" r="7.5" fill="#f1f1eb" stroke="#1d2735" stroke-width="1.15"/>
+<path d="M151.91 365.34 L122.91 288.34 L122.91 267.34" fill="none" stroke="#48576a" stroke-width="1.2"/>
+<text x="160" y="238" font-size="16" font-weight="bold" text-anchor="middle">Conservative</text>
+<text x="160" y="258" font-size="16" fill="#48576a" text-anchor="middle">almost coincides</text>
+<text x="160" y="627" font-size="21" font-weight="bold" text-anchor="middle">77.47% error</text>
+<text x="160" y="653" font-size="16" fill="#48576a" text-anchor="middle">3 of 14 nearest preserved</text>
+<path d="M300 124 L300 653" fill="none" stroke="#cdd5df" stroke-width="1"/>
+<text x="440" y="140" font-size="20" font-weight="bold" text-anchor="middle">Lightness and chroma</text>
+<text x="440" y="166" font-size="17" fill="#48576a" text-anchor="middle">L × C</text>
+<path d="M392 171.6 L392 579.6" fill="none" stroke="#cdd5df" stroke-width="1" stroke-dasharray="3 5"/>
+<path d="M440 171.6 L440 579.6" fill="none" stroke="#cdd5df" stroke-width="1" stroke-dasharray="3 5"/>
+<path d="M488 171.6 L488 579.6" fill="none" stroke="#cdd5df" stroke-width="1" stroke-dasharray="3 5"/>
+<path d="M398.55 177.64 L404.84 576.4" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M465.3 222.19 L430.89 423.74" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M449.04 213.33 L430.32 499.74" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M411.4 212.18 L443.09 501.61" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M484.47 408.71 L456.12 494.4" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M424.46 246.3 L483.28 449.91" fill="none" stroke="#6a1b9a" stroke-width="2.5" stroke-dasharray="5 4"/>
+<path d="M395.82 192.49 L395.93 544.67" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<rect x="398.34" y="569.9" width="13" height="13" fill="#001010" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="398.55" cy="177.64" r="7.5" fill="#f1fefe" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="424.39" y="417.24" width="13" height="13" fill="#006a6a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="465.3" cy="222.19" r="7.5" fill="#00fbfb" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="423.82" y="493.24" width="13" height="13" fill="#502400" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="449.04" cy="213.33" r="7.5" fill="#ffe082" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="436.59" y="495.11" width="13" height="13" fill="#002f65" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="411.4" cy="212.18" r="7.5" fill="#d7e3ff" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="449.62" y="487.9" width="13" height="13" fill="#690005" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="484.47" cy="408.71" r="7.5" fill="#ba1a1a" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="476.78" y="443.41" width="13" height="13" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="424.46" cy="246.3" r="7.5" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="389.43" y="538.17" width="13" height="13" fill="#1a1c18" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="395.82" cy="192.49" r="7.5" fill="#f1f1eb" stroke="#1d2735" stroke-width="1.15"/>
+<text x="440" y="627" font-size="21" font-weight="bold" text-anchor="middle">12.13% error</text>
+<text x="440" y="653" font-size="16" fill="#48576a" text-anchor="middle">6 of 14 nearest preserved</text>
+<path d="M580 124 L580 653" fill="none" stroke="#cdd5df" stroke-width="1"/>
+<text x="720" y="140" font-size="20" font-weight="bold" text-anchor="middle">Principal components</text>
+<text x="720" y="166" font-size="17" fill="#48576a" text-anchor="middle">PCA</text>
+<path d="M719.3 186.4 L692.34 583.55" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M654.31 226.23 L675.95 429.56" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M754.58 221.42 L744.67 509.23" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M711.93 221.5 L670.08 509.69" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M804.97 422.7 L772.27 506.48" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M731.26 257.51 L716.62 463.64" fill="none" stroke="#6a1b9a" stroke-width="2.5" stroke-dasharray="5 4"/>
+<path d="M725.93 201.51 L705.79 552.57" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<rect x="685.84" y="577.05" width="13" height="13" fill="#001010" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="719.3" cy="186.4" r="7.5" fill="#f1fefe" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="669.45" y="423.06" width="13" height="13" fill="#006a6a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="654.31" cy="226.23" r="7.5" fill="#00fbfb" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="738.17" y="502.73" width="13" height="13" fill="#502400" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="754.58" cy="221.42" r="7.5" fill="#ffe082" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="663.58" y="503.19" width="13" height="13" fill="#002f65" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="711.93" cy="221.5" r="7.5" fill="#d7e3ff" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="765.77" y="499.98" width="13" height="13" fill="#690005" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="804.97" cy="422.7" r="7.5" fill="#ba1a1a" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="710.12" y="457.14" width="13" height="13" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="731.26" cy="257.51" r="7.5" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="699.29" y="546.07" width="13" height="13" fill="#1a1c18" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="725.93" cy="201.51" r="7.5" fill="#f1f1eb" stroke="#1d2735" stroke-width="1.15"/>
+<text x="720" y="627" font-size="21" font-weight="bold" text-anchor="middle">6.93% error</text>
+<text x="720" y="653" font-size="16" fill="#48576a" text-anchor="middle">12 of 14 nearest preserved</text>
+<path d="M860 124 L860 653" fill="none" stroke="#cdd5df" stroke-width="1"/>
+<text x="1000" y="140" font-size="20" font-weight="bold" text-anchor="middle">Metric scaling</text>
+<text x="1000" y="166" font-size="17" fill="#48576a" text-anchor="middle">MDS</text>
+<path d="M1000.25 185.18 L989.96 588.26" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M931.93 223.44 L977.02 427.58" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M1057.88 219.5 L1031.24 510.45" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M989.91 220.9 L952.17 513.54" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M1083.06 421.71 L1055.55 504.47" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M1003.02 259.27 L921.52 461.46" fill="none" stroke="#6a1b9a" stroke-width="2.5" stroke-dasharray="5 4"/>
+<path d="M1006.91 200.14 L999.59 556.08" fill="none" stroke="#717d8b" stroke-width="1.4" stroke-dasharray="5 4"/>
+<rect x="983.46" y="581.76" width="13" height="13" fill="#001010" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="1000.25" cy="185.18" r="7.5" fill="#f1fefe" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="970.52" y="421.08" width="13" height="13" fill="#006a6a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="931.93" cy="223.44" r="7.5" fill="#00fbfb" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="1024.74" y="503.95" width="13" height="13" fill="#502400" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="1057.88" cy="219.5" r="7.5" fill="#ffe082" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="945.67" y="507.04" width="13" height="13" fill="#002f65" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="989.91" cy="220.9" r="7.5" fill="#d7e3ff" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="1049.05" y="497.97" width="13" height="13" fill="#690005" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="1083.06" cy="421.71" r="7.5" fill="#ba1a1a" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="915.02" y="454.96" width="13" height="13" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="1003.02" cy="259.27" r="7.5" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="993.09" y="549.58" width="13" height="13" fill="#1a1c18" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="1006.91" cy="200.14" r="7.5" fill="#f1f1eb" stroke="#1d2735" stroke-width="1.15"/>
+<text x="1000" y="627" font-size="21" font-weight="bold" text-anchor="middle">5.00% error</text>
+<text x="1000" y="653" font-size="16" fill="#48576a" text-anchor="middle">12 of 14 nearest preserved</text>
+</svg>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="540" viewBox="0 0 1160 540" role="img" aria-labelledby="title desc" font-family="Arial, 'Liberation Sans', sans-serif" fill="#1d2735">
+<title id="title">How tilting the view changes a measured gap</title>
+<desc id="desc">The purple pair has fixed Oklab separation 0.442. Starting in the hue plane and tilting by 0, 35 and 73.54 degrees gives screen distances 0.125, 0.346 and 0.442. Its hidden depth decreases to zero.</desc>
+<rect x="0" y="0" width="1160" height="540" fill="#fcfcfd"/>
+<text x="32" y="37" font-size="14" fill="#48576a" font-weight="bold" letter-spacing="1.6">CREATIVITY    /    ORTHOGRAPHIC VIEW</text>
+<text x="32" y="78" font-size="31" font-weight="bold">One pair seen from three angles</text>
+<path d="M918 63 L1056 63" fill="none" stroke="#48576a" stroke-width="1.4"/>
+<path d="M918 58 L918 68" fill="none" stroke="#48576a" stroke-width="1.4"/>
+<path d="M1056 58 L1056 68" fill="none" stroke="#48576a" stroke-width="1.4"/>
+<text x="1066" y="68" font-size="15" fill="#48576a">0.20 ΔEOK</text>
+<path d="M32 102 L1128 102" fill="none" stroke="#cdd5df" stroke-width="1"/>
+<text x="32" y="139" font-size="14" fill="#48576a" font-weight="bold" letter-spacing="1.6">SIDE VIEW</text>
+<text x="525" y="139" font-size="14" fill="#48576a" font-weight="bold" letter-spacing="1.6">ON SCREEN</text>
+<path d="M202.48 170.3 L210.98 172.95 L219.39 175.84 L227.73 178.98 L235.96 182.36 L244.1 185.98 L252.12 189.83 L260.03 193.92 L267.82 198.24 L275.48 202.78 L283 207.54 L290.38 212.52 L297.61 217.71 L304.69 223.11 L311.6 228.72 L318.35 234.52 L324.93 240.52 L331.33 246.71 L337.55 253.08 L343.58 259.63 L349.41 266.36 L355.05 273.25 L360.48 280.3 L365.71 287.51 L370.72 294.87 L375.51 302.37 L380.09 310.01 L384.44 317.78 L388.56 325.67 L392.45 333.67 L396.1 341.79 L399.52 350.01 L402.69 358.33 L405.62 366.74 L408.31 375.23 L410.74 383.79 L412.93 392.42 L414.86 401.11 L416.54 409.85 L417.96 418.64 L419.13 427.47 L420.03 436.32 L420.68 445.2 L421.07 454.1 L421.2 463" fill="none" stroke="#788596" stroke-width="1.2" stroke-dasharray="3 5"/>
+<path d="M116 463 L116 158" fill="none" stroke="#48576a" stroke-width="1.25"/>
+<path d="M113 463 L431.2 463" fill="none" stroke="#48576a" stroke-width="1.25"/>
+<text x="106" y="175" font-size="16" fill="#48576a" font-weight="bold" text-anchor="end">Depth</text>
+<text x="268.6" y="500" font-size="16" fill="#48576a" font-weight="bold" text-anchor="middle">Visible separation</text>
+<path d="M504 131 L504 500" fill="none" stroke="#cdd5df" stroke-width="1"/>
+<path d="M202.48 170.3 L202.48 463" fill="none" stroke="#788596" stroke-width="1.2" stroke-dasharray="3 5"/>
+<path d="M116 463 L202.48 170.3" fill="none" stroke="#465971" stroke-width="2"/>
+<rect x="194.48" y="162.3" width="16" height="16" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<text x="218.48" y="173.3" font-size="17" fill="#465971" font-weight="bold">0°</text>
+<path d="M202.48 457 L202.48 469" fill="none" stroke="#1d2735" stroke-width="1.5"/>
+<text x="525" y="224" font-size="20" fill="#465971" font-weight="bold">0°</text>
+<path d="M650 219 L955.2 219" fill="none" stroke="#d3d9e0" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M650 219 L736.48 219" fill="none" stroke="#6a1b9a" stroke-width="2.5"/>
+<circle cx="650" cy="219" r="11" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="727.48" y="210" width="18" height="18" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<text x="1127" y="224" font-size="20" fill="#465971" font-weight="bold" text-anchor="end">0.125  ·  28%</text>
+<path d="M354.72 272.84 L354.72 463" fill="none" stroke="#788596" stroke-width="1.2" stroke-dasharray="3 5"/>
+<path d="M116 463 L354.72 272.84" fill="none" stroke="#425169" stroke-width="2"/>
+<rect x="346.72" y="264.84" width="16" height="16" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<text x="370.72" y="275.84" font-size="17" fill="#425169" font-weight="bold">35°</text>
+<path d="M354.72 457 L354.72 469" fill="none" stroke="#1d2735" stroke-width="1.5"/>
+<text x="525" y="334" font-size="20" fill="#425169" font-weight="bold">35°</text>
+<path d="M650 329 L955.2 329" fill="none" stroke="#d3d9e0" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M650 329 L888.72 329" fill="none" stroke="#6a1b9a" stroke-width="2.5"/>
+<circle cx="650" cy="329" r="11" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="879.72" y="320" width="18" height="18" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<text x="1127" y="334" font-size="20" fill="#425169" font-weight="bold" text-anchor="end">0.346  ·  78%</text>
+<path d="M116 463 L421.2 463" fill="none" stroke="#6a1b9a" stroke-width="3"/>
+<rect x="413.2" y="455" width="16" height="16" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<text x="437.2" y="466" font-size="17" fill="#6a1b9a" font-weight="bold">73.54°</text>
+<text x="525" y="444" font-size="20" fill="#6a1b9a" font-weight="bold">73.54°</text>
+<path d="M650 439 L955.2 439" fill="none" stroke="#d3d9e0" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M650 439 L955.2 439" fill="none" stroke="#6a1b9a" stroke-width="2.5"/>
+<circle cx="650" cy="439" r="11" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="946.2" y="430" width="18" height="18" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<text x="1127" y="444" font-size="20" fill="#6a1b9a" font-weight="bold" text-anchor="end">0.442  ·  100%</text>
+<circle cx="116" cy="463" r="10" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<text x="525" y="503" font-size="18" font-weight="bold">Full distance 0.442 ΔEOK at every angle</text>
+</svg>

@@ -1,0 +1,2186 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="text-scale" content="scale">
+    <title>Emotional star · CEM theme research</title>
+    <style>
+        * { box-sizing: border-box }
+        :root {
+            color-scheme: light;
+            --ink: #20202d;
+            --muted: #656576;
+            --line: #e5e5ed;
+            --accent: #5844c6;
+            --tint: #f1effe;
+            --good: #13734e;
+            --bad: #b12337;
+            --paper: white;
+            --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        }
+        body {
+            margin: 0;
+            container-type: inline-size;
+            background: #f5f5f9;
+            font: 1rem/1.4 system-ui, sans-serif;
+            font-variant-numeric: tabular-nums;
+            color: var(--ink);
+        }
+        h1, h2, p, fieldset, figure { margin: 0 }
+        fieldset { min-width: 0; border: 0; padding: 0 }
+        h1 { font-size: 1.38rem; letter-spacing: -.05em; line-height: 1.12 }
+        h2 { font-size: 1.13rem; letter-spacing: -.032em }
+        button, input, textarea { font: inherit; color: inherit }
+        button { background: transparent; padding: 0; border: 0; font-weight: 550 }
+        button, input[type=color], input[type=radio], input[type=range], label:has(+input[type=range]) { cursor: pointer }
+        button:disabled { opacity: .55; cursor: default }
+        :focus-visible, input.hidden:focus-visible + label { outline: .17rem solid var(--accent); outline-offset: .17rem }
+        .hidden {
+            position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+            overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+        }
+        .inline { display: flex; align-items: center; gap: .6rem }
+        .apart { justify-content: space-between; flex-wrap: wrap }
+        .icon { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+        .wrap { width: min(94%, 89rem); margin-inline: auto }
+        header { background: var(--paper); border-bottom: 1px solid var(--line) }
+        header .wrap { padding-block: 1rem; gap: 1rem }
+        .brand { gap: .8rem; flex: none }
+        .brand svg { width: 2.7rem; height: 2.7rem }
+        .eyebrow { text-transform: uppercase; font-size: .66rem; font-weight: 700; letter-spacing: .15em; color: var(--muted); margin-bottom: .15rem }
+        .seg { background: #f1f1f6; border: 1px solid #ebebf1; border-radius: .8rem; padding: .23rem; gap: .15rem }
+        .seg label {
+            display: flex; justify-content: center; align-items: center; gap: .5rem; min-height: 2.2rem;
+            padding: .45rem .88rem; cursor: pointer; border-radius: .59rem;
+            color: #58596a; font-size: .875rem; font-weight: 550;
+        }
+        .seg label:hover { color: var(--ink); background: #e7e7f0 }
+        .seg input:checked + label { color: var(--ink); background: white; box-shadow: 0 1px 4px #1f193623, 0 0 0 1px #1813290a }
+        .chips { display: flex; padding-left: .3rem }
+        .chips i { width: .88rem; height: .88rem; border: 1.5px solid white; border-radius: 50%; margin-left: -.3rem }
+        .btn { padding: .62rem .85rem; border-radius: .62rem; font-size: .875rem; min-height: 2.55rem; justify-content: center; gap: .42rem }
+        .btn:hover:not(:disabled), .info:hover { background: var(--tint); color: var(--accent) }
+        .strong { background: var(--ink); color: white }
+        .strong:hover:not(:disabled) { background: #393557; color: white }
+        .info { color: var(--muted); display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50% }
+        main { display: grid; grid-template-columns: minmax(0, 1.19fr) minmax(30rem, 1fr); gap: 1.2rem; padding-block: 1.4rem }
+        .panel { border-radius: 1.22rem; border: 1px solid #e2e2eb; background: var(--paper); box-shadow: 0 .15rem .35rem #1c173205; min-width: 0 }
+        .map-panel { display: flex; flex-direction: column; padding: 1.38rem 1.6rem 1.22rem }
+        .map-panel h2 { gap: .25rem }
+        #scale label { font-size: .8rem; min-height: 1.85rem; padding: .25rem .72rem }
+        #scale .icon { width: .98rem; height: .98rem }
+        .map-panel:has(#space:not([hidden])) :is(#map,.key,.inspect) { display: none }
+        #space:not([hidden]) { flex: 1; display: flex; flex-direction: column; gap: .75rem; margin-top: .85rem }
+        #space { container-type: inline-size }
+        .pins { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem }
+        .pin {
+            display: grid; grid-template-columns: auto minmax(0,1fr); column-gap: .55rem; align-items: center;
+            border: 1px solid #c6c6d2; border-radius: .75rem; padding: .42rem .55rem; min-width: 0;
+        }
+        .pin:has([aria-pressed=true]) { border-color: var(--accent); background: #f9f8ff }
+        .pin button, .pin select { cursor: pointer }
+        .pin button {
+            grid-row: 1/3; width: 2rem; height: 2rem; border-radius: 50%; color: white;
+            font-size: .87rem; font-weight: 700; background: var(--accent);
+        }
+        .pin + .pin button { border-radius: .48rem; background: var(--ink) }
+        .pin select {
+            width: 100%; padding: 0; margin-left: -.18rem; border: 0; background: transparent;
+            font: 600 .84rem/1.45 system-ui,sans-serif; color: var(--ink); text-overflow: ellipsis;
+        }
+        .pin code { font-size: .76rem; color: var(--muted); gap: .35rem }
+        .pin .swatch { height: .8rem; width: .8rem }
+        .orbit {
+            position: relative; flex: 1; min-height: 18rem; isolation: isolate;
+            border-radius: .8rem; background: radial-gradient(ellipse,#fff 30%,#f6f6fb);
+        }
+        #viewport {
+            position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit;
+            overflow: hidden; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none;
+        }
+        #viewport.dragging { cursor: grabbing }
+        #viewport.over-dot { cursor: pointer }
+        #cloud { display: block; width: 100%; height: 100% }
+        #tip {
+            position: absolute; z-index: 1; pointer-events: none; background: var(--ink); color: white;
+            border-radius: .42rem; padding: .35rem .6rem; font-size: .78rem; max-width: 95%;
+        }
+        .camera {
+            position: absolute; display: flex; background: #ffffffef; border: 1px solid #d6d6e2;
+            border-radius: .6rem; box-shadow: 0 1px 3px #22204b0a; bottom: .55rem;
+        }
+        .camera button, .angles button {
+            display: grid; place-items: center; font-size: .78rem; color: #484858;
+            min-height: 2rem; min-width: 2rem; border-radius: .5rem;
+        }
+        .camera button:hover, .angles button:not(:disabled):hover { background: var(--tint); color: var(--accent) }
+        #turn { left: .55rem }
+        #turn button:nth-child(2) svg { transform: rotate(90deg) }
+        #turn button:nth-child(3) svg { transform: rotate(-90deg) }
+        #turn button:nth-child(4) svg { transform: rotate(180deg) }
+        #magnify { right: .55rem }
+        #fit { padding-inline: .55rem; border-right: 1px solid var(--line); border-radius: .5rem 0 0 .5rem }
+        #magnification { min-width: 3rem; text-align: center; align-self: center; font-size: .78rem }
+        .angles { justify-content: center; flex-wrap: wrap; gap: .4rem }
+        .angles button { padding-inline: .7rem; border: 1px solid #d4d4e2 }
+        .angles button:first-child { color: var(--accent); font-weight: 650 }
+        #instructions { color: var(--muted); font-size: .79rem; text-align: center }
+        #instructions strong { color: var(--ink) }
+        .measurements {
+            border-top: 1px solid var(--line); padding-top: .85rem; display: grid; grid-template-columns: repeat(3,1fr);
+            gap: .65rem; font-size: .79rem; color: var(--muted);
+        }
+        .measurements div { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0 }
+        .measurements b { color: var(--ink); font-size: 1.3rem; letter-spacing: -.03em; font-weight: 630 }
+        .measurements div:nth-child(2) b { color: var(--accent) }
+        #loss-part { font-size: .79rem; letter-spacing: 0; font-weight: 510 }
+        #gap-meter { grid-column: 1/-1; height: .52rem; background: #e6e4ef; border-radius: 1rem; overflow: hidden }
+        #visible-part { display: block; background: var(--accent); height: 100% }
+        #rgb-note { font-size: .79rem; color: var(--muted); text-align: center }
+        #rgb-note strong { color: var(--ink); white-space: nowrap }
+        @container (max-width: 30rem) {
+            .pins { gap: .45rem }
+            .pin { padding: .35rem; column-gap: .35rem }
+            .pin button { width: 1.55rem; height: 1.55rem }
+            .pin select { font-size: .76rem }
+            .angles { gap: .25rem }
+            .angles button { font-size: .72rem; padding-inline: .38rem }
+            .measurements { font-size: .74rem; gap: .4rem }
+            .measurements b { font-size: 1.09rem }
+            .camera button { min-width: 1.8rem }
+            .orbit { min-height: 19rem }
+            #loss-part { display: block }
+        }
+        @container (max-width: 22rem) {
+            .pins { grid-template-columns: 1fr }
+            .pin { grid-template-columns: auto minmax(0,1fr) auto }
+            #turn { top: .55rem; bottom: auto; left: auto; right: .55rem }
+        }
+        .map { position: relative; flex: 1; min-height: 30rem; isolation: isolate }
+        #chart { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
+        #chart [data-family] { cursor: pointer }
+        #chart [data-family]:hover .guide { stroke: var(--accent); stroke-width: 1.8 }
+        #labels button {
+            position: absolute; transform: translate(-50%,-50%); font-size: .89rem; font-weight: 620;
+            display: grid; min-width: 4.8rem; padding: .3rem .62rem; border-radius: .75rem;
+            line-height: 1.3; background: white;
+        }
+        #labels small { font-weight: 450; color: var(--muted); margin-top: .14rem; font-size: .77rem }
+        #labels button:hover { background: #f5f5fa }
+        #labels button[aria-pressed=true] { background: var(--tint); color: var(--accent); box-shadow: 0 0 0 1px #ded8ff }
+        #labels button[aria-pressed=true] small { color: inherit }
+        #labels button[data-warning] small { color: var(--bad); font-weight: 700 }
+        #labels button[data-warning] small::after { content: " !"; font-weight: 800 }
+        #center {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            border-radius: 50%; display: grid; place-content: center; justify-items: center;
+            font-size: .75rem; font-weight: 500; letter-spacing: -.025em;
+            box-shadow: 0 0 0 .3rem white, 0 0 0 calc(.3rem + 1px) var(--line);
+        }
+        #center b { line-height: 1.12; font-weight: 620; letter-spacing: -.065em }
+        #center small { font-size: inherit }
+        .key { justify-content: center; font-size: .79rem; color: var(--muted); gap: 1.16rem; flex-wrap: wrap; padding-block: .32rem 1.05rem }
+        .key span { gap: .4rem }
+        .symbol { display: inline-block; width: .78rem; height: .78rem; border-radius: 50%; border: 1.5px solid #636577 }
+        .symbol.hover { width: .58rem; height: .58rem; background: #777889 }
+        .symbol.active { width: .56rem; height: .56rem; transform: rotate(45deg); border-radius: 1px; background: #434656 }
+        .symbol.extreme { border-radius: .19rem; background: #434656 }
+        .inspect { border-top: 1px solid var(--line); padding-top: 1rem }
+        .inspect strong { font-size: .95rem }
+        #sample-name { overflow-wrap: anywhere }
+        .sub { color: var(--muted); font-size: .81rem }
+        .readout { display: flex; align-items: center; gap: .42rem; flex-wrap: wrap }
+        code { font: .81rem var(--mono); color: var(--ink) }
+        .swatch { width: .95rem; height: .95rem; border-radius: .26rem; border: 1px solid #17142430 }
+        #ramp { position: relative; margin: 1.4rem .68rem .95rem; height: .48rem; border-radius: 1rem; box-shadow: inset 0 0 0 1px #17142417 }
+        #ramp button {
+            position: absolute; top: 50%; transform: translate(-50%, -50%); width: 1.45rem; height: 1.45rem;
+            border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 1px #2c273560;
+        }
+        #ramp button[aria-pressed=true] { box-shadow: 0 0 0 2.5px var(--accent); z-index: 1 }
+        #ramp button:hover { outline: 1px solid var(--ink); outline-offset: 3px; z-index: 2 }
+        #ramp button:last-child { border-radius: .32rem }
+        .editor { padding: 1.25rem 1.5rem 1rem }
+        .editor #name { font-size: 1.52rem }
+        .chip { padding: .22rem .55rem; border-radius: .45rem; font-weight: 550; font-size: .76rem; background: var(--tint); color: var(--accent) }
+        .quiet { color: var(--muted); font-size: .8rem; padding: .5rem .2rem }
+        .quiet:hover:not(:disabled) { color: var(--accent) }
+        .ends { margin-block: 1rem .9rem; display: grid; gap: .75rem; grid-template-columns: 1fr 1fr }
+        .endpoint {
+            display: grid; grid-template-columns: 3rem minmax(0,1fr) 1.2rem; column-gap: .72rem;
+            align-items: center; padding: .68rem .82rem; border: 1px solid #b4b4c2;
+            border-radius: .86rem; cursor: pointer;
+        }
+        .endpoint:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 .5px var(--accent); background: #faf9ff }
+        .endpoint input[type=color] {
+            grid-row: 1/3; width: 100%; height: 3rem; border: 0; padding: 0; border-radius: .6rem;
+            overflow: hidden; background: transparent;
+        }
+        input[type=color]::-webkit-color-swatch-wrapper { padding: 0 }
+        input[type=color]::-webkit-color-swatch { border: 1px solid #17142424; border-radius: .6rem }
+        input[type=color]::-moz-color-swatch { border: 1px solid #17142424; border-radius: .6rem }
+        .endpoint label { cursor: pointer; font-size: .8rem; color: var(--muted); font-weight: 530 }
+        .endpoint:has(:checked) label { color: var(--accent) }
+        .endpoint input[type=radio] { grid-column: 3; grid-row: 1/3; margin: 0; width: 1.05rem; height: 1.05rem; accent-color: var(--accent) }
+        .endpoint input[type=text] {
+            width: 100%; min-width: 0; background: none; border: 0; padding: 0;
+            font: 550 1rem/1.35 var(--mono); text-transform: uppercase;
+        }
+        #notice { color: var(--bad); font-size: .84rem }
+        .channel { display: grid; grid-template-columns: 5.2rem 1fr 3.5rem; align-items: center; gap: .5rem; font-size: .85rem; min-height: 2.05rem }
+        .channel output { font: .82rem var(--mono); text-align: end }
+        input[type=range] {
+            width: 100%; height: 1.8rem; appearance: none; background: linear-gradient(to right,var(--stops)) center / 100% .55rem no-repeat;
+            margin: 0; border-radius: 1rem;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            appearance: none; width: 1.08rem; height: 1.08rem; box-shadow: 0 0 0 1px #3f4055, 0 .12rem .3rem #18142640;
+            border: .19rem solid white; background: var(--thumb); border-radius: 50%;
+        }
+        input[type=range]::-moz-range-thumb {
+            width: .75rem; height: .75rem; box-shadow: 0 0 0 1px #3f4055, 0 .12rem .3rem #18142640;
+            border: .19rem solid white; background: var(--thumb); border-radius: 50%;
+        }
+        .states { border-top: 1px solid var(--line); margin-top: 1.05rem; padding-top: 1rem }
+        .status { color: var(--good); font-size: .8rem; font-weight: 560; gap: .3rem }
+        .fail { color: var(--bad) }
+        .states p { margin-top: .5rem }
+        table { border-spacing: 0 .12rem; width: 100%; text-align: start; font-size: .85rem; margin-top: .5rem }
+        th { font-weight: 540; text-align: left }
+        th, td { padding: .3rem .46rem; vertical-align: middle }
+        thead th { font-size: .75rem; color: var(--muted); font-weight: 520 }
+        th:last-child, td:last-child { text-align: right }
+        #rows tr { position: relative; cursor: pointer }
+        #rows tr:hover { background: #f5f5fb }
+        #rows tr:has([aria-pressed=true]) { background: var(--tint); color: #423494 }
+        #rows th { border-radius: .57rem 0 0 .57rem }
+        #rows td:last-child { border-radius: 0 .57rem .57rem 0 }
+        tbody button { font-weight: inherit; text-align: start; font-size: inherit }
+        tbody button::after { content: ""; position: absolute; inset: 0; border-radius: .57rem }
+        tbody button:focus-visible { outline: 0 }
+        tbody button:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 1px }
+        td:nth-child(2) { color: var(--muted); font-size: .8rem }
+        .preview { display: block; text-align: center; padding: .36rem .45rem; border-radius: .42rem; font: 550 .82rem var(--mono); box-shadow: inset 0 0 0 1px #1814260e }
+        .ratio { justify-content: flex-end; gap: .32rem; font-weight: 550; white-space: nowrap }
+        .ratio .icon { color: var(--good); width: 1rem; height: 1rem }
+        .ratio.fail .icon { color: var(--bad) }
+        .ratio.exempt, .ratio.exempt .icon { color: var(--muted) }
+        .notes { min-height: 2.4rem; padding-inline: .45rem; line-height: 1.55 }
+        .closest { grid-column: 1 / -1; padding: 1rem 1.35rem }
+        .closest h2 { font-size: 1rem }
+        #pairs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .65rem; margin-top: .72rem }
+        #pairs button {
+            border: 1px solid var(--line); border-radius: .75rem; padding: .66rem .8rem;
+            display: grid; text-align: start; align-content: start; row-gap: .3rem; font-size: .84rem;
+        }
+        #pairs button:hover, #pairs button:focus-visible { border-color: var(--accent); background: #f9f8ff }
+        #pairs strong { color: var(--accent); font-weight: 640; font-size: 1rem }
+        #pairs small { font-size: .75rem; font-weight: 450; color: var(--muted) }
+        #pairs .inline { gap: .36rem }
+        #pairs .swatch { flex: none; height: 1.1rem; width: 1.1rem }
+        #pairs .swatch + .swatch { margin-inline-start: -.26rem }
+        dialog {
+            width: min(92vw, 33rem); color: inherit; border: 0; padding: 1.5rem;
+            border-radius: 1.2rem; box-shadow: 0 1rem 5rem #1d163737;
+        }
+        dialog:modal { overscroll-behavior: contain }
+        dialog::backdrop { background: #14132d55; overflow: hidden; overscroll-behavior: contain }
+        dialog p { margin: .9rem 0; color: #474657; line-height: 1.55; font-size: .94rem }
+        #optimize, #undo { background: var(--tint); color: #4934ae }
+        #optimize:hover, #undo:hover { background: #e6e2ff }
+        #optimized:not([hidden]) { display: flex; align-items: center; gap: .6rem; justify-content: center; margin-top: .65rem }
+        #optimized button { padding: .38rem .7rem; border: 1px solid #ccc5f5; border-radius: .5rem }
+        #optimizer { width: min(96%, 37rem); padding: 1.25rem 1.4rem; container-type: inline-size }
+        #optimizer p { margin: .55rem 0; font-size: .85rem }
+        #optimizer h1 { font-size: 1.28rem }
+        #optimizer .quiet { color: var(--accent); padding-inline: .3rem }
+        #locks { display: grid; grid-template-columns: auto 1fr 1fr; gap: .18rem .55rem; align-items: center; font-size: .85rem }
+        #locks label {
+            min-width: 0; min-height: 2.75rem; border-radius: .55rem; border: 1px solid var(--line); cursor: pointer;
+            display: flex; align-items: center; gap: .55rem; padding: .3rem .65rem;
+        }
+        #locks label:hover { background: #f8f8fb }
+        #locks label:has(:checked) { background: var(--tint); border-color: var(--accent) }
+        #locks input { accent-color: var(--accent); cursor: pointer; margin: 0; width: 1rem; height: 1rem }
+        #locks .swatch { height: 1.45rem; width: 1.45rem; flex: none; border-radius: .38rem }
+        #locks code { font-size: .83rem }
+        #locks button { text-align: start; font-size: .8rem }
+        #results { padding: .7rem .8rem; border-radius: .7rem; background: #f6f6fa; margin-block: .8rem }
+        #metrics:not([hidden]) { display: grid; grid-template-columns: repeat(3,1fr); gap: .42rem; margin-top: .42rem }
+        #metrics div { font-size: .78rem }
+        #metrics strong { display: block; font-size: .9rem; color: var(--ink) }
+        #optimizer:has(#comparison:not([hidden])) { width: min(96%,64rem) }
+        #opt-layout { --columns: 6.25rem repeat(2,minmax(0,1fr)); --gutter: .65rem }
+        #opt-layout:has(#comparison:not([hidden])) {
+            display: grid; grid-template-columns: 1.18fr 1fr; column-gap: 1.6rem; align-items: start;
+        }
+        #objective, #compare-rows > div {
+            display: grid; grid-template-columns: var(--columns); align-items: center; gap: var(--gutter);
+        }
+        #objective label {
+            min-height: 2.55rem; display: flex; align-items: center; justify-content: center; gap: .45rem;
+            font-size: .9rem; font-weight: 610; border: 1px solid #c6c6d7; border-radius: .62rem; cursor: pointer;
+        }
+        #objective input { accent-color: var(--accent); margin: 0; inline-size: 1rem; block-size: 1rem }
+        #objective label:has(:checked) { background: var(--tint); color: #45349d; border-color: var(--accent) }
+        #compare-rows > div { padding-block: .48rem; border-bottom: 1px solid var(--line) }
+        #compare-rows strong { font-weight: 560; font-size: .8rem }
+        .candidate { cursor: pointer; min-width: 0 }
+        .candidate:hover .preview-ramp { outline: 2px solid var(--accent); outline-offset: 2px }
+        .preview-ramp { display: grid; grid-template-columns: 1.7fr repeat(5,1fr) 1.7fr; gap: 1px; border-radius: .4rem; overflow: hidden }
+        .preview-ramp i { height: 1.55rem; box-shadow: inset 0 0 0 1px #0000000d }
+        .preview-codes { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: .24rem }
+        .preview-codes code { display: flex; align-items: center; gap: .1rem; color: var(--muted); font-size: .74rem }
+        .preview-codes .icon { width: 1em; height: 1em; color: var(--ink) }
+        #optimizer .comparison-note { font-size: .78rem; color: var(--muted); line-height: 1.4 }
+        .opt-heading { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: .5rem }
+        .opt-heading .inline { flex-wrap: wrap }
+        .opt-heading .info { grid-column: 3; grid-row: 1 }
+        #comparison { min-width: 0 }
+        #comparison-table { margin: 0; border-spacing: 0; font-size: .81rem }
+        #comparison-table :is(td,th) { padding: .38rem .4rem }
+        #comparison-table thead { position: sticky; inset-block-start: 0; background: var(--paper); z-index: 1 }
+        #comparison-table thead th { font-size: .8rem; height: 2.55rem }
+        #comparison-table :is(td,th:not(:first-child)) { text-align: end }
+        #comparison-table th[scope=rowgroup] {
+            border-block-start: 1px solid var(--line); text-align: start; font-weight: 620;
+            background: #f6f6fa; color: #414154; font-size: .8rem;
+        }
+        #comparison-table td { white-space: nowrap }
+        #comparison-table .larger { font-weight: 750; color: #423494 }
+        #opt-layout:has(#opt-oklab:checked) #comparison-table tr > :nth-child(3),
+        #opt-layout:has(#opt-rgb:checked) #comparison-table tr > :nth-child(4) { background: var(--tint) }
+        #comparison-table tfoot .fail { color: var(--bad); text-decoration: underline dotted }
+        #optimizer:has(#comparison:not([hidden])) #results { margin-block: .4rem .7rem; padding-block: .55rem }
+        #optimizer #outcome { font-size: .8rem; margin-block: .35rem 0; overflow-wrap: anywhere }
+        #optimizer #outcome.fail { color: var(--bad) }
+        #optimizer .actions { gap: .5rem; flex-wrap: wrap }
+        #optimizer .actions .btn { flex: 1; border: 1px solid var(--line) }
+        #optimizer .actions .strong { background: var(--accent); color: white }
+        #optimizer .actions .strong:hover:not(:disabled) { background: #4734aa }
+        #optimizer .actions button:disabled { opacity: .52; cursor: default }
+        #optimizer progress { width: 100%; height: .52rem; accent-color: var(--accent) }
+        @container (max-width: 51rem) {
+            #opt-layout:has(#comparison:not([hidden])) { grid-template-columns: 1fr }
+            #comparison { margin-block-start: .5rem }
+        }
+        @container (max-width: 30rem) {
+            #edit-locks { grid-row: 2; grid-column: 1/-1; justify-self: start; padding-block: .2rem }
+            #optimizer h1 { font-size: 1.08rem }
+            #locks { gap: .16rem .3rem; font-size: .79rem }
+            #locks label { padding: .2rem .32rem; gap: .3rem }
+            #locks code { font-size: .74rem }
+            #locks .swatch { width: 1rem; height: 1.22rem }
+            #opt-layout { --columns: 5.6rem repeat(2,minmax(0,1fr)); --gutter: .32rem }
+            #comparison-table :is(td,th), #comparison-table thead th { font-size: .74rem; padding-inline: .24rem }
+            .preview-codes code { font-size: .68rem }
+            #compare-rows strong { font-size: .74rem }
+            #objective label { font-size: .84rem }
+        }
+        @container (max-width: 24rem) {
+            #locks label { display: grid; grid-template-columns: auto auto; justify-content: center; gap: .12rem .34rem }
+            #locks code { grid-column: 1/-1; text-align: center }
+            #locks .swatch { width: 1.16rem; height: 1rem }
+            #opt-layout { --columns: repeat(2,minmax(0,1fr)) }
+            #objective > span, #compare-rows strong { grid-column: 1/-1 }
+            #compare-rows > div { padding-block: .28rem }
+            .preview-ramp i { height: 1.22rem }
+            #comparison-table :is(td,th), #comparison-table thead th { padding-inline: .14rem; font-size: .7rem }
+            #results { padding-inline: .5rem }
+            #metrics div { font-size: .7rem }
+            #metrics strong { font-size: .8rem }
+        }
+        textarea { width: 100%; border: 1px solid #9291a1; padding: 1rem; border-radius: .7rem; background: #f7f7fb; font: .82rem/1.6 var(--mono); height: 42vh; resize: vertical; margin-bottom: .75rem }
+        @container (max-width: 88rem) {
+            .seg label { padding-inline: .56rem }
+            .tools .btn { padding-inline: .62rem }
+        }
+        @container (max-width: 84rem) {
+            header .wrap { gap: .7rem }
+            .brand svg { width: 2rem; height: 2rem }
+            .brand { gap: .45rem }
+            .brand h1 { font-size: 1.15rem }
+        }
+        @container (min-width: 71.01rem) and (max-width: 80rem) {
+            #palettes label { gap: .3rem; padding-inline: .38rem }
+            .tools .icon { display: none }
+        }
+        @container (max-width: 76rem) {
+            .wrap { width: 96% }
+            main { gap: .9rem; padding-block: .9rem }
+            .map-panel, .editor { padding-inline: 1.1rem }
+        }
+        @media (min-width: 64.01rem) and (max-height: 49rem) {
+            header .wrap { padding-block: .65rem }
+            main { padding-block: .7rem }
+            .editor, .map-panel { padding-block: .83rem }
+            .map { min-height: 26rem }
+            .ends { margin-block: .55rem }
+            .channel { min-height: 1.85rem }
+            .states { margin-top: .65rem; padding-top: .7rem }
+            table { margin-top: .15rem; border-spacing: 0 .08rem }
+            th, td { padding-block: .24rem }
+            .preview { padding-block: .3rem }
+            .key { padding-bottom: .5rem }
+            .inspect { padding-top: .7rem }
+        }
+        @container (max-width: 71rem) {
+            #palettes { order: 1; width: 100%; justify-content: center }
+            #palettes label { flex: 1 }
+        }
+        @container (max-width: 64rem) {
+            #pairs { grid-template-columns: repeat(2,minmax(0,1fr)) }
+            main { grid-template-columns: minmax(0,1fr) minmax(26rem,1fr) }
+            .map-panel, .editor { padding-inline: .9rem }
+            .endpoint { padding-inline: .5rem; column-gap: .45rem; grid-template-columns: 2.4rem minmax(0,1fr) 1rem }
+            .key { gap: .65rem }
+        }
+        @container (max-width: 54rem) {
+            .wrap { width: min(96%, 41rem) }
+            main { grid-template-columns: minmax(0,1fr) }
+            .map { min-height: 0; height: min(90vw,31rem); flex: none }
+            .map-panel { padding-block: .9rem }
+            .inspect { padding-top: .72rem }
+            #labels button { font-size: .8rem; padding-inline: .28rem; min-width: 0 }
+            #labels small { font-size: .72rem }
+            .editor { padding-block: .9rem }
+            .channel { min-height: 2.5rem }
+            .key { padding-bottom: .65rem }
+        }
+        @container (max-width: 41rem) {
+            #palettes label { flex-direction: column; gap: .26rem; font-size: .76rem; padding-inline: .24rem }
+        }
+        @container (max-width: 37rem) {
+            #optimizer { padding: .85rem }
+            #optimize .icon { display: none }
+            .closest { padding: .9rem .72rem }
+            #pairs { gap: .4rem }
+            #pairs button { padding: .5rem .6rem }
+            header .wrap { padding-block: .65rem }
+            .btn { padding-inline: .45rem; font-size: .78rem }
+            .tools { gap: .25rem }
+            .map-panel h2 { font-size: 1rem }
+            .map-panel, .editor { padding-inline: .72rem }
+            .endpoint { grid-template-columns: 2rem minmax(0,1fr); gap: .15rem .35rem; position: relative }
+            .endpoint input[type=color] { height: 2.65rem }
+            .endpoint input[type=radio] { position: absolute; right: .48rem; top: .64rem; width: .92rem; height: .92rem }
+            .endpoint input[type=text] { font-size: .93rem }
+            .ends { gap: .5rem }
+            th, td { padding-inline: .24rem }
+            table, .sub, .key { font-size: .76rem }
+            .preview { font-size: .75rem; padding-inline: .22rem }
+            .key { gap: .55rem }
+            .key span, .ratio { gap: .22rem }
+            #ramp button { width: 1.07rem; height: 1.07rem }
+            #labels button { font-size: .72rem; padding: .18rem .2rem }
+            #labels small { font-size: .64rem }
+            #center small { display: none }
+            .map { height: 20rem }
+            .channel { grid-template-columns: 4.5rem 1fr 3rem; font-size: .8rem }
+            .channel output { font-size: .74rem }
+            .notes { padding: 0 }
+            .editor #name { font-size: 1.15rem }
+            .states td:first-of-type { font-size: .71rem }
+            #scale label { padding-inline: .48rem }
+        }
+        @container (max-width: 32rem) {
+            #export .icon, #reset .icon { display: none }
+        }
+        @container (max-width: 28rem) {
+            .brand svg { display: none }
+            .tools .btn { padding-inline: .35rem }
+            #scale { display: grid; width: 100%; grid-template-columns: repeat(2,1fr) }
+            #pairs { grid-template-columns: 1fr }
+            .brand h1 { font-size: 1rem }
+            .brand svg { width: 1.75rem }
+            .eyebrow { font-size: .56rem }
+            .tools .btn { min-height: 2rem }
+        }
+        @container (max-width: 23rem) {
+            .tools { flex: 1 1 100%; justify-content: space-between }
+            .tools .btn { flex: auto }
+            #palettes label { font-size: .7rem }
+            .endpoint { grid-template-columns: 1.5rem minmax(0,1fr) }
+            .endpoint input[type=text] { font-size: .82rem }
+        }
+        @container (max-width: 22rem) {
+            #palettes { flex-wrap: wrap }
+            #palettes label { flex: 1 1 29%; flex-direction: row; gap: .28rem }
+            #palettes .chips { display: none }
+        }
+        @container (max-width: 19rem) {
+            .ends { grid-template-columns: 1fr }
+            .channel { grid-template-columns: 1fr auto }
+            .channel input { grid-area: 2 / 1 / 3 / -1 }
+            table, .states td:first-of-type { font-size: .69rem }
+            #labels button { font-size: .66rem }
+            #labels small { font-size: .6rem }
+            .map { height: 18rem }
+        }
+        @media (forced-colors: active) {
+            #objective label:has(:checked) { outline: 2px solid Highlight }
+            .preview-ramp { forced-color-adjust: none }
+            dialog:modal { border: 2px solid CanvasText }
+            .seg input:checked + label, #labels button[aria-pressed=true], .endpoint:has(:checked),
+            tbody tr:has([aria-pressed=true]), #ramp [aria-pressed=true] { outline: 2px solid Highlight }
+            #chart, #cloud, .swatch, .chips, .preview, #center, #ramp, input[type=color] { forced-color-adjust: none }
+            #cloud { background: white }
+            .pin button[aria-pressed=true] { outline: 2px solid Highlight }
+            #visible-part { background: Highlight }
+            input[type=range] { appearance: auto }
+            .panel, button, .seg label { border: 1px solid ButtonText }
+        }
+    </style>
+</head>
+<body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <symbol id="restore" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2.4 8"/></symbol>
+            <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+            <symbol id="expand" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M3 8V3h5M3 3l5 5m8 8 5 5m0-5v5h-5M3 16v5h5m-5 0 5-5m8-8 5-5m0 5V3h-5"/></symbol>
+            <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+            <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></symbol>
+            <symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+            <symbol id="warn" viewBox="0 0 24 24"><path d="M12 3 1.7 21h20.6L12 3Zm0 6v5m0 3v.2"/></symbol>
+            <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+            <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 2 7.5v10L12 23l10-5.5v-10L12 2ZM2 7.5 12 13l10-5.5M12 13v10"/></symbol>
+            <symbol id="left" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+            <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+            <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+        </defs>
+    </svg>
+    <header>
+        <div class="wrap inline apart">
+            <div class="brand inline">
+                <svg viewBox="0 0 44 44" id="logo" aria-hidden="true"></svg>
+                <div><p class="eyebrow">CEM theme lab</p><h1>Emotional star</h1></div>
+            </div>
+            <fieldset class="seg inline" id="palettes"><legend class="hidden">Palette</legend></fieldset>
+            <div class="tools inline">
+                <button class="inline btn" id="reset" type="button"><svg class="icon" aria-hidden="true"><use href="#restore"/></svg>Reset</button>
+                <button class="inline btn" id="optimize" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg>Optimize</button>
+                <button class="inline btn strong" id="export" type="button"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Export CSS</button>
+            </div>
+        </div>
+    </header>
+    <div id="optimized" class="wrap sub" hidden>
+        <span id="applied" role="status"></span>
+        <button type="button" id="undo">Undo</button>
+    </div>
+    <main class="wrap">
+        <figure class="panel map-panel" aria-labelledby="map-title">
+            <div class="inline apart">
+                <h2 id="map-title" class="inline">Emotion map
+                    <button class="info" type="button" aria-label="How to read the map" id="help"><svg class="icon" aria-hidden="true"><use href="#info"/></svg></button>
+                </h2>
+                <fieldset class="inline seg" id="scale">
+                    <legend class="hidden">Map view</legend>
+                    <input type="radio" name="mode" id="distance" value="distance" checked class="hidden">
+                    <label for="distance">Distance</label>
+                    <input type="radio" name="mode" id="weight" value="weight" class="hidden">
+                    <label for="weight">Mix %</label>
+                    <input type="radio" name="mode" id="volume" value="3d" class="hidden">
+                    <label for="volume"><svg class="icon" aria-hidden="true"><use href="#cube"/></svg>3D Oklab</label>
+                    <input type="radio" name="mode" id="rgb" value="rgb" class="hidden">
+                    <label for="rgb"><svg class="icon" aria-hidden="true"><use href="#cube"/></svg>3D RGB</label>
+                </fieldset>
+            </div>
+            <div id="map" class="map">
+                <svg id="chart" aria-hidden="true"></svg>
+                <div id="center" aria-hidden="true"><b>Aa</b><small></small></div>
+                <div id="labels" role="group" aria-label="Choose an emotion"></div>
+            </div>
+            <figcaption class="key inline">
+                <span class="inline"><i class="symbol"></i>Base</span>
+                <span class="inline"><i class="symbol hover"></i>Hover</span>
+                <span class="inline"><i class="symbol active"></i>Active</span>
+                <span class="inline"><i class="symbol extreme"></i>Extreme</span>
+            </figcaption>
+            <section class="inspect" aria-label="Selected sample">
+                <div class="inline apart">
+                    <strong id="sample-name"></strong>
+                    <div class="sub readout">Fill <i class="swatch" id="fill-chip"></i><code id="fill"></code>
+                        Text <i class="swatch" id="ink-chip"></i><code id="ink"></code>
+                    </div>
+                </div>
+                <div id="ramp" role="group" aria-label="Select a mix by extreme weight"></div>
+                <div class="inline apart sub"><span id="from-base"></span><span id="from-extreme"></span></div>
+            </section>
+            <section id="space" aria-label="3D Oklab comparison" hidden>
+                <div class="pins">
+                    <div class="pin">
+                        <button type="button" id="targetA" aria-label="Edit A and pick A next">A</button>
+                        <select id="pointA" aria-label="Color A"></select>
+                        <code class="inline"><i class="swatch"></i><span id="hexA"></span></code>
+                    </div>
+                    <div class="pin">
+                        <button type="button" id="targetB" aria-label="Edit B and pick B next">B</button>
+                        <select id="pointB" aria-label="Color B"></select>
+                        <code class="inline"><i class="swatch"></i><span id="hexB"></span></code>
+                    </div>
+                </div>
+                <div class="orbit">
+                    <button type="button" id="viewport" aria-label="Rotate Oklab with arrow keys, zoom with plus and minus, reset with Home" aria-describedby="instructions">
+                        <svg id="cloud" aria-hidden="true"></svg>
+                    </button>
+                    <div id="tip" hidden></div>
+                    <div class="camera" id="turn" role="group" aria-label="Rotate view"></div>
+                    <div class="camera" id="magnify" role="group" aria-label="Zoom">
+                        <button type="button" id="fit">Fit pair</button>
+                        <button type="button" id="zoomOut" aria-label="Zoom out"><svg class="icon" aria-hidden="true"><use href="#minus"/></svg></button>
+                        <span id="magnification"></span>
+                        <button type="button" id="zoomIn" aria-label="Zoom in"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg></button>
+                    </div>
+                </div>
+                <p id="instructions"><strong id="next-pick"></strong> · Drag to rotate · Scroll or pinch to zoom</p>
+                <div class="angles inline">
+                    <button type="button" id="full">Full distance</button>
+                    <button type="button" id="edge">End-on</button>
+                    <button type="button" id="plane">a,b plane</button>
+                    <button type="button" id="home">Reset view</button>
+                </div>
+                <div class="measurements">
+                    <div><span id="actual-label">Actual ΔEOK</span><b id="actual"></b></div>
+                    <div><span id="projected-label">Projected ΔEOK</span><b id="projected"></b></div>
+                    <div>Lost in projection<b><span id="loss"></span> <span id="loss-part"></span></b></div>
+                    <span id="gap-meter" aria-hidden="true"><i id="visible-part"></i></span>
+                </div>
+                <p id="rgb-note" hidden>Euclidean distance in encoded sRGB (0–1 per channel) · <strong>ΔEOK <span id="ok-distance"></span></strong></p>
+                <span id="reading" class="hidden" role="status"></span>
+            </section>
+        </figure>
+        <section class="panel editor" aria-labelledby="name">
+            <div class="inline apart">
+                <div class="inline"><h2 id="name"></h2><span id="intent" class="chip"></span></div>
+                <button id="reset-pair" type="button" class="inline quiet"><svg aria-hidden="true" class="icon"><use href="#restore"/></svg>Reset pair</button>
+            </div>
+            <fieldset class="ends" id="ends">
+                <legend class="hidden">Choose the color to adjust</legend>
+            </fieldset>
+            <p id="notice" role="alert"></p>
+            <fieldset id="channels">
+                <legend class="hidden" id="channel-label"></legend>
+                <div class="channel"><label for="lightness">Lightness</label>
+                    <input id="lightness" name="lightness" type="range" min="0" max="1" step="0.001"><output for="lightness"></output></div>
+                <div class="channel"><label for="chroma">Chroma</label>
+                    <input id="chroma" name="chroma" type="range" min="0" max="0.4" step="0.0001"><output for="chroma"></output></div>
+                <div class="channel"><label for="hue">Hue</label>
+                    <input id="hue" name="hue" type="range" min="0" max="360" step="0.1"><output for="hue"></output></div>
+            </fieldset>
+            <section class="states" aria-labelledby="states-title">
+                <div class="inline apart"><h2 id="states-title">Action states</h2><div id="status" class="inline status"></div></div>
+                <p id="context" class="sub" hidden></p>
+                <table>
+                    <thead><tr><th scope="col">State</th><th scope="col">Mix</th><th scope="col">Fill &amp; text</th><th scope="col">Contrast</th></tr></thead>
+                    <tbody id="rows"></tbody>
+                </table>
+                <div class="notes sub" id="notes"></div>
+            </section>
+        </section>
+        <section class="panel closest" aria-labelledby="pair-title">
+            <div class="inline apart">
+                <h2 id="pair-title">Closest pairs <span class="sub">· ΔEOK</span></h2>
+                <p class="sub">Select a pair to compare it in 3D.</p>
+            </div>
+            <div id="pairs">
+                <button type="button">Bases</button>
+                <button type="button">Extremes</button>
+                <button type="button">Same mix</button>
+                <button type="button">Adjacent steps</button>
+            </div>
+        </section>
+        <div class="hidden" role="status" id="announce"></div>
+    </main>
+    <dialog id="optimizer" aria-labelledby="optimizer-title">
+        <div class="opt-heading">
+            <div class="inline"><h1 id="optimizer-title">Optimize palette</h1><span class="chip" id="opt-name"></span></div>
+            <button type="button" class="quiet" id="edit-locks" hidden>Edit locks</button>
+            <button type="button" aria-label="Close" class="info"><svg aria-hidden="true" class="icon"><use href="#close"/></svg></button>
+        </div>
+        <p id="opt-intro"></p>
+        <div id="opt-layout">
+            <div>
+                <fieldset id="objective">
+                    <legend class="hidden">Optimization space</legend>
+                    <span class="sub" id="choice-label">Optimize for</span>
+                    <label for="opt-oklab"><input aria-labelledby="label-oklab" type="radio" name="objective" id="opt-oklab" value="oklab" checked><span id="label-oklab">Oklab</span></label>
+                    <label for="opt-rgb"><input aria-labelledby="label-rgb" type="radio" name="objective" id="opt-rgb" value="rgb"><span id="label-rgb">RGB</span></label>
+                </fieldset>
+                <div id="compare-rows" hidden></div>
+            </div>
+            <section id="comparison" aria-label="Distance and contrast comparison" hidden>
+                <table id="comparison-table" aria-describedby="compare-help">
+                    <caption class="hidden">Minimum distances and contrast by optimization space</caption>
+                    <thead><tr><th scope="col">Minimum</th><th scope="col">Current</th><th scope="col">Oklab</th><th scope="col">RGB</th></tr></thead>
+                    <tbody id="dist-oklab"><tr><th scope="rowgroup" colspan="4">Oklab distance · ΔEOK</th></tr></tbody>
+                    <tbody id="dist-rgb"><tr><th scope="rowgroup" colspan="4">RGB distance · 0–1 per channel</th></tr></tbody>
+                    <tfoot id="compare-contrast"><tr><th scope="rowgroup" colspan="4">Contrast ratios</th></tr></tfoot>
+                </table>
+                <p class="comparison-note" id="compare-help">Bold marks the larger of the two results in each distance row. Compare within rows because Oklab and RGB use different scales.</p>
+            </section>
+        </div>
+        <fieldset id="lock-fields">
+            <legend class="hidden">Keep these colors unchanged</legend>
+            <div class="inline apart">
+                <strong class="sub" id="lock-count"></strong>
+                <button class="quiet" type="button" id="lock-all">Lock all</button>
+            </div>
+            <div id="locks">
+                <span class="sub">Emotion</span>
+                <button type="button" class="quiet" id="lock-bases">Lock bases</button>
+                <button type="button" class="quiet" id="lock-extremes">Lock extremes</button>
+            </div>
+        </fieldset>
+        <section id="results" aria-label="Search results">
+            <strong class="sub" id="gap-heading">Current gaps · ΔEOK</strong>
+            <span class="sub" id="excluded" hidden> · Fixed pairs excluded</span>
+            <div id="metrics">
+                <div>Endpoints<strong></strong></div>
+                <div>Same mix<strong></strong></div>
+                <div>Adjacent steps<strong></strong></div>
+            </div>
+            <progress value="0" max="1" aria-label="Optimization progress" hidden></progress>
+            <p id="outcome" role="status"></p>
+        </section>
+        <div class="inline actions">
+            <button type="button" class="btn strong" id="search">Run search</button>
+            <button type="button" class="btn" id="apply" disabled>Apply palette</button>
+        </div>
+    </dialog>
+    <dialog id="guide" aria-labelledby="guide-title">
+        <div class="inline apart"><h2 id="guide-title">Reading the star</h2>
+            <button type="button" aria-label="Close" class="info"><svg aria-hidden="true" class="icon"><use href="#close"/></svg></button>
+        </div>
+        <p>Select a spoke or its label. Click a swatch to open the color picker, enter a six-digit hex color, or select an endpoint and drag its Oklch sliders. Chroma is limited to what fits in sRGB at the chosen lightness and hue.</p>
+        <p><b>Distance</b> shows Oklab difference (ΔEOK). Each point keeps its distance to both ends of its own spoke. Read each spoke separately. Numbers give the full span. Short ranges can overlap.</p>
+        <p><b>Mix %</b> gives every spoke the same length. The strip below always uses the percentage of the extreme in the sRGB mix. Pick a dot or table row to inspect the text and fill together. Editable and indeterminate share a fill. The stripe adds white to the active color.</p>
+        <p><b>3D Oklab</b> uses ΔEOK to estimate perceptual differences. <b>3D RGB</b> plots the same fills inside a cube. Each axis runs from 0 to 1 in encoded sRGB. The three colored edges start at black. The opposite corner is white, at a distance of √3. Equal RGB distances can look very different.</p>
+        <p>Click two dots or state rows to set A and B in turn. Use the lists for overlapping dots. Press the A or B button to edit that family and choose which pin to replace next. Switch between 3D views to compare the same pair.</p>
+        <p>Drag or use the arrow keys to rotate. Scroll, pinch or use + and − to zoom. Hold Shift while dragging or pressing an arrow key to pan. Fit pair centers the rotation between the two dots and adjusts zoom. Home resets the view.</p>
+        <p>Full distance turns the pair parallel to the screen. End-on puts one dot behind the other, splitting the marker to show both colors. The a,b plane hides lightness. The R,G plane hides blue.</p>
+        <p>The purple bar shows the fraction of the actual distance visible at this angle. Zoom only changes the pixel scale. The gray part is the lost length. Two identical colors have no distance to lose.</p>
+        <p><b>Distinct</b> spreads out the seven bases and seven extremes first, then their variations. <b>Closest pairs</b> tracks the smallest Oklab distances in any palette. Same mix compares different emotions at the same intermediate percentage. Adjacent steps compares consecutive dots on one spoke, including both ends. Stripe and disabled follow separate recipes.</p>
+        <p>Light-theme text comes from Comfort, with yellow for Danger’s extreme. Check marks use 4.5:1 for normal text. Pending also needs stripe separation above 1.8:1. Disabled text is shown for reference. Warnings on other spokes flag affected actions.</p>
+        <p>Each palette keeps its own edits until you reload. Export CSS to save your colors.</p>
+        <p><b>Optimize</b> compares two searches with the same locked colors. Oklab favors perceptual separation. RGB favors separation of encoded channel values. Both spread endpoints first, then their variations. Fixed pairs are excluded. Choose a result to apply to the draft. Undo is available until the next edit.</p>
+    </dialog>
+    <dialog id="source" aria-labelledby="source-title">
+        <div class="inline apart"><h2 id="source-title">Export CSS</h2>
+            <button type="button" aria-label="Close" class="info"><svg aria-hidden="true" class="icon"><use href="#close"/></svg></button>
+        </div>
+        <p>Load these overrides after the CEM theme styles. They apply to all seven emotions on light theme roots.</p>
+        <textarea id="css" readonly aria-label="CSS palette overrides" spellcheck="false"></textarea>
+        <div class="inline apart"><button class="btn" id="copy" type="button">Copy CSS</button>
+            <button type="button" id="save" class="btn strong inline"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Download CSS</button>
+        </div>
+        <p id="copy-result" role="status"></p>
+    </dialog>
+    <noscript>Enable JavaScript to explore the color calculations in this interactive figure.</noscript>
+    <script>
+    'use strict';
+    // Self-contained research figure. Snapshot of the light mappings in cem-colors.md, §§4–7.
+    const names = ['Comfort', 'Calm', 'Trust', 'Enthusiasm', 'Creativity', 'Danger', 'Conservative'];
+    const intents = ['Contextual', null, 'Explicit', 'Alternate', 'Primary', 'Destructive', null];
+    const presets = {
+        CEM: [
+            ['#f1fefe', '#001010'], ['#00fbfb', '#006a6a'], ['#d7e3ff', '#002f65'],
+            ['#ffe082', '#502400'], ['#e1bee7', '#6a1b9a'], ['#ba1a1a', '#690005'], ['#f1f1eb', '#1a1c18']
+        ],
+        Casual: [
+            ['#fffaf0', '#082622'], ['#8fe6c0', '#155e49'], ['#83d7ef', '#053652'],
+            ['#ffd394', '#582205'], ['#ffacc2', '#6e1640'], ['#bd3430', '#580913'], ['#e7e6d9', '#293537']
+        ],
+        Formal: [
+            ['#f9fbff', '#111e36'], ['#b7d5cd', '#244d4a'], ['#b5c9ea', '#15315e'],
+            ['#e9d5a9', '#442a11'], ['#cebedd', '#462252'], ['#a32d40', '#49061c'], ['#e2e7ed', '#252b38']
+        ],
+        Entertainment: [
+            ['#fff7ff', '#211030'], ['#54fdd5', '#00493d'], ['#52c5ff', '#003588'],
+            ['#fff145', '#4b1b00'], ['#d596ff', '#490372'], ['#ca1051', '#620021'], ['#ebe2f6', '#282239']
+        ],
+        // Endpoint separation first, then mix and step separation. See the research note.
+        Distinct: [
+            ['#ffffff', '#000000'], ['#56d26c', '#006f08'], ['#00c0fd', '#000085'],
+            ['#ffea00', '#3b3500'], ['#ffaaff', '#6021a2'], ['#eb0300', '#7b003b'], ['#bb9b8b', '#120d23']
+        ]
+    };
+    const $ = id => document.getElementById(id);
+    const icon = id => `<svg class="icon" aria-hidden="true"><use href="#${id}"/></svg>`;
+    const weights = [0, .1, .2, .3, .75, .95, 1];
+    const endpoints = ['Base', 'Extreme'];
+    const drafts = structuredClone(presets);
+    const previousDraft = new Map();
+    const requested = new URLSearchParams(location.search);
+    const requestedPalette = requested.get('palette');
+    let palette = Object.hasOwn(presets,requestedPalette) ? requestedPalette : 'CEM';
+    let family = 4, end = 0, sample = 3;
+    let models, lch, requestedChroma, noticeTimer;
+
+    // Keep fractional sRGB channels through mixing, contrast and projection.
+    const rgb = hex => hex.slice(1).match(/../g).map(s => parseInt(s,16) / 255);
+    const clamp = n => Math.min(1, Math.max(n, 0));
+    const hex = c => '#' + c.map(n => Math.round(clamp(n)*255).toString(16).padStart(2, '0')).join('').toUpperCase();
+    const css = c => 'rgb(' + c.map(n => n*255).join(' ') + ')';
+    const mix = (a,b,t) => a.map((v,i) => (1-t)*v + t*b[i]);
+    const sub = (a,b) => a.map((v,i) => v-b[i]);
+    const dot = (a,b) => a.reduce((sum,v,i) => sum+v*b[i], 0);
+    const norm = a => Math.hypot(...a);
+    const distance = (a,b) => norm(sub(a,b));
+    const formatGap = n => n>1e-12 && n<.00005 ? '<0.0001' : n.toFixed(4);
+    const linear = n => n <= .04045 ? n/12.92 : ((n+.055)/1.055)**2.4;
+    const encode = n => n <= .0031308 ? n*12.92 : 1.055*n**(1/2.4)-.055;
+    const luminance = c => dot(c.map(linear), [.2126,.7152,.0722]);
+    const ratio = (x,y) => (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+    const contrast = (a,b) => ratio(luminance(a),luminance(b));
+
+    // Ottosson's linear sRGB ↔ Oklab transforms, https://bottosson.github.io/posts/oklab/
+    function lab(color) {
+        const [r,g,b] = color.map(linear);
+        const x = Math.cbrt(.4122214708*r + .5363325363*g + .0514459929*b);
+        const y = Math.cbrt(.2119034982*r + .6806995451*g + .1073969566*b);
+        const z = Math.cbrt(.0883024619*r + .2817188376*g + .6299787005*b);
+        return [
+            .2104542553*x + .793617785*y - .0040720468*z,
+            1.9779984951*x - 2.428592205*y + .4505937099*z,
+            .0259040371*x + .7827717662*y - .808675766*z
+        ];
+    }
+    function toLch(color) {
+        const [L,a,b] = lab(color);
+        const C = Math.hypot(a,b);
+        return [L, C < 1e-7 ? 0 : C, C < 1e-7 ? 0 : (Math.atan2(b,a)*180/Math.PI + 360)%360];
+    }
+    function fromLch(L,C,h) {
+        const a = C*Math.cos(h*Math.PI/180), b = C*Math.sin(h*Math.PI/180);
+        const x = (L + .3963377774*a + .2158037573*b)**3;
+        const y = (L - .1055613458*a - .0638541728*b)**3;
+        const z = (L - .0894841775*a - 1.291485548*b)**3;
+        return [
+            4.0767416621*x - 3.3077115913*y + .2309699292*z,
+            -1.2684380046*x + 2.6097574011*y - .3413193965*z,
+            -.0041960863*x - .7034186147*y + 1.707614701*z
+        ].map(encode);
+    }
+    function maxChroma(L,h) {
+        let lo = 0, hi = .4;
+        for (let i=0; i<16; i++) {
+            const mid = (lo+hi)/2;
+            if (fromLch(L,mid,h).every(v => v>=0 && v<=1)) lo = mid;
+            else hi = mid;
+        }
+        return lo;
+    }
+    // Along a straight sRGB segment luminance is convex. The maximum is at an
+    // endpoint. Find the minimum too, so crossed ink luminance is caught.
+    function gradientContrast(a,b,ink) {
+        const luma = t => luminance(mix(a,b,t));
+        const text = luminance(ink);
+        // With light text, the brightest endpoint is the worst case.
+        const max = Math.max(luma(0),luma(1));
+        if (text>=max) return ratio(text,max);
+        let lo = 0, hi = 1;
+        for (let i=0; i<32; i++) {
+            const d = (hi-lo)/3;
+            if (luma(lo+d) < luma(hi-d)) hi -= d;
+            else lo += d;
+        }
+        const min = Math.min(luma(0),luma(1),luma((hi+lo)/2));
+        return ratio(text,Math.min(max,Math.max(min,text)));
+    }
+
+    function model(pair,i,all) {
+        const [base,extreme] = pair, [paper,ink] = all[0];
+        const A = lab(base), B = lab(extreme), D = distance(A,B);
+        const axis = sub(B,A).map(v => D ? v/D : 0);
+        const point = t => {
+            const fill = mix(base,extreme,t), position=lab(fill), v = sub(position,A);
+            const x = dot(v,axis);
+            return {t,fill,position,x,r:norm(sub(v,axis.map(n => x*n)))};
+        };
+        const labels = ['Default','Editable','Readonly','Hover','Active','Pending','Extreme'];
+        const states = weights.map((t,j) => {
+            const text = i===5 ? (t<.75 ? paper : rgb('#f0f070')) : (t<.75 ? ink : paper);
+            const label = intents[i] ? labels[j] : ['Base','10% mix','20% mix','30% mix','75% mix','95% mix','Extreme'][j];
+            return {...point(t),label,text};
+        });
+        const result = {A,B,D,point,states};
+        if (intents[i]) {
+            const pending = states[5];
+            const stripe = mix(states[4].fill,[1,1,1],i===5 ? .25 : .12);
+            result.separation = contrast(pending.fill, stripe);
+            result.gradient = gradientContrast(pending.fill, stripe, pending.text);
+            result.paint = `repeating-linear-gradient(45deg in srgb, ${css(pending.fill)} 0 8px, ${css(stripe)} 14px 20px, ${css(pending.fill)} 26px 28px)`;
+            states.push({label:'Stripe',fill:stripe,text:pending.text});
+            // Contextual default and disabled are transparent, shown on Comfort.
+            if (i===0) states[0].transparent = true;
+            states.push(i===0
+                ? {label:'Disabled',fill:paper,text:mix(paper,ink,.38),transparent:true}
+                : {label:'Disabled',fill:mix(base,all[6][1],.70),text:paper});
+        }
+        for (const s of states) s.contrast = contrast(s.fill,s.text);
+        result.warning = states.some((s,j) => j!==8 && (j!==6 || !intents[i]) && s.contrast<4.5)
+            || result.separation<=1.8 || result.gradient<4.5;
+        return result;
+    }
+
+    function setup() {
+        for (const [title,colors] of Object.entries(presets)) {
+            const chips = [4,3,2].map(i => `<i style="background:${hex(mix(...colors[i].map(rgb),.28))}"></i>`).join('');
+            $('palettes').insertAdjacentHTML('beforeend',`
+                <input type="radio" name="palette" id="${title}" value="${title}" class="hidden" ${title===palette?'checked':''}>
+                <label for="${title}"><span class="chips" aria-hidden="true">${chips}</span>${title}</label>`);
+        }
+        $('palettes').onchange = e => {
+            palette=e.target.value;
+            if (location.protocol!=='file:') {
+                const url=new URL(location.href);
+                if (palette==='CEM') url.searchParams.delete('palette');
+                else url.searchParams.set('palette',palette);
+                history.replaceState(null,'',url);
+            }
+            refresh();
+        };
+        for (const button of $('pairs').children) {
+            button.innerHTML=`<span class="inline apart">${button.textContent}<strong></strong></span>
+                <span class="inline"><i class="swatch"></i><i class="swatch"></i><small></small></span>`;
+        }
+        $('scale').onchange = () => {
+            const mode = document.querySelector('#scale :checked').value;
+            history.replaceState(null,'','#'+mode);
+            changeView();
+        };
+        $('logo').innerHTML = ['#ef6562','#ffad36','#f6cc31','#56c89c','#29b4d4','#5177de','#8155d7','#d952ac']
+            .map((color,i) => `<rect fill="${color}" x="18.6" y="1" width="6.8" height="15" rx="3.4" transform="rotate(${45*i} 22 22)"/>`).join('');
+        for (const [i,label] of endpoints.entries()) {
+            $('ends').insertAdjacentHTML('beforeend',`
+                <div class="endpoint">
+                    <input type="color" id="picker${i}" name="picker${i}" aria-label="${label} color">
+                    <label for="end${i}">${label}</label>
+                    <input type="radio" id="end${i}" name="endpoint" value="${i}">
+                    <input type="text" id="hex${i}" name="hex${i}" aria-label="${label} hex" spellcheck="false"
+                        autocomplete="off" autocapitalize="characters" aria-describedby="notice" pattern="#?[0-9A-Fa-f]{6}">
+                </div>`);
+            const picker = $('picker'+i), field = $('hex'+i);
+            const select = () => selectEnd(i);
+            $('end'+i).onchange = select;
+            picker.onfocus = select;
+            picker.parentElement.onclick = select;
+            picker.oninput = () => { end=i; setColor(picker.value); };
+            field.onfocus = () => { select(); field.select(); };
+            field.oninput = () => {
+                clearError();
+                if (valid(field)) setColor(normalize(field), field);
+            };
+            field.onblur = () => {
+                if (valid(field)) field.value = normalize(field).toUpperCase();
+                else {
+                    field.setAttribute('aria-invalid','true');
+                    $('notice').textContent = `Enter six hex digits for ${label}, e.g. #6346AB. The last valid color is still applied.`;
+                }
+            };
+            field.onkeydown = e => {
+                if (e.key==='Escape') { field.value = drafts[palette][family][i].toUpperCase(); clearError(); }
+                if (e.key==='Enter' && !e.isComposing) field.blur();
+            };
+        }
+        for (const [i,name] of names.entries()) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.onclick = () => choose(i);
+            button.innerHTML = `<span>${name}</span><small></small>`;
+            $('labels').append(button);
+        }
+        for (const [j,t] of weights.entries()) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.style.left = t*100+'%';
+            button.onclick = () => choose(family,j);
+            $('ramp').append(button);
+        }
+        $('chart').onclick = e => {
+            const group = e.target.closest('[data-family]');
+            if (group) choose(Number(group.dataset.family), Number(e.target.dataset.step ?? 3));
+        };
+        $('rows').onclick = e => {
+            const row = e.target.closest('tr');
+            if (!row) return;
+            if (!$('space').hidden) space.pick(family+'-'+row.dataset.step);
+            else choose(family,Number(row.dataset.step));
+        };
+        $('reset-pair').onclick = () => {
+            previousDraft.delete(palette);
+            drafts[palette][family] = [...presets[palette][family]];
+            refresh();
+        };
+        $('reset').onclick = () => {
+            previousDraft.delete(palette);
+            drafts[palette] = structuredClone(presets[palette]);
+            refresh();
+        };
+    }
+    const valid = input => /^#?[a-f\d]{6}$/i.test(input.value.trim());
+    const normalize = input => '#' + input.value.trim().replace(/^#/,'').toLowerCase();
+    function clearError() {
+        $('notice').textContent = '';
+        for (const el of $('ends').querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid');
+    }
+    function selectEnd(i) {
+        if (end===i) return;
+        end=i;
+        refresh();
+    }
+    function choose(i,j=3) {
+        if (i!==family) end=0;
+        family=i;
+        sample=j;
+        if (j===0 || j===6) end = Number(j===6);
+        refresh();
+    }
+    function setColor(value,editing=null,fromSlider=false) {
+        if (drafts[palette][family][end] !== value.toLowerCase()) previousDraft.delete(palette);
+        drafts[palette][family][end]=value.toLowerCase();
+        refresh(editing,fromSlider);
+    }
+
+    const sliders = [$('lightness'),$('chroma'),$('hue')];
+    sliders.forEach((input,i) => {
+        input.oninput = () => {
+            lch[i] = input.valueAsNumber;
+            // Preserve the user's chroma through a temporary trip to white or black.
+            if (i===1) requestedChroma=lch[1];
+            lch[1]=requestedChroma;
+            if (fromLch(...lch).some(v => v < -1e-6 || v > 1.000001)) {
+                lch[1] = maxChroma(lch[0],lch[2]);
+            }
+            setColor(hex(fromLch(...lch)),null,true);
+        };
+    });
+    function editControls(editing,fromSlider) {
+        const pair = drafts[palette][family];
+        $('name').textContent = names[family];
+        $('intent').textContent = intents[family] ? intents[family]+' action' : 'Palette only';
+        $('reset-pair').disabled = pair.every((v,i) => v===presets[palette][family][i]);
+        $('reset').disabled = drafts[palette].every((p,i) => p.every((v,j) => v===presets[palette][i][j]));
+        for (const [i,c] of pair.entries()) {
+            $('picker'+i).value=c;
+            $('end'+i).checked=i===end;
+            if ($('hex'+i)!==editing) $('hex'+i).value=c.toUpperCase();
+        }
+        clearError();
+        if (!fromSlider) {
+            lch = toLch(rgb(pair[end]));
+            requestedChroma=lch[1];
+        }
+        const [L,C,H] = lch;
+        $('channel-label').textContent = endpoints[end]+' Oklch';
+        const limit = Math.max(maxChroma(L,H),C);
+        $('chroma').max = Math.max(limit,.0001);
+        const display = [(100*L).toFixed(1)+'%', C.toFixed(3), Math.round(H)+'°'];
+        sliders.forEach((slider,i) => {
+            slider.value=lch[i];
+            slider.setAttribute('aria-valuetext',display[i]);
+            slider.nextElementSibling.value=display[i];
+            const stops = Array.from({length:37},(_,j) => {
+                const t=j/36;
+                if (i===2) return hex(fromLch(.73,.15,360*t));
+                if (i===1) return hex(fromLch(L,limit*t,H));
+                return hex(fromLch(t,Math.min(C,maxChroma(t,H)),H));
+            });
+            slider.style.setProperty('--stops',stops.join(','));
+            slider.style.setProperty('--thumb',pair[end]);
+        });
+    }
+    // Fold each sample around its base-to-extreme axis. x and r retain both
+    // endpoint distances. Every spoke uses the same scale, even during edits.
+    function draw() {
+        const {width:w,height:h} = $('map').getBoundingClientRect();
+        if (!w || !h) return;
+        const unit = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const compact = w/unit < 28;
+        const byDistance = $('distance').checked;
+        const radius = Math.min(w/2 - unit*(compact?4.2:6.2),h/2 - unit*(compact?3.2:4.12));
+        const outer = Math.max(44,radius);
+        const inner = outer*.33;
+        const max = byDistance ? Math.max(.85,...models.map(m => m.D)) : 1;
+        const scale = (outer-inner)/max;
+        const size = Math.min(1.15,outer/174);
+        const theta = Math.PI*2/7;
+        const hub = $('center');
+        hub.style.width=hub.style.height = inner*1.39+'px';
+        hub.style.fontSize = Math.min(inner*.195,unit*.8)+'px';
+        hub.firstElementChild.style.fontSize = Math.min(inner*.49,unit*2.1)+'px';
+        const groups = [];
+        for (const [i,m] of models.entries()) {
+            const angle = i*theta-Math.PI/2;
+            const active = i===family;
+            const label = $('labels').children[i];
+            label.setAttribute('aria-pressed',active);
+            const warning = intents[i] && m.warning;
+            label.toggleAttribute('data-warning',warning);
+            label.lastElementChild.textContent = m.D.toFixed(3);
+            label.setAttribute('aria-label',`${names[i]}, ${m.D.toFixed(3)} ΔEOK${warning?', contrast warning':''}`);
+            const rx = w/2 - label.offsetWidth/2 - 1;
+            const ry = h/2 - label.offsetHeight/2 - unit*.4;
+            let lx = rx*Math.cos(angle), ly = ry*Math.sin(angle);
+            if (i===1 || i===6) {
+                // Clear both the outer square and the label of the upper spoke.
+                lx = Math.sign(lx)*rx*.88;
+                ly = -Math.min(ry,Math.max(.68*ry,outer*.625+label.offsetHeight/2+unit));
+            } else if (i===3 || i===4) {
+                lx = Math.sign(lx)*Math.min(rx,Math.max(rx*.47,label.offsetWidth/2+unit*.25));
+                ly = ry;
+            }
+            label.style.left=w/2+lx+'px';
+            label.style.top=h/2+ly+'px';
+            const xy = p => [inner+scale*(byDistance?p.x:p.t),byDistance?scale*p.r:0];
+            const [xB] = xy(m.states[6]);
+            const pt = t => xy(m.point(t)).map(v => v.toFixed(2)).join(' ');
+            const d = 'M'+Array.from({length:25},(_,k)=>pt(k/24)).join(' L');
+            const [base,extreme] = drafts[palette][i];
+            const edge = Math.cos(angle)*lx+Math.sin(angle)*ly;
+            const offset = Math.cos(angle)*ly-Math.sin(angle)*lx;
+            const r = Math.max(3.3,Math.min(13*size,(xB-inner)*.145));
+            const mark = (j,rad) => {
+                const state=m.states[j], [x,y]=xy(state);
+                const current = active && sample===j;
+                const a = j===4 ? rad*.84 : rad;
+                const attrs=`fill="${css(state.fill)}" stroke="#1e1d38" stroke-opacity=".55" stroke-width=".9" data-step="${j}"`;
+                const shape = j===6 || j===4
+                    ? `<rect x="${-a}" y="${-a}" width="${a*2}" height="${a*2}" rx="${a*.23}" transform="rotate(${j===4?45:0})" ${attrs}/>`
+                    : `<circle r="${a}" ${attrs}/>`;
+                return `<g transform="translate(${x} ${y}) rotate(${-angle*180/Math.PI})">
+                    <title>${names[i]} · ${state.label} · ${hex(state.fill)}</title>
+                    <circle r="${Math.max(8,rad+2)}" fill="transparent" data-step="${j}"/>
+                    <circle r="${rad+1.3}" fill="white" pointer-events="none"/>
+                    ${current?`<circle r="${rad+3.1}" stroke="#5844c6" stroke-width="1.8" fill="none" pointer-events="none"/>`:''}
+                    ${shape}</g>`;
+            };
+            const marks = [];
+            if (intents[i] && xB-inner>20) marks.push(mark(3,r*.62),mark(4,r*.61));
+            marks.push(mark(0,Math.max(5,r)),mark(6,Math.max(4,r*.86)));
+            // A selected intermediate can nearly coincide with its endpoint.
+            // Paint it last. The strip and table keep both choices reachable.
+            if (active && sample>0 && sample<6 && (!intents[i] || ![3,4].includes(sample) || xB-inner<=20)) {
+                marks.push(mark(sample,Math.max(2.7,r*.4)));
+            }
+            groups.push(`<g data-family="${i}" transform="rotate(${angle*180/Math.PI})">
+                <defs><linearGradient id="paint${i}" gradientUnits="userSpaceOnUse" x1="${inner}" x2="${xB}">
+                    <stop stop-color="${base}"/><stop offset="1" stop-color="${extreme}"/>
+                </linearGradient></defs>
+                <path d="M${inner} 0 L${outer} 0 L${edge} ${offset}" stroke="#d1d1dd" stroke-width="1.25" stroke-dasharray="3 4" fill="none" class="guide"/>
+                ${active?`<path d="${d}" stroke="url(#paint${i})" opacity=".16" stroke-width="${r*3.8}" stroke-linecap="round" fill="none"/>`:''}
+                <path d="${d}" stroke="url(#paint${i})" stroke-width="${Math.max(2,r*.51)}" fill="none"/>
+                <path d="${d}" stroke="transparent" stroke-width="30" fill="none"/>
+                ${marks.join('')}
+            </g>`);
+        }
+        const guides = [0,.25,.5,.75,1].map(q => `<circle r="${inner+q*(outer-inner)}"
+            fill="none" stroke="#dcdce7" ${q>0 && q<1?'stroke-dasharray="2 4"':''}/>`);
+        $('chart').innerHTML = `<g transform="translate(${w/2} ${h/2})">${guides.join('')}${groups.join('')}</g>`;
+    }
+
+    // Contrast decisions use the unrounded ratios. Display additional digits
+    // when the rounded value would imply a different decision.
+    function fmt(value,threshold=4.5) {
+        let digits = 2;
+        if (Number(value.toFixed(2))===threshold && value!==threshold) digits=4;
+        return value.toFixed(digits)+':1';
+    }
+    function renderTable(m) {
+        const action = intents[family];
+        $('states-title').textContent = action ? 'Action states' : 'Sample colors';
+        $('status').classList.toggle('fail',m.warning);
+        $('status').innerHTML = m.warning ? icon('warn')+'Check contrast' : icon('ok')+'Text meets 4.5:1';
+        $('context').hidden = Boolean(action) && family!==0;
+        $('context').textContent = family===0
+            ? 'Transparent states are shown on the Comfort surface.'
+            : family===6
+                ? 'Exploratory mixes. This extreme sets the disabled blend for filled actions.'
+                : 'Exploratory mixes. Calm has no assigned action.';
+        const order = action ? [0,1,2,3,4,5,7,8] : [0,1,2,3,4,5,6];
+        // Keep the buttons in place for keyboard users as the selected sample changes.
+        while ($('rows').children.length>order.length) $('rows').lastElementChild.remove();
+        order.forEach((j,index) => {
+            const s=m.states[j], exempt=j===8, fail=!exempt && s.contrast<4.5;
+            const label = action && j===1 ? 'Editable / indet.' : s.label;
+            let row = $('rows').children[index];
+            if (!row) {
+                row = $('rows').insertRow();
+                row.innerHTML = '<th scope="row"><button type="button"></button></th><td></td><td><span class="preview"></span></td><td><span class="ratio inline"></span></td>';
+            }
+            row.dataset.step = j;
+            const button = row.querySelector('button');
+            button.textContent = label;
+            button.setAttribute('aria-pressed',j===sample);
+            if (action && j===1) button.setAttribute('aria-label','Editable / indeterminate');
+            else button.removeAttribute('aria-label');
+            row.cells[1].textContent = s.transparent?'—':j===7?(family===5?'+25%':'+12%'):exempt?'30%¹':s.t*100+'%';
+            const preview = row.querySelector('.preview');
+            preview.style.background = css(s.fill);
+            preview.style.color = css(s.text);
+            preview.textContent = s.transparent ? 'Unfilled' : hex(s.fill);
+            row.title = `${s.label} · Fill ${hex(s.fill)} · Text ${hex(s.text)}`;
+            const value = row.querySelector('.ratio');
+            value.classList.toggle('fail',fail);
+            value.classList.toggle('exempt',exempt);
+            value.innerHTML = fmt(s.contrast) + icon(exempt?'info':fail?'warn':'ok')
+                + `<span class="hidden">${exempt?'Disabled, exempt':fail?'Below 4.5:1':'Meets 4.5:1'}</span>`;
+        });
+        if (!action) {
+            $('notes').textContent='Each sample uses the paired light-theme ink for its end of the range.';
+            return;
+        }
+        const checkedText = (label,value,limit,passes) =>
+            `<span class="${passes?'':'fail'}">${label} <b>${fmt(value,limit)}</b>${passes?'':' (low)'}</span>`;
+        $('notes').innerHTML =
+            checkedText('Stripe contrast',m.separation,1.8,m.separation>1.8)+' · '+
+            checkedText('Weakest pending text',m.gradient,4.5,m.gradient>=4.5)+
+            '<br>' + (family===0?'Disabled uses 38% ink over Comfort.':'¹ Disabled uses 30% base and 70% Conservative extreme.');
+    }
+
+    function inspect(m) {
+        const s=m.states[sample], fill=hex(s.fill), ink=hex(s.text);
+        const pending = intents[family] && sample===5;
+        $('center').style.background=css(s.fill);
+        if (pending) $('center').style.backgroundImage=m.paint;
+        $('center').style.color=css(s.text);
+        $('center').lastElementChild.textContent = s.label;
+        $('sample-name').textContent = (intents[family] && sample===1 ? 'Editable / indeterminate' : s.label)
+            + (sample===7 ? ` · ${family===5?25:12}% white` : sample===8 || !intents[family]?'':` · ${s.t*100}%`);
+        $('fill').textContent = fill;
+        $('ink').textContent=ink;
+        $('fill-chip').style.background=fill;
+        $('ink-chip').style.background=ink;
+        const P=lab(s.fill);
+        $('from-base').textContent = `Base · ${distance(m.A,P).toFixed(3)} ΔEOK`;
+        $('from-extreme').textContent = `${distance(m.B,P).toFixed(3)} ΔEOK · Extreme`;
+        $('ramp').style.background=`linear-gradient(to right, ${drafts[palette][family].join(',')})`;
+        for (const [j,button] of Array.from($('ramp').children).entries()) {
+            const state=m.states[j];
+            button.style.background=css(state.fill);
+            button.title=state.label+' · '+state.t*100+'% · '+hex(state.fill);
+            button.setAttribute('aria-label',button.title);
+            button.setAttribute('aria-pressed',j===sample);
+        }
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => {
+            $('announce').textContent = `${palette}, ${names[family]}, ${s.label}, fill ${fill}, text ${ink}, contrast ${fmt(s.contrast)}. ${$('status').textContent}`;
+        },260);
+    }
+    function showClosestPairs() {
+        // Use unrounded Oklab distances, independent of the selected projection.
+        const best=[];
+        function consider(category,i,j,k,l) {
+            const a=models[i].states[j], b=models[k].states[l];
+            const d=distance(a.position,b.position);
+            if (!best[category] || d<best[category].d) best[category]={a,b,i,j,k,l,d};
+        }
+        for (let i=0;i<models.length;i++) {
+            for (let j=0;j<weights.length;j++) {
+                const category=j===0 ? 0 : j===weights.length-1 ? 1 : 2;
+                for (let k=i+1;k<models.length;k++) consider(category,i,j,k,j);
+                if (j>0) consider(3,i,j-1,i,j);
+            }
+        }
+        best.forEach(({a,b,i,j,k,l,d},index)=>{
+            const button=$('pairs').children[index];
+            const [left,right]=button.querySelectorAll('.swatch');
+            left.style.background=css(a.fill);
+            right.style.background=css(b.fill);
+            button.querySelector('strong').textContent=formatGap(d);
+            button.querySelector('small').textContent=i===k
+                ? `${names[i]} · ${a.t*100}% to ${b.t*100}%`
+                : `${names[i]} / ${names[k]}`+(index===2 ? ` · ${a.t*100}%` : '');
+            button.onclick=()=>{
+                $('volume').click();
+                space.compare(i,j,k,l);
+                $('viewport').focus({preventScroll:true});
+                $('space').scrollIntoView({block:'nearest'});
+            };
+        });
+    }
+    function refresh(editing=null,fromSlider=false) {
+        models = drafts[palette].map(pair => pair.map(rgb)).map(model);
+        $('optimized').hidden=!previousDraft.has(palette);
+        $('applied').textContent=previousDraft.has(palette) ? `${palette} optimized for ${previousDraft.get(palette).space}.` : '';
+        if (!models[family].states[sample]) sample=3;
+        editControls(editing,fromSlider);
+        renderTable(models[family]);
+        inspect(models[family]);
+        showClosestPairs();
+        // The state table sets the available plot height. Read the final
+        // size even when two pin changes happen within a single frame.
+        if (!$('space').hidden) space.update();
+        else draw();
+    }
+
+    // Compare only distances that at least one unlocked endpoint can affect.
+    // A fixed pair can otherwise make every possible palette tie.
+    function searchProblem(locked) {
+        const groups=[[],[],[]], ends=[], free=[];
+        for (let i=0;i<names.length;i++) {
+            const moving=!locked[2*i] || !locked[2*i+1];
+            for (const j of [0,1]) {
+                const index=2*i+j, step=j*(weights.length-1);
+                if (!locked[index]) free.push(index);
+                for (const other of ends) {
+                    if (!locked[index] || !locked[other.index]) groups[0].push([i,step,other.i,other.step]);
+                }
+                ends.push({index,i,step});
+            }
+            for (let j=1;j<weights.length;j++) {
+                if (moving) groups[2].push([i,j-1,i,j]);
+                if (j===weights.length-1) continue;
+                for (let k=0;k<i;k++) {
+                    if (moving || !locked[2*k] || !locked[2*k+1]) groups[1].push([i,j,k,j]);
+                }
+            }
+        }
+        function score(paths,pairs,coordinate) {
+            let min=Infinity, crowding=0;
+            for (const [i,j,k,l] of pairs) {
+                const a=paths[i].states[j][coordinate], b=paths[k].states[l][coordinate];
+                const d2=(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+                min=Math.min(min,d2);
+                // Break ties by favoring the next closest colors.
+                crowding+=1/(d2+.000001)**2;
+            }
+            return {gap:Math.sqrt(min),crowding};
+        }
+        function measure(paths,space) {
+            // Both searches use the same unrounded D0 fills. Only the three
+            // coordinates used to score their separations change.
+            const coordinate=space==='rgb' ? 'fill' : 'position';
+            return groups.map(pairs=>score(paths,pairs,coordinate));
+        }
+        function evaluate(colors,space,prior=null,changed=0) {
+            // Comfort supplies every family's ink. Changing either of its ends
+            // requires a fresh contrast check across the entire palette.
+            const pairs=colors.map(pair=>pair.map(rgb));
+            const paths=pairs.map((pair,i)=>prior && changed!==0 && i!==changed
+                ? prior.paths[i] : model(pair,i,pairs));
+            let text=Infinity, stripe=Infinity, deficit=0;
+            const failures=[];
+            paths.forEach((m,i)=>{
+                const weakest=Math.min(m.gradient ?? Infinity,...m.states.slice(0,8).map(s=>s.contrast));
+                const separation=m.separation ?? Infinity;
+                text=Math.min(text,weakest);
+                stripe=Math.min(stripe,separation);
+                if (weakest<4.5 || separation<=1.8) {
+                    failures.push(names[i]);
+                    deficit+=Math.max(0,4.5-weakest)+Math.max(0,1.800001-separation);
+                }
+            });
+            const scores=measure(paths,space);
+            return {colors,paths,text,stripe,deficit,failures,scores,space};
+        }
+
+        function improves(trial,current,refine) {
+            if (trial.deficit!==current.deficit) return trial.deficit<current.deficit;
+            const [a,m,s]=trial.scores, [b,n,t]=current.scores;
+            if (!refine) return a.gap>b.gap || (a.gap===b.gap && a.crowding<b.crowding);
+            // Preserve the endpoint result. Improve the two variation minima
+            // together, with a tie-break for other tightly clustered variations.
+            if (a.gap<b.gap || m.gap<n.gap || s.gap<t.gap) return false;
+            return m.gap>n.gap || s.gap>t.gap || m.crowding+s.crowding<n.crowding+t.crowding;
+        }
+
+        // Keep proposed colors recognizable within their emotional families.
+        // Keep locks exact even if their colors are outside these ranges.
+        const hueBands=[null,[168,36],[246,32],[78,34],[318,44],[20,29],null];
+        function inFamily(c,i,j) {
+            const [L,C,H]=toLch(c);
+            if (i===0) return C<.045 && (j ? L<.26 : L>.93);
+            if (i===6) return C<.055 && (j ? L<.45 : L>.63);
+            const [hue,width]=hueBands[i];
+            return C>.035 && Math.abs((H-hue+540)%360-180)<=width;
+        }
+        const seeds=Object.values(presets);
+        function propose(current,scale,random) {
+            const pick=list=>list[Math.floor(random()*list.length)];
+            const index=pick(free), i=Math.floor(index/2), j=index%2;
+            const colors=current.colors.slice();
+            colors[i]=colors[i].slice();
+            const old=colors[i][j];
+            if (random()<.12) {
+                const seed=pick(seeds)[i];
+                colors[i][j]=seed[j];
+                if (!locked[2*i+1-j] && random()<.5) colors[i][1-j]=seed[1-j];
+            } else {
+                const c=rgb(old), channel=Math.floor(random()*5);
+                const delta=pick([-1,1])*(1+Math.floor(random()*scale))/255;
+                for (let k=0;k<3;k++) {
+                    if (channel===k || channel===3) c[k]=clamp(c[k]+delta);
+                    if (channel===4) c[k]=clamp(c[k]+delta*(2*random()-1));
+                }
+                colors[i][j]=hex(c).toLowerCase();
+                if (!inFamily(rgb(colors[i][j]),i,j)) return;
+            }
+            if (colors[i].every((v,k)=>v===current.colors[i][k])) return;
+            return evaluate(colors,current.space,current,i);
+        }
+        async function solve(start,alternatives,seed,progress,signal) {
+            // Replay the same sequence of proposed edits for both objectives.
+            // Each search independently accepts or rejects each edit.
+            function random() {
+                seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+                return seed/4294967296;
+            }
+            let best=start;
+            const fixed=start.colors.flat();
+            // Try each complete preset as a starting point, restoring locks
+            // before scoring. Also search from the user's current draft.
+            const initial=[...seeds,...alternatives].map(colors=>evaluate(colors.map((pair,i)=>pair.map((v,j)=>
+                locked[2*i+j] ? fixed[2*i+j] : v)),start.space));
+            for (const candidate of initial) if (improves(candidate,best,false)) best=candidate;
+            const rounds=[start,best,null];
+            const count=500+free.length*120;
+            let nextYield=0;
+            for (const [pass,seed] of rounds.entries()) {
+                const refine=pass===2;
+                let current=seed ?? best;
+                for (let n=0;n<count;n++) {
+                    if (performance.now()>=nextYield) {
+                        progress((pass+n/count)/rounds.length,refine);
+                        await new Promise(requestAnimationFrame);
+                        if (signal.aborted) return;
+                        nextYield=performance.now()+9;
+                    }
+                    const scale=(refine ? 42 : 106)*(1-n/count)**3;
+                    const candidate=propose(current,scale,random);
+                    if (candidate && improves(candidate,current,refine)) current=candidate;
+                }
+                if (refine || improves(current,best,false)) best=current;
+            }
+            // Rebuild from the final six-digit colors before offering Apply.
+            return evaluate(best.colors,start.space);
+        }
+        return {free,evaluate,measure,solve};
+    }
+
+    function setupOptimizer() {
+        const dialog=$('optimizer'), locks=$('locks'), run=$('search'), apply=$('apply');
+        const progress=dialog.querySelector('progress'), message=$('outcome');
+        const settings=new Map();
+        let locked,problem,before,preview,job;
+        for (const [i,name] of names.entries()) {
+            const row=document.createElement('span');
+            row.textContent=name;
+            locks.append(row);
+            for (const [j,endpoint] of endpoints.entries()) {
+                const id='lock-'+i+'-'+j;
+                locks.insertAdjacentHTML('beforeend',`
+                    <label for="${id}">
+                        <input type="checkbox" id="${id}" aria-label="Lock ${name} ${endpoint.toLowerCase()}">
+                        <i class="swatch"></i><code></code>
+                    </label>`);
+            }
+        }
+        const inputs=Array.from(locks.querySelectorAll('input'));
+        inputs[0].autofocus=true;
+        const buttons=[$('lock-bases'),$('lock-extremes'),$('lock-all')];
+        const covers=(group,index)=>group===2 || index%2===group;
+        function conflict(result) {
+            const name=result.failures[0], path=result.paths[names.indexOf(name)];
+            if (path.separation<=1.8) return `${name} stripes need more than 1.8:1 separation.`;
+            const state=path.states.slice(0,8).find(s=>s.contrast<4.5);
+            return `${name} · ${state?.label ?? 'Pending gradient'} text needs 4.5:1.`;
+        }
+        const spaces=['oklab','rgb'];
+        const spaceName={oklab:'Oklab',rgb:'RGB'};
+        const selected=()=>$('objective').querySelector(':checked').value;
+        const comparison=$('comparison-table');
+        const paletteRows=$('compare-rows');
+
+        function showPalettes() {
+            paletteRows.replaceChildren();
+            names.forEach((name,i)=>{
+                const row=document.createElement('div');
+                row.setAttribute('role','group');
+                row.setAttribute('aria-label',name);
+                row.innerHTML=`<strong>${name}</strong>`;
+                for (const space of spaces) {
+                    const result=preview[space], [a,b]=result.colors[i];
+                    const codes=[a,b].map((c,j)=>{
+                        const fixed=locked[2*i+j];
+                        return `<code title="${endpoints[j]}${fixed?' · Locked':''}">${fixed?icon('lock'):''}${c.toUpperCase()}</code>`;
+                    }).join('');
+                    const ramp=weights.map((t,j)=>{
+                        const fill=result.paths[i].states[j].fill;
+                        return `<i style="background:${css(fill)}" title="${name} · ${t*100}% · ${hex(fill)}"></i>`;
+                    }).join('');
+                    row.insertAdjacentHTML('beforeend',`
+                        <label for="opt-${space}" class="candidate">
+                            <span class="hidden">${spaceName[space]} · ${name}, base to extreme</span>
+                            <span class="preview-ramp">${ramp}</span>
+                            <span class="preview-codes">${codes}</span>
+                        </label>`);
+                }
+                paletteRows.append(row);
+            });
+        }
+        function showComparison() {
+            // Re-measure the current draft and both results in *each* space.
+            const columns=[before,preview.oklab,preview.rgb];
+            function addRow(body,name,values,highlight) {
+                const row=body.insertRow();
+                const heading=document.createElement('th');
+                heading.scope='row';
+                heading.textContent=name;
+                row.append(heading);
+                return values.map((value,i)=>{
+                    const cell=row.insertCell();
+                    cell.textContent=value;
+                    if (i===highlight) cell.className='larger';
+                    return cell;
+                });
+            }
+            for (const space of spaces) {
+                const body=$('dist-'+space);
+                while (body.rows.length>1) body.deleteRow(1);
+                const scores=columns.map(result=>problem.measure(result.paths,space));
+                ['Endpoints','Same mix','Adjacent steps'].forEach((name,k)=>{
+                    const gaps=scores.map(s=>s[k].gap);
+                    const values=gaps.map(formatGap);
+                    const larger=values[1]===values[2] ? null : gaps[1]>gaps[2] ? 1 : 2;
+                    addRow(body,name,values,larger);
+                });
+            }
+            const footer=comparison.tFoot;
+            while (footer.rows.length>1) footer.deleteRow(1);
+            for (const [key,label,limit] of [['text','Text',4.5],['stripe','Pending stripes',1.8]]) {
+                const cells=addRow(footer,label,columns.map(c=>fmt(c[key],limit)));
+                cells.forEach((cell,i)=>{
+                    if (key==='text' ? columns[i].text<limit : columns[i].stripe<=limit) {
+                        cell.className='fail';
+                        cell.append(' !');
+                    }
+                });
+            }
+        }
+        function chooseSpace() {
+            const space=selected(), title=spaceName[space];
+            const result=preview?.[space];
+            if (!result) {
+                $('gap-heading').textContent='Current gaps · '+(space==='rgb'?'RGB (0–1)':'ΔEOK');
+                const scores=problem.measure(before.paths,space);
+                $('metrics').querySelectorAll('strong').forEach((el,i)=>{
+                    const {gap}=scores[i];
+                    el.textContent=Number.isFinite(gap) ? formatGap(gap) : '—';
+                });
+                return;
+            }
+            const count=result.colors.flat().filter((c,k)=>c!==before.colors[Math.floor(k/2)][k%2]).length;
+            apply.textContent='Apply '+title;
+            apply.disabled=!count || !!job;
+            message.textContent=count
+                ? `${title} selected · ${count} of 14 colors changed. Both results pass the contrast checks.`
+                : `${title} matches the current draft. Try the other result or search again.`;
+        }
+        $('objective').onchange=chooseSpace;
+
+        function render(results=null) {
+            preview=results;
+            const comparing=!!preview;
+            $('comparison').hidden=paletteRows.hidden=$('edit-locks').hidden=!comparing;
+            $('lock-fields').hidden=$('metrics').hidden=$('gap-heading').hidden=comparing;
+            $('optimizer-title').textContent=comparing?'Compare palettes':'Optimize palette';
+            $('opt-intro').textContent=comparing
+                ? 'Select a palette to apply. Each row shows the base, five mixes and the extreme.'
+                : 'Oklab estimates visual difference. RGB measures channel differences. Both searches use the same draft and locks.';
+            $('choice-label').textContent=comparing?'Select result':'Optimize for';
+            const count=locked.length-problem.free.length;
+            $('edit-locks').textContent=`Edit locks (${count})`;
+            $('excluded').hidden=count<2;
+            $('excluded').textContent=comparing?'Fixed pairs excluded from distances.':' · Fixed pairs excluded';
+            run.disabled=!problem.free.length;
+            apply.disabled=!comparing;
+            apply.textContent='Apply palette';
+            run.classList.toggle('strong',!comparing);
+            apply.classList.toggle('strong',comparing);
+            run.textContent=comparing?'Search again':'Run search';
+            message.classList.remove('fail');
+            if (comparing) {
+                showPalettes();
+                showComparison();
+            } else if (run.disabled) {
+                message.textContent='Unlock at least one color to search.';
+            } else if (before.failures.length) {
+                message.textContent=conflict(before)+' The search will try to fix this.';
+            } else {
+                message.textContent='Text must reach 4.5:1 and pending stripes must exceed 1.8:1.';
+            }
+            chooseSpace();
+        }
+        function updateLocks() {
+            settings.set(palette,locked);
+            problem=searchProblem(locked);
+            before=problem.evaluate(drafts[palette],'oklab');
+            inputs.forEach((input,k)=>{
+                input.checked=locked[k];
+                const label=input.parentElement;
+                const color=before.colors[Math.floor(k/2)][k%2];
+                label.querySelector('i').style.background=color;
+                label.querySelector('code').textContent=color.toUpperCase();
+                input.setAttribute('aria-description',color.toUpperCase());
+            });
+            $('lock-count').textContent=(locked.length-problem.free.length)+' of '+locked.length+' locked';
+            buttons.forEach((button,group)=>{
+                const all=locked.every((v,k)=>!covers(group,k)||v);
+                button.textContent=(all?'Unlock ':'Lock ')+['bases','extremes','all'][group];
+                button.onclick=()=>{
+                    locked=locked.map((v,k)=>covers(group,k)?!all:v);
+                    updateLocks();
+                };
+            });
+            render();
+        }
+        locks.onchange=()=>{
+            locked=inputs.map(input=>input.checked);
+            updateLocks();
+        };
+        $('edit-locks').onclick=()=>{
+            render();
+            inputs[0].focus({preventScroll:true});
+            dialog.scrollTop=0;
+        };
+        $('optimize').onclick=()=>{
+            $('opt-name').textContent=palette;
+            locked=settings.get(palette) ?? inputs.map(()=>false);
+            updateLocks();
+            dialog.showModal();
+            dialog.scrollTop=0;
+        };
+        function stop() {
+            job?.abort();
+            job=null;
+            progress.hidden=true;
+            $('lock-fields').disabled=$('objective').disabled=$('edit-locks').disabled=false;
+        }
+        dialog.onclose=stop;
+        run.onclick=async ()=>{
+            if (job) {
+                stop();
+                render(preview);
+                message.textContent='Search stopped. Your palette is unchanged.';
+                return;
+            }
+            job=new AbortController();
+            const {signal}=job, seed=Math.floor(Math.random()*4294967296);
+            $('lock-fields').disabled=$('objective').disabled=$('edit-locks').disabled=apply.disabled=true;
+            run.textContent='Stop';
+            progress.hidden=false;
+            message.classList.remove('fail');
+            const alternatives=preview ? spaces.map(s=>preview[s].colors) : [];
+            const order=[selected(),...spaces.filter(s=>s!==selected())];
+            const results={};
+            for (const [i,space] of order.entries()) {
+                const start=problem.evaluate(before.colors,space);
+                results[space]=await problem.solve(start,alternatives,seed,(fraction,refine)=>{
+                    progress.value=(i+fraction)/2;
+                    const status=spaceName[space]+(refine?' · Separating variations…':' · Separating endpoints…');
+                    if (message.textContent!==status) message.textContent=status;
+                },signal);
+                if (signal.aborted || !dialog.open) return;
+            }
+            const failed=spaces.filter(s=>results[s].failures.length);
+            if (failed.length===1) {
+                // A passing palette is feasible in both spaces. Use it to
+                // restart the other search if its own proposals fell short.
+                const space=failed[0], passing=results[spaces.find(s=>s!==space)];
+                message.textContent=`Refining ${spaceName[space]} from the passing palette…`;
+                progress.removeAttribute('value');
+                const start=problem.evaluate(passing.colors,space);
+                results[space]=await problem.solve(start,[],seed,()=>{},signal);
+                if (signal.aborted || !dialog.open) return;
+            }
+            stop();
+            const failure=Object.values(results).find(r=>r.failures.length);
+            if (failure) {
+                render();
+                message.classList.add('fail');
+                message.textContent='No passing palette found. '+conflict(failure)+
+                    ' Try unlocking or editing that pair'+(failure.failures[0]==='Comfort' ? '.' : ' or the shared Comfort text colors.');
+                return;
+            }
+            render(results);
+            $('opt-'+selected()).focus({preventScroll:true});
+            dialog.scrollTop=0;
+        };
+        apply.onclick=()=>{
+            const space=selected(), result=preview?.[space];
+            if (!result || job || result.failures.length) return;
+            previousDraft.set(palette,{colors:drafts[palette],space:spaceName[space]});
+            drafts[palette]=result.colors;
+            dialog.close();
+            refresh();
+        };
+        $('undo').onclick=()=>{
+            drafts[palette]=previousDraft.get(palette).colors;
+            previousDraft.delete(palette);
+            refresh();
+            $('optimize').focus();
+        };
+    }
+    setupOptimizer();
+
+    function paletteCSS() {
+        const root = ':is(.cem-theme-light, [data-theme="cem-theme-light"])';
+        const lines = [`/* ${palette} · CEM light palette study */`, `:root${root},\n:root ${root} {`];
+        drafts[palette].forEach(([a,b],i) => {
+            const key = '--cem-palette-'+names[i].toLowerCase();
+            const [paper,ink]=drafts[palette][0];
+            lines.push(`    ${key}: ${a};`,`    ${key}-x: ${b};`,
+                `    ${key}-text: ${i===5?paper:ink};`,`    ${key}-text-x: ${i===5?'#f0f070':paper};`);
+        });
+        return lines.join('\n')+'\n}\n';
+    }
+    $('help').onclick = () => $('guide').showModal();
+    $('export').onclick = () => {
+        $('css').value=paletteCSS();
+        $('copy-result').textContent='';
+        $('source').showModal();
+    };
+    for (const dialog of document.querySelectorAll('dialog')) dialog.querySelector('button[aria-label="Close"]').onclick=()=>dialog.close();
+    $('copy').onclick = async () => {
+        try {
+            await navigator.clipboard.writeText($('css').value);
+            $('copy-result').textContent='CSS copied.';
+        } catch {
+            $('css').select();
+            $('copy-result').textContent='Use Ctrl+C or Command+C to copy the selected CSS.';
+        }
+    };
+    $('save').onclick = () => {
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(new Blob([$('css').value],{type:'text/css'}));
+        a.download='cem-'+palette.toLowerCase()+'-light.css';
+        a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    };
+    // Both orthographic views use the original samples in their own coordinates.
+    // The star's per-spoke coordinates would discard a dimension before rotation.
+    function setupSpace() {
+        const viewport = $('viewport'), cloud = $('cloud'), tip = $('tip');
+        const tags = ['A','B'];
+        const rgbAxes = ['#bc3545','#118353','#3365c6'];
+        const cross = ([a,b,c],[x,y,z]) => [b*z-c*y,c*x-a*z,a*y-b*x];
+        const unit = v => v.map(n => n/norm(v));
+        const rotate = (u,v,angle) => u.map((n,i) => n*Math.cos(angle)+v[i]*Math.sin(angle));
+        const round = n => +n.toFixed(2);
+        const gap = (p,q) => Math.hypot(p.x-q.x,p.y-q.y);
+        // Reserve the full cube diagonal at every angle, with a uniform scale.
+        const baseScale = () => Math.min(viewport.clientWidth*.92,viewport.clientHeight*.96)/(inRGB ? Math.sqrt(3) : 1);
+        const limitZoom = z => Math.max(.5,Math.min(6,z));
+        let inRGB, origin, right, up, zoom, panX, panY;
+        let keys, next=0, points, paths, pair, plotted=[], pins, overlapping, notice, frame;
+
+        function orbit(horizontal,vertical) {
+            // Rotate around the current screen axes. Rebuild the perpendicular
+            // basis to avoid a scale change after repeated drags.
+            right = unit(rotate(right,cross(right,up),horizontal));
+            up = unit(rotate(up,cross(right,up),vertical));
+        }
+        function align(view) {
+            origin=inRGB ? [.5,.5,.5] : [.5,0,0];
+            right=inRGB ? [1,0,0] : [0,1,0];
+            up=inRGB ? [0,1,0] : [0,0,1];
+            zoom=1;
+            panX=panY=0;
+            if (view==='home') orbit(-.68,inRGB ? .45 : .62);
+            if (view==='full' || view==='edge') {
+                const d = sub(pair[1].coords,pair[0].coords);
+                if (norm(d)>1e-12) {
+                    const axis = unit(d);
+                    const reference = Math.abs(axis[0])<.95 ? [1,0,0] : [0,0,1];
+                    const perpendicular = unit(cross(reference,axis));
+                    up = cross(axis,perpendicular);
+                    right = view==='full' ? axis : perpendicular;
+                }
+            }
+            render();
+        }
+        function fit() {
+            const [a,b]=pair.map(p=>p.coords);
+            origin=mix(a,b,.5);
+            panX=panY=0;
+            // Fit the full 3D span so both pins stay in frame as the view turns.
+            const size=.64*Math.min(viewport.clientWidth,viewport.clientHeight);
+            const span=baseScale()*distance(a,b);
+            zoom=span ? limitZoom(size/span) : 6;
+            render();
+        }
+        $('fit').onclick=fit;
+        function compare(i,j,k,l) {
+            keys=[i+'-'+j,k+'-'+l];
+            next=0;
+            choose(i,j);
+            align('full');
+            fit();
+        }
+        function pick(key,index=next) {
+            keys[index]=key;
+            next=1-index;
+            const p=points.get(key);
+            choose(p.i,p.j);
+        }
+        for (const [index,tag] of tags.entries()) {
+            $('point'+tag).onchange = ev => pick(ev.target.value,index);
+            $('target'+tag).onclick = () => {
+                next=index;
+                const p=pair[index];
+                choose(p.i,p.j);
+            };
+        }
+        function update() {
+            const changed = inRGB!==$('rgb').checked;
+            inRGB=$('rgb').checked;
+            if (changed) {
+                const name = inRGB ? 'RGB' : 'Oklab';
+                const metric = inRGB ? 'RGB' : 'ΔEOK';
+                $('space').setAttribute('aria-label',`3D ${name} comparison`);
+                viewport.setAttribute('aria-label',`Rotate ${name} with arrow keys, zoom with plus and minus, reset with Home`);
+                $('plane').textContent=inRGB ? 'R,G plane' : 'a,b plane';
+                $('actual-label').textContent='Actual '+metric;
+                $('projected-label').textContent='Projected '+metric;
+                $('rgb-note').hidden=!inRGB;
+            }
+            if (!keys) keys=[family+'-0',family+'-6'];
+            points=new Map();
+            paths=models.map((model,i) => {
+                model.states.forEach((state,j) => {
+                    const key=i+'-'+j;
+                    const label=j===0 ? 'Base' : j===1 && intents[i] ? 'Editable / indeterminate' : state.label;
+                    const oklab=state.position ?? lab(state.fill);
+                    const coords=inRGB ? state.fill : oklab;
+                    points.set(key,{key,i,j,coords,oklab,color:hex(state.fill),title:names[i]+' · '+label});
+                });
+                // D0 mixes these fills in encoded sRGB, so their RGB paths are straight.
+                if (inRGB) return [model.states[0].fill,model.states[6].fill];
+                return Array.from({length:25},(_,k)=>model.point(k/24).position);
+            });
+            pair=keys.map(key => points.get(key));
+            if (inRGB) $('ok-distance').textContent=formatGap(distance(pair[0].oklab,pair[1].oklab));
+            for (const [index,tag] of tags.entries()) {
+                const list=$('point'+tag), item=pair[index];
+                if (!list.options.length) {
+                    for (const [i,name] of names.entries()) {
+                        const group=document.createElement('optgroup');
+                        group.label=name;
+                        for (const p of points.values()) if (p.i===i) group.append(new Option(p.title,p.key));
+                        list.append(group);
+                    }
+                }
+                list.value=item.key;
+                list.title=item.title;
+                $('target'+tag).setAttribute('aria-pressed',index===next);
+                $('hex'+tag).textContent=item.color;
+                $('hex'+tag).previousElementSibling.style.background=item.color;
+            }
+            $('next-pick').textContent='Pick '+tags[next];
+            if (changed) align('home');
+            else render();
+        }
+
+        function measure() {
+            const d = sub(pair[1].coords,pair[0].coords);
+            const actual = norm(d);
+            // Take the two visible components before zoom, pan and pixel rounding.
+            const projected = Math.min(actual,Math.hypot(dot(d,right),dot(d,up)));
+            const lost = actual-projected;
+            const same = actual<1e-12;
+            const percent = same ? 'Same color' : (100*lost/actual).toFixed(1)+'%';
+            $('actual').textContent=formatGap(actual);
+            $('projected').textContent=formatGap(projected);
+            $('loss').textContent=formatGap(lost);
+            $('loss-part').textContent=percent;
+            $('gap-meter').style.visibility=same ? 'hidden' : 'visible';
+            $('visible-part').style.width=(same ? 0 : 100*projected/actual)+'%';
+            $('full').disabled=$('edge').disabled=same;
+            $('magnification').textContent=Math.round(zoom*100)+'%';
+            $('zoomIn').disabled=zoom>=6;
+            $('zoomOut').disabled=zoom<=.5;
+            clearTimeout(notice);
+            notice=setTimeout(() => {
+                const comparison=inRGB ? ` ΔEOK ${$('ok-distance').textContent}.` : '';
+                $('reading').textContent=`${pair[0].title} to ${pair[1].title}. ${$('actual-label').textContent} ${formatGap(actual)}, projected ${formatGap(projected)}, lost ${formatGap(lost)}. ${percent}.${comparison} Zoom ${Math.round(zoom*100)}%.`;
+            },250);
+        }
+
+        function rgbCube(svg,line,depth) {
+            // Four parallel edges per channel. Draw the three from black last.
+            for (const fixed of [[1,1],[1,0],[0,1],[0,0]]) {
+                for (const [i,color] of rgbAxes.entries()) {
+                    const from=[...fixed], to=[...fixed];
+                    from.splice(i,0,0);
+                    to.splice(i,0,1);
+                    const primary=!fixed[0] && !fixed[1];
+                    const back=dot(sub(mix(from,to,.5),[.5,.5,.5]),depth)<0;
+                    const stroke=primary ? `stroke="${color}" stroke-width="2" opacity=".78"`
+                        : back ? 'stroke="#d4d4e2" stroke-dasharray="4 4"' : 'stroke="#adadc3" stroke-width="1.4"';
+                    svg.push(`<path d="${line([from,to])}" ${stroke}/>`);
+                }
+            }
+        }
+        function oklabGrid(svg,line) {
+            // The reference planes use a 0.1 tick interval on the a and b axes.
+            for (const L of [.1,.5,.9]) {
+                const plane=[[L,-.3,-.3],[L,.3,-.3],[L,.3,.3],[L,-.3,.3]];
+                svg.push(`<path d="${line(plane)}Z" stroke="#d8d8e7" fill="${L===.5?'#efeff954':'none'}" ${L===.5?'':'stroke-dasharray="4 4"'}/>`);
+                if (L===.5) for (let k=-2;k<=2;k++) {
+                    const a=line([[L,k/10,-.3],[L,k/10,.3]]);
+                    const b=line([[L,-.3,k/10],[L,.3,k/10]]);
+                    svg.push(`<path d="${a} ${b}" stroke="${k?'#e7e6f1':'#c4c4d7'}"/>`);
+                }
+            }
+            for (const a of [-.3,.3]) for (const b of [-.3,.3]) {
+                svg.push(`<path d="${line([[.1,a,b],[.9,a,b]])}" stroke="#dbdce8" stroke-dasharray="4 4"/>`);
+            }
+            svg.push(`<path d="${line([[0,0,0],[1,0,0]])}" stroke="#bdbdcf" stroke-dasharray="3 3"/>`);
+        }
+        function render() {
+            if (!pair || $('space').hidden) return;
+            const w=viewport.clientWidth, h=viewport.clientHeight;
+            if (!w || !h) return;
+            tip.hidden=true;
+            viewport.classList.remove('over-dot');
+            const depth=cross(right,up);
+            const scale=baseScale()*zoom;
+            const centerX=w*(.5+panX), centerY=h*(.49+panY);
+            function project(p) {
+                const v=sub(p,origin);
+                return {x:centerX+dot(v,right)*scale,y:centerY-dot(v,up)*scale,z:dot(v,depth)};
+            }
+            const xy = p => round(p.x)+' '+round(p.y);
+            const line = vertices => 'M'+vertices.map(p=>xy(project(p))).join(' L');
+            const svg=[];
+            if (inRGB) rgbCube(svg,line,depth);
+            else oklabGrid(svg,line);
+            const position=new Map();
+            plotted=Array.from(points.values(),p => {
+                const dot={...p,...project(p.coords),pinned:keys.includes(p.key)};
+                position.set(p.key,dot);
+                return dot;
+            });
+            pins=keys.map(key => position.get(key));
+            overlapping=gap(...pins)<.01;
+            paths.forEach((path,i) => {
+                const start=position.get(i+'-0'), finish=position.get(i+'-6');
+                svg.push(`<linearGradient id="trail${i}" gradientUnits="userSpaceOnUse" x1="${start.x}" y1="${start.y}" x2="${finish.x}" y2="${finish.y}">
+                        <stop stop-color="${start.color}"/><stop offset="1" stop-color="${finish.color}"/></linearGradient>
+                    <path d="${line(path)}" stroke="url(#trail${i})" stroke-width="3" fill="none"/>`);
+            });
+            const segment='M'+xy(pins[0])+' L'+xy(pins[1]);
+            svg.push(`<path d="${segment}" stroke="white" stroke-width="5"/><path id="pair-line" d="${segment}" stroke="#5844c6" stroke-width="2.5" stroke-dasharray="6 3"/>`);
+            plotted.sort((a,b) => a.z-b.z);
+            for (const p of plotted) {
+                const radius = p.pinned ? 12 : (p.j===0 || p.j===6 ? 7.8 : 4.8) + p.z*2;
+                p.radius=radius;
+                svg.push(`<circle data-point="${p.key}" cx="${round(p.x)}" cy="${round(p.y)}" r="${radius}" fill="${p.color}" stroke="#282740" stroke-opacity=".52" stroke-width=".9"/>`);
+            }
+            // Move the labels into nearby gaps without displacing the samples.
+            const badges=[];
+            for (const [index,p] of pins.entries()) {
+                if (p.x<0 || p.x>w || p.y<0 || p.y>h) continue;
+                const color=index ? '#20202d' : '#5844c6';
+                const side=(!overlapping && pins[0].x>pins[1].x ? -1 : 1)*(index ? 1 : -1);
+                let badge=p, best=-Infinity;
+                for (const radius of [34,49,64]) {
+                    for (const step of [-1,1,0,-2,2,-3,3,-4,4,-5,5,6]) {
+                        const angle=step*Math.PI/6;
+                        const q={x:p.x+side*radius*Math.cos(angle),y:p.y+radius*Math.sin(angle)};
+                        if (q.x<13 || q.x>w-13 || q.y<13 || q.y>h-13) continue;
+                        let clearance=19;
+                        for (const other of plotted) clearance=Math.min(clearance,gap(q,other)-other.radius);
+                        for (const other of badges) clearance=Math.min(clearance,gap(q,other)-15);
+                        if (clearance>best) { best=clearance; badge=q; }
+                        if (best===19) break;
+                    }
+                    if (best===19) break;
+                }
+                badges.push(badge);
+                const {x,y}=badge;
+                svg.push(`<path d="M${xy(p)} L${x} ${y}" stroke="${color}" stroke-width="1.5"/>
+                    <rect x="${x-11}" y="${y-11}" width="22" height="22" rx="${index?5:11}" fill="${color}"/>
+                    <text x="${x}" y="${y+4}" font-size="12" font-weight="700" fill="white" text-anchor="middle">${tags[index]}</text>`);
+            }
+            for (const [index,p] of pins.entries()) {
+                const color=index ? '#20202d' : '#5844c6';
+                svg.push(`
+                    <circle cx="${p.x}" cy="${p.y}" r="11" stroke="white" stroke-width="4" fill="${p.color}"/>
+                    <circle cx="${p.x}" cy="${p.y}" r="12" stroke="${color}" stroke-width="2.5" fill="none"/>`);
+            }
+            // Seen end-on, the pair shares a center. Keep both fills visible.
+            if (overlapping) {
+                svg.push(`<g transform="translate(${xy(pins[0])})">
+                    <path d="M0 -9 A9 9 0 0 0 0 9Z" fill="${pins[0].color}"/>
+                    <path d="M0 -12 A12 12 0 0 0 0 12" fill="none" stroke="#5844c6" stroke-width="2.5"/></g>`);
+            }
+            // Keep the orientation key independent of zoom and panning.
+            svg.push('<g transform="translate(43 43)" font-size="13" font-weight="650">');
+            const axes=inRGB ? ['R','G','B'] : ['L','a','b'];
+            const colors=inRGB ? rgbAxes : ['#494963','#b34167','#3467a3'];
+            axes.forEach((label,i)=>{
+                const x=right[i], y=-up[i], color=colors[i];
+                if (Math.hypot(x,y)<.15) return;
+                svg.push(`<path d="M0 0 L${x*24} ${y*24}" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+                    <text x="${x*34}" y="${y*34+4}" text-anchor="middle" fill="${color}">${label}</text>`);
+            });
+            svg.push('<circle r="3" fill="#454358"/></g>');
+            cloud.innerHTML=svg.join('');
+            measure();
+        }
+        function schedule() {
+            if (!frame) frame=requestAnimationFrame(() => { frame=0; render(); });
+        }
+        function magnify(factor,x=0,y=0) {
+            const previous=zoom;
+            zoom=limitZoom(zoom*factor);
+            // Keep the color under the pointer still while zooming.
+            panX=x+(panX-x)*zoom/previous;
+            panY=y+(panY-y)*zoom/previous;
+            schedule();
+        }
+        const directions={Left:[-1,0], Up:[0,1], Down:[0,-1], Right:[1,0]};
+        function turn(key,pan=false) {
+            const [dx,dy]=directions[key];
+            if (pan) {
+                panX+=.1*dx;
+                panY-=.1*dy;
+            } else orbit(dx*Math.PI/12,dy*Math.PI/12);
+            schedule();
+        }
+        for (const key of Object.keys(directions)) {
+            const button=document.createElement('button');
+            button.type='button';
+            button.title='Rotate '+key.toLowerCase();
+            button.setAttribute('aria-label',button.title);
+            button.innerHTML=icon('left');
+            button.onclick=()=>turn(key);
+            $('turn').append(button);
+        }
+        for (const mode of ['full','edge','plane','home']) $(mode).onclick=()=>align(mode);
+        $('zoomIn').onclick=()=>magnify(1.25);
+        $('zoomOut').onclick=()=>magnify(.8);
+        viewport.onkeydown = e => {
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+            if (e.key.startsWith('Arrow')) turn(e.key.slice(5),e.shiftKey);
+            else if (['=','+','-'].includes(e.key)) magnify(e.key==='-' ? .8 : 1.25);
+            else if (e.key==='Home') align('home');
+            else if (e.key==='Escape') {
+                for (const id of pointers.keys()) viewport.releasePointerCapture(id);
+                pointers.clear();
+                viewport.classList.remove('dragging');
+            } else return;
+            e.preventDefault();
+        };
+        viewport.onclick = e => { if (e.detail===0) turn('Right'); };
+        const pointers=new Map();
+        const local = e => {
+            const bounds=viewport.getBoundingClientRect();
+            return {x:e.clientX-bounds.left,y:e.clientY-bounds.top};
+        };
+        function hit(pointer) {
+            // The pins are drawn last. A covered dot must not steal a click.
+            if (overlapping && gap(pointer,pins[0])<=12) return pins[Number(pointer.x>=pins[0].x)];
+            for (const p of [pins[1],pins[0]]) if (gap(pointer,p)<=p.radius) return p;
+            let nearest, best=Infinity;
+            for (let i=plotted.length-1;i>=0;i--) {
+                const p=plotted[i];
+                const d=gap(p,pointer);
+                if (d<=p.radius) return p;
+                if (d<=Math.max(p.radius+3,10) && d<best) { nearest=p; best=d; }
+            }
+            return nearest;
+        }
+        function hover(pos) {
+            const p=hit(pos);
+            viewport.classList.toggle('over-dot',!!p);
+            tip.hidden=!p;
+            if (!p) return;
+            tip.textContent=p.title+' · '+p.color;
+            tip.style.left=Math.max(0,Math.min(viewport.clientWidth-tip.offsetWidth,p.x-tip.offsetWidth/2))+'px';
+            tip.style.top=(p.y<tip.offsetHeight+22?p.y+17:p.y-tip.offsetHeight-17)+'px';
+        }
+        viewport.addEventListener('wheel',e=>{
+            if (e.ctrlKey || e.metaKey) return;
+            e.preventDefault();
+            const pos=local(e);
+            const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?viewport.clientHeight:1);
+            magnify(Math.exp(-delta*.0016),pos.x/viewport.clientWidth-.5,pos.y/viewport.clientHeight-.49);
+        },{passive:false});
+        viewport.onpointerdown=e=>{
+            if (e.button!==0 || pointers.size>=2) return;
+            const pos=local(e);
+            viewport.setPointerCapture(e.pointerId);
+            pointers.set(e.pointerId,{start:pos,last:pos,drag:false,pan:e.shiftKey});
+            if (pointers.size===2) for (const p of pointers.values()) p.drag=true;
+        };
+        viewport.onpointermove=e=>{
+            const pointer=pointers.get(e.pointerId), pos=local(e);
+            if (!pointer) {
+                if (!pointers.size && e.pointerType!=='touch') hover(pos);
+                return;
+            }
+            if (!pointer.drag && gap(pos,pointer.start)<5) return;
+            pointer.drag=true;
+            viewport.classList.add('dragging');
+            const dx=pos.x-pointer.last.x, dy=pos.y-pointer.last.y;
+            const w=viewport.clientWidth, h=viewport.clientHeight;
+            if (pointers.size===2) {
+                const other=Array.from(pointers.values()).find(p=>p!==pointer).last;
+                magnify(Math.max(2,gap(pos,other))/Math.max(2,gap(pointer.last,other)),
+                    (other.x+pointer.last.x)/(2*w)-.5,(other.y+pointer.last.y)/(2*h)-.49);
+                panX+=dx/(2*w);
+                panY+=dy/(2*h);
+            } else if (pointer.pan) {
+                panX+=dx/w;
+                panY+=dy/h;
+            } else {
+                orbit(dx*.009,-dy*.009);
+            }
+            pointer.last=pos;
+            schedule();
+        };
+        function release(e) {
+            const p=pointers.get(e.pointerId);
+            pointers.delete(e.pointerId);
+            if (!pointers.size) viewport.classList.remove('dragging');
+            if (e.type==='pointerup' && p && !p.drag && gap(local(e),p.start)<5) {
+                const dot=hit(p.start);
+                if (dot) pick(dot.key);
+            }
+        }
+        viewport.onpointerup=viewport.onpointercancel=viewport.onlostpointercapture=release;
+        viewport.onpointerleave=()=>{tip.hidden=true;};
+        new ResizeObserver(render).observe(viewport);
+        return {update,pick,compare};
+    }
+
+    function changeView() {
+        $('space').hidden = !($('volume').checked || $('rgb').checked);
+        if (!$('space').hidden) space.update();
+        else draw();
+    }
+    function readView() {
+        const mode = location.hash.slice(1);
+        const radio = Array.from($('scale').querySelectorAll('input')).find(el => el.value===mode);
+        (radio || $('distance')).checked = true;
+        changeView();
+    }
+
+    const space = setupSpace();
+    setup();
+    refresh();
+    readView();
+    const goal=requested.get('optimize');
+    if (goal==='oklab' || goal==='rgb') {
+        $('opt-'+goal).checked=true;
+        $('optimize').click();
+    }
+    window.addEventListener('hashchange', readView);
+    new ResizeObserver(draw).observe($('map'));
+    </script>
+</body>
+</html>

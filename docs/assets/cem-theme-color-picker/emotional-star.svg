@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="748" viewBox="0 0 1160 748" role="img" aria-labelledby="title desc" font-family="Arial, 'Liberation Sans', sans-serif" fill="#1d2735">
+<title id="title">Seven CEM emotional ranges in the branded light theme</title>
+<desc id="desc">Each spoke uses a separate base and the same Oklab scale. Comfort is longest at 0.831 and danger shortest at 0.188. The right-hand detail shows the uneven primary action steps from creativity to its extreme.</desc>
+<rect x="0" y="0" width="1160" height="748" fill="#fcfcfd"/>
+<rect x="715" y="0" width="445" height="748" fill="#f3f1f8"/>
+<text x="32" y="37" font-size="14" fill="#48576a" font-weight="bold" letter-spacing="1.6">CEM    /    BRANDED LIGHT</text>
+<text x="32" y="76" font-size="31" font-weight="bold">Seven emotional ranges</text>
+<path d="M531 60 L580.2 60" fill="none" stroke="#48576a" stroke-width="1.4"/>
+<path d="M531 55 L531 65" fill="none" stroke="#48576a" stroke-width="1.4"/>
+<path d="M580.2 55 L580.2 65" fill="none" stroke="#48576a" stroke-width="1.4"/>
+<text x="590.2" y="65" font-size="15" fill="#48576a">0.20 ΔEOK</text>
+<circle cx="355" cy="391" r="67" fill="none" stroke="#788596"/>
+<circle cx="355" cy="391" r="116.2" fill="none" stroke="#cdd5df" stroke-dasharray="3 5"/>
+<circle cx="355" cy="391" r="165.4" fill="none" stroke="#cdd5df" stroke-dasharray="3 5"/>
+<circle cx="355" cy="391" r="214.6" fill="none" stroke="#cdd5df" stroke-dasharray="3 5"/>
+<circle cx="355" cy="391" r="263.8" fill="none" stroke="#cdd5df" stroke-dasharray="3 5"/>
+<text x="355" y="389" font-size="15" fill="#48576a" font-weight="bold" text-anchor="middle" letter-spacing="2">BASE</text>
+<text x="355" y="409" font-size="16" fill="#48576a" text-anchor="middle">ring</text>
+<path d="M355 324 L355.06 316.68 L355.12 309.29 L355.18 301.85 L355.23 294.35 L355.29 286.77 L355.35 279.13 L355.4 271.42 L355.46 263.63 L355.51 255.75 L355.56 247.78 L355.61 239.72 L355.65 231.56 L355.7 223.29 L355.74 214.89 L355.78 206.37 L355.82 197.7 L355.85 188.87 L355.88 179.87 L355.91 170.66 L355.93 161.23 L355.96 151.53 L356 141.52 L356.09 131.14 L355 119.61" fill="none" stroke="#48576a" stroke-width="1.5"/>
+<circle cx="355" cy="324" r="10" fill="#f1fefe" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="355.41" cy="269.87" r="7.2" fill="#a9b7b7" stroke="#1d2735" stroke-width="1.15"/>
+<path d="M355.88 171.07l8.8 8.8 -8.8 8.8 -8.8 -8.8Z" fill="#3c4c4c" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="345" y="109.61" width="20" height="20" fill="#001010" stroke="#1d2735" stroke-width="1.15"/>
+<text x="380" y="125" font-size="19" fill="#48576a" font-weight="bold">Comfort</text>
+<text x="380" y="147" font-size="17" fill="#48576a">0.831</text>
+<path d="M407.38 349.23 L410.57 346.68 L413.78 344.13 L417 341.56 L420.24 338.98 L423.49 336.38 L426.76 333.77 L430.05 331.15 L433.35 328.52 L436.67 325.87 L440.02 323.2 L443.38 320.52 L446.76 317.82 L450.17 315.11 L453.59 312.37 L457.04 309.62 L460.52 306.85 L464.01 304.06 L467.54 301.25 L471.09 298.42 L474.67 295.57 L478.28 292.69 L481.92 289.78 L485.6 286.85 L489.31 283.89" fill="none" stroke="#48576a" stroke-width="1.5"/>
+<circle cx="407.38" cy="349.23" r="10" fill="#00fbfb" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="479.31" y="273.89" width="20" height="20" fill="#006a6a" stroke="#1d2735" stroke-width="1.15"/>
+<text x="519" y="255" font-size="19" fill="#48576a" font-weight="bold">Calm</text>
+<text x="519" y="277" font-size="17" fill="#48576a">0.426</text>
+<path d="M420.32 405.91 L425.97 407.29 L431.66 408.67 L437.39 410.06 L443.14 411.45 L448.94 412.84 L454.77 414.25 L460.64 415.65 L466.55 417.06 L472.5 418.48 L478.49 419.91 L484.52 421.34 L490.59 422.77 L496.7 424.22 L502.85 425.66 L509.05 427.11 L515.28 428.57 L521.55 430.02 L527.84 431.46 L534.17 432.88 L540.51 434.26 L546.85 435.58 L553.19 436.8 L559.48 437.87 L565.83 439.12" fill="none" stroke="#48576a" stroke-width="1.5"/>
+<circle cx="420.32" cy="405.91" r="10" fill="#d7e3ff" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="461.82" cy="415.93" r="7.2" fill="#97add1" stroke="#1d2735" stroke-width="1.15"/>
+<path d="M527.84 422.66l8.8 8.8 -8.8 8.8 -8.8 -8.8Z" fill="#365c8c" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="555.83" y="429.12" width="20" height="20" fill="#002f65" stroke="#1d2735" stroke-width="1.15"/>
+<text x="594" y="438" font-size="19" fill="#48576a" font-weight="bold">Trust</text>
+<text x="594" y="460" font-size="17" fill="#48576a">0.607</text>
+<path d="M384.07 451.36 L386.44 456.49 L388.82 461.64 L391.22 466.82 L393.64 472.04 L396.08 477.29 L398.55 482.57 L401.03 487.88 L403.54 493.23 L406.07 498.62 L408.63 504.05 L411.22 509.52 L413.83 515.03 L416.48 520.58 L419.16 526.17 L421.88 531.81 L424.64 537.49 L427.44 543.22 L430.28 549 L433.17 554.83 L436.12 560.7 L439.12 566.61 L442.13 572.59 L445.1 578.64 L448.26 584.65" fill="none" stroke="#48576a" stroke-width="1.5"/>
+<circle cx="384.07" cy="451.36" r="10" fill="#ffe082" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="401.53" cy="488.95" r="7.2" fill="#cba85b" stroke="#1d2735" stroke-width="1.15"/>
+<path d="M430.28 540.2l8.8 8.8 -8.8 8.8 -8.8 -8.8Z" fill="#7c5321" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="438.26" y="574.65" width="20" height="20" fill="#502400" stroke="#1d2735" stroke-width="1.15"/>
+<text x="468" y="615" font-size="19" fill="#48576a" font-weight="bold">Enthusiasm</text>
+<text x="468" y="637" font-size="17" fill="#48576a">0.601</text>
+<path d="M325.93 451.36 L323.73 455.48 L321.53 459.61 L319.32 463.74 L317.11 467.89 L314.9 472.05 L312.68 476.21 L310.47 480.39 L308.26 484.56 L306.05 488.75 L303.85 492.93 L301.67 497.11 L299.5 501.3 L297.35 505.47 L295.24 509.64 L293.16 513.79 L291.13 517.92 L289.17 522.03 L287.28 526.11 L285.48 530.15 L283.8 534.14 L282.25 538.07 L280.87 541.93 L279.68 545.72 L278.72 549.4" fill="none" stroke="#eadcf0" stroke-width="24" stroke-linecap="round"/>
+<path d="M325.93 451.36 L323.73 455.48 L321.53 459.61 L319.32 463.74 L317.11 467.89 L314.9 472.05 L312.68 476.21 L310.47 480.39 L308.26 484.56 L306.05 488.75 L303.85 492.93 L301.67 497.11 L299.5 501.3 L297.35 505.47 L295.24 509.64 L293.16 513.79 L291.13 517.92 L289.17 522.03 L287.28 526.11 L285.48 530.15 L283.8 534.14 L282.25 538.07 L280.87 541.93 L279.68 545.72 L278.72 549.4" fill="none" stroke="#6a1b9a" stroke-width="2.3"/>
+<circle cx="325.93" cy="451.36" r="10" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="310.03" cy="481.22" r="7.2" fill="#bd8dd0" stroke="#1d2735" stroke-width="1.15"/>
+<path d="M287.28 517.31l8.8 8.8 -8.8 8.8 -8.8 -8.8Z" fill="#8844ad" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="268.72" y="539.4" width="20" height="20" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<text x="258" y="578" font-size="19" fill="#6a1b9a" font-weight="bold" text-anchor="end">Creativity</text>
+<text x="258" y="600" font-size="17" fill="#48576a" text-anchor="end">0.442</text>
+<path d="M289.68 405.91 L287.89 406.31 L286.09 406.71 L284.28 407.11 L282.47 407.52 L280.66 407.92 L278.83 408.32 L277 408.73 L275.17 409.13 L273.32 409.54 L271.47 409.94 L269.61 410.35 L267.75 410.75 L265.88 411.16 L264 411.56 L262.11 411.97 L260.21 412.38 L258.3 412.8 L256.38 413.24 L254.45 413.69 L252.5 414.15 L250.55 414.64 L248.57 415.14 L246.59 415.66 L244.58 416.2" fill="none" stroke="#48576a" stroke-width="1.5"/>
+<circle cx="289.68" cy="405.91" r="6" fill="#ba1a1a" stroke="#1d2735" stroke-width="1.15"/>
+<circle cx="276.64" cy="408.81" r="4.32" fill="#a21214" stroke="#1d2735" stroke-width="1.15"/>
+<path d="M256.38 407.96l5.28 5.28 -5.28 5.28 -5.28 -5.28Z" fill="#7d070a" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="238.58" y="410.2" width="12" height="12" fill="#690005" stroke="#1d2735" stroke-width="1.15"/>
+<text x="211" y="417" font-size="19" fill="#48576a" font-weight="bold" text-anchor="end">Danger</text>
+<text x="211" y="439" font-size="17" fill="#48576a" text-anchor="end">0.188</text>
+<path d="M302.62 349.23 L297.47 345.1 L292.28 340.95 L287.05 336.77 L281.78 332.55 L276.47 328.3 L271.11 324.01 L265.7 319.69 L260.24 315.33 L254.73 310.92 L249.17 306.47 L243.54 301.97 L237.85 297.43 L232.08 292.83 L226.25 288.16 L220.33 283.44 L214.32 278.65 L208.22 273.78 L202.01 268.83 L195.67 263.79 L189.21 258.65 L182.59 253.39 L175.79 247.99 L168.77 242.44 L161.5 236.69" fill="none" stroke="#48576a" stroke-width="1.5"/>
+<circle cx="302.62" cy="349.23" r="10" fill="#f1f1eb" stroke="#1d2735" stroke-width="1.15"/>
+<rect x="151.5" y="226.69" width="20" height="20" fill="#1a1c18" stroke="#1d2735" stroke-width="1.15"/>
+<text x="157" y="190" font-size="19" fill="#48576a" font-weight="bold" text-anchor="end">Conservative</text>
+<text x="157" y="212" font-size="17" fill="#48576a" text-anchor="end">0.734</text>
+<path d="M32 663 L681 663" fill="none" stroke="#cdd5df" stroke-width="1"/>
+<circle cx="45" cy="694" r="10" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<text x="66" y="700" font-size="17">Base</text>
+<circle cx="170" cy="694" r="7" fill="#bd8dd0" stroke="#1d2735" stroke-width="1.15"/>
+<text x="191" y="700" font-size="17">Hover</text>
+<path d="M313 685l9 9 -9 9 -9 -9Z" fill="#8844ad" stroke="#1d2735" stroke-width="1.15"/>
+<text x="334" y="700" font-size="17">Active</text>
+<rect x="449" y="685" width="18" height="18" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<text x="479" y="700" font-size="17">Extreme (x)</text>
+<text x="32" y="731" font-size="17" fill="#48576a">Measure from either end of one spoke. Angles only separate families.</text>
+<text x="746" y="37" font-size="14" fill="#6a1b9a" font-weight="bold" letter-spacing="1.6">PRIMARY ACTION    /    DETAIL</text>
+<text x="746" y="76" font-size="31" font-weight="bold">Creativity</text>
+<text x="746" y="105" font-size="17" fill="#48576a">One point can represent two states.</text>
+<path d="M765 174 L765.6 188.21 L766.19 202.44 L766.78 216.7 L767.37 230.99 L767.96 245.31 L768.54 259.64 L769.12 274 L769.69 288.37 L770.26 302.76 L770.81 317.16 L771.35 331.56 L771.88 345.97 L772.38 360.37 L772.87 374.76 L773.32 389.14 L773.74 403.49 L774.12 417.8 L774.44 432.07 L774.71 446.28 L774.91 460.41 L775.03 474.47 L775.05 488.41 L774.96 502.23 L774.73 515.91 L774.35 529.41 L773.8 542.71 L773.03 555.79 L772.04 568.59 L770.77 581.09 L769.2 593.24 L767.29 605 L765 616.32" fill="none" stroke="#6a1b9a" stroke-width="1.6"/>
+<text x="840" y="144" font-size="14" fill="#48576a" font-weight="bold" letter-spacing="1.6">STATE</text>
+<text x="1127" y="144" font-size="14" fill="#48576a" font-weight="bold" text-anchor="end" letter-spacing="1.6">TO X</text>
+<path d="M765 174 L795 174 L815 174 L829 174" fill="none" stroke="#788596" stroke-width="1.05"/>
+<circle cx="765" cy="174" r="10" fill="#e1bee7" stroke="#1d2735" stroke-width="1.15"/>
+<text x="840" y="180" font-size="17" font-weight="bold">Default</text>
+<text x="1127" y="180" font-size="18" text-anchor="end">0%</text>
+<path d="M766.9 219.56 L795 219.56 L815 229 L829 229" fill="none" stroke="#788596" stroke-width="1.05"/>
+<circle cx="766.9" cy="219.56" r="6.5" fill="#d5aedf" stroke="#1d2735" stroke-width="1.15"/>
+<text x="840" y="235" font-size="17" font-weight="bold">Editable + indeterminate</text>
+<text x="1127" y="235" font-size="18" text-anchor="end">10%</text>
+<path d="M768.78 265.38 L795 265.38 L815 284 L829 284" fill="none" stroke="#788596" stroke-width="1.05"/>
+<circle cx="768.78" cy="265.38" r="6.5" fill="#c99dd8" stroke="#1d2735" stroke-width="1.15"/>
+<text x="840" y="290" font-size="17" font-weight="bold">Readonly</text>
+<text x="1127" y="290" font-size="18" text-anchor="end">20%</text>
+<path d="M770.59 311.4 L795 311.4 L815 339 L829 339" fill="none" stroke="#788596" stroke-width="1.05"/>
+<circle cx="770.59" cy="311.4" r="6.5" fill="#bd8dd0" stroke="#1d2735" stroke-width="1.15"/>
+<text x="840" y="345" font-size="17" font-weight="bold">Hover</text>
+<text x="1127" y="345" font-size="18" text-anchor="end">30%</text>
+<path d="M774.73 515.91 L795 515.91 L815 475 L829 475" fill="none" stroke="#788596" stroke-width="1.05"/>
+<path d="M774.73 506.91l9 9 -9 9 -9 -9Z" fill="#8844ad" stroke="#1d2735" stroke-width="1.15"/>
+<text x="840" y="481" font-size="17" font-weight="bold">Active</text>
+<text x="1127" y="481" font-size="18" text-anchor="end">75%</text>
+<path d="M768.48 597.99 L795 597.99 L815 554 L829 554" fill="none" stroke="#788596" stroke-width="1.05"/>
+<circle cx="768.48" cy="597.99" r="6.5" fill="#70239e" stroke="#1d2735" stroke-width="1.15"/>
+<text x="840" y="560" font-size="17" font-weight="bold">Pending</text>
+<text x="1127" y="560" font-size="18" text-anchor="end">95%</text>
+<path d="M765 616.32 L795 616.32 L815 622 L829 622" fill="none" stroke="#788596" stroke-width="1.05"/>
+<rect x="755" y="606.32" width="20" height="20" fill="#6a1b9a" stroke="#1d2735" stroke-width="1.15"/>
+<text x="840" y="628" font-size="17" font-weight="bold">Extreme</text>
+<text x="1127" y="628" font-size="18" text-anchor="end">100%</text>
+<text x="840" y="394" font-size="22" fill="#6a1b9a" font-weight="bold">0.205 ΔEOK</text>
+<text x="840" y="417" font-size="17" fill="#48576a">from hover to active</text>
+<path d="M746 663 L1127 663" fill="none" stroke="#cfc6dc" stroke-width="1"/>
+<path d="M746 692 L846 692" fill="none" stroke="#48576a" stroke-width="1.4"/>
+<path d="M746 687 L746 697" fill="none" stroke="#48576a" stroke-width="1.4"/>
+<path d="M846 687 L846 697" fill="none" stroke="#48576a" stroke-width="1.4"/>
+<text x="856" y="697" font-size="15" fill="#48576a">0.10 ΔEOK</text>
+<text x="746" y="731" font-size="17" fill="#48576a">Percentages give the extreme’s sRGB weight.</text>
+</svg>

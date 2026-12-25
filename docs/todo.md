@@ -64,6 +64,58 @@ because the umbrella acceptance checkbox remains open.
 
 ## Evidence and standing constraints
 
+- [x] Compare [Oklab and RGB optimization](cem-theme-color-picker.md#reading-the-comparison)
+  in the [emotional star](assets/cem-theme-color-picker/emotional-star.html?optimize=rgb).
+  Independently checked all 18 minimum distances for the draft and two
+  results in Chromium and Firefox, with and without locks. Verified contrast,
+  switching results, cancellation, Apply, Undo, export and mobile layout.
+  Fixed stale 3D plot scaling when two pin changes resize the state table
+  within one frame. Both searches are approximate. Production tokens are
+  unchanged.
+
+- [x] Add [palette optimization with endpoint locks](cem-theme-color-picker.md#optimizing-with-locked-colors)
+  and a [3D RGB cube](assets/cem-theme-color-picker/emotional-star.html#rgb).
+  Chromium and Firefox checks covered zero, partial and full locks, conflicting
+  colors, preview, cancellation, Apply, Undo, independent palette drafts and
+  exported CSS. Checked enabled contrast and sampled each pending gradient
+  at 1,001 positions. Verified the 49 RGB ramp coordinates, projected lengths,
+  cube diagonal and pin selection across both 3D views. Rechecked all five
+  palettes, mobile and enlarged text layouts and Chromium forced colors.
+  Search is approximate. WebKit, physical devices and assistive technology
+  remain untested. No production tokens or components changed.
+
+- [x] Add the [Distinct palette and closest-pair comparisons](cem-theme-color-picker.md#distinct)
+  to the emotional star. Checked all 91 endpoint pairs for Distinct.
+  Verified 270 samples across five light palettes, four minima per palette
+  against independent calculations, all 20 shortcuts into 3D, edits, resets,
+  CSS export and layouts from 320px to desktop in Chromium and Firefox.
+  This is an experimental search result. No global optimum, color vision
+  testing or production theme changes are claimed.
+
+- [x] Add the [3D Oklab view](assets/cem-theme-color-picker/emotional-star.html#3d)
+  and document [projection loss](cem-theme-color-picker.md#rotation-zoom-and-the-missing-dimension).
+  Checked the a,b plane, full and end-on views for 13,680 ordered pairs
+  across four palettes. Verified distances against plotted positions, rotation,
+  zoom, fitting, overlapping pins, keyboard controls, edits and the offline
+  file in Chromium and Firefox. Chromium also covered simulated touch and
+  pinch. WebKit lacked host libraries. Physical devices and assistive
+  technology remain untested. The demo preserves CEM light recipes.
+
+- [x] Add the [interactive emotional star](assets/cem-theme-color-picker/emotional-star.html)
+  to the color picker study. Verified 216 samples across four light palettes,
+  editing, contrast warnings, resets, keyboard selection and the CSS cascade
+  on document and nested theme roots in Chromium and Firefox. Chromium also
+  covered live slider drags, CSS download, touch emulation, forced colors and
+  320px to desktop layouts with enlarged text checks. WebKit lacked host
+  libraries. Physical devices and assistive technology remain untested.
+
+- [x] Compare [CEM theme color picker projections](cem-theme-color-picker.md)
+  using D0 colors. Checked distances to both endpoints at 14,014 light and
+  dark sample positions, five maps across 91 light endpoint pairs, and the
+  primary action contrast examples. Rendered and inspected six figures.
+  Research only. No tokens or UI changed. Inherited overrides, forced colors
+  and perceived differences on real controls remain untested.
+
 <details>
 <summary>Earlier Priority experiments retained for reference</summary>
 

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="536" viewBox="0 0 1160 536" role="img" aria-labelledby="title desc" font-family="Arial, 'Liberation Sans', sans-serif" fill="#1d2735">
+<title id="title">Testing two changes to creativity in the light theme</title>
+<desc id="desc">Each sample pairs the background with CEM text. Increasing base chroma by half keeps pending stripe text at 4.56 to 1. Raising extreme lightness by 0.05 lowers that ratio to 3.92 to 1, even though active still reaches 4.91 to 1.</desc>
+<rect x="0" y="0" width="1160" height="536" fill="#fcfcfd"/>
+<text x="32" y="37" font-size="14" fill="#48576a" font-weight="bold" letter-spacing="1.6">PRIMARY ACTION    /    LIGHT    /    COLOR TRIALS</text>
+<text x="32" y="79" font-size="31" font-weight="bold">Which change makes the label harder to read?</text>
+<text x="312" y="128" font-size="17" fill="#48576a" font-weight="bold" text-anchor="middle">Default</text>
+<text x="461" y="128" font-size="17" fill="#48576a" font-weight="bold" text-anchor="middle">Hover</text>
+<text x="610" y="128" font-size="17" fill="#48576a" font-weight="bold" text-anchor="middle">Active</text>
+<text x="759" y="128" font-size="17" fill="#48576a" font-weight="bold" text-anchor="middle">Pending</text>
+<text x="908" y="128" font-size="17" fill="#48576a" font-weight="bold" text-anchor="middle">Stripe</text>
+<text x="1057" y="128" font-size="17" fill="#48576a" font-weight="bold" text-anchor="middle">Extreme</text>
+<text x="32" y="173" font-size="20" font-weight="bold">Current</text>
+<text x="32" y="200" font-size="17" fill="#48576a">D0 reference</text>
+<rect x="243" y="146" width="138" height="84" fill="#e1bee7" rx="5"/>
+<text x="312" y="183" font-size="28" fill="#001010" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="312" y="211" font-size="18" fill="#001010" text-anchor="middle">11.76:1</text>
+<rect x="392" y="146" width="138" height="84" fill="#bd8dd0" rx="5"/>
+<text x="461" y="183" font-size="28" fill="#001010" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="461" y="211" font-size="18" fill="#001010" text-anchor="middle">7.30:1</text>
+<rect x="541" y="146" width="138" height="84" fill="#8844ad" rx="5"/>
+<text x="610" y="183" font-size="28" fill="#f1fefe" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="610" y="211" font-size="18" fill="#f1fefe" text-anchor="middle">5.87:1</text>
+<rect x="690" y="146" width="138" height="84" fill="#70239e" rx="5"/>
+<text x="759" y="183" font-size="28" fill="#f1fefe" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="759" y="211" font-size="18" fill="#f1fefe" text-anchor="middle">8.40:1</text>
+<rect x="839" y="146" width="138" height="84" fill="#965ab7" rx="5"/>
+<text x="908" y="183" font-size="28" fill="#f1fefe" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="908" y="211" font-size="18" fill="#f1fefe" text-anchor="middle">4.57:1</text>
+<rect x="988" y="146" width="138" height="84" fill="#6a1b9a" rx="5"/>
+<text x="1057" y="183" font-size="28" fill="#f1fefe" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="1057" y="211" font-size="18" fill="#f1fefe" text-anchor="middle">9.10:1</text>
+<text x="32" y="275" font-size="20" font-weight="bold">More vivid base</text>
+<text x="32" y="302" font-size="17" fill="#48576a">Chroma × 1.50</text>
+<rect x="243" y="248" width="138" height="84" fill="#ebb6f4" rx="5"/>
+<text x="312" y="285" font-size="28" fill="#001010" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="312" y="313" font-size="18" fill="#001010" text-anchor="middle">11.61:1</text>
+<rect x="392" y="248" width="138" height="84" fill="#c488d9" rx="5"/>
+<text x="461" y="285" font-size="28" fill="#001010" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="461" y="313" font-size="18" fill="#001010" text-anchor="middle">7.27:1</text>
+<rect x="541" y="248" width="138" height="84" fill="#8a42b1" rx="5"/>
+<text x="610" y="285" font-size="28" fill="#f1fefe" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="610" y="313" font-size="18" fill="#f1fefe" text-anchor="middle">5.83:1</text>
+<rect x="690" y="248" width="138" height="84" fill="#70239f" rx="5"/>
+<text x="759" y="285" font-size="28" fill="#f1fefe" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="759" y="313" font-size="18" fill="#f1fefe" text-anchor="middle">8.37:1</text>
+<rect x="839" y="248" width="138" height="84" fill="#9859ba" rx="5"/>
+<text x="908" y="285" font-size="28" fill="#f1fefe" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="908" y="313" font-size="18" fill="#f1fefe" text-anchor="middle">4.56:1</text>
+<rect x="988" y="248" width="138" height="84" fill="#6a1b9a" rx="5"/>
+<text x="1057" y="285" font-size="28" fill="#f1fefe" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="1057" y="313" font-size="18" fill="#f1fefe" text-anchor="middle">9.10:1</text>
+<text x="32" y="377" font-size="20" font-weight="bold">Lighter extreme</text>
+<text x="32" y="404" font-size="17" fill="#48576a">Lightness + 0.05</text>
+<rect x="243" y="350" width="138" height="84" fill="#e1bee7" rx="5"/>
+<text x="312" y="387" font-size="28" fill="#001010" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="312" y="415" font-size="18" fill="#001010" text-anchor="middle">11.76:1</text>
+<rect x="392" y="350" width="138" height="84" fill="#c293d5" rx="5"/>
+<text x="461" y="387" font-size="28" fill="#001010" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="461" y="415" font-size="18" fill="#001010" text-anchor="middle">7.77:1</text>
+<rect x="541" y="350" width="138" height="84" fill="#9352b9" rx="5"/>
+<text x="610" y="387" font-size="28" fill="#f1fefe" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="610" y="415" font-size="18" fill="#f1fefe" text-anchor="middle">4.91:1</text>
+<rect x="690" y="350" width="138" height="84" fill="#7e35ad" rx="5"/>
+<text x="759" y="387" font-size="28" fill="#f1fefe" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="759" y="415" font-size="18" fill="#f1fefe" text-anchor="middle">6.78:1</text>
+<rect x="839" y="350" width="138" height="84" fill="#a067c2" rx="5"/>
+<text x="908" y="387" font-size="28" fill="#f1fefe" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="908" y="415" font-size="18" fill="#f1fefe" text-anchor="middle">3.92:1</text>
+<rect x="835" y="346" width="146" height="92" fill="none" stroke="#8e2626" stroke-width="2" rx="8"/>
+<rect x="988" y="350" width="138" height="84" fill="#792eaa" rx="5"/>
+<text x="1057" y="387" font-size="28" fill="#f1fefe" font-weight="bold" text-anchor="middle">Aa</text>
+<text x="1057" y="415" font-size="18" fill="#f1fefe" text-anchor="middle">7.32:1</text>
+<text x="32" y="485" font-size="18" fill="#48576a">Ratios compare each fill to its paired text. Pending and stripe are shown separately.</text>
+<text x="32" y="514" font-size="18" fill="#852222" font-weight="bold">The lighter extreme fails both stripe checks. Its text falls below 4.5:1 and stripe separation falls to 1.73:1.</text>
+</svg>
